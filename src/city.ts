@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {type Solid} from './flight'
-import {Batch,paint,panel,random} from './shapes'
+import {corrientes,hasCustomFront} from './corrientes'
+import {Batch,random} from './shapes'
 import {Walls} from './facades'
 import {landmarks} from './landmarks'
 
@@ -53,7 +54,7 @@ export function blocks(group:T.Group,b:Batch,solids:Solid[],data:Survey){
     const x=center.x,z=center.y
     const w=bounds.max.x-bounds.min.x,d=bounds.max.y-bounds.min.y
     const area=-T.ShapeUtils.area(path)
-    if(area<3)continue
+    if(area<3||hasCustomFront(x,z))continue
     const detailed=Math.abs(z-Math.min(Math.max(0,x*.55),620))<625&&x>-550
     const tint=0.8+rng()*0.30
     const roof=style>=8&&style<=10?'#9eacb3':pick(roofs)
@@ -100,25 +101,7 @@ export function blocks(group:T.Group,b:Batch,solids:Solid[],data:Survey){
   surfaces.mount(group)
   walls.mount(group)
 
-  for(const [x,z,y,w,angle,title,bg,fg] of [
-    [-76,54,47,24,1.22,'Corrientes','#dc2a46','#fff3cb'],
-    [-78,-20,36,17,1.18,'BUENOS AIRES','#ffda27','#292c38'],
-    [70,-22,36,16,-1.35,'REPÚBLICA','#23517a','#fff7de'],
-    [70,20,43,21,-1.83,'OBELISCO','#ee5039','#ffffff'],
-    [-85,-103,36,21,1.34,'TEATRO','#1d2b40','#fcc35c']
-  ] as const){
-    const tex=paint(768,240,c=>{
-      c.fillStyle=bg;c.fillRect(0,0,768,240)
-      c.fillStyle=fg;c.textAlign='center';c.textBaseline='middle'
-      c.font=title==='Corrientes'?'italic bold 143px Georgia':'900 134px Arial'
-      c.fillText(title,384,130,706)
-      c.fillRect(30,24,708,4);c.fillRect(30,212,708,4)
-    })
-    const h=w*0.325
-    b.box(x,y,z,w+0.64,h+0.45,0.54,'#344352',angle)
-    panel(group,tex,x+0.29*Math.sin(angle),y,z+0.29*Math.cos(angle),w,h,angle,0,true)
-    for(const s of [-1,1]) b.box(x+s*w*0.29*Math.cos(angle),y-h*0.72,z-s*w*0.29*Math.sin(angle),0.39,5.8,0.39,'#42505d')
-  }
+  corrientes(group,b,solids)
   return landmarks(group,b,solids)
 }
 
