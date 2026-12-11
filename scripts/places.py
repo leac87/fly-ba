@@ -59,7 +59,36 @@ def main():
             if area and len(pts)>=6 and points[0]==points[-1]:
                 data['areas'].append([area,t.get('sport',''),name or '',*pts[:-2]])
             elif special:data['ways'].append([special,*pts])
-    print({k:len(v) for k,v in data.items()},counts.most_common(30))
+    # Multi-way grounds, lakes, wetlands and river bends.
+    wanted={}
+    for f in osmium.FileProcessor(str(cache/'ba.osm.pbf'),osmium.osm.RELATION):
+        tags=f.tags
+        kind='stadium' if tags.get('leisure')=='stadium' else 'water' if tags.get('natural')=='water' else ''
+        if kind:wanted[f.id]=(kind,tags.get('name',''),[m.ref for m in f.members if m.type=='w' and m.role=='outer'])
+    ways={}
+    ids=set(n for category,title,ls in wanted.values() for n in ls)
+    for w in osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.IdFilter(ids)):
+        if w.is_way():
+            points=[project(n.lon,n.lat) for n in w.nodes if n.location.valid()]
+            if len(points)>=2:ways[w.id]=sh.LineString(points)
+    for relation,(kind,title,ls) in wanted.items():
+        segments=[ways[i] for i in ls if i in ways]
+        if not segments:continue
+        merged=sh.line_merge(sh.MultiLineString(segments))
+        for path in sh.get_parts(merged):
+            if not path.intersects(boundary):continue
+            if title=='Río de la Plata' and path.length>2000:
+                for part in sh.get_parts(path.intersection(boundary.buffer(180))):
+                    if part.length>300:data['ways'].append(['shore',*[round(v*2) for p in part.simplify(2).coords for v in p]])
+                continue
+            if not path.is_closed:continue
+            polygon=sh.Polygon(path)
+            if polygon.area<60:continue
+            data['areas'].append([kind,'',title,*[round(v*2) for p in path.simplify(.6).coords[:-1] for v in p]])
+            if kind=='stadium' and title:
+                x,z=polygon.centroid.coords[0]
+                data['places'].append([round(x),round(z),kind,title,''])
+    print({k:len(v) for k,v in data.items()},counts.most_common(10))
     packed(cache/'osm.bin',data)
 if __name__=='__main__':main()
 
