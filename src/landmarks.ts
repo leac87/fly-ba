@@ -110,7 +110,7 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   group.add(bridge)
   const beam=(parent:T.Group,from:number[],to:number[],r:number,r2:number,color:string)=>{
     const p=new T.Vector3(...from),q=new T.Vector3(...to),axis=q.clone().sub(p)
-    const piece=new T.Mesh(new T.CylinderGeometry(r2,r,axis.length,r<0.3?5:14),new T.MeshLambertMaterial({color}))
+    const piece=new T.Mesh(new T.CylinderGeometry(r2,r,axis.length(),r<0.3?5:14),new T.MeshLambertMaterial({color}))
     piece.position.copy(p.add(q).multiplyScalar(.5))
     piece.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),axis.normalize())
     piece.castShadow=true
