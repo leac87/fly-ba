@@ -1,7 +1,7 @@
 import './style.css'
 import {Engine} from './audio'
 import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,corridor,OFFICE} from './flight'
-import {guide,pathLength} from './guide'
+import {guide,pathLength,cornerPan} from './guide'
 import {loadCity} from './city'
 import {el,instruments,prepareMap} from './hud'
 import {world} from './world'
@@ -30,7 +30,7 @@ async function run(){
   const engine=new Engine()
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
-  let look=0,elevate=0,drag:{x:number;y:number;id:number}|null=null
+  let look=0,elevate=0,pan=0,drag:{x:number;y:number;id:number}|null=null
   let touchX=0,touchY=0
   const held=new Set<string>()
   let timer=0
@@ -206,8 +206,9 @@ async function run(){
     }
     const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
-    const corner=assisted&&!drag&&mode===0?Math.exp(-(((travel-163)/48)**2)):0
-    render(s,time,dt,mode,look-orbit*1.54-corner*.69,elevate-orbit*.31-corner*.16,snap)
+    const corner=assisted&&!drag&&mode===0?cornerPan(travel):0
+    pan=snap||mode!==0?0:approach(pan,corner,9,dt)
+    render(s,time,dt,mode,look-orbit*1.54-pan*1.04,elevate-orbit*.31-pan*(.135+s.pitch*.76),snap)
     snap=false
   }
   frame(last)
