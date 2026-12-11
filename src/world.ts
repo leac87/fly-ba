@@ -20,7 +20,7 @@ function atmosphere(scene:T.Scene){
       horizon+=vec3(.24,.16,.075)*smoothstep(.0,.049,y);
       vec3 c=mix(horizon,vec3(.066,.481,.93),1.-exp(-y*9.));
       c=mix(c,vec3(.022,.225,.66),smoothstep(.035,.57,y));
-      float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,.47))));
+      float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,-.47))));
       c+=vec3(.6,.425,.23)*pow(glow,10.)+vec3(.9)*smoothstep(.998,.999,glow);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
@@ -42,12 +42,12 @@ function atmosphere(scene:T.Scene){
         #include <colorspace_fragment>
       }`
   })
-  const nearClouds=[[-.29,.157,79],[.245,.103,52],[.48,.218,89],[-.025,.068,27],[-.64,.211,109]]
+  const nearClouds=[[Math.PI-.29,.157,79],[Math.PI+.245,.103,52],[Math.PI+.48,.218,89],[Math.PI-.025,.068,27],[Math.PI-.64,.211,109]]
   for(let i=-nearClouds.length;i<63;i++){
     const d=1420+rng()*790
     const [a,level,size]=i<0?nearClouds[-i-1]:[i*2.4,i%3?.055+rng()*.284:.45+rng()*.38,25+rng()*68]
     const h=d*level
-    if(i>=0&&Math.abs(Math.sin(a))<.7&&Math.cos(a)>0&&h/d<.43)continue
+    if(i>=0&&Math.abs(Math.sin(a))<.7&&Math.cos(a)<0&&h/d<.43)continue
     const cx=Math.sin(a)*d, cz=-Math.cos(a)*d
     for(let j=-4;j<=4;j++){
       const offset=j*size*0.48
@@ -62,7 +62,7 @@ function atmosphere(scene:T.Scene){
   scene.fog=new T.FogExp2('#c5dcec',0.00118)
   scene.add(new T.HemisphereLight('#e0efff','#f5e6ed',1.67))
   const sun=new T.DirectionalLight('#fff2dc',3.11)
-  sun.position.set(800-1060,1600,305+953)
+  sun.position.set(800-1060,1600,305-953)
   sun.target.position.set(800,0,305)
   scene.add(sun.target)
   sun.castShadow=true
@@ -137,7 +137,7 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
       const distance=mode===0?20:36
       const follow=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
       const tilt=(mode===0?-0.178:-0.40)+pitch*0.76+elevate
-      const angle=yaw+look-0.029*Math.exp(-s.time*1.7)
+      const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
