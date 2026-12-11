@@ -72,6 +72,10 @@ def make():
     addresses=collections.defaultdict(list)
     for file in sorted((cache/'survey').glob('*.f')):
         for smp,x1,z1,x2,z2,corner,street,uses in pickle.loads(file.read_bytes()):
+            # This release declares WGS84 but shared parcel corners differ from
+            # tejido by +52.75 m east and +51.75 m south in game coordinates.
+            # Remove the measured translation before street matching.
+            x1-=211;x2-=211;z1-=207;z2-=207
             x,z=(x1+x2)/8,(z1+z2)/8
             w=math.hypot(x1-x2,z1-z2)/4
             if w<1.75:continue
@@ -157,7 +161,7 @@ def make():
             cachefronts[key(a,b)].append([round(a*4),round(b*4),signed(math.atan2(dx,dz)),round(width*4),codes[j%len(codes)],num,site,idx,corner,smp])
     print('places',len(sites),'on fronts',collections.Counter(r[5] for r in sites if len(r)>6),'total',collections.Counter(r[5] for r in sites))
     for (i,j),v in cachefronts.items():
-        (cache/'survey'/f'{i}_{j}.d').write_bytes(pickle.dumps(v,5))
+        (cache/'survey'/f'{i}_{j}.front').write_bytes(pickle.dumps(v,5))
     packed(cache/'directory.bin',dict(roads=roads,names=names,kinds=kinds,places=sites))
 if __name__=='__main__':make()
 
