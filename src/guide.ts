@@ -3,8 +3,8 @@ import {angleDelta,clamp,initial,OFFICE,type State} from './flight.ts'
 
 const launch=initial()
 const path=new CatmullRomCurve3([
-  [launch.x,launch.y,launch.z],[20,43,108],[21,51,47],[33,65,7],[63,77,-9],
-  [101,85,2],[182,95,63],[419,107,251],[674,101,439],
+  [launch.x,launch.y,launch.z],[17,38,-121],[16,34,-66],[17,32,-19],[21,34,7],
+  [38,42,37],[76,57,67],[182,84,117],[419,107,251],[674,101,439],
   [815,85,545],[935,81,553],[1035,78,550],[1190,74,530],
   [1342,69,511],[1481,61,547],[1570,57,596],[1641,57,644],
   [1698,64,663],[1745,72,630],[1719,83,558],[1641,89,534],
@@ -13,7 +13,7 @@ path.arcLengthDivisions=1600
 export const pathLength=path.getLength()
 const radius=110
 const at=(d:number)=>{
-  if(d<0)return new Vector3(launch.x,launch.y,launch.z-d)
+  if(d<0)return new Vector3(launch.x,launch.y,launch.z+d)
   if(d<=pathLength)return path.getPointAt(d/pathLength)
   const a=(d-pathLength)/radius
   return new Vector3(OFFICE.x-radius*Math.sin(a),89,OFFICE.z-radius*Math.cos(a))
