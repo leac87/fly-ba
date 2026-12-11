@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <meta name="theme-color" content="#142736" />
+  <title>Fly BA — Obelisco, Buenos Aires</title>
+  <link rel="icon" href="/wing.svg" type="image/svg+xml" />
+</head>
+<body data-state="ready">
+  <canvas id="game" aria-label="3D free flight over downtown Buenos Aires"></canvas>
+  <div class="wash"></div>
+  <main id="hud">
+    <header>
+      <div class="brand">
+        <div class="logo"><img src="/wing.svg" alt="" />FLY<span>BA</span></div>
+        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg>Obelisco, Buenos Aires</div>
+      </div>
+      <div class="heading"><canvas id="tape" width="800" height="120" aria-label="Compass"></canvas></div>
+      <div class="actions">
+        <button id="audio" class="circle" title="Sound off (M)" aria-label="Sound off" aria-pressed="false">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="on" d="M15.5 8.4q3.1 3.6 0 7.2M18 5q6.5 7 0 14"/><path class="off" d="m16 10 5 5m-5 0 5-5"/></svg>
+        </button>
+        <button id="camera" class="circle" aria-label="Change camera" title="Change camera (C)">
+          <svg viewBox="0 0 24 24"><path d="M3 8a2 2 0 0 1 2-2h3l1.5-2h5L16 6h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><circle cx="12" cy="12.5" r="3.7"/></svg>
+        </button>
+        <button id="pause" class="circle" aria-label="Pause and controls" title="Pause and controls (Esc)">
+          <svg viewBox="0 0 24 24"><path stroke-width="3.8" d="M8 6v12M16 6v12"/></svg>
+        </button>
+      </div>
+    </header>
+    <div id="toast" role="status"></div>
+    <div class="radar"><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
+    <div class="instruments">
+      <div class="metric">
+        <div class="label"><svg viewBox="0 0 24 24"><path d="M3.8 19a10 10 0 1 1 16.4 0M12 13l5-5M5 13H3m18 0h-2M12 4v2M5.5 6.5 7 8"/><circle cx="12" cy="13.3" r="1.5"/></svg>Speed</div>
+        <div class="value"><span id="speed">101</span><small>km/h</small></div>
+      </div>
+      <div class="metric">
+        <div class="label"><svg viewBox="0 0 24 24"><path d="M2 20h20L15 8l-4 6-3-4zM12 9V2m-3 3 3-3 3 3"/></svg>Altitude</div>
+        <div class="value"><span id="alt">42</span><small>m</small></div>
+      </div>
+    </div>
+    <div class="bottom">
+      <button class="primary" id="start"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="currentColor" d="M5 3v14l12-7z"/></svg>Start flight<kbd>Space</kbd></button>
+      <div class="keys">
+        <div><kbd>←</kbd><kbd>→</kbd>Turn</div>
+        <div><kbd>↑</kbd><kbd>↓</kbd>Pitch</div>
+        <div><kbd>W</kbd><kbd>S</kbd>Speed</div>
+        <div><kbd>R</kbd>Reset</div>
+      </div>
+    </div>
+    <div id="touch">
+      <div id="stick"><div></div></div>
+      <div class="throttle"><button class="circle" id="faster" aria-label="Faster">+</button><button class="circle" id="slower" aria-label="Slower">−</button></div>
+    </div>
+  </main>
+  <div id="shade" hidden>
+    <section role="dialog" aria-modal="true" aria-labelledby="status">
+      <img src="/wing.svg" alt="" width="56" />
+      <h1 id="status">Flight paused</h1>
+      <div id="message"></div>
+      <div class="guide">
+        <div>Turn left / right<span>← &nbsp; → &nbsp; or &nbsp; A &nbsp; D</span></div>
+        <div>Climb / dive<span>↑ &nbsp; ↓</span></div>
+        <div>Faster / slower<span>W &nbsp; S</span></div>
+        <div>Camera / look around<span>C &nbsp; / &nbsp; drag</span></div>
+        <div>Sound / pause<span>M &nbsp; / &nbsp; Esc</span></div>
+      </div>
+      <div class="touchGuide">Drag the left stick to turn, climb or dive. Hold + or − to adjust your speed. Drag the view to look around.</div>
+      <button class="primary" id="resume">Resume flight</button>
+      <button id="reset">Reset flight</button>
+    </section>
+  </div>
+  <div id="load"><img src="/wing.svg" width="64" alt=""/>Preparing flight…</div>
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
