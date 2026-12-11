@@ -4,7 +4,7 @@ import {plaza} from './plaza'
 import {streets,traffic} from './streets'
 import {Batch,random} from './shapes'
 import {airplane} from './plane'
-import {approach,initial,type State,type Solid} from './flight'
+import {OFFICE,approach,initial,type State,type Solid} from './flight'
 
 function atmosphere(scene:T.Scene){
   const sky=new T.Group()
@@ -101,6 +101,8 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
   window.addEventListener('resize',resize)
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
+  const marker=new T.Vector3()
+  const target=document.getElementById('target')!
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean){
     water(time)
     flags(time)
@@ -128,6 +130,12 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
     }
     sky.position.copy(camera.position)
     renderer.render(scene,camera)
+    marker.set(OFFICE.x,36,OFFICE.z).project(camera)
+    target.hidden=marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
+    if(!target.hidden){
+      target.style.left=(marker.x+1)*50+'%'
+      target.style.top=(1-marker.y)*50+'%'
+    }
   }
   return {solids,render}
 }
