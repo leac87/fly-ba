@@ -205,7 +205,9 @@ async function run(){
       lastHud=now
     }
     const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
-    render(s,time,dt,mode,look-orbit*1.54,elevate-orbit*0.31,snap)
+    // Glance left at the clock tower as the pilot banks into Diagonal Norte.
+    const corner=assisted&&!drag&&mode===0?Math.exp(-(((travel-163)/48)**2)):0
+    render(s,time,dt,mode,look-orbit*1.54-corner*.69,elevate-orbit*.31-corner*.16,snap)
     snap=false
   }
   frame(last)
