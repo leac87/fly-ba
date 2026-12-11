@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Batch,paint,panel,random} from './shapes'
+import {Batch,paint,random} from './shapes'
 import type {Solid} from './flight'
 const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f',steel='#b67a23'
 export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
@@ -226,11 +226,6 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   fa.box(26,16,0,2,32,11,'#d7d8d3')
   fa.box(-8,3.2,0,32,.52,4,white)
   fa.mount(office)
-  const logo=paint(512,168,c=>{
-    c.fillStyle='#008fc6';c.beginPath();c.roundRect(0,0,512,168,18);c.fill()
-    c.fillStyle='white';c.textAlign='center';c.font='bold 84px Arial';c.fillText('salesforce',256,112)
-  })
-  panel(office,logo,-26.12,26.5,-38,21,6.9,-pi/2,0,true)
   return (time:number)=>{waterTexture.offset.set(time*0.012,time*0.009)}
 }
 
