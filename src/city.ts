@@ -101,7 +101,8 @@ export function blocks(group:T.Group,b:Batch,solids:Solid[],data:Survey){
   surfaces.mount(group)
   walls.mount(group)
 
-  corrientes(group,b,solids)
-  return landmarks(group,b,solids)
+  const screens=corrientes(group,b,solids)
+  const water=landmarks(group,b,solids)
+  return (time:number)=>{water(time);screens(time)}
 }
 
