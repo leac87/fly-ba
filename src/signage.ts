@@ -70,7 +70,7 @@ export function ledMenu(){
     for(let j=0;j<160;j+=3)fill(c,'#15142533',0,j,1536,1)
   })
 }
-export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'kfc'|'corner'|'medife'|'century'){
+export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'night'|'kfc'|'corner'|'medife'|'century'){
   const vertical=name==='power'||name==='bucket'||name==='kfc'
   const w=vertical?384:768,h=vertical?764:370
   return paint(w,h,c=>{
@@ -128,6 +128,38 @@ export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'kfc'|'cor
     }else if(name==='medife'){
       fill(c,'#c43f34',0,0,w,h)
       label(c,'Medifé',384,183,171,656,'#fffbf2','500')
+    }else if(name==='night'){
+      const rng=random(617)
+      fill(c,'#0c1a29',0,0,w,h)
+      for(let j=0;j<3700;j++){
+        const x=rng()*w
+        fill(c,rng()<.13?'#c2fcee':'#386975',x,91+rng()*174+29*Math.sin(x/w*Math.PI),3,2)
+      }
+      for(const x of [74,255,513,694]){
+        const y=x<100||x>620?55:93
+        const light=c.createRadialGradient(x,y,10,x,y,206)
+        light.addColorStop(0,'#ecfff4');light.addColorStop(.2,'#60f8be75');light.addColorStop(1,'#33ef8700')
+        c.fillStyle=light;c.fillRect(x-215,0,430,314)
+        for(let j=-5;j<=5;j++)fill(c,'#edfff9',x+j*9,y,6,9)
+      }
+      const pitch=c.createLinearGradient(0,273,0,370)
+      pitch.addColorStop(0,'#56ce82');pitch.addColorStop(1,'#11482e')
+      c.fillStyle=pitch;c.fillRect(0,274,768,96)
+      fill(c,'#f4ffc7',0,290,w,4)
+      c.save();c.translate(384,221);c.rotate(-.22)
+      c.beginPath();c.arc(0,0,98,0,2*Math.PI)
+      const ball=c.createRadialGradient(-35,-50,12,0,0,105)
+      ball.addColorStop(0,'#ffffff');ball.addColorStop(.7,'#d1f0e7');ball.addColorStop(1,'#426879')
+      c.fillStyle=ball;c.fill();c.clip()
+      for(let i=0;i<5;i++){
+        c.rotate(Math.PI*2/5)
+        c.fillStyle='#142b2c';c.beginPath()
+        for(let j=0;j<5;j++)c.lineTo(Math.sin(j*Math.PI*.4)*42,-99+Math.cos(j*Math.PI*.4)*42)
+        c.fill()
+      }
+      c.beginPath()
+      for(let j=0;j<5;j++)c.lineTo(Math.sin(j*Math.PI*.4)*41,-Math.cos(j*Math.PI*.4)*41)
+      c.fill();c.restore()
     }else if(name==='travel'){
       const g=c.createLinearGradient(0,0,0,h)
       g.addColorStop(0,'#224899');g.addColorStop(.7,'#78d4ed');g.addColorStop(1,'#e7b89d')
@@ -144,7 +176,7 @@ export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'kfc'|'cor
       for(let i=-2;i<=2;i++)fill(c,i===0?'#e2c663':'#47a5bd',i*36-13,-56,28,112)
       c.restore()
     }
-    if(['travel','corner','power','bucket'].includes(name))
+    if(['travel','night','corner','power','bucket'].includes(name))
       for(let j=0;j<h;j+=4)fill(c,'#00042139',0,j,w,1)
   })
 }
