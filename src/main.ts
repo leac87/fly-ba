@@ -208,7 +208,7 @@ async function run(){
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
     const corner=assisted&&!drag&&mode===0?cornerPan(travel):0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    render(s,time,dt,mode,look-orbit*1.54-pan*1.04,elevate-orbit*.31-pan*(.135+s.pitch*.76),snap)
+    render(s,time,dt,mode,look-orbit*1.54-pan*1.19,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap)
     snap=false
   }
   frame(last)
