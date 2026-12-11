@@ -140,7 +140,9 @@ export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'kfc'|'cor
     }else{
       fill(c,'#163483',0,0,w,h)
       for(let i=0;i<18;i++)fill(c,i%2?'#155fa6':'#24578f',i*44,0,10,h)
-      label(c,'DIRECTV',384,190,88,572)
+      c.save();c.translate(384,185);c.rotate(-.13)
+      for(let i=-2;i<=2;i++)fill(c,i===0?'#e2c663':'#47a5bd',i*36-13,-56,28,112)
+      c.restore()
     }
     if(['travel','corner','power','bucket'].includes(name))
       for(let j=0;j<h;j+=4)fill(c,'#00042139',0,j,w,1)
