@@ -14,7 +14,7 @@
     <header>
       <div class="brand">
         <div class="logo"><img src="/wing.svg" alt="" />FLY<span>BA</span></div>
-        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg>Obelisco, Buenos Aires</div>
+        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg><span id="place">Obelisco</span> <span class="destination">→</span> Salesforce</div>
       </div>
       <div class="heading"><canvas id="tape" width="800" height="120" aria-label="Compass"></canvas></div>
       <div class="actions">
@@ -28,9 +28,11 @@
           <svg viewBox="0 0 24 24"><path stroke-width="3.8" d="M8 6v12M16 6v12"/></svg>
         </button>
       </div>
+      <button id="auto" aria-pressed="true" aria-label="Autopilot" title="Follow the route from Obelisco (G)">Autopilot<span></span></button>
     </header>
+    <div id="target" hidden>Salesforce</div>
     <div id="toast" role="status"></div>
-    <div class="radar"><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
+    <div class="radar"><div id="remaining"></div><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
     <div class="instruments">
       <div class="metric">
         <div class="label"><svg viewBox="0 0 24 24"><path d="M3.8 19a10 10 0 1 1 16.4 0M12 13l5-5M5 13H3m18 0h-2M12 4v2M5.5 6.5 7 8"/><circle cx="12" cy="13.3" r="1.5"/></svg>Speed</div>
@@ -65,11 +67,13 @@
         <div>Climb / dive<span>↑ &nbsp; ↓</span></div>
         <div>Faster / slower<span>W &nbsp; S</span></div>
         <div>Camera / look around<span>C &nbsp; / &nbsp; drag</span></div>
+        <div>Guided flight<span>G</span></div>
         <div>Sound / pause<span>M &nbsp; / &nbsp; Esc</span></div>
       </div>
       <div class="touchGuide">Drag the left stick to turn, climb or dive. Hold + or − to adjust your speed. Drag the view to look around.</div>
       <button class="primary" id="resume">Resume flight</button>
       <button id="reset">Reset flight</button>
+      <footer>Map data adapted from <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano" target="_blank" rel="noopener">GCBA · Buenos Aires Data</a><br><a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a></footer>
     </section>
   </div>
   <div id="load"><img src="/wing.svg" width="64" alt=""/>Preparing flight…</div>
