@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,paint,panel,random} from './shapes'
 import type {Solid} from './flight'
-const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f',slate='#38475a'
+const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f',steel='#b67a23'
 export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   const rng=random(44)
   const shape=(x:number,z:number,w:number,d:number,h:number,color:string,rotation=0)=>{
@@ -66,6 +66,24 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   b.box(979,26,546,22,0.95,16,'#ffcdae')
   b.box(979,27.2,546,17,1.55,13,'#804a43')
   b.column(978,32,546,0.2,10,white)
+  for(const z of [510,581]){
+    b.box(1048,11,z,14,22,34,pink)
+    b.box(1048,22,z,15,.78,35,'#f8c499')
+    for(let j=0;j<6;j++)for(let k=0;k<3;k++){
+      b.box(1055.25,4+k*6,z-12.5+j*5,.65,3.72,2.35,'#654043')
+      b.box(1055.31,6+k*6,z-12.5+j*5,.93,.6,3.64,'#ffc89c')
+    }
+  }
+  for(let j=-3;j<=3;j++){
+    b.column(1053,9.9,546+j*5.3,1.2,19.6,'#f6ac90')
+    b.box(1051,10,546+j*5.3,3,14,4,'#874c49')
+  }
+  b.box(1053,20,546,5,.83,42,'#ffc89c')
+  for(let j=0;j<44;j++) {
+    const x=748+rng()*165,z=561+(rng()-.5)*9
+    b.box(x,1.1,z,.5,1.28,.55,rng()<.5?'#b78356':'#466785')
+    b.crown(x,1.89,z,.25,.27,.25,'#8b6447')
+  }
   for(const [x,z,r] of [[808,482,5],[790,448,5.4],[690,395,5],[628,355,4.5],[700,476,4.8],[-88,22,4]]){
     const base=solids.reduce((h,o)=>Math.abs(o.x-x)<o.w/2+4&&Math.abs(o.z-z)<o.d/2+4?Math.max(h,o.h):h,0)
     if(base<10)continue
@@ -137,6 +155,33 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   }
   for(const z of [631,660])b.column(1423,13,z,1.75,10,'#cd9a4c')
 
+  // Dockside gantries, lattice booms and the brick granaries on Alicia Moreau de Justo.
+  for(const z of [310,427,689,939]){
+    const x=1487+.044*(z-614)+88
+    for(const s of [-1,1]){
+      b.box(x,1.76,z+s*4,7.5,1.72,1.7,'#62584e')
+      b.box(x,7,z+s*3,1,12.5,1,steel,-.044,s*.18)
+      b.box(x+3,7,z+s*3,1,12.5,1,steel,-.044,s*.18)
+    }
+    b.box(x,13,z,8,2,8,steel)
+    b.box(x+1,16,z+1,5,4,4,'#e2a02d')
+    b.box(x+1,19,z,6,.81,6,steel)
+    for(const s of [-1,1])b.box(x-6,24,z+s*.74,.55,25,.55,'#c78926',0,0,.66)
+    for(let j=0;j<9;j++)b.box(x-j*1.53,16+j*1.97,z,.36,.35,1.86,steel)
+    b.column(x-13.5,22,z,.092,22,'#4d4536')
+    b.box(x-13.5,10.8,z,.91,1.45,.82,steel)
+  }
+  for(const [x,z,h] of [[1369,370,18.9],[1374,496,18.9],[1385,746,19.6],[1390,868,20.7]]){
+    for(const side of [-1,1]){
+      b.box(x+side*6,h+1.2,z,13,.72,99,'#797876',.044,0,-side*.19)
+      for(let k=0;k<10;k++){
+        const dz=k*9.8-44
+        b.box(x+side*12.71+dz*.044,h/2,z+dz,.65,h,1.1,'#aa6140',.044)
+        b.box(x+side*6+dz*.044,h+1.8,z+dz,5,.58,6,'#9da6a1',.044,0,-side*.19)
+      }
+    }
+  }
+
   // Juana Manso 999, glass office wings framing a central, west-facing courtyard.
   const office=new T.Group()
   office.position.set(1641,0,644);office.rotation.y=0.044
@@ -154,13 +199,38 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
     fa.box(x,33.6,z,w*0.63,2.6,d*0.72,'#b2bfbe')
     for(let k=-1;k<=1;k++)fa.box(x,35.3,z+k*7,10,1.1,4,'#d7ddde')
   }
-  fa.box(-11,0.75,0,29,1.5,31,'#8d9c58')
+  fa.box(-11,0.75,0,29,1.5,31,'#aaa69b')
+  for(const s of [-1,1]) {
+    fa.box(-13,1.55,10*s,22,.54,6,'#7b9d4a')
+    for(let j=0;j<4;j++){
+      const x=-23+j*6
+      fa.column(x,3.5,s*10,.32,4,'#796046')
+      fa.crown(x,6,s*10,2.7,3.8,2.9,rng()<.45?'#7eaf5a':'#518853')
+    }
+    for(let j=0;j<8;j++){
+      const z=s*38+(j%4-1.5)*7
+      const x=j>3?-6:-14
+      fa.box(x,35,z,7,.58,5,'#7c8385')
+      fa.column(x,35.4,z,2,.55,'#505963')
+    }
+    for(let j=0;j<43;j++){
+      const z=s*(j*1.45)
+      fa.box(25.56,14,z,.42,28,.185,'#e4efed')
+      if(j>12&&j<42)fa.box(-25.72,14,z,.25,28,.15,'#dae7ec')
+    }
+  }
+  for(let z=-59;z<=60;z+=9){
+    fa.box(25.85,16,z,1.33,32,.75,white)
+    fa.box(22,32.8,z,7,.8,.84,'#adb8b8')
+  }
+  fa.box(26,16,0,2,32,11,'#d7d8d3')
+  fa.box(-8,3.2,0,32,.52,4,white)
   fa.mount(office)
   const logo=paint(512,168,c=>{
     c.fillStyle='#008fc6';c.beginPath();c.roundRect(0,0,512,168,18);c.fill()
     c.fillStyle='white';c.textAlign='center';c.font='bold 84px Arial';c.fillText('salesforce',256,112)
   })
-  panel(office,logo,-25.85,26.5,-38,21,6.9,-pi/2,0,true)
+  panel(office,logo,-26.12,26.5,-38,21,6.9,-pi/2,0,true)
   return (time:number)=>{waterTexture.offset.set(time*0.012,time*0.009)}
 }
 
