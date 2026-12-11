@@ -128,14 +128,14 @@ export function airplane(){
     c.translate(128,128)
     for(let i=1;i<128;i++){
       c.beginPath();c.arc(0,0,i,0,2*pi)
-      c.strokeStyle=i<109?'#222c3e14':'#ffd5372c';c.stroke()
+      c.strokeStyle=i<109?'#222c3e0a':'#fffef00e';c.stroke()
     }
   })
   mesh(new T.PlaneGeometry(3.32,3.32),new T.MeshBasicMaterial({map:blur,side:T.DoubleSide,transparent:true,depthWrite:false}),0,0,0,prop)
 
-  const hood=ellipsoid(0,0.012,-2.1,0.72,0.7,1.26,yellow,cockpit)
-  hood.scale.z=1.34
-  ellipsoid(0,0.19,-1.39,0.796,0.59,0.22,black,cockpit)
+  const hood=ellipsoid(0,0.012,-2.41,0.72,0.66,1.26,yellow,cockpit)
+  hood.scale.z=0.96
+  ellipsoid(0,0.15,-1.39,1.22,0.59,0.22,black,cockpit)
   tube(Array.from({length:25},(_,j)=>[0.72*Math.cos(j*pi/24),0.45+1.26*Math.sin(j*pi/24),-1.075]),0.027,black,cockpit)
   for(const s of [-1,1]){
     tube([[0.72*s,0.45,-1.2],[0.71*s,0.48,0]],0.067,black,cockpit)
