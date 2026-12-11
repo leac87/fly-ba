@@ -146,3 +146,20 @@ footer a{color:inherit}
  body[data-state=playing] .radar{width:78px;bottom:155px}
  body[data-state=playing] #remaining{display:none}
 }
+@media(min-width:701px) and (max-width:940px) and (min-height:735px) and (pointer:fine){
+  .keys{display:flex;font-size:12px;gap:11px}
+  .keys kbd{min-width:21px;height:22px;font-size:11px}
+  .keys div:nth-child(-n+2) kbd{font-size:14px}
+  .bottom{gap:16px}
+}
+@media(min-width:941px) and (max-height:720px){
+  .bottom{bottom:20px;gap:12px}
+  .primary{height:47px}
+}
+@media(min-width:941px) and (max-height:610px){
+  .keys{display:none}
+}
+@media(max-width:440px){
+  .location{max-width:195px;gap:3px}
+  #auto{top:47px}
+}
