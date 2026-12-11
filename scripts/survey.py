@@ -39,7 +39,7 @@ def trees():
         ty=1 if 'jacaranda' in name else 2 if 'tipuana' in name else 3 if 'platanus' in name else 4 if any(n in name for n in ['phoenix','washingtonia','syagrus','palmera']) else 0
         return x,z,(round(x*2),round(z*2),round(min(35,max(2,h))),ty)
     for (h,name),points in survey('trees',['altura_arb','nombre_cie']):
-        if float(h or 0)>0:yield tree(*points[0],float(h),name)
+        if '*' not in h and float(h or 0)>0:yield tree(*points[0],float(h),name)
     for r in csv.DictReader((cache/'parktrees.csv').open(encoding='utf-8-sig')):
         if not r['long'] or not r['lat']:continue
         x,z=project(float(r['long']),float(r['lat']))
