@@ -39,6 +39,18 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     for(const k of [-1,0,1])f.block(0,y+k*h*.41,-.6,w,.15,.17,metal)
   }
 
+  // Shallow semicircular archivolts over the piano nobile windows.
+  const arch=new T.TorusGeometry(1,.125,5,20,pi)
+  function lintel(x:number,z:number,a:number,u:number,y:number,r:number){
+    const cx=x+u*Math.cos(a)+.34*Math.sin(a),cz=z-u*Math.sin(a)+.34*Math.cos(a)
+    b.add(arch,cx,y,cz,r,r,.94,cornice,a)
+    const f=face(x,z,a)
+    f.block(u,y+r,.4,.29,.36,.24,limestone)
+    for(const side of [-1,1]){
+      f.block(u+side*r,y-1.16,.32,.17,2.39,.24,cornice)
+      f.block(u+side*r,y,.38,.32,.27,.31,limestone)
+    }
+  }
   // Stone façades, narrow window bays, roller shutters and split air conditioners.
   function bays(x:number,z:number,a:number,w:number,n:number,first:number,floors:number,step:number,ornate=false){
     const f=face(x,z,a)
@@ -62,7 +74,8 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
         if(ornate){
           f.block(u-bay/2+.14,y,.17,.28,step,.24,limestone)
           f.block(u-bay/2+.14,y+step*.4,.22,.49,.31,.32,cornice)
-          f.block(u,y+h*.5+.23,.24,ww+.62,.22,.38,cornice)
+          if(j===2)lintel(x,z,a,u,y+.65,ww*.5+.19)
+          else f.block(u,y+h*.5+.23,.24,ww+.62,.22,.38,cornice)
           if(j===2||j===4){
             f.block(u,y-h*.5+.56,.54,ww+.38,.075,.085,metal)
             for(let k=-3;k<=3;k++) f.block(u+k*ww*.17,y-h*.5+.24,.54,.04,.62,.043,metal)
@@ -80,6 +93,12 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
       const u=(j+.5)*w/count-w/2
       f.block(u,1.96,.32,w/count-.24,3.27,.22,'#283846')
       f.block(u,2.93,.45,w/count-.45,.14,.07,amber)
+      for(const side of [-1,1]){
+        f.block(u+side*.68,2.33,.45,.82,.59,.06,j%2?'#cf8b55':'#925143')
+        f.block(u+side*.68,2.29,.495,.53,.08,.03,'#f1d398')
+        f.block(u+side*.17,1.54,.55,.049,.71,.12,'#cad1cb')
+      }
+      f.block(u,1.02,.47,w/count-.27,.15,.09,'#86674e')
       f.block(u,1.95,.46,.11,3.4,.19,metal)
       f.block(u-w/count*.5,2.23,.45,.32,4.19,.46,awning?limestone:charcoal)
       if(awning){
@@ -96,6 +115,22 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     label(c,"McDonald’s",475,58,85,674)
     for(const x of [77,942])arches(c,x,53,87)
   })
+  // Continuous pavement and terraces to either side of the avenue.
+  b.box(85,.154,6.09,38,.29,4.83,'#cdbfaa')
+  b.box(84,.148,-15.93,36,.29,4.27,'#c6baa6')
+  for(const [x,z,d] of [[65.58,17.4,24.14],[65.58,-34.67,41.77]]){
+    b.box(x,.131,z,3.47,.27,d,'#cdbfaa')
+    b.box(x-1.72,.25,z,.18,.15,d,'#e2ae40')
+    for(let j=0;j<d-1;j+=1.4)b.ground(x,z-d*.5+j,3.26,.046,'#a79b8d',.28)
+  }
+  for(const [x,z] of [[64.4,6.4],[64.4,-14.9]]){
+    b.column(x,3.25,z,.095,6.5,metal)
+    b.box(x,5.23,z,.56,1.71,.63,charcoal)
+    for(let j=0;j<3;j++)b.oval(x,5.72-.48*j,z-.33,.185,.19,.062,j===2?'#47d194':'#503c38')
+    b.box(x-2.5,6.36,z,5.26,.15,.2,metal)
+    b.box(x-5,5.88,z,.64,1.58,.6,charcoal)
+    b.oval(x-5,5.44,z-.32,.18,.18,.085,'#42d781')
+  }
   // Av. Corrientes 992. The two perpendicular wings join at a round clock turret.
   mass(85,17,22,17.6,27.7,limestone)
   mass(71,19.9,6,11.8,27.7,limestone)
@@ -123,6 +158,14 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
       f.block(0,y,.14,1.32,2.23,.13,dark)
       f.block(0,y,.22,.079,2.23,.08,limestone)
       f.block(0,y-1.16,.16,1.7,.16,.4,cornice)
+      f.block(-1.1,y,.14,.24,3.63,.24,limestone)
+      f.block(-1.1,y+1.5,.21,.46,.31,.34,cornice)
+      if(k===3)lintel(x,z,a,0,y+.66,.87)
+      if(k===4||k===5){
+        f.block(0,y-1.19,.41,2,.21,.71,cornice)
+        f.block(0,y-.28,.68,2,.062,.065,metal)
+        for(let i=-3;i<=3;i++)f.block(i*.29,y-.71,.68,.04,.82,.059,metal)
+      }
     }
   }
   // The ribbon display follows the curvature of the building.
@@ -133,7 +176,14 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     for(const s of [-1,1])b.add(cylinder,74,y+s*h/2,14,r+.04,.14,r+.04,charcoal)
   }
   const menu=ledMenu()
-  ribbon(4.4,1.92,6.77,menu)
+  const lowerBand=paint(1024,192,c=>{
+    fill(c,'#fff4df',0,0,1024,192)
+    for(const x of [87,939]){
+      fill(c,'#ae171d',x-85,0,170,192);arches(c,x,91,119)
+    }
+    label(c,'McDonald’s',512,100,114,603,'#292223')
+  })
+  ribbon(4.4,1.92,6.77,lowerBand)
   ribbon(13.2,1.89,7.47,menu)
   const ad=paint(1024,128,c=>{
     fill(c,'#e1a42c',0,0,1024,128)
@@ -155,10 +205,17 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     const a=i*pi/7
     b.box(74+4.5*Math.sin(a),29.8,14+4.5*Math.cos(a),.91,2.06,.2,dark,a)
   }
+  for(let j=0;j<14;j++){
+    const a=(j+.5)*pi/7
+    face(74,14,a).block(0,29.9,4.46,.24,3.39,.41,cornice)
+    face(74,14,a).block(0,31.23,4.62,.46,.37,.57,limestone)
+  }
   b.add(cylinder,74,31.85,14,4.93,.56,4.93,cornice)
   b.add(new T.CylinderGeometry(1.89,4.53,3.2,36),74,33.7,14,1,1,1,'#bda98c')
   b.add(cylinder,74,36,14,1.9,2.04,1.9,limestone)
-  b.spire(74,38.65,14,2.05,3.3,'#8c7b68')
+  b.add(cylinder,74,35.26,14,2.2,.21,2.2,cornice)
+  b.oval(74,37.1,14,1.89,1.61,1.89,'#877e70')
+  b.spire(74,39,14,.98,2.68,'#887660')
   b.column(74,42.3,14,.078,6.2,metal)
   const clock=paint(256,256,c=>{
     c.translate(128,128)
@@ -177,6 +234,12 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     b.box(x,1.03,5.84,1.3,.14,1.1,'#885d42')
   }
   b.box(84,1.44,4.11,22,.1,.12,dark)
+  b.box(84,.6,4.11,22,.41,.13,dark)
+  for(let j=0;j<43;j++)b.box(73+j*.5,1,4.11,.052,.92,.052,dark)
+  for(const x of [75.7,78.3,81.7,84.3,87.7,90.3]){
+    b.box(x,.72,5.84,.6,.82,.65,'#855839')
+    b.box(x,1.16,5.84,.61,.34,.12,metal)
+  }
   for(let i=0;i<=22;i+=2)b.box(73+i,.85,4.11,.081,1.23,.081,dark)
 
   // Tostado on the opposite ochava, Kentucky on Corrientes and KFC along Pellegrini.
@@ -205,7 +268,9 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   const led=face(67.92,-36.3,west)
   led.block(0,13.91,.17,16.17,19.56,.52,'#5f6365')
   led.block(0,17.5,.44,15.15,10.26,.44,charcoal)
-  led.poster(display('travel'),0,17.55,.71,14.44,9.33)
+  const screen=led.poster(display('travel'),0,17.55,.71,14.44,9.33)
+  const second=led.poster(display('night'),0,17.55,.73,14.44,9.33)
+  screen.renderOrder=1;second.renderOrder=2
   led.poster(wordmark('Atacama','#636772'),0,11.25,.7,8.75,1.94)
   led.block(0,6.17,.39,16.12,7.34,.68,charcoal)
   led.poster(display('corner'),0,6.45,.76,13.52,6.46)
@@ -263,5 +328,10 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   const subway=face(-70.84,-22, east)
   subway.block(0,4.45,.52,7,1.31,.84,'#136348')
   subway.poster(wordmark('SUBWAY','#136348','#ffdd4f'),0,4.45,.96,6.77,1.25)
+  return (time:number)=>{
+    second.material.opacity=T.MathUtils.smoothstep(Math.sin(time*.65),-.15,.15)
+    second.visible=second.material.opacity>0
+    screen.visible=second.material.opacity<1
+  }
 }
 
