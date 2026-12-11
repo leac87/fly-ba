@@ -1,0 +1,260 @@
+import * as T from 'three'
+import {Batch,paint,panel,random} from './shapes'
+import {arches,fill,label,wordmark,display,ledMenu,charcoal,ivory} from './signage'
+import type {Solid} from './flight'
+const pi=Math.PI,west=-pi/2,east=pi/2
+const limestone='#e4d7c2',cornice='#fcf1d9',dark='#2c3842',metal='#56626b'
+export function hasCustomFront(x:number,z:number){
+  return (x>=66&&x<98&&z>7&&z<25)||(x>66&&x<99&&z<-17&&z>-54)||
+    (x<-68&&x>-88&&z>11&&z<73)
+}
+
+export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
+  const rng=random(447)
+  const cylinder=new T.CylinderGeometry(1,1,1,40)
+  function mass(x:number,z:number,w:number,d:number,h:number,color:string,rotation=0){
+    b.box(x,h/2,z,w,h,d,color,rotation)
+    solids.push({x,z,w,d,h,rotation})
+  }
+  function face(x:number,z:number,angle:number){
+    const dx=Math.cos(angle),dz=-Math.sin(angle)
+    return {
+      block(u:number,h:number,v:number,w:number,height:number,depth:number,color:string,rx=0){
+        b.box(x+dx*u-dz*v,h,z+dz*u+dx*v,w,height,depth,color,angle,rx)
+      },
+      poster(map:T.Texture,u:number,y:number,v:number,w:number,h:number,lit=true){
+        return panel(group,map,x+dx*u-dz*v,y,z+dz*u+dx*v,w,h,angle,0,lit)
+      }
+    }
+  }
+  function billboard(x:number,z:number,y:number,w:number,h:number,angle:number,ad:T.Texture){
+    const f=face(x,z,angle)
+    f.block(0,y,0,w+.42,h+.42,.56,charcoal)
+    f.poster(ad,0,y,.3,w,h)
+    for(let i=0;i<=4;i++){
+      const u=w*(i-2)/4
+      f.block(u,y-1.12,-.5,.17,h+2.7,.19,metal)
+      f.block(u,y-1.44,-2.05,.14,h+2.6,.17,metal,.48)
+    }
+    for(const k of [-1,0,1])f.block(0,y+k*h*.41,-.6,w,.15,.17,metal)
+  }
+
+  // Stone façades, narrow window bays, roller shutters and split air conditioners.
+  function bays(x:number,z:number,a:number,w:number,n:number,first:number,floors:number,step:number,ornate=false){
+    const f=face(x,z,a)
+    const bay=w/n
+    for(let i=0;i<n;i++){
+      const u=bay*(i+.5)-w/2
+      for(let j=0;j<floors;j++){
+        const y=first+j*step,h=step*.62,ww=bay*(ornate?.51:.59)
+        f.block(u,y,.045,ww+.32,h+.35,.18,ornate?cornice:'#c8baa5')
+        f.block(u,y,.157,ww,h,.12,rng()<.36?'#78868c':'#44505c')
+        f.block(u,y,.224,.073,h,.04,limestone)
+        if(rng()<.66){
+          const cover=rng()**2*h*.93
+          f.block(u,y+h/2-cover/2,.246,ww,cover+.02,.06,rng()<.66?'#d8cdbb':'#a59788')
+        }
+        f.block(u,y-h/2-.12,.24,ww+.4,.16,.46,ornate?cornice:'#ae9f8c')
+        if(rng()<.41){
+          f.block(u+ww*.3,y-h/2-.37,.39,.81,.47,.49,'#d1c9ba')
+          f.block(u+ww*.22,y-h/2-.37,.65,.45,.31,.035,'#666b6a')
+        }
+        if(ornate){
+          f.block(u-bay/2+.14,y,.17,.28,step,.24,limestone)
+          f.block(u-bay/2+.14,y+step*.4,.22,.49,.31,.32,cornice)
+          f.block(u,y+h*.5+.23,.24,ww+.62,.22,.38,cornice)
+          if(j===2||j===4){
+            f.block(u,y-h*.5+.56,.54,ww+.38,.075,.085,metal)
+            for(let k=-3;k<=3;k++) f.block(u+k*ww*.17,y-h*.5+.24,.54,.04,.62,.043,metal)
+          }
+        }
+      }
+    }
+  }
+  const amber='#edb367'
+  function shop(x:number,z:number,a:number,w:number,sign:T.Texture,awning=false){
+    const f=face(x,z,a)
+    f.block(0,2.34,.12,w,4.5,.31,charcoal)
+    const count=Math.max(2,Math.round(w/3.8))
+    for(let j=0;j<count;j++){
+      const u=(j+.5)*w/count-w/2
+      f.block(u,1.96,.32,w/count-.24,3.27,.22,'#283846')
+      f.block(u,2.93,.45,w/count-.45,.14,.07,amber)
+      f.block(u,1.95,.46,.11,3.4,.19,metal)
+      f.block(u-w/count*.5,2.23,.45,.32,4.19,.46,awning?limestone:charcoal)
+      if(awning){
+        f.block(u,6.3,.25,2.4,2.51,.46,'#3d3734')
+        f.block(u,7.46,.75,2.65,.19,1.24,'#312f2d',.47)
+        for(const s of [-1,1])f.block(u+s*.6,6.49,.52,.07,.88,.07,amber)
+      }
+    }
+    f.block(0,4.26,.42,w,1.67,.45,charcoal)
+    f.poster(sign,0,4.27,.67,w-.15,1.55)
+  }
+  const shopSign=paint(1024,110,c=>{
+    fill(c,charcoal,0,0,1024,110)
+    label(c,"McDonald’s",475,58,85,674)
+    for(const x of [77,942])arches(c,x,53,87)
+  })
+  // Av. Corrientes 992. The two perpendicular wings join at a round clock turret.
+  mass(85,17,22,17.6,27.7,limestone)
+  mass(71,19.9,6,11.8,27.7,limestone)
+  b.add(cylinder,74,13.85,14,6,27.7,6,limestone)
+  solids.push({x:74,z:14,w:10,d:10,h:36,rotation:0})
+  bays(85,8.2,pi,22,7,10,5,3.63,true)
+  bays(68,19.9,west,11.8,4,10,5,3.63,true)
+  bays(96,17,east,17.6,6,3,7,3.65,true)
+  shop(85,8.19,pi,22,shopSign,true)
+  shop(67.99,19.9,west,11.8,shopSign,true)
+  for(const y of [5.26,8.17,12.05,18.91,26.31,27.71]){
+    const depth=y>26?.78:.45
+    b.add(cylinder,74,y,14,6+depth,.37,6+depth,cornice)
+    b.box(85,y,8.18,22,.37,2*depth,cornice)
+    b.box(68,y,19.9,depth*2,.37,11.8,cornice)
+  }
+  for(let j=0;j<4;j++){
+    const a=pi+(j+.5)*pi/8,x=74+Math.sin(a)*6,z=14+Math.cos(a)*6
+    const f=face(x,z,a)
+    f.block(0,2.03,.04,2.29,3.82,.18,dark)
+    f.block(-1.07,2.03,.14,.23,4,.4,limestone)
+    for(let k=0;k<6;k++){
+      const y=6.27+k*3.62
+      f.block(0,y,.01,1.51,2.56,.2,cornice)
+      f.block(0,y,.14,1.32,2.23,.13,dark)
+      f.block(0,y,.22,.079,2.23,.08,limestone)
+      f.block(0,y-1.16,.16,1.7,.16,.4,cornice)
+    }
+  }
+  // The ribbon display follows the curvature of the building.
+  function ribbon(y:number,h:number,r:number,tex:T.Texture){
+    const geo=new T.CylinderGeometry(r,r,h,36,1,true,pi,pi/2)
+    const band=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex}))
+    band.position.set(74,y,14);group.add(band)
+    for(const s of [-1,1])b.add(cylinder,74,y+s*h/2,14,r+.04,.14,r+.04,charcoal)
+  }
+  const menu=ledMenu()
+  ribbon(4.4,1.92,6.77,menu)
+  ribbon(13.2,1.89,7.47,menu)
+  const ad=paint(1024,128,c=>{
+    fill(c,'#e1a42c',0,0,1024,128)
+    label(c,"McDonald’s",510,67,85,734,charcoal)
+    for(const x of [70,944]){
+      fill(c,'#b51e24',x-63,0,126,128);arches(c,x,64,93)
+    }
+  })
+  for(const [x,z,a,w] of [[84,8.2,pi,20],[68,19.5,west,11]]){
+    const f=face(x,z,a)
+    f.block(0,13.2,1.19,w,2.06,.56,charcoal)
+    f.poster(ad,0,13.2,1.49,w,1.83)
+    for(let i=0;i<=w;i+=2)f.block(i-w/2,12.12,.65,.11,.18,1.63,metal)
+  }
+  b.box(84.7,27.91,17.4,22.3,.19,15.6,'#9b6551')
+  b.box(86,29.2,17,11,2.55,6,'#bdab91')
+  b.add(cylinder,74,29.85,14,4.53,4.02,4.53,limestone)
+  for(let i=0;i<14;i++){
+    const a=i*pi/7
+    b.box(74+4.5*Math.sin(a),29.8,14+4.5*Math.cos(a),.91,2.06,.2,dark,a)
+  }
+  b.add(cylinder,74,31.85,14,4.93,.56,4.93,cornice)
+  b.add(new T.CylinderGeometry(1.89,4.53,3.2,36),74,33.7,14,1,1,1,'#bda98c')
+  b.add(cylinder,74,36,14,1.9,2.04,1.9,limestone)
+  b.spire(74,38.65,14,2.05,3.3,'#8c7b68')
+  b.column(74,42.3,14,.078,6.2,metal)
+  const clock=paint(256,256,c=>{
+    c.translate(128,128)
+    for(const [i,shade] of [charcoal,'#ede7d2'].entries()){
+      c.fillStyle=shade;c.beginPath();c.arc(0,0,125-i*15,0,2*pi);c.fill()
+    }
+    for(let j=0;j<12;j++){fill(c,charcoal,-4,-104,8,20);c.rotate(pi/6)}
+    c.rotate(-1);fill(c,charcoal,-6,-60,12,68)
+    c.rotate(2);fill(c,charcoal,-5,-87,10,98)
+  })
+  for(const a of [pi,west])face(74,14,a).poster(clock,0,36,1.94,2.43,2.43)
+  for(let j=0;j<3;j++){
+    const x=77+j*6
+    b.column(x,1.72,5.84,.07,3.11,metal)
+    b.add(new T.CylinderGeometry(.05,1.82,.72,8),x,3.4,5.84,1,1,1,ivory)
+    b.box(x,1.03,5.84,1.3,.14,1.1,'#885d42')
+  }
+  b.box(84,1.44,4.11,22,.1,.12,dark)
+  for(let i=0;i<=22;i+=2)b.box(73+i,.85,4.11,.081,1.23,.081,dark)
+
+  // Tostado on the opposite ochava, Kentucky on Corrientes and KFC along Pellegrini.
+  mass(85.5,-23,23,10,28.2,'#deceb3')
+  mass(71,-25.6,6,4.8,28.2,'#deceb3')
+  mass(73.78,-23.72,7.76,8.21,28.2,'#deceb3',-pi/4)
+  const tostado=wordmark('TOSTADO')
+  for(const [x,z,a,w] of [[84,-18,0,20],[68,-25.34,west,5.3],[70.83,-20.81,-pi/4,7.85]]){
+    const f=face(x,z,a)
+    bays(x,z,a,w,Math.max(1,Math.floor(w/3.2)),9,6,3.26)
+    f.block(0,7.13,.29,w,1.36,.58,charcoal)
+    f.block(0,27.41,.36,w+.22,.47,1.1,limestone)
+    f.block(0,28.4,.18,w+.25,.31,.72,cornice)
+    shop(x,z,a,w,tostado)
+  }
+  billboard(76,-23,33,13,6.5,-.83,display('corner'))
+  const kentucky=face(102,-18,0)
+  kentucky.block(0,6.4,.1,10,12,.6,'#e8d2aa')
+  kentucky.poster(wordmark('Kentucky','#e8d2aa','#a3231f'),0,9,.5,9.9,2.54)
+  shop(102,-17.8,0,10,wordmark('PIZZERÍA','#9c241c'))
+  mass(80,-36.25,24,16.4,23,'#515862')
+  mass(76,-49.2,16,9.1,23,'#9e4039')
+  const led=face(67.92,-36.3,west)
+  led.block(0,13.91,.17,16.17,19.56,.52,'#5f6365')
+  led.block(0,17.5,.44,15.15,10.26,.44,charcoal)
+  led.poster(display('travel'),0,17.55,.71,14.44,9.33)
+  led.poster(wordmark('Atacama','#636772'),0,11.25,.7,8.75,1.94)
+  led.block(0,6.17,.39,16.12,7.34,.68,charcoal)
+  led.poster(display('corner'),0,6.45,.76,13.52,6.46)
+  const kfc=face(67.78,-49.02,west)
+  kfc.block(0,11.5,.15,9.13,23.43,.8,'#b52724')
+  kfc.poster(display('bucket'),0,18.53,.65,7.86,9.29)
+  kfc.poster(display('kfc'),0,9.69,.65,7.86,8)
+  shop(67.23,-49,west,8.65,wordmark('KFC','#bd2334'))
+  billboard(71.6,-85,44.1,15,6.82,west,display('medife'))
+  face(67,-88,west).poster(display('century'),0,34.85,.69,8.45,8.46)
+  // Twin sections of the screen on the far side of Diagonal Norte.
+  const sports=face(67.08,84.5,west)
+  sports.block(0,18.4,0,18.2,21,.59,charcoal)
+  sports.poster(display('power'),-4.28,18.4,.34,9.22,20.66)
+  sports.poster(wordmark('POWERADE','#12223a'),4.5,18.4,.34,8.87,3)
+
+  // Hotel Globales República and its horizontal rows of balconies.
+  mass(-79.5,56.7,17,32.4,36.5,'#c7b9a2')
+  const hotel=face(-71,56.7,east)
+  bays(-79.5,40.5,pi,17,6,3.1,10,3.46)
+  for(let floor=0;floor<10;floor++){
+    const y=5.63+floor*3.09
+    hotel.block(0,y,.08,31,2.58,.3,'#485461')
+    hotel.block(0,y-1.39,.82,32.48,.3,1.98,cornice)
+    hotel.block(0,y-1,1.58,32.28,.59,.28,'#d5dbce')
+    hotel.block(0,y-.53,1.61,32.26,.068,.15,metal)
+    for(let i=0;i<14;i++) {
+      hotel.block(i*2.31-15,y,.27,.13,2.83,.26,ivory)
+      if(rng()<.42)hotel.block(i*2.31-14,y+.51,.32,1.75,1.06,.23,'#ccc1ae')
+    }
+  }
+  for(const s of [-1,1])hotel.block(s*15.7,19,.62,.61,34,1.56,cornice)
+  hotel.block(0,3.66,1.25,32,1.64,2.55,'#182846')
+  hotel.poster(wordmark('GLOBALES REPÚBLICA','#182846'),0,3.68,2.56,21,1.56)
+  hotel.block(0,1.61,.28,31,2.6,.72,dark)
+  for(let j=-5;j<6;j++)hotel.block(j*2.9,1.57,.74,.32,3.1,.7,limestone)
+  billboard(-73.1,56.7,41.28,30.5,9,east,display('siglo'))
+  billboard(-75.4,83,28.25,16.85,8.7,east,display('pago'))
+
+  // Turned stone corner and slate mansard on Cerrito.
+  mass(-79.5,25.84,17,28.6,26.5,limestone)
+  bays(-71,25.84,east,28.6,8,6.57,6,3.48,true)
+  bays(-79.5,11.54,pi,17,5,6.57,6,3.48,true)
+  b.box(-79.5,27,25.84,18,.8,29.6,cornice)
+  b.box(-80,29.32,25.84,16.7,4,27.4,'#546774')
+  for(let j=0;j<10;j++)b.box(-71.74,29.3,13.6+j*2.72,.46,3.23,1.99,'#63818e')
+  b.add(cylinder,-73.8,26.2,14.7,3.61,2.3,3.61,cornice)
+  b.oval(-73.8,27.43,14.7,3.42,4.75,3.42,'#465262')
+  b.spire(-73.8,33.4,14.7,.76,4.42,dark)
+  b.column(-73.8,36.3,14.7,.067,3.64,dark)
+  const subway=face(-70.84,-22, east)
+  subway.block(0,4.45,.52,7,1.31,.84,'#136348')
+  subway.poster(wordmark('SUBWAY','#136348','#ffdd4f'),0,4.45,.96,6.77,1.25)
+}
+
