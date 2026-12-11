@@ -34,12 +34,12 @@ test('the unassisted opening clears the Obelisco',()=>{
     fly(state,neutral,1/90,false)
     assert.equal(hit(state,solids),null)
   }
-  assert.ok(state.z<0)
+  assert.ok(state.z>0)
 })
 test('banking and climbing change course and releasing the controls levels the plane',()=>{
   const state=initial()
   run(state,{turn:1,lift:1,gas:1},1)
-  assert.ok(state.yaw>0&&state.bank>0&&state.y>42&&state.speed>30)
+  assert.ok(state.yaw>Math.PI&&state.bank>0&&state.y>42&&state.speed>30)
   run(state,neutral,3)
   assert.ok(Math.abs(state.pitch)<.001&&Math.abs(state.bank)<.001)
 })
