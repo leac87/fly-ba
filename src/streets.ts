@@ -126,6 +126,23 @@ export function streets(group:T.Group,b:Batch,data:Survey){
   for(const [cx,cz,w,d,n] of [[-257,-310,93,336,87],[1118,532,72,326,58],[1232,492,39,420,40],[1744,527,77,313,42],[1874,508,104,305,54]]){
     for(let j=0;j<n;j++)tree(cx+(rng()-0.5)*w,cz+(rng()-0.5)*d,2.5+rng()*4,rng()<0.08)
   }
+  for(let i=0;i<480;i++){
+    const z=310+rng()*609,side=rng()>.5?1:-1,x=1487+(z-614)*.044+side*(84+rng()*5)
+    const color=pick(['#4e6688','#d5ccae','#ed8d56','#e7c3a2','#22465e','#9d5744'])
+    b.box(x,1.22,z,.45,1.37,.52,color)
+    b.crown(x,2.08,z,.23,.23,.23,'#a06b4a')
+  }
+  for(let j=0;j<36;j++){
+    const z=288+j*18
+    for(const side of [-1,1]){
+      const x=1487+(z-614)*.044+side*83
+      b.box(x,2.94,z,.19,5.3,.19,charcoal)
+      b.box(x,5.69,z,.8,.23,.8,cream)
+      b.box(x,1.13,z+10,1.4,.49,4,'#826446')
+      if((z<535||z>569)&&side<0)tree(x-1.6,z+6,1.93+rng()*1.08)
+      if(side>0&&z>580&&z<716)tree(x+12,z+5,2.72+rng()*1.08)
+    }
+  }
   for(let i=0;i<72;i++) {
     const x=(rng()>0.5?1:-1)*(49+rng()*10),z=(rng()-0.5)*380
     b.box(x,0.93,z,0.53,1.2,0.51,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae']))
@@ -141,19 +158,32 @@ export function streets(group:T.Group,b:Batch,data:Survey){
   }
 }
 
-export function traffic(group:T.Group){
+export function traffic(group:T.Group,data:Survey){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
   const buses=['#3ea5cd','#e34837','#51a475','#ed913a','#5080b2']
-  const vehicle:{lane:number; speed:number; offset:number; color:string; bus:boolean; taxi:boolean; side:number; cross:boolean}[]=[]
-  for(const s of [-1,1])for(let i=0;i<10;i++){
+  const vehicle:{lane:number; speed:number; offset:number; color:string; bus:boolean; taxi:boolean; side:number; street?:number[]}[]=[]
+  for(const s of [-1,1])for(let i=0;i<9;i++){
     const bus=i===0
-    const num=bus?11:i===9?16:29
+    const num=bus?11:27
     for(let j=0;j<num;j++){
       const color=bus?buses[j%5]:cars[Math.floor(10*rng())]
       vehicle.push({offset:((j+rng()*0.56)/num-0.5)*1100,side:s,
-        lane:bus?7.8:i<=6?13.45+(i-1)*4.1:i<=8?56.4+(i-7)*4.3:124,
-        speed:bus?7:9.5+(i%5)*1.13,color,bus,taxi:color==='#ffc332'||color==='#ffbf24',cross:i===9})
+        lane:bus?7.8:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
+        speed:bus?7:9.5+(i%5)*1.13,color,bus,taxi:color==='#ffc332'||color==='#ffbf24'})
+    }
+  }
+  for(const p of data.street){
+    if(p.length!==5)continue
+    const x=p[1]/2,z=p[2]/2,dx=p[3]/2-x,dz=p[4]/2-z,d=Math.hypot(dx,dz)
+    if(x<70||d<40||Math.abs(z-x*.46)>495||x>1890||(!p[0]&&rng()<.3))continue
+    const n=Math.max(1,Math.round(d/(p[0]?29:59)))
+    const side=rng()<.5?1:-1
+    const shift=side*(p[0]?3.2:1.45)
+    for(let i=0;i<n;i++){
+      const color=cars[Math.floor(rng()*cars.length)]
+      vehicle.push({speed:7+2*p[0],side,offset:d*(i+rng()*.5)/n,lane:0,color,bus:false,
+        taxi:color.startsWith('#ff'),street:[x+dz/d*shift,z-dx/d*shift,dx,dz,d,Math.atan2(dx,dz)]})
     }
   }
   const body=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),vehicle.length*3)
@@ -170,16 +200,21 @@ export function traffic(group:T.Group){
     let count=0
     function piece(x:number,y:number,z:number,w:number,h:number,d:number,angle:number){
       dummy.rotation.y=angle
-      dummy.position.set(x,y,z)
+      dummy.position.set(x,y+0.1,z)
       dummy.scale.set(w,h,d)
       dummy.updateMatrix()
       body.setMatrixAt(count++,dummy.matrix)
     }
     for(const v of vehicle){
       let z=((v.offset+550+t*v.speed)%1100-550)*-v.side
-      let x=v.side*(v.lane<60?lane(v.lane,z):v.lane)
-      let a=v.lane<60?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
-      if(v.cross){x=z;z=v.side*124+2;a=pi/2}
+      let x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
+      let a=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
+      if(v.street){
+        const [ox,oz,dx,dz,len,angle]=v.street
+        const t0=((v.offset+t*v.speed)%len)/len
+        const progress=v.side>0?t0:1-t0
+        x=ox+progress*dx;z=oz+progress*dz;a=angle
+      }
       if(v.bus){
         piece(x,0.84,z,2.7,1.62,12.2,a)
         piece(x,2.17,z,2.65,1.1,12.14,a)
