@@ -16,7 +16,8 @@ function atmosphere(scene:T.Scene){
     void main(){
       vec3 v=normalize(pos);
       float y=clamp(v.y,0.,1.);
-      vec3 horizon=vec3(0.86,0.88,0.86);
+      vec3 horizon=vec3(0.60,0.742,0.838);
+      horizon+=vec3(.24,.16,.075)*smoothstep(.0,.049,y);
       vec3 c=mix(horizon,vec3(.066,.481,.93),1.-exp(-y*9.));
       c=mix(c,vec3(.022,.225,.66),smoothstep(.035,.57,y));
       float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,.47))));
@@ -41,9 +42,12 @@ function atmosphere(scene:T.Scene){
         #include <colorspace_fragment>
       }`
   })
-  for(let i=0;i<65;i++){
-    const a=i*2.4, d=1420+rng()*790, h=(i%3?0.056+rng()*0.296:0.38+rng()*0.42)*d, size=30+rng()*91
-    if(Math.abs(Math.sin(a))<0.36 && Math.cos(a)>0 && h/d<.56)continue
+  const nearClouds=[[-.29,.157,79],[.245,.103,52],[.48,.218,89],[-.025,.068,27],[-.64,.211,109]]
+  for(let i=-nearClouds.length;i<63;i++){
+    const d=1420+rng()*790
+    const [a,level,size]=i<0?nearClouds[-i-1]:[i*2.4,i%3?.055+rng()*.284:.45+rng()*.38,25+rng()*68]
+    const h=d*level
+    if(i>=0&&Math.abs(Math.sin(a))<.7&&Math.cos(a)>0&&h/d<.43)continue
     const cx=Math.sin(a)*d, cz=-Math.cos(a)*d
     for(let j=-4;j<=4;j++){
       const offset=j*size*0.48
@@ -51,7 +55,7 @@ function atmosphere(scene:T.Scene){
       cloud.oval(cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
         r*1.26,r*0.87,r,'#ffffff',-a,cloudMat)
     }
-    cloud.oval(cx,h-size*0.16,cz,2.52*size,size*0.12,size,'#ffffff',-a,cloudMat)
+    cloud.oval(cx,h-size*0.13,cz,2.43*size,size*0.138,size,'#ffffff',-a,cloudMat)
   }
   cloud.mount(sky,false,false)
   scene.add(sky)
@@ -68,6 +72,15 @@ function atmosphere(scene:T.Scene){
   sun.shadow.normalBias=0.13
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun)
+  const distant=new Batch()
+  for(let i=0;i<2350;i++){
+    const x=rng()*3200-1800,z=rng()*3880-1760
+    if(Math.hypot(x-Math.max(0,Math.min(1600,x)),z-Math.max(0,Math.min(640,x*.39)))<1270)continue
+    if(x>1190)continue
+    const h=18+Math.pow(rng(),2.5)*117
+    distant.box(x,h/2,z,25+rng()*34,h,27+rng()*32,rng()<.4?'#95a9b6':'#b4b8b4')
+  }
+  distant.mount(scene,false,false)
   return sky
 }
 
@@ -85,7 +98,7 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
   const batch=new Batch()
   const water=blocks(city,batch,solids,data)
   streets(city,batch,data)
-  const flags=plaza(city,batch), vehicles=traffic(city)
+  const flags=plaza(city,batch), vehicles=traffic(city,data)
   batch.mount(city)
   const plane=airplane()
   scene.add(city,plane.pivot)
@@ -112,6 +125,8 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
     roll=snap?0:approach(roll,s.bank,5.6,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
+    const near=cockpit?.3:1.2
+    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
     plane.display(time,s,cockpit)
     if(cockpit){
       camera.position.set(0,1.09,-0.12).applyQuaternion(plane.pivot.quaternion).add(plane.pivot.position)
