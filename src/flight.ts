@@ -1,8 +1,8 @@
-// Metres, seconds and radians. North is -Z. Yaw increases clockwise.
+// Metres, seconds and radians. -Z follows the avenue, 2.86° west of true north.
 export const DEG = Math.PI / 180
 export const BLOCK = 124
-export const AVENUE = 78
-export const LIMIT = BLOCK * 8
+export const LIMIT = 790
+export const OFFICE={x:1641,z:644}
 export const HEIGHT_LIMIT = 265
 export const OBELISK = 67.5
 export const clamp = (v:number, min:number, max:number) => Math.max(min, Math.min(v, max))
@@ -14,13 +14,27 @@ export interface State {
 }
 
 export function initial():State {
-  return {x:19, y:42, z:159, yaw:-3*DEG, pitch:0, bank:7*DEG, speed:28, time:0}
+  return {x:20, y:41, z:161, yaw:0, pitch:0, bank:-10*DEG, speed:30, time:0}
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[] }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
+// Footprint coordinates are packed in half-metres after the height and facade fields.
+function inside(x:number,z:number,path:number[]) {
+  let odd=false
+  x*=2;z*=2
+  for(let i=2,j=path.length-2;i<path.length;j=i,i+=2){
+    const ax=path[i],az=path[i+1],bx=path[j],bz=path[j+1]
+    if((az>z)!==(bz>z) && (x<ax+(bx-ax)*(z-az)/(bz-az)))odd=!odd
+  }
+  return odd
+}
+export function corridor(s:Pick<State,'x'|'z'>) {
+  const t=clamp((s.x*OFFICE.x+s.z*OFFICE.z)/(OFFICE.x**2+OFFICE.z**2),0,1)
+  return Math.hypot(s.x-t*OFFICE.x,s.z-t*OFFICE.z)
+}
 export function hit(s:State, solids:Solid[]):Crash | null {
   if (s.y < 1.5) return 'Street'
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
@@ -29,6 +43,10 @@ export function hit(s:State, solids:Solid[]):Crash | null {
     if (s.y > b.h+0.9) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
+    if(b.outline){
+      if(Math.abs(dx)<=b.w/2+1 && Math.abs(dz)<=b.d/2+1 && inside(s.x,s.z,b.outline))return 'Building'
+      continue
+    }
     const c = Math.cos(b.rotation), a = Math.sin(b.rotation)
     if (Math.abs(dx*c-dz*a)<b.w/2+1.7 && Math.abs(dx*a+dz*c)<b.d/2+1.7) return 'Building'
   }
@@ -37,9 +55,9 @@ export function hit(s:State, solids:Solid[]):Crash | null {
 
 export function fly(s:State, input:Controls, dt:number, returning:boolean) {
   // Coordinated turns with a little rudder assist, especially at low speed.
-  const home = Math.atan2(-s.x, s.z)
+  const home = Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2)
   const turn = returning ? clamp(angleDelta(s.yaw,home)*2,-1,1) : input.turn
-  const lift = returning ? clamp((96-s.y)/15, -0.5, 1) : input.lift
+  const lift = returning ? clamp((200-s.y)/15, -0.5, 1) : input.lift
   const targetPitch = lift * (lift>0 ? 0.62 : 0.52)
   s.bank = approach(s.bank, turn * 0.84, 4.4,dt)
   s.pitch = approach(s.pitch, targetPitch, 3.2,dt)
