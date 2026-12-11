@@ -14,7 +14,7 @@ export interface State {
 }
 
 export function initial():State {
-  return {x:20, y:41, z:161, yaw:0, pitch:0, bank:-10*DEG, speed:30, time:0}
+  return {x:17, y:39, z:-176, yaw:Math.PI, pitch:0, bank:10*DEG, speed:27, time:0}
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
