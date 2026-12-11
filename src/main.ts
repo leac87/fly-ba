@@ -1,13 +1,29 @@
 import './style.css'
 import {Engine} from './audio'
-import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT} from './flight'
-import {el,instruments} from './hud'
+import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,corridor,OFFICE} from './flight'
+import {guide,pathLength} from './guide'
+import {loadCity} from './city'
+import {el,instruments,prepareMap} from './hud'
 import {world} from './world'
 
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
-function run(){
-  const {solids,render}=world(canvas)
+async function run(){
+  const data=await loadCity()
+  prepareMap(data)
+  const {solids,render}=world(canvas,data)
+  let assisted=true,travel=0,visited=false
+  function autopilot(value:boolean){
+    assisted=value
+    el('auto').setAttribute('aria-pressed',String(value))
+    el('auto').title=value?'Take control (G)':'Restart the guided route (G)'
+  }
+  function toggleGuide(){
+    if(!assisted&&phase==='playing')reset(true)
+    autopilot(!assisted)
+    toast(assisted?'Guided flight to Salesforce':'Free flight')
+  }
+  el('auto').onclick=toggleGuide
   const engine=new Engine()
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
@@ -36,7 +52,7 @@ function run(){
     if(dialog){
       release()
       el('status').textContent=next==='crashed'?'Flight ended':'Flight paused'
-      el('message').textContent=next==='crashed'?'You made contact with the city.':'Free flight over Buenos Aires'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
       el('resume').textContent=next==='crashed'?'Fly again':previous==='ready'?'Start flight':'Resume flight'
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
       el('resume').focus({preventScroll:true})
@@ -46,6 +62,8 @@ function run(){
   }
   function reset(start:boolean){
     s=initial()
+    travel=0
+    visited=false
     release()
     returning=false
     look=elevate=0
@@ -99,6 +117,7 @@ function run(){
       return
     }
     if(phase==='paused'||phase==='crashed')return
+    if(code==='KeyG')toggleGuide()
     if(code==='KeyM')audio()
     if(code==='KeyC')switchView()
     if(inputs.includes(code)){
@@ -153,11 +172,20 @@ function run(){
         lift:clamp(down('ArrowUp')-down('ArrowDown')+touchY,-1,1),
         gas:down('KeyW')-down('KeyS')
       }
+      if(assisted&&(input.turn||input.lift)){
+        autopilot(false)
+        toast('Free flight')
+      }
       for(let left=dt;left>0;left-=1/90){
-        const distance=Math.hypot(s.x,s.z)
+        const distance=corridor(s)
         if(distance>LIMIT&&!returning){returning=true;toast('Returning to the city center')}
         if(distance<LIMIT-35&&returning){returning=false;toast('You have control')}
-        fly(s,input,Math.min(left,1/90),returning)
+        if(assisted)travel=guide(s,travel,Math.min(left,1/90),input.gas)
+        else fly(s,input,Math.min(left,1/90),returning)
+        if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
+          visited=true
+          toast('Salesforce · Juana Manso 999')
+        }
         if(hit(s,solids)){change('crashed');break}
       }
       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
@@ -167,14 +195,15 @@ function run(){
       engine.update(s.speed,phase==='playing'||phase==='ready')
       lastHud=now
     }
-    render(s,time,dt,mode,look,elevate,snap)
+    const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
+    render(s,time,dt,mode,look-orbit*1.54,elevate-orbit*0.31,snap)
     snap=false
   }
   frame(last)
   el('load').remove()
 }
-try{run()}catch(err){
+run().catch(err=>{
   console.error(err)
   el('load').textContent='Could not start the flight. Check that WebGL 2 is enabled and reload.'
-}
+})
 
