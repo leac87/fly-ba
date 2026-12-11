@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {blocks} from './city'
+import {blocks,type Survey} from './city'
 import {plaza} from './plaza'
 import {streets,traffic} from './streets'
 import {Batch,random} from './shapes'
@@ -17,8 +17,8 @@ function atmosphere(scene:T.Scene){
       vec3 v=normalize(pos);
       float y=clamp(v.y,0.,1.);
       vec3 horizon=vec3(0.86,0.88,0.86);
-      vec3 c=mix(horizon,vec3(.155,.596,.966),1.-exp(-y*7.));
-      c=mix(c,vec3(.022,.225,.66),smoothstep(.04,.74,y));
+      vec3 c=mix(horizon,vec3(.066,.481,.93),1.-exp(-y*9.));
+      c=mix(c,vec3(.022,.225,.66),smoothstep(.035,.57,y));
       float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,.47))));
       c+=vec3(.6,.425,.23)*pow(glow,10.)+vec3(.9)*smoothstep(.998,.999,glow);
       gl_FragColor=vec4(c,1.);
@@ -42,46 +42,49 @@ function atmosphere(scene:T.Scene){
       }`
   })
   for(let i=0;i<65;i++){
-    const a=i*2.4, d=1420+rng()*790, h=(i%3?0.056+rng()*0.296:0.38+rng()*0.42)*d, size=45+rng()*104
+    const a=i*2.4, d=1420+rng()*790, h=(i%3?0.056+rng()*0.296:0.38+rng()*0.42)*d, size=30+rng()*91
+    if(Math.abs(Math.sin(a))<0.36 && Math.cos(a)>0 && h/d<.56)continue
     const cx=Math.sin(a)*d, cz=-Math.cos(a)*d
     for(let j=-4;j<=4;j++){
       const offset=j*size*0.48
       const r=size*(1-Math.abs(j)*0.164)*(0.55+rng()*0.6)
-      cloud.oval(cx+Math.cos(a)*offset,h+0.31*r,cz+Math.sin(a)*offset,
-        r*1.44,r*0.77,r,'#ffffff',-a,cloudMat)
+      cloud.oval(cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
+        r*1.26,r*0.87,r,'#ffffff',-a,cloudMat)
     }
-    cloud.oval(cx,h-size*0.16,cz,2.52*size,size*0.2,size,'#ffffff',-a,cloudMat)
+    cloud.oval(cx,h-size*0.16,cz,2.52*size,size*0.12,size,'#ffffff',-a,cloudMat)
   }
   cloud.mount(sky,false,false)
   scene.add(sky)
-  scene.fog=new T.FogExp2('#d4e5ec',0.00179)
-  scene.add(new T.HemisphereLight('#e2f3ff','#ffdeca',1.98))
-  const sun=new T.DirectionalLight('#fff2d5',2.58)
-  sun.position.set(-255,336,185)
+  scene.fog=new T.FogExp2('#c5dcec',0.00118)
+  scene.add(new T.HemisphereLight('#e0efff','#f5e6ed',1.67))
+  const sun=new T.DirectionalLight('#fff2dc',3.11)
+  sun.position.set(800-1060,1600,305+953)
+  sun.target.position.set(800,0,305)
+  scene.add(sun.target)
   sun.castShadow=true
-  sun.shadow.mapSize.set(3072,3072)
-  Object.assign(sun.shadow.camera,{near:1,far:1040,left:-387,right:387,top:387,bottom:-387})
-  sun.shadow.bias=-0.00018
+  sun.shadow.mapSize.set(4096,4096)
+  Object.assign(sun.shadow.camera,{near:10,far:4040,left:-1420,right:1420,top:1060,bottom:-1060})
+  sun.shadow.bias=-0.000046
   sun.shadow.normalBias=0.13
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun)
   return sky
 }
 
-export function world(canvas:HTMLCanvasElement){
+export function world(canvas:HTMLCanvasElement,data:Survey){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   // Only the city casts into this large map. Its lighting is static.
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
-  const camera=new T.PerspectiveCamera(54,1,0.14,4100)
+  const camera=new T.PerspectiveCamera(54,1,0.54,4100)
   const scene=new T.Scene(),city=new T.Group()
   const sky=atmosphere(scene)
   const solids:Solid[]=[]
   const batch=new Batch()
-  blocks(city,batch,solids)
-  streets(city,batch)
+  const water=blocks(city,batch,solids,data)
+  streets(city,batch,data)
   const flags=plaza(city,batch), vehicles=traffic(city)
   batch.mount(city)
   const plane=airplane()
@@ -99,6 +102,7 @@ export function world(canvas:HTMLCanvasElement){
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean){
+    water(time)
     flags(time)
     vehicles(time)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
@@ -111,14 +115,14 @@ export function world(canvas:HTMLCanvasElement){
       camera.position.set(0,1.09,-0.12).applyQuaternion(plane.pivot.quaternion).add(plane.pivot.position)
       camera.quaternion.copy(plane.pivot.quaternion)
       camera.rotateY(-look)
-      camera.rotateX(-0.12+elevate)
+      camera.rotateX(-0.084+elevate)
     }else{
       const distance=mode===0?20:36
       const follow=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
       const tilt=(mode===0?-0.178:-0.40)+pitch*0.76+elevate
-      const angle=yaw+look
+      const angle=yaw+look-0.029*Math.exp(-s.time*1.7)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
-      displacement.set(0,follow*(portrait?0.152:0.186),follow).applyQuaternion(camera.quaternion)
+      displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
       camera.position.y=Math.max(2.2,camera.position.y)
     }
