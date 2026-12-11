@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Batch, paint, panel, random} from './shapes'
+import {Batch, paint, random} from './shapes'
 import {OBELISK} from './flight'
 
 function hedge(group:T.Group) {
@@ -69,12 +69,19 @@ export function plaza(group:T.Group,b:Batch) {
     garden.receiveShadow=true;group.add(garden)
     b.box(0,.16,s*31,39,.34,30,'#dfd4c4')
     b.add(disc,0,.185,s*40,15,.37,15,'#d8c9b2')
-    b.box(0,.204,s*33,29.6,.095,25,'#d8c9b2')
     b.ground(0,s*24,30,.19,'#ad9e90',.385)
     for(const side of [-1,1]){
-      b.ground(side*10.35,s*77,2.4,75,'#f0e2cc',.372,-s*side*.212)
-      b.ground(side*5.42,s*75,1.68,25.9,'#d1b582',.38,-s*side*.472)
-      b.ground(side*5.3,s*76,1.1,23,'#e9c784',.411,s*side*.454)
+      // Follow the taper of the lawn and converge at the bus platforms.
+      const path=new T.Shape()
+      path.moveTo(16,45)
+      path.bezierCurveTo(16,67,5.2,92,1,118)
+      path.lineTo(2.95,118)
+      path.bezierCurveTo(7,92,18.2,67,18.2,45);path.closePath()
+      const walk=new T.Mesh(new T.ShapeGeometry(path),new T.MeshLambertMaterial({color:'#e7d8bc',side:T.DoubleSide}))
+      walk.rotation.x=-Math.PI/2;walk.scale.set(side,-s,1);walk.position.y=.304;walk.receiveShadow=true
+      group.add(walk)
+      b.ground(side*5.45,s*75,1.45,26.2,'#d1b582',.33,-s*side*.437)
+      b.ground(side*4.86,s*75,1.3,26.1,'#e9c784',.351,s*side*.389)
       for(let j=0;j<16;j++){
         b.crown(side*(3+rng()*(9-j*.47)),.46,(61+j*2.4)*s,1.04,.37,1.21,rng()>.5?'#819643':'#767f39')
       }
@@ -120,11 +127,11 @@ export function plaza(group:T.Group,b:Batch) {
     b.box(dx*2.35,59.57,dz*2.35,0.98,0.1,0.16,'#fffbed',a)
     if(i===2) b.box(0,2.6,-3.48,1.25,2.62,0.14,'#7b6d59')
   }
-  const text=paint(256,256,c=>{
-    c.font='bold 22px Georgia';c.fillStyle='#b2a798';c.textAlign='center'
-    ;['BUENOS AIRES','A LA REPÚBLICA','•','1536  –  1936'].forEach((line,i)=>c.fillText(line,128,50+i*32))
-  })
-  panel(group,text,0,10,3.32,4,4,0,-0.022)
+  // Recessed dedication on the south face, represented at flight scale.
+  for(let j=0;j<9;j++){
+    const y=11.5-j*.28
+    b.box(0,y,3.53-y*.022,[2.1,1.8,2.61,2.27,1.75,2.14,2.67,1.47,1.12][j],.09,.026,'#c6baa9')
+  }
   b.box(0,0.52,-55.7,19,0.43,4,'#d8ceac')
   hedge(group)
 
