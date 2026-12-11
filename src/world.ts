@@ -96,7 +96,7 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
   const sky=atmosphere(scene)
   const solids:Solid[]=[]
   const batch=new Batch()
-  const water=blocks(city,batch,solids,data)
+  const animateCity=blocks(city,batch,solids,data)
   streets(city,batch,data)
   const flags=plaza(city,batch), vehicles=traffic(city,data)
   batch.mount(city)
@@ -117,7 +117,7 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
   const marker=new T.Vector3()
   const target=document.getElementById('target')!
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean){
-    water(time)
+    animateCity(time)
     flags(time)
     vehicles(time)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
