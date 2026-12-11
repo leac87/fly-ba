@@ -135,7 +135,9 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
       camera.rotateX(-0.084+elevate)
     }else{
       const distance=mode===0?20:36
-      const follow=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
+      const chase=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
+      // Keep even the wide camera on this side of the monument during a low pass.
+      const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6)):chase
       const tilt=(mode===0?-0.178:-0.40)+pitch*0.76+elevate
       const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
