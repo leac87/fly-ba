@@ -41,11 +41,13 @@ export function prepareMap(data:Survey){
   c.fillRect(-1250,-1190,3840,3100)
   for(const key of ['pavement','park'] as const){
     c.fillStyle=key==='pavement'?'#31465b':'#446f5e'
+    c.strokeStyle='#889bab';c.lineWidth=3.8
     for(const p of data[key]){
       c.beginPath()
       for(let i=0;i<p.length;i+=2)c.lineTo(p[i]/2,p[i+1]/2)
       c.closePath()
       c.fill()
+      if(key==='pavement')c.stroke()
     }
   }
   c.fillStyle='#52816d'
@@ -95,7 +97,7 @@ function minimap(s:State){
   circle(mx,my,17,'#167ab0','white',4)
   c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)
   c.restore()
-  const nx=-158*Math.sin(s.yaw),ny=-158*Math.cos(s.yaw)
+  const nx=-158*Math.sin(s.yaw-2.86*DEG),ny=-158*Math.cos(s.yaw-2.86*DEG)
   circle(nx,ny,23,'#102639ee')
   c.fillStyle='white';c.font='bold 28px Arial';c.textAlign='center';c.fillText('N',nx,ny+10)
   c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#162939';c.fillStyle=gold
