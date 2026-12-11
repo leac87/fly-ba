@@ -1,4 +1,6 @@
-import {BLOCK,DEG,type State} from './flight'
+import {DEG,OFFICE,type State} from './flight'
+import {route,location} from './guide'
+import type {Survey} from './city'
 export const el=(id:string)=>document.getElementById(id)!
 const tape=(el('tape') as HTMLCanvasElement).getContext('2d')!
 const map=(el('map') as HTMLCanvasElement).getContext('2d')!
@@ -29,6 +31,37 @@ function heading(yaw:number){
   c.fillStyle='white';c.font='800 14px "DM Sans Variable", sans-serif'
   c.fillText(String(Math.round(degrees)%360).padStart(3,'0')+'°',200,54)
 }
+const chart=document.createElement('canvas')
+const scale=0.54
+export function prepareMap(data:Survey){
+  chart.width=3840;chart.height=3100
+  const c=chart.getContext('2d')!
+  c.translate(1250,1190)
+  c.fillStyle='#889bab'
+  c.fillRect(-1250,-1190,3840,3100)
+  for(const key of ['pavement','park'] as const){
+    c.fillStyle=key==='pavement'?'#31465b':'#446f5e'
+    for(const p of data[key]){
+      c.beginPath()
+      for(let i=0;i<p.length;i+=2)c.lineTo(p[i]/2,p[i+1]/2)
+      c.closePath()
+      c.fill()
+    }
+  }
+  c.fillStyle='#52816d'
+  for(const side of [-1,1])for(let j=-9;j<11;j++)c.fillRect(side*41,j*130+9,side*13,110)
+  c.fillStyle='#266889'
+  for(const [x,z,d] of [[1451,-123,635],[1487,614,691],[1515,1323,571]]){
+    c.save();c.translate(x,z);c.rotate(-0.044);c.fillRect(-80,-d/2,160,d);c.restore()
+  }
+  c.fillStyle='#50805d';c.fillRect(2077,-880,500,2560)
+  c.fillStyle='#ededdf';c.fillRect(1398,541,172,9)
+  c.strokeStyle=gold;c.lineWidth=6;c.lineJoin='round'
+  c.setLineDash([14,10]);c.beginPath()
+  for(const p of route)c.lineTo(p.x,p.z)
+  c.lineTo(OFFICE.x,OFFICE.z)
+  c.stroke()
+}
 function minimap(s:State){
   const c=map
   c.setTransform(1,0,0,1,200,200)
@@ -42,35 +75,25 @@ function minimap(s:State){
   c.beginPath();c.arc(0,0,184,0,Math.PI*2);c.clip()
   c.fillStyle='#889aaa';c.fillRect(-200,-200,400,400)
   c.save()
-  const scale=0.65
   c.rotate(-s.yaw)
   c.scale(scale,scale)
   c.translate(-s.x,-s.z)
-  const row=Math.floor(s.z/BLOCK)
-  for(const side of [-1,1])for(let i=0;i<=10;i++)for(let j=row-3;j<=row+3;j++){
-    const x=(80+BLOCK*i)*side, z=j*BLOCK
-    const park=side===-1&&i===1&&j>=-4&&j<=-2
-    c.fillStyle=park?'#508577':'#364c60'
-    c.beginPath();c.roundRect(x,z+8,side*109,108,4);c.fill()
-    c.fillStyle=park?'#477c6a':'#2c4055';c.fillRect(x+side*18,z+24,side*74,76)
-    if(i===0) {
-      c.fillStyle='#447768'
-      c.fillRect(side*41,z+9,side*20,106)
-      c.fillStyle='#506678'
-      c.fillRect(side*12,z+8,side*23,107)
-    }
-  }
-  c.strokeStyle='#95a8b4';c.lineWidth=14
-  c.beginPath();c.moveTo(-201,-145);c.lineTo(-74,-18);c.moveTo(74,18);c.lineTo(1100,1044);c.stroke()
-  c.fillStyle='#518773';c.beginPath();c.ellipse(0,0,22,56,0,0,2*Math.PI);c.fill()
+  c.drawImage(chart,-1250,-1190)
   c.restore()
   const distance=Math.hypot(s.x,s.z)*scale
-  const angle=Math.atan2(-s.x,s.z)-s.yaw
-  const mx=Math.sin(angle)*Math.min(151,distance),my=-Math.cos(angle)*Math.min(151,distance)
-  circle(mx,my,22,'#f8f8f1','#142b43',4)
-  c.fillStyle='#142b43'
-  c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
-  c.fillRect(mx-8,my+10,16,3)
+  if(distance<=176){
+    const angle=Math.atan2(-s.x,s.z)-s.yaw
+    const mx=Math.sin(angle)*distance,my=-Math.cos(angle)*distance
+    circle(mx,my,21,'#f8f8f1','#142b43',4)
+    c.fillStyle='#142b43'
+    c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
+    c.fillRect(mx-8,my+10,16,3)
+  }
+  const remaining=Math.hypot(OFFICE.x-s.x,OFFICE.z-s.z)
+  const destination=Math.atan2(OFFICE.x-s.x,s.z-OFFICE.z)-s.yaw
+  const mx=Math.sin(destination)*Math.min(156,remaining*scale),my=-Math.cos(destination)*Math.min(156,remaining*scale)
+  circle(mx,my,17,'#167ab0','white',4)
+  c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)
   c.restore()
   const nx=-158*Math.sin(s.yaw),ny=-158*Math.cos(s.yaw)
   circle(nx,ny,23,'#102639ee')
@@ -82,7 +105,10 @@ function minimap(s:State){
 export function instruments(s:State){
   el('speed').textContent=Math.round(s.speed*3.6).toString()
   el('alt').textContent=Math.round(s.y).toString()
-  heading(s.yaw)
+  const distance=Math.hypot(OFFICE.x-s.x,OFFICE.z-s.z)
+  el('place').textContent=location(s)
+  el('remaining').textContent=distance<45?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'
+  heading(s.yaw-2.86*DEG)
   minimap(s)
 }
 
