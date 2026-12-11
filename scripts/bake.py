@@ -102,6 +102,27 @@ def seat(fronts,structures,site):
 def main():
     r=base();sample=colors()
     skyline=[]
+    # Large campuses can be inside a park or set well back from a public street.
+    # Store the closest street direction so a small gate plaque faces the approach.
+    campus=collections.defaultdict(list)
+    for index,site in enumerate(r['places']):
+        if site[5]!=1 or len(site)>6:continue
+        x,z=site[:2]
+        nearest=(float('inf'),0,0,0)
+        for idx,_,_,_,_,_,*pts in r['roads']:
+            for k in range(2,len(pts),2):
+                a,b,u,v=[q*.5 for q in pts[k-2:k+2]]
+                dx=u-a;dz=v-b
+                t=min(1,max(0,((x-a)*dx+(z-b)*dz)/max(.01,dx**2+dz**2)))
+                dx=a+t*dx-x;dz=b+t*dz-z
+                nearest=min(nearest,(math.hypot(dx,dz),dx,dz,idx))
+        d,dx,dz,idx=nearest
+        if d>0:
+            ang=round(math.atan2(dx,dz)*1000)
+            offset=max(0,min(d-6,26))
+            ax,az=round(4*(x+dx*offset/d)),round(4*(z+dz*offset/d))
+            site.extend([ax,az,ang,18])
+            campus[key(x,z)].append([ax,az,ang,18,4,0,index,idx,0,0,''])
     stats=collections.Counter()
     pitches=[]
     for k,sport,name,*p in r['areas']:
@@ -119,7 +140,7 @@ def main():
         dx,dz=max([(bx-ax,bz-az) for (ax,az),(bx,bz) in zip(corners,corners[1:])],key=lambda t:math.hypot(*t))
         r['grounds'].append([name,round(pitch.centroid.x/2),round(pitch.centroid.y/2),round(math.atan2(dx,dz),4),round(poly.area/4)])
     directory=cache/'survey'
-    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b','.t','.front')))
+    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b','.t','.front')).union(campus))
     for count,(i,j) in enumerate(tiles):
         buildings=[];far={};structures=collections.defaultdict(list)
         for smp,height,p in read(i,j,'b'):
@@ -146,6 +167,7 @@ def main():
             for smp,h,p in read(u,v,'b'):
                 structures[smp].append((h,p))
         fronts=seat(read(i,j,'front'),structures,r['places'])
+        fronts.extend(campus[i,j])
         trees=read(i,j,'t')
         if not buildings and not fronts and not trees:continue
         packed(output/f'{i}_{j}.bin',[buildings,fronts,trees])
