@@ -35,6 +35,9 @@ export function guide(s:State,travel:number,dt:number,gas:number){
   return travel
 }
 export function location(s:State) {
+  if(s.x>1500&&Math.abs(s.z-644)<120&&Math.hypot(s.x-1641,s.z-644)<120)return 'Puerto Madero'
+  if(s.x>=175&&s.x<1080&&Math.abs(s.z-s.x*.63)>200)return s.z<490?'San Nicolás':'Monserrat'
+  if(s.x>1320&&Math.abs(s.z-546)>140)return 'Puerto Madero'
   if(s.x<175)return Math.abs(s.z)<225?'Obelisco':'Av. 9 de Julio'
   if(s.x<715)return 'Diagonal Norte'
   if(s.x<949)return 'Plaza de Mayo'
