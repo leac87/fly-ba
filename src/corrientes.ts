@@ -100,7 +100,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   mass(85,17,22,17.6,27.7,limestone)
   mass(71,19.9,6,11.8,27.7,limestone)
   b.add(cylinder,74,13.85,14,6,27.7,6,limestone)
-  solids.push({x:74,z:14,w:10,d:10,h:36,rotation:0})
+  solids.push({x:74,z:14,w:10,d:10,h:40,rotation:0})
   bays(85,8.2,pi,22,7,10,5,3.63,true)
   bays(68,19.9,west,11.8,4,10,5,3.63,true)
   bays(96,17,east,17.6,6,3,7,3.65,true)
@@ -183,6 +183,8 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   mass(85.5,-23,23,10,28.2,'#deceb3')
   mass(71,-25.6,6,4.8,28.2,'#deceb3')
   mass(73.78,-23.72,7.76,8.21,28.2,'#deceb3',-pi/4)
+  bays(85.5,-28,pi,23,7,9,6,3.26)
+  bays(97,-23,east,10,3,9,6,3.26)
   const tostado=wordmark('TOSTADO')
   for(const [x,z,a,w] of [[84,-18,0,20],[68,-25.34,west,5.3],[70.83,-20.81,-pi/4,7.85]]){
     const f=face(x,z,a)
@@ -193,6 +195,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     shop(x,z,a,w,tostado)
   }
   billboard(76,-23,33,13,6.5,-.83,display('corner'))
+  mass(102,-21,10,6.1,12.7,'#e8d2aa')
   const kentucky=face(102,-18,0)
   kentucky.block(0,6.4,.1,10,12,.6,'#e8d2aa')
   kentucky.poster(wordmark('Kentucky','#e8d2aa','#a3231f'),0,9,.5,9.9,2.54)
@@ -211,13 +214,17 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   kfc.poster(display('bucket'),0,18.53,.65,7.86,9.29)
   kfc.poster(display('kfc'),0,9.69,.65,7.86,8)
   shop(67.23,-49,west,8.65,wordmark('KFC','#bd2334'))
-  billboard(71.6,-85,44.1,15,6.82,west,display('medife'))
+  billboard(-74.6,103,45.4,17,8.19,east,display('medife'))
   face(67,-88,west).poster(display('century'),0,34.85,.69,8.45,8.46)
   // Twin sections of the screen on the far side of Diagonal Norte.
   const sports=face(67.08,84.5,west)
   sports.block(0,18.4,0,18.2,21,.59,charcoal)
   sports.poster(display('power'),-4.28,18.4,.34,9.22,20.66)
   sports.poster(wordmark('POWERADE','#12223a'),4.5,18.4,.34,8.87,3)
+  const diagonal=face(74.96,77.66,pi-.58)
+  diagonal.block(0,18.4,0,18.73,21,.64,charcoal)
+  diagonal.poster(wordmark('POWERADE','#12223a'),0,18.44,.38,17.86,4.5)
+  for(const h of [9,27])diagonal.block(0,h,.4,18.4,.27,.17,'#246ec5')
 
   // Hotel Globales República and its horizontal rows of balconies.
   mass(-79.5,56.7,17,32.4,36.5,'#c7b9a2')
