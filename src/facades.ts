@@ -5,7 +5,7 @@ import {paint,random} from './shapes'
 const masonry = [
   '#fff1cd','#f7d6b5','#f7f2df','#eedbc7',
   '#eee7de','#f1b996','#faf7ee','#ccdadd',
-  '#87b6c5','#bbd4d8','#72a2b6','#fef8ec',
+  '#81b3c7','#a3c9d0','#6096ad','#fef8ec',
   '#de9672','#f8ddaf','#f9f1d5','#fefaf0'
 ]
 const glass=['#32526b','#48687d','#63899b','#92acb3','#344b63','#728ca0','#a5b2b4','#4c697a']
@@ -45,8 +45,16 @@ function makeAtlas() {
           rect(x,y,w,h,tower?wall:tint)
           if(tower) {
             rect(x,y,w,h,i===9?'#233c5866':'#00335933')
-            rect(x+1,y+1,w-2,h-3,rng()>0.65?'#e0ffff23':'#172f4b26')
-            rect(x,y,w,3,'#203b5166')
+            rect(x+1,y+1,w-2,h-3,rng()>0.67?'#fff1d41a':'#172f4b1a')
+            rect(x,y,w,4,'#203b518e')
+            rect(x,y+4,w,1.5,'#acdcf4ae')
+            if(i===9) rect(x,y,w,8,'#eaf7f697')
+            if(i===8) rect(x,y,3,h,'#d1e7ef8e')
+            if(rng()<.16)rect(x+1,y+7,13,8+rng()*13,'#efefd962')
+            for(let p=0;p<3;p++){
+              const top=13+Math.sin((k*3+p)*.8+j*.4)*8
+              rect(x+p*14+2,y+top,11,31-top,'#13334e2f')
+            }
           }else{
             if(rng()<0.3) rect(x,y,w,3+rng()*h*0.8,rng()<0.5?'#dad1bc':'#95a5ab')
             rect(x,y,w,3,'#14233859')
@@ -105,6 +113,19 @@ export class Walls {
     geo.setIndex(this.indices)
     geo.computeVertexNormals()
     const mat=new T.MeshLambertMaterial({map:makeAtlas(),vertexColors:true})
+    // Sky reflected in the upper glazing, with a warmer tint toward the sun.
+    mat.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 sight;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n sight = position-cameraPosition;')
+      shader.fragmentShader='varying vec3 sight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+        #include <map_fragment>
+        if(vMapUv.y<.5 && vMapUv.y>.25 && vMapUv.x<.75){
+          vec3 v=normalize(sight);
+          float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
+          float shine=pow(1.-facing,2.)*.25+smoothstep(-.12,.54,v.y)*.38;
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.78,.96),shine);
+        }`)
+    }
     const mesh=new T.Mesh(geo,mat)
     mesh.castShadow=mesh.receiveShadow=true
     group.add(mesh)
