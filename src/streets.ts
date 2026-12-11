@@ -4,7 +4,7 @@ import { Batch, paint, panel, random } from './shapes'
 import { BLOCK } from './flight'
 const pi=Math.PI
 const stripe='#f3efdb', charcoal='#4e5860', cream='#e2d6bc'
-const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.abs(z)/114))+1)/2
+const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.max(0,Math.abs(z)-38)/96))+1)/2
 const lane=(x:number,z:number)=>x+(x<10?18:13)*arc(z)
 
 export function streets(group:T.Group,b:Batch,data:Survey){
@@ -32,15 +32,20 @@ export function streets(group:T.Group,b:Batch,data:Survey){
     for(let n=-9;n<=8;n++){
       const z=(BLOCK+6)*(n+0.5), dz=Math.abs(z)
       const x=dz<70?49.9:46.5
-      b.box(s*x,0.1,z,dz<70?6.6:15,0.27,106,cream)
-      b.box(s*x,0.25,z,dz<70?5.5:14,0.12,103,pick(['#8cb255','#a8c568','#99bc61']))
+      if(dz<70){
+        b.box(s*x,.11,z+Math.sign(z)*25,5.6,.27,56,cream)
+        b.box(s*x,.25,z+Math.sign(z)*25,4.6,.12,53,'#94ad54')
+      }else{
+        b.box(s*x,.1,z,15,.27,106,cream)
+        b.box(s*x,.25,z,14,.12,103,pick(['#8cb255','#a8c568','#99bc61']))
+      }
       if(dz>120){
         b.ground(s*x,z,3.1,104,'#e3d7bd',0.34)
         b.ground(s*x,z,21.3,2.4,'#e3d7bd',0.34)
       }
       for(let i=0;i<13;i++){
         const p=z-47+i*7.75
-        tree(s*(x+(rng()-0.5)*6),p,3.6+rng()*2.2,rng()<0.19)
+        if(dz>70||Math.abs(p)>88)tree(s*(x+(rng()-0.5)*6),p,3.6+rng()*2.2,rng()<0.19)
         if(dz>120)tree(s*(x+((i%2===1)?5:-5)),p,2.6+rng()*2.4,rng()<0.11)
         
       }
@@ -99,6 +104,7 @@ export function streets(group:T.Group,b:Batch,data:Survey){
       }
       for(const l of [58.2,62.1]) b.ground(s*l,z,0.16,3.5,'#e6e6db',0.015)
       const x=5.5+18*arc(z)
+      if(Math.abs(z)<130)b.ground(s*(x+2.42),z,4.45,7.73,Math.abs(z)<32?'#aa6660':'#7b706d',.001,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
       b.ground(s*x,z,0.22,7.33,'#ecca61',0.012,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
     }
   }
@@ -122,7 +128,7 @@ export function streets(group:T.Group,b:Batch,data:Survey){
       }
     }
   }
-  for(const [x,z,height,flower] of data.tree) tree(x,z,height/3.1,Boolean(flower))
+  for(const [x,z,height,flower] of data.tree)if(Math.abs(x)>74||Math.abs(z)>75)tree(x,z,height/3.1,Boolean(flower))
   for(const [cx,cz,w,d,n] of [[-257,-310,93,336,87],[1118,532,72,326,58],[1232,492,39,420,40],[1744,527,77,313,42],[1874,508,104,305,54]]){
     for(let j=0;j<n;j++)tree(cx+(rng()-0.5)*w,cz+(rng()-0.5)*d,2.5+rng()*4,rng()<0.08)
   }
@@ -144,7 +150,7 @@ export function streets(group:T.Group,b:Batch,data:Survey){
     }
   }
   for(let i=0;i<72;i++) {
-    const x=(rng()>0.5?1:-1)*(49+rng()*10),z=(rng()-0.5)*380
+    const x=rng()>.5?65.3:-68,z=(rng()-0.5)*380
     b.box(x,0.93,z,0.53,1.2,0.51,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae']))
     b.oval(x,1.68,z,0.23,0.26,0.22,'#9e6a49')
   }
