@@ -84,22 +84,17 @@ export class Walls {
   private colors:number[]=[]
   private indices:number[]=[]
   private uvs:number[]=[]
-  building(x:number,z:number,w:number,d:number,h:number,style:number,r:number,tint:number) {
-    const ca=Math.cos(r), sa=Math.sin(r)
-    const corners=[[-w/2,d/2],[w/2,d/2],[w/2,-d/2],[-w/2,-d/2]].map(([u,v])=>[x+u*ca+v*sa,z-u*sa+v*ca])
+  wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number) {
     const u=(style%4)/4+0.001,v=1-Math.floor(style/4)/4-0.001
-    const endV=v-Math.min(16,Math.max(2,Math.round(h/3.35)))/64+0.002
-    for(let i=0;i<4;i++){
-      const [ax,az]=corners[i], [bx,bz]=corners[(i+1)%4]
-      const base=this.positions.length/3
-      this.positions.push(ax,h,az,ax,0,az,bx,0,bz,bx,h,bz)
-      this.indices.push(base,base+1,base+2,base+2,base+3,base)
-      const endU=u+Math.min(12,Math.max(2,Math.round((i%2===0?w:d)/3.5)))/48-0.002
-      this.uvs.push(u,v,u,endV,endU,endV,endU,v)
-      for(const bright of [1,0.63,0.63,1]) {
-        const value=tint*bright
-        this.colors.push(value,value,value)
-      }
+    const endV=v-Math.min(16,Math.max(1,Math.round(h/3.25)))/64+0.002
+    const base=this.positions.length/3
+    this.positions.push(ax,h,az,ax,0,az,bx,0,bz,bx,h,bz)
+    this.indices.push(base,base+1,base+2,base+2,base+3,base)
+    const endU=u+Math.min(12,Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/48-0.002
+    this.uvs.push(u,v,u,endV,endU,endV,endU,v)
+    for(const bright of [1,0.51,0.51,1]) {
+      const value=tint*bright
+      this.colors.push(value,value,value)
     }
   }
   mount(group:T.Group) {
