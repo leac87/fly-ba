@@ -84,15 +84,15 @@ export class Walls {
   private colors:number[]=[]
   private indices:number[]=[]
   private uvs:number[]=[]
-  wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number) {
+  wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number,baseY=0) {
     const u=(style%4)/4+0.001,v=1-Math.floor(style/4)/4-0.001
     const endV=v-Math.min(16,Math.max(1,Math.round(h/3.25)))/64+0.002
     const base=this.positions.length/3
-    this.positions.push(ax,h,az,ax,0,az,bx,0,bz,bx,h,bz)
+    this.positions.push(ax,baseY+h,az,ax,baseY,az,bx,baseY,bz,bx,baseY+h,bz)
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
     const endU=u+Math.min(12,Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/48-0.002
     this.uvs.push(u,v,u,endV,endU,endV,endU,v)
-    for(const bright of [1,0.51,0.51,1]) {
+    for(const bright of [1,baseY?1:0.53,baseY?1:0.53,1]) {
       const value=tint*bright
       this.colors.push(value,value,value)
     }
