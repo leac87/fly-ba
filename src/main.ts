@@ -1,0 +1,180 @@
+import './style.css'
+import {Engine} from './audio'
+import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT} from './flight'
+import {el,instruments} from './hud'
+import {world} from './world'
+
+const canvas=el('game') as HTMLCanvasElement
+type Phase='ready'|'playing'|'paused'|'crashed'
+function run(){
+  const {solids,render}=world(canvas)
+  const engine=new Engine()
+  let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
+  let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
+  let look=0,elevate=0,drag:{x:number;y:number;id:number}|null=null
+  let touchX=0,touchY=0
+  const held=new Set<string>()
+  let timer=0
+  function toast(msg:string){
+    el('toast').textContent=msg
+    el('toast').classList.toggle('visible',!!msg)
+    clearTimeout(timer)
+    timer=window.setTimeout(()=>el('toast').classList.remove('visible'),2000)
+  }
+  function release(){
+    held.clear()
+    drag=null
+    touchX=touchY=0
+    handle.style.transform=''
+  }
+  function change(next:Phase){
+    phase=next
+    document.body.dataset.state=phase
+    const dialog=next==='paused'||next==='crashed'
+    el('shade').hidden=!dialog
+    el('hud').inert=dialog
+    if(dialog){
+      release()
+      el('status').textContent=next==='crashed'?'Flight ended':'Flight paused'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':'Free flight over Buenos Aires'
+      el('resume').textContent=next==='crashed'?'Fly again':previous==='ready'?'Start flight':'Resume flight'
+      el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
+      el('resume').focus({preventScroll:true})
+    }
+    engine.update(s.speed,phase==='playing')
+    lastHud=-1
+  }
+  function reset(start:boolean){
+    s=initial()
+    release()
+    returning=false
+    look=elevate=0
+    snap=true
+    if(!start)mode=0
+    change(start?'playing':'ready')
+    toast('')
+  }
+  function pause(){
+    if(phase==='crashed'){reset(false);return}
+    if(phase==='paused'){change(previous);return}
+    previous=phase
+    change('paused')
+  }
+  function launch(){
+    if(phase==='crashed') reset(true)
+    else change('playing')
+  }
+  function switchView(){
+    mode=(mode+1)%3
+    look=elevate=0
+    toast(['Chase camera','Cockpit camera','Wide camera'][mode])
+    snap=true
+  }
+  function audio(){
+    engine.toggle()
+    el('audio').setAttribute('aria-pressed',String(engine.enabled))
+    const title=engine.enabled?'Sound on':'Sound off'
+    el('audio').setAttribute('aria-label',title)
+    el('audio').title=title+' (M)'
+    engine.update(s.speed,phase==='playing'||phase==='ready')
+    toast(title)
+  }
+  el('start').onclick=launch
+  el('camera').onclick=switchView
+  el('audio').onclick=audio
+  el('pause').onclick=pause
+  el('resume').onclick=launch
+  el('reset').onclick=()=>reset(false)
+  const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD']
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return
+    const code=e.code
+    if(inputs.includes(code)||code==='Space')e.preventDefault()
+    if(e.repeat)return
+    if(code==='Escape'||code==='KeyP'){pause();return}
+    if(code==='KeyR'){reset(phase!=='ready');return}
+    if(code==='Space'){
+      if(phase==='playing')pause()
+      else launch()
+      return
+    }
+    if(phase==='paused'||phase==='crashed')return
+    if(code==='KeyM')audio()
+    if(code==='KeyC')switchView()
+    if(inputs.includes(code)){
+      if(phase==='ready')launch()
+      held.add(code)
+    }
+  })
+  window.addEventListener('keyup',e=>held.delete(e.code))
+  window.addEventListener('blur',()=>{release();if(phase==='playing')pause()})
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&phase==='playing')pause()
+    if(document.hidden)engine.update(s.speed,false)
+    last=performance.now()
+  })
+  canvas.onpointerdown=e=>{
+    canvas.setPointerCapture(e.pointerId)
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    look=(drag.x-e.clientX)*5/innerWidth
+    elevate=clamp((drag.y-e.clientY)*2/innerHeight,-0.91,0.4)
+  }
+  canvas.onlostpointercapture=()=>{drag=null}
+  const stick=el('stick'),handle=stick.firstElementChild as HTMLElement
+  function stickInput(e:PointerEvent){
+    if(!stick.hasPointerCapture(e.pointerId))return
+    const box=stick.getBoundingClientRect()
+    const dx=e.clientX-box.x-box.width/2,dy=e.clientY-box.y-box.height/2
+    const range=Math.max(40,Math.hypot(dx,dy))
+    touchX=dx/range;touchY=-dy/range
+    handle.style.transform='translate('+touchX*38+'px,'+-touchY*38+'px)'
+  }
+  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stickInput(e)}
+  stick.onpointermove=stickInput
+  stick.onlostpointercapture=()=>{touchX=touchY=0;handle.style.transform=''}
+  for(const [name,key] of [['faster','KeyW'],['slower','KeyS']]){
+    const btn=el(name)
+    btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);held.add(key)}
+    btn.onlostpointercapture=()=>held.delete(key)
+  }
+  const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
+  function frame(now:number){
+    requestAnimationFrame(frame)
+    const dt=clamp((now-last)/1000,0,0.1)
+    last=now
+    if(phase==='ready'||phase==='playing')time+=dt
+    if(!drag){look=approach(look,0,6,dt);elevate=approach(elevate,0,6,dt)}
+    if(phase==='playing'){
+      const input={
+        turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touchX,-1,1),
+        lift:clamp(down('ArrowUp')-down('ArrowDown')+touchY,-1,1),
+        gas:down('KeyW')-down('KeyS')
+      }
+      for(let left=dt;left>0;left-=1/90){
+        const distance=Math.hypot(s.x,s.z)
+        if(distance>LIMIT&&!returning){returning=true;toast('Returning to the city center')}
+        if(distance<LIMIT-35&&returning){returning=false;toast('You have control')}
+        fly(s,input,Math.min(left,1/90),returning)
+        if(hit(s,solids)){change('crashed');break}
+      }
+      if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
+    }
+    if(lastHud<0||now-lastHud>=33){
+      instruments(s)
+      engine.update(s.speed,phase==='playing'||phase==='ready')
+      lastHud=now
+    }
+    render(s,time,dt,mode,look,elevate,snap)
+    snap=false
+  }
+  frame(last)
+  el('load').remove()
+}
+try{run()}catch(err){
+  console.error(err)
+  el('load').textContent='Could not start the flight. Check that WebGL 2 is enabled and reload.'
+}
+
