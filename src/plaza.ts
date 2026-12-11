@@ -87,7 +87,7 @@ export function plaza(group:T.Group,b:Batch) {
     c.beginPath();c.arc(0,0,22,0,2*Math.PI);c.fill()
   })
   const flags:T.Mesh<T.PlaneGeometry>[]=[]
-  for(const [x,z,h,w] of [[-13,20,26,10],[12,-21,26,10],[-53,64,22,9],[54,-70,22,9],[-52,-171,22,9],[52,185,22,9]]){
+  for(const [x,z,h,w] of [[-13,20,26,10],[12,-21,26,10],[-53,64,22,9],[54,-70,22,9],[-52,-171,22,9],[52,185,22,9],[906,561,27,12],[978,546,37,10]]){
     b.column(x,h/2,z,0.13,h,'#f0efdf')
     b.oval(x,h,z,0.28,0.28,0.28,'#ffbb45')
     b.box(x,0.43,z,1.35,0.86,1.35,'#eeebda')
