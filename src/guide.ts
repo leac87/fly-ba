@@ -1,0 +1,46 @@
+import {CatmullRomCurve3,Vector3} from 'three'
+import {angleDelta,clamp,initial,OFFICE,type State} from './flight.ts'
+
+const launch=initial()
+const path=new CatmullRomCurve3([
+  [launch.x,launch.y,launch.z],[20,43,108],[21,51,47],[33,65,7],[63,77,-9],
+  [101,85,2],[182,95,63],[419,107,251],[674,101,439],
+  [815,85,545],[935,81,553],[1035,78,550],[1190,74,530],
+  [1342,69,511],[1481,61,547],[1570,57,596],[1641,57,644],
+  [1698,64,663],[1745,72,630],[1719,83,558],[1641,89,534],
+].map(point=>new Vector3(...point)))
+path.arcLengthDivisions=1600
+export const pathLength=path.getLength()
+const radius=110
+const at=(d:number)=>{
+  if(d<0)return new Vector3(launch.x,launch.y,launch.z-d)
+  if(d<=pathLength)return path.getPointAt(d/pathLength)
+  const a=(d-pathLength)/radius
+  return new Vector3(OFFICE.x-radius*Math.sin(a),89,OFFICE.z-radius*Math.cos(a))
+}
+const course=(d:number)=>at(d+7).sub(at(d-7)).normalize()
+const bearing=(v:Vector3)=>Math.atan2(v.x,-v.z)
+export const route=Array.from({length:125},(_,i)=>at(i*(pathLength-267)/124))
+export function guide(s:State,travel:number,dt:number,gas:number){
+  s.speed=clamp(s.speed+gas*11*dt,15,55)
+  travel+=dt*s.speed
+  const p=at(travel),t=course(travel)
+  const curvature=angleDelta(bearing(course(travel-15)),bearing(course(travel+15)))/30
+  const roll=clamp(Math.atan(curvature*s.speed*s.speed/9.81),-.75,.75)
+  s.x=p.x;s.z=p.z;s.y=p.y
+  s.yaw+=angleDelta(s.yaw,bearing(t))
+  s.pitch=Math.asin(t.y)
+  s.bank=roll+(launch.bank-roll)*Math.exp(-travel/24)
+  s.time+=dt
+  return travel
+}
+export function location(s:State) {
+  if(s.x<175)return Math.abs(s.z)<225?'Obelisco':'Av. 9 de Julio'
+  if(s.x<715)return 'Diagonal Norte'
+  if(s.x<949)return 'Plaza de Mayo'
+  if(s.x<1100)return 'Casa Rosada'
+  if(s.x<1335)return 'Paseo del Bajo'
+  if(s.x<1582)return 'Puente de la Mujer'
+  return 'Puerto Madero'
+}
+
