@@ -1,11 +1,13 @@
 import * as T from 'three'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Survey} from './city'
 import { Batch, paint, panel, random } from './shapes'
 import { BLOCK } from './flight'
 const pi=Math.PI
 const stripe='#f3efdb', charcoal='#4e5860', cream='#e2d6bc'
 const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.max(0,Math.abs(z)-38)/96))+1)/2
-const lane=(x:number,z:number)=>x+(x<10?18:13)*arc(z)
+// Six traffic lanes narrow as the Metrobus corridor curves around the monument.
+export const lane=(x:number,z:number)=>x+(x<10?18:17.09-(x-11.4)*.232)*arc(z)
 
 export function streets(group:T.Group,b:Batch,data:Survey){
   const rng=random(767)
@@ -62,9 +64,9 @@ export function streets(group:T.Group,b:Batch,data:Survey){
         for(let i=0;i<7;i++) {
           b.ground(s*(54.4+1.53*i),p,0.83,4,stripe)
         }
-        const shift=13*arc(p)
-        for(let i=0;i<17;i++) b.ground(s*(12+shift+i*1.5),p,0.82,4,stripe)
-        b.ground(s*(24+shift),p-end*3.6,25,0.4,stripe)
+        const left=lane(11.4,p),right=lane(36,p)
+        for(let i=0;i<17;i++) b.ground(s*(left+(i+.5)*(right-left)/17),p,0.76,4,stripe)
+        b.ground(s*(left+right)/2,p-end*3.6,right-left,.4,stripe)
         if(Math.abs(p)>24) {
           const px=s*(dz<70?47:38.4)
           b.box(px,2.6,p,0.18,5.2,0.18,'#455965')
@@ -149,10 +151,16 @@ export function streets(group:T.Group,b:Batch,data:Survey){
       if(side>0&&z>580&&z<716)tree(x+12,z+5,2.72+rng()*1.08)
     }
   }
-  for(let i=0;i<72;i++) {
-    const x=rng()>.5?65.3:-68,z=(rng()-0.5)*380
-    b.box(x,0.93,z,0.53,1.2,0.51,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae']))
-    b.oval(x,1.68,z,0.23,0.26,0.22,'#9e6a49')
+  // Small groups waiting at the crossings and walking along the shop windows.
+  for(let i=0;i<155;i++) {
+    const side=rng()>.5?1:-1,x=(side>0?65.5:-68)+rng()*1.9-.95
+    const z=i<82?(rng()-.5)*382:i%2?-19-rng()*36:8+rng()*18
+    if(z>-15&&z<7)continue
+    const size=.81+rng()*.24
+    for(const leg of [-1,1])b.box(x+leg*.114,.54*size,z+leg*.045,.164,.81*size,.21,'#343945')
+    b.box(x,1.26*size,z,.5,.7*size,.36,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae','#efebde','#903e3a']))
+    b.oval(x,1.78*size,z,.18,.21,.19,pick(['#a67152','#d29a70','#bc7953']))
+    b.oval(x,1.9*size,z,.19,.114,.19,pick(['#46312b','#242328','#85604c']))
   }
   const logo=paint(128,128,c=>{
     c.fillStyle='#ffe026';c.beginPath();c.arc(64,64,62,0,2*pi);c.fill()
@@ -162,6 +170,51 @@ export function streets(group:T.Group,b:Batch,data:Survey){
     b.column(s*65,2.8,-32,0.12,5.6,'#40404a')
     panel(group,logo,s*65,5.6,-32,3.2,3.2,0)
   }
+}
+
+// Merge each vehicle model once so wheels and trim cost no extra work per frame.
+function vehicleModel(color:string,bus:boolean,taxi:boolean){
+  const parts:T.BufferGeometry[]=[]
+  function part(shape:T.BufferGeometry,x:number,y:number,z:number,shade:string){
+    const c=new T.Color(shade)
+    const count=shape.attributes.position.count
+    const colors=new T.BufferAttribute(new Float32Array(count*3),3)
+    for(let i=0;i<count;i++)colors.setXYZ(i,c.r,c.g,c.b)
+    shape.setAttribute('color',colors)
+    parts.push(shape.translate(x,y,z))
+  }
+  function box(y:number,z:number,w:number,h:number,d:number,shade:string,x=0){
+    part(new T.BoxGeometry(w,h,d),x,y,z,shade)
+  }
+  const finish=taxi?'#22242c':color
+  const length=bus?12.2:4.35,width=bus?2.66:1.91
+  box(.145,0,width*.87,.12,length*.91,'#292c32')
+  box(bus?.99:.68,0,width,bus?1.39:.77,length,finish)
+  if(bus){
+    box(2.2,0,2.62,1.11,12.1,'#273c4e')
+    box(2.94,0,2.72,.42,12.22,'#e5ecde')
+    box(3.25,-1.9,1.85,.28,3.48,'#b0b9bc')
+    box(1.45,0,2.71,.19,12.21,'#fff1ca')
+    for(let k=-5;k<=5;k++)box(2.21,k*1.04,2.65,1.18,.092,'#151e2c')
+    box(2.7,6.09,2.51,.41,.11,'#22252c')
+    box(2.7,6.16,1.47,.095,.04,'#ffb442')
+  }else{
+    box(1.28,-.22,1.72,.5,2.63,'#354a59')
+    box(1.29,-.26,1.76,.51,.115,finish)
+    box(1.57,-.25,1.75,.18,2.48,color)
+    if(taxi)box(1.77,.43,.62,.23,.24,'#ffdf68')
+  }
+  for(const s of [-1,1]){
+    const x=s*(width/2-.23)
+    box(.85,length*.5,.31,.17,.09,'#fff5ce',x)
+    box(.86,-length*.5,.33,.22,.09,'#ce3529',x)
+    const radius=bus?.47:.33
+    for(const end of [-1,1]){
+      const tire=new T.CylinderGeometry(radius,radius,.28,10).rotateZ(pi/2)
+      part(tire,s*(width*.5-.09),radius,end*(bus?3.89:1.39),'#21232a')
+    }
+  }
+  return mergeGeometries(parts)
 }
 
 export function traffic(group:T.Group,data:Survey){
@@ -192,46 +245,43 @@ export function traffic(group:T.Group,data:Survey){
         taxi:color.startsWith('#ff'),street:[x+dz/d*shift,z-dx/d*shift,dx,dz,d,Math.atan2(dx,dz)]})
     }
   }
-  const body=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshLambertMaterial(),vehicle.length*3)
-  const dummy=new T.Object3D()
-  body.frustumCulled=false
-  body.receiveShadow=true
-  group.add(body)
-  for(const [i,v] of vehicle.entries()){
-    body.setColorAt(i*3,new T.Color(v.taxi?'#20202a':v.color))
-    body.setColorAt(i*3+1,new T.Color('#324854'))
-    body.setColorAt(i*3+2,new T.Color(v.bus?'#e5ecde':v.color))
+  const batches=new Map<string,typeof vehicle>()
+  for(const v of vehicle){
+    if(!batches.has(v.color))batches.set(v.color,[])
+    batches.get(v.color)!.push(v)
   }
+  const material=new T.MeshLambertMaterial({vertexColors:true})
+  const fleets=Array.from(batches.values(),list=>{
+    const {color,bus,taxi}=list[0]
+    const body=new T.InstancedMesh(vehicleModel(color,bus,taxi),material,list.length)
+    body.frustumCulled=false
+    body.receiveShadow=true
+    body.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    group.add(body)
+    return {body,list}
+  })
+  const transform=new T.Matrix4()
   return (t:number)=>{
-    let count=0
-    function piece(x:number,y:number,z:number,w:number,h:number,d:number,angle:number){
-      dummy.rotation.y=angle
-      dummy.position.set(x,y+0.1,z)
-      dummy.scale.set(w,h,d)
-      dummy.updateMatrix()
-      body.setMatrixAt(count++,dummy.matrix)
-    }
-    for(const v of vehicle){
-      let z=((v.offset+550+t*v.speed)%1100-550)*-v.side
-      let x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
-      let a=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
-      if(v.street){
-        const [ox,oz,dx,dz,len,angle]=v.street
-        const t0=((v.offset+t*v.speed)%len)/len
-        const progress=v.side>0?t0:1-t0
-        x=ox+progress*dx;z=oz+progress*dz;a=angle
+    for(const {body,list} of fleets){
+      let count=0
+      for(const v of list){
+        let x:number,z:number,a:number
+        if(v.street){
+          const [ox,oz,dx,dz,len,angle]=v.street
+          const t0=((v.offset+t*v.speed)%len)/len
+          const progress=v.side>0?t0:1-t0
+          x=ox+progress*dx;z=oz+progress*dz;a=angle+(v.side<0?pi:0)
+        }else{
+          z=((v.offset+550+t*v.speed)%1100-550)*-v.side
+          x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
+          const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
+          a=bend+(v.side>0?pi:0)
+        }
+        transform.makeRotationY(a).setPosition(x,v.street?.2:0,z)
+        body.setMatrixAt(count++,transform)
       }
-      if(v.bus){
-        piece(x,0.84,z,2.7,1.62,12.2,a)
-        piece(x,2.17,z,2.65,1.1,12.14,a)
-        piece(x,2.94,z,2.77,0.49,12.32,a)
-      }else{
-        piece(x,0.56,z,1.91,1,4.35,a)
-        piece(x,1.24,z,1.77,0.56,2.8,a)
-        piece(x,1.56,z,1.74,0.17,2.46,a)
-      }
+      body.instanceMatrix.needsUpdate=true
     }
-    body.instanceMatrix.needsUpdate=true
   }
 }
 
