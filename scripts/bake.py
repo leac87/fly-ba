@@ -3,6 +3,7 @@ from geo import *
 from aerial import pixel,tilecache
 import pickle, collections, zlib, numpy as np, math
 from PIL import Image
+from functools import lru_cache
 import shapefile
 
 fixes={'Agronomia':'Agronomía','Nuñez':'Núñez','Constitucion':'Constitución','San Nicolas':'San Nicolás','San Cristobal':'San Cristóbal','Villa Pueyrredon':'Villa Pueyrredón','Velez Sarsfield':'Vélez Sarsfield','Villa Ortuzar':'Villa Ortúzar','Villa Del Parque':'Villa del Parque','Villa Gral. Mitre':'Villa General Mitre','Paternal':'La Paternal'}
@@ -35,6 +36,7 @@ def base():
     r['tiles']=[]
     return r
 
+@lru_cache(maxsize=205)
 def read(i,j,ext):
     p=cache/'survey'/f'{i}_{j}.{ext}'
     return pickle.loads(p.read_bytes()) if p.exists() else []
@@ -117,7 +119,7 @@ def main():
         dx,dz=max([(bx-ax,bz-az) for (ax,az),(bx,bz) in zip(corners,corners[1:])],key=lambda t:math.hypot(*t))
         r['grounds'].append([name,round(pitch.centroid.x/2),round(pitch.centroid.y/2),round(math.atan2(dx,dz),4),round(poly.area/4)])
     directory=cache/'survey'
-    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b','.t','.d')))
+    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b','.t','.front')))
     for count,(i,j) in enumerate(tiles):
         buildings=[];far={};structures=collections.defaultdict(list)
         for smp,height,p in read(i,j,'b'):
@@ -143,7 +145,7 @@ def main():
         for u,v in ((i-1,j),(i+1,j),(i,j-1),(i,j+1)):
             for smp,h,p in read(u,v,'b'):
                 structures[smp].append((h,p))
-        fronts=seat(read(i,j,'d'),structures,r['places'])
+        fronts=seat(read(i,j,'front'),structures,r['places'])
         trees=read(i,j,'t')
         if not buildings and not fronts and not trees:continue
         packed(output/f'{i}_{j}.bin',[buildings,fronts,trees])
@@ -152,7 +154,7 @@ def main():
         if far:skyline.append([i,j,[entry for row in far.values() for entry in row]])
         if count%200==0:print(count,stats,flush=True)
     packed(output/'sky.bin',skyline)
-    # Navigation is split so free flight can start before the full directory is needed.
+    # Shared navigation index references named sites by row number.
     packed(output/'index.bin',r)
     print(stats)
     print({k:len(v) for k,v in r.items()})
