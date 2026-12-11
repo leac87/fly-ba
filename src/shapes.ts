@@ -1,0 +1,89 @@
+import * as T from 'three'
+
+export function random(seed:number){
+  return () => {
+    seed = (Math.imul(seed,1664525)+1013904223) >>> 0
+    return seed/4294967296
+  }
+}
+
+export function paint(w:number,h:number, draw:(c:CanvasRenderingContext2D)=>void){
+  const source=document.createElement('canvas')
+  source.width=w
+  source.height=h
+  draw(source.getContext('2d')!)
+  const map=new T.CanvasTexture(source)
+  map.colorSpace=T.SRGBColorSpace
+  map.anisotropy=4
+  return map
+}
+
+const cube=new T.BoxGeometry()
+const canopy=new T.DodecahedronGeometry(1,0)
+const ball=new T.IcosahedronGeometry(1,1)
+const cylinder=new T.CylinderGeometry(1,1,1,12)
+const cone=new T.CylinderGeometry(0.04,1,1,12)
+const flat=new T.PlaneGeometry(1,1)
+export const stone=new T.MeshLambertMaterial()
+export const bright=new T.MeshBasicMaterial()
+const temp=new T.Object3D()
+type Pack={ matrices:number[], colors:number[], casting:boolean }
+
+// Draw thousands of repeated details with one call for each shape and material.
+export class Batch {
+  private packs=new Map<T.BufferGeometry,Map<T.Material,Pack>>()
+  add(shape:T.BufferGeometry, x:number,y:number,z:number, w:number,h:number,d:number, color:T.ColorRepresentation, ry=0,rx=0,rz=0, mat:T.Material=stone, casting=true) {
+    if(!this.packs.has(shape)) this.packs.set(shape,new Map())
+    const shapes=this.packs.get(shape)!
+    if(!shapes.has(mat)) shapes.set(mat,{matrices:[],colors:[],casting})
+    const pack=shapes.get(mat)!
+    temp.position.set(x,y,z)
+    temp.rotation.set(rx,ry,rz,'YXZ')
+    temp.scale.set(w,h,d)
+    temp.updateMatrix()
+    pack.matrices.push(...temp.matrix.elements)
+    const tint=new T.Color(color)
+    pack.colors.push(tint.r,tint.g,tint.b)
+  }
+  box(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,ry=0,rx=0,rz=0){
+    this.add(cube,x,y,z,w,h,d,color,ry,rx,rz)
+  }
+  ground(x:number,z:number,w:number,d:number,color:T.ColorRepresentation,level=0.04,ry=0){
+    this.add(flat,x,level,z,w,d,1,color,ry,-Math.PI/2,0,stone,false)
+  }
+  crown(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0){
+    this.add(canopy,x,y,z,w,h,d,color,r)
+  }
+  oval(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0,mat?:T.Material){
+    this.add(ball,x,y,z,w,h,d,color,r,0,0,mat,false)
+  }
+  column(x:number,y:number,z:number,r:number,h:number,color:T.ColorRepresentation,rx=0,rz=0) {
+    this.add(cylinder,x,y,z,r,h,r,color,0,rx,rz)
+  }
+  spire(x:number,y:number,z:number,r:number,h:number,color:T.ColorRepresentation){
+    this.add(cone,x,y,z,r,h,r,color)
+  }
+  mount(parent:T.Object3D,shadow=true,receive=true){
+    this.packs.forEach((materials,geom)=>materials.forEach(({matrices,colors,casting},mat)=>{
+      const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
+      mesh.instanceMatrix.array.set(matrices)
+      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
+      mesh.castShadow=shadow&&casting
+      mesh.receiveShadow=receive
+      parent.add(mesh)
+    }))
+    this.packs.clear()
+  }
+}
+
+export function panel(parent:T.Object3D, tex:T.Texture,x:number,y:number,z:number,w:number,h:number,ry:number,rx=0,unlit=false){
+  const material=unlit?new T.MeshBasicMaterial({map:tex,transparent:true}):new T.MeshLambertMaterial({map:tex,transparent:true})
+  const mesh=new T.Mesh(flat,material)
+  mesh.rotation.set(rx,ry,0,'YXZ')
+  mesh.position.set(x,y,z)
+  mesh.scale.set(w,h,1)
+  mesh.receiveShadow=true
+  parent.add(mesh)
+  return mesh
+}
+
