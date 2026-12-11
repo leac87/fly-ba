@@ -16,7 +16,10 @@ async function run(){
   function autopilot(value:boolean){
     assisted=value
     el('auto').setAttribute('aria-pressed',String(value))
-    el('auto').title=value?'Take control (G)':'Restart the guided route (G)'
+    const restart=!value&&phase==='playing'
+    el('auto').title=value?'Take control (G)':restart?'Restart the guided route (G)':'Follow the route (G)'
+    el('auto').firstChild!.textContent=restart?'Restart route':'Autopilot'
+    el('auto').setAttribute('aria-label',restart?'Restart guided route':'Autopilot')
   }
   function toggleGuide(){
     if(!assisted&&phase==='playing')reset(true)
@@ -45,6 +48,7 @@ async function run(){
   }
   function change(next:Phase){
     phase=next
+    autopilot(assisted)
     document.body.dataset.state=phase
     const dialog=next==='paused'||next==='crashed'
     el('shade').hidden=!dialog
@@ -159,9 +163,14 @@ async function run(){
     btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);held.add(key)}
     btn.onlostpointercapture=()=>held.delete(key)
   }
+  let redraw=true
+  window.addEventListener('resize',()=>{redraw=true})
   const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
   function frame(now:number){
     requestAnimationFrame(frame)
+    if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
+    if(!redraw&&phase==='ready'&&!drag&&now-last<30)return
+    redraw=false
     const dt=clamp((now-last)/1000,0,0.1)
     last=now
     if(phase==='ready'||phase==='playing')time+=dt
