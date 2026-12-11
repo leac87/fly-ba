@@ -1,7 +1,7 @@
 import './style.css'
 import {Engine} from './audio'
 import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,corridor,OFFICE} from './flight'
-import {guide,pathLength,cornerPan} from './guide'
+import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {loadCity} from './city'
 import {el,instruments,prepareMap} from './hud'
 import {world} from './world'
@@ -208,7 +208,7 @@ async function run(){
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
     const corner=assisted&&!drag&&mode===0?cornerPan(travel):0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    render(s,time,dt,mode,look-orbit*1.54-pan*1.19,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap)
+    render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap)
     snap=false
   }
   frame(last)
