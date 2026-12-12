@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {FlightResolution} from './flight-resolution'
+import {FlightView} from './flight-view'
 import {heritage} from './heritage'
 import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
@@ -175,6 +176,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   async function warm(s:State){
     await Promise.all([programs,survey.ready,stream.warm(s)])
   }
+  const motion=new FlightView(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
@@ -221,13 +223,18 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     flags(time)
     railwayTraffic(time,s)
     motion(time,s)
-    yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
-    pitch=snap?s.pitch:approach(pitch,s.pitch,6.3,dt)
-    roll=snap?0:approach(roll,s.bank,5.6,dt)
+    motion.update(s,dt,snap,reduced.matches)
+    const response=motion.speed
+    yaw=snap?s.yaw:approach(yaw,s.yaw,7.4+response*7,dt)
+    pitch=snap?s.pitch:approach(pitch,s.pitch,6.3+response*6,dt)
+    roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
     const near=scout?.09:cockpit?.24:s.y<13?.35:s.y>650?4:1.2
-    if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
+    const fov=motion.fov(portrait,mode,scout)
+    if(camera.near!==near||Math.abs(camera.fov-fov)>.002){
+      camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()
+    }
     plane.display(time,s,cockpit)
     plane.pivot.position.y+=h
     plane.pivot.visible=!scout
@@ -251,6 +258,9 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
+      // Separate the sight line from the chase boom. Manual glances
+      // and the guided tour retain their authored framing.
+      if(!track)camera.rotateY(-motion.lead*Math.max(0,1-2*Math.abs(look)))
       camera.position.y=Math.max(2.2+height(camera.position.x,camera.position.z),camera.position.y)
     }
     camera.updateMatrixWorld()

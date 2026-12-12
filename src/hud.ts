@@ -1,4 +1,4 @@
-import {DEG,OFFICE,type State} from './flight'
+import {cruiseLimit,DEG,OFFICE,type State} from './flight'
 import {route,location} from './guide'
 import {districtAt,type Atlas,type Destination} from './atlas'
 export const el=(id:string)=>document.getElementById(id)!
@@ -164,6 +164,7 @@ function write(node:HTMLElement,text:string){
 }
 export function instruments(s:State){
   write(speed,Math.round(s.speed*3.6).toString())
+  speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
   write(alt,s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
   const aim=guided?OFFICE:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
