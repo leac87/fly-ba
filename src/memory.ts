@@ -1,12 +1,12 @@
 import type {State} from './flight'
-import {title,streetURL,schoolNames,type Atlas,type Front} from './atlas'
-import {reference,campusLabels} from './education'
-import {archiveKey} from './parcel-view'
-import {el} from './hud'
+import {title,streetURL,schoolNames,type Atlas,type Front} from './atlas.ts'
+import {reference,campusLabels} from './education.ts'
+import {archiveKey} from './parcel-view.ts'
 
 interface Photo {fecha:string;proveedor:string}
 const service='https://fotos.usig.buenosaires.gob.ar'
-export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
+export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Document=document){
+  const el=(id:string)=>ui.getElementById(id)!
   const dialog=el('archive') as HTMLDialogElement
   const image=el('oldPhoto') as HTMLImageElement,status=el('photoStatus')
   const past=el('past'),prev=el('earlier'),next=el('later')
@@ -51,7 +51,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
     if(school){
       const {label}=campusLabels(id,schoolNames(data.places[id][3],school),'')
       note.replaceChildren()
-      const name=document.createElement('strong')
+      const name=ui.createElement('strong')
       name.textContent=title(label)
       note.append(name)
       const cue=reference.get(id)?.[8]
