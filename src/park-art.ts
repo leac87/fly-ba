@@ -1,20 +1,14 @@
 import type {StructureKit} from './towers.ts'
 import {face} from './masonry.ts'
 import {local,eachSpan} from './park-kit.ts'
-import {horse,statue,steps,pedestal} from './monuments.ts'
+import {equestrian} from './bronzes.ts'
+import {statue,pedestal} from './monuments.ts'
 
 const pi=Math.PI,white='#f5eedf',cream='#e4d5b9',stone='#b5a591',rose='#9c7563',rust='#996858',ash='#8f837c',bronze='#465854',slate='#414849',iron='#35403b',gold='#c5a271'
 
 function garibaldi(kit:StructureKit,near:boolean){
-  const x=-3484.75,z=-2662.75,a=.768
-  steps(kit,x,z,a,8.24,6.21,5.4,7,near)
-  horse(kit,near,x,z,a,5.964,2.134)
-  for(const e of [-1,1]){
-    const [px,pz]=local(x,z,a,3.81*e,0)
-    steps(kit,px,pz,a,3.84,3.44,2.07,5,near)
-    statue(kit,near,px,pz,a+e*pi/2,2.712,1.156,bronze)
-  }
-  if(!near)kit.solids.push({x,z,w:7.54,d:4.9,h:11.42,rotation:a})
+  const x=-3484.75,z=-2662.75
+  equestrian(kit,'italia',near,x,z)
   const {block:b,shaft}=face(kit,-3499.75,-2714,.738)
   if(!near){
     b(0,1.046,0,2.73,1.724,2.73,stone)
