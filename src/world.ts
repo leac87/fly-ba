@@ -4,6 +4,7 @@ import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {railways} from './railways'
+import {airport} from './airport'
 import {terrain} from './ground'
 import {structures} from './structures'
 import {stadiums} from './arena'
@@ -101,6 +102,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const solids:Solid[]=[]
   const batch=new Batch()
   const roads=terrain(city,data)
+  const airfield=airport(city,solids)
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
@@ -153,6 +155,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }
     fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
     animateCity(time)
+    airfield(time,s)
     flags(time)
     vehicles(time,s)
     flow(time,s)
