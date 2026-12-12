@@ -30,9 +30,9 @@ function paving(){
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
   mat.onBeforeCompile=shader=>{
-    shader.vertexShader='attribute float finish; varying float surface;\\n'+shader.vertexShader.replace('#include <begin_vertex>',
-      '#include <begin_vertex>\\nsurface=finish;')
-    shader.fragmentShader='varying float surface;\\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.vertexShader='attribute float finish; varying float surface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nsurface=finish;')
+    shader.fragmentShader='varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
       diffuseColor.rgb *= 1.0 + (texel-.76) * (surface < 1.5 ? 1.2 : .62);
