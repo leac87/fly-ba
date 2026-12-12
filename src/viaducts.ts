@@ -5,6 +5,7 @@ import type {Solid} from './flight'
 import type {Sign} from './fronts'
 import {RAMP,BRIDGE,BANK,URBAN,BAJO,TUNNEL,BOTH,bakeLinks,driveAt,laneAt,type Link,type RoadPoint} from './motor'
 import {riverBridges} from './river-bridges'
+import {mouth,portals} from './subte'
 import {Excavation} from './excavation'
 
 const pale='#c3beb1',granite='#aca99e',shadow='#686a68',alloy='#858987',cream='#ebe6d4',tarmac='#54585c'
@@ -143,6 +144,7 @@ export function motorNetwork(atlas:Atlas){
   }
   const chunks:Network['chunks']=[]
   const network={roads,local,architecture,chunks,trees:new TreeClearance(roads),excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
+  for(const p of portals(atlas))if(!p.lift)network.excavate.add(mouth(p))
   cache.set(atlas,network)
   return network
 }
