@@ -45,7 +45,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
     }
     if(id.endsWith('/src/world.ts'))return code
-      .replace('const resolution=quality.sample(',process.env.LOCK_RES==='1'?'const resolution=true?1:quality.sample(':'if(id.endsWith('/src/world.ts'))return code')
+      .replace('const resolution=quality.sample(',process.env.LOCK_RES==='1'?'const resolution=true?1:quality.sample(':'const resolution=quality.sample(')
       .replace('const h=height(s.x,s.z)', 'window.bench.prepare(renderer);const h=height(s.x,s.z)')
       .replace('if(sport(s))','window.bench.tick("stream");if(sport(s))')
       .replace('survey(camera,height(camera.position.x,camera.position.z))','$&;window.bench.tick("scene")')
