@@ -6,6 +6,9 @@ https://creativecommons.org/licenses/by/2.5/ar/
 https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
+https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d
+Selected exterior relief meshes and material colour values are derived from GCBA laser scans.
+The optional USIG photograph viewer retrieves images from the city service on request. Its dated photographs are credited in the viewer.
 https://data.buenosaires.gob.ar/dataset/manzanas
 https://data.buenosaires.gob.ar/dataset/parcelas
 https://data.buenosaires.gob.ar/dataset/espacios-verdes
