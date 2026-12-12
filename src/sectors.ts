@@ -137,7 +137,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
         continue
       }
       const role=exposure(elevation,i)
-      const surface=finish(style,role,kind,h,style*17+style%3)
+      const surface=finish(style,role,kind,h)
       const cap=surface>=16?8:16,cols=surface>=16?8:12
       const span=bays(len,surface)
       // Split at whole windows and slab lines. Adjacent sections keep the
@@ -181,7 +181,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
       if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
-        const surface=finish(style,role,kind,h,style*17+style%3)
+        const surface=finish(style,role,kind,h)
         balconies(b,u,v,angle,len,h,levels,kind,role,surface,trim)
       }else if(h>8&&len>=4.5){
         b.box(u,3.85,v,len,.28,.74,trim,angle)
