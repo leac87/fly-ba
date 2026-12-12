@@ -81,9 +81,9 @@ function panels(parent:T.Group,signs:Sign[]){
 
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas){
   const signs:Sign[]=[]
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner] of rows){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp] of rows){
     const x=x4/4,z=z4/4
-    if(customZone(x,z))continue
+    if(customZone(x,z)||smp==='2-033-005')continue
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     const place=atlas.places[site]
