@@ -1,5 +1,6 @@
 // Shop names come from the directory. Draw small original signs in the
 // shared vector atlas so even dense commercial streets use a single batch.
+import {arches} from './arches.ts'
 import type {Finish} from './displays'
 
 // A surveyed parcel can contain several different businesses or an older
@@ -31,6 +32,10 @@ const specialty:Record<string,Finish>={
   cosmetics:'chemist',chemist:'chemist',pastry:'bread',confectionery:'bread',pub:'coffee'
 }
 export function merchandise(tag:string,category=''):Finish{
+  if(/^(?:credicoop|banco |icbc |bbva |macro |santander |galicia |supervielle )/.test(tag)&&/bank|credit union|money lender/.test(tag))return 'bank'
+  if(/^365 (?:kiosk|convenience)$/.test(tag))return 'kiosk'
+  if(/^sport ?club\b/.test(tag))return 'fitness'
+  if(/^fravega\b/.test(tag))return 'electronics'
   if(Object.hasOwn(specialty,category))return specialty[category]
   if(/\b(?:peluqueria|barberia|barber|hairdresser|hair salon|beauty salon|salon de belleza)\b/.test(tag))return 'salon'
   if(/\b(?:car repair|automotive repair|gomeria|tyres|taller mecanico|taller automotor|lavadero de autos|chapa y pintura)\b/.test(tag))return 'workshop'
@@ -76,7 +81,37 @@ const styles:Record<string,[string,string]>={
   ciudad:['#0098c9',cream],nacion:['#12677b','#fff'],correo:['#ffce24','#003972'],
   open:['#862439','#fff6e7'],grido:['#f3faf9','#1c5192'],freddo:['#211f22',cream],
   kentucky:['#262023','#f34b46'],starbucks:['#133829',cream],subway:['#007543',cream],
-  ypf:['#1157a0','#fff']
+  ypf:['#1157a0','#fff'],
+  mcd:['#292729','#fffdf5'],
+  burger:['#632a1f','#fff7d5'],
+  credicoop:['#47474a','#ffffff'],
+  macro:['#102e56','#fffefe'],
+  icbc:['#f4f1ed','#242022'],
+  provincia:['#69a939','#ffffff'],
+  patagonia:['#1a3561','#fffefe'],
+  supervielle:['#cc1832','#fffefe'],
+  jevi:['#f6ae23','#93201c'],
+  k365:['#414247','#fffdee'],
+  laverap:['#176ab6','#ffffff'],
+  big:['#1e1c20','#fffbee'],
+  ugis:['#c7252e','#fffaed'],
+  tomasso:['#333235','#fdf1df'],
+  sport:['#1d1d21','#fefdf6'],
+  farmaplus:['#f4f7f7','#1960a0'],
+  juvenil:['#af232c','#fef9e9'],
+  costumbres:['#efbd23','#1a1717'],
+  tienda:['#282425','#fffbee'],
+  leble:['#272527','#fcf6e6'],
+  coffeestore:['#3b2e29','#eee5d8'],
+  cremolatti:['#20344f','#fafaf4'],
+  lucciano:['#e8dfd4','#242121'],
+  movistar:['#019cda','#ffffff'],
+  fravega:['#762481','#ffffff'],
+  shell:['#fffdf3','#c71e24'],
+  axion:['#f9f6f4','#b32156'],
+  puma:['#00844e','#fffff5'],
+  aca:['#21486c','#f3dd9e'],
+  gulf:['#f0f2ec','#17366b']
 }
 const matches:Record<string,string>={
   'farmacity':'farmacity','carrefour express':'carrefour','carrefour market':'carrefour','carrefour':'carrefour',
@@ -86,9 +121,46 @@ const matches:Record<string,string>={
   'santander rio':'santander','banco santander':'santander','galicia':'galicia','banco galicia':'galicia',
   'bbva':'bbva','bbva argentina':'bbva','bbva frances':'bbva','banco ciudad':'ciudad','banco nacion':'nacion',
   'correo argentino':'correo','open 25':'open','open 25 hs':'open','grido':'grido','freddo':'freddo',
-  'kentucky':'kentucky','starbucks':'starbucks','subway':'subway','ypf':'ypf'
+  'kentucky':'kentucky','starbucks':'starbucks','subway':'subway','ypf':'ypf',
+  'mcdonald s':'mcd','mcdonalds':'mcd',
+  'burger king':'burger',
+  'credicoop':'credicoop','banco credicoop':'credicoop',
+  'banco macro':'macro','macro':'macro',
+  'icbc':'icbc','banco icbc':'icbc',
+  'banco provincia':'provincia',
+  'banco patagonia':'patagonia',
+  'supervielle':'supervielle','banco supervielle':'supervielle',
+  'el jevi':'jevi',
+  '365':'k365','kiosco 365':'k365',
+  'laverap':'laverap',
+  'big pizza':'big','bigpizza':'big',
+  'ugi s':'ugis','ugis':'ugis',
+  'tomasso':'tomasso',
+  'sportclub':'sport','sport club':'sport',
+  'farmaplus':'farmaplus','farma plus':'farmaplus',
+  'la juvenil':'juvenil',
+  'costumbres argentinas':'costumbres',
+  'tienda de cafe':'tienda',
+  'le ble':'leble',
+  'the coffee store':'coffeestore',
+  'cremolatti':'cremolatti',
+  'lucciano s':'lucciano','luccianos':'lucciano',
+  'movistar':'movistar',
+  'fravega':'fravega',
+  'shell':'shell',
+  'axion':'axion','axion energy':'axion',
+  'puma energy':'puma',
+  'aca':'aca',
+  'gulf':'gulf'
 }
-export function shopStyle(key:string){
+export function shopStyle(key:string,category=''){
+  if(category==='fuel'){
+    if(key==='puma')key='puma energy'
+    if(/^shell \d+$/.test(key))key='shell'
+    if(key==='aca u s once')key='aca'
+  }
+  if(category&&category!=='fuel'&&['shell','puma energy','aca','gulf','axion','ypf'].includes(key))return
+  if(category&&key==='365'&&!['kiosk','convenience'].includes(category))return
   if(!Object.hasOwn(matches,key))return
   const id=matches[key], [base,ink]=styles[id]
   return {id,base,ink}
