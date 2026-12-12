@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,paint,random} from './shapes'
 import {deckPoint,deckHeight,deckLength,railStops,type Deck,type Railway} from './track'
-import type {State} from './flight'
+import type {State,Solid} from './flight'
 
 const pi=Math.PI,cream='#eee7d7',steel='#414d51',iron='#355357',blue='#23679b',pale='#a9bec4'
 type Stop=ReturnType<typeof railStops>[number]
@@ -24,7 +24,7 @@ function frame(b:Batch,x:number,y:number,z:number,a:number){
 
 // Wrought iron ribs, inner lattice, glazed ridge and clerestories. The two
 // 250 m Retiro sheds have a 50 m clear span and arches on a 10 m rhythm.
-function hall(stop:Stop,b:Batch,near:Batch){
+function hall(stop:Stop,b:Batch,near:Batch,solids:Solid[]){
   const {loc,name,route}=stop
   const mitre=name==='Retiro'&&route.line==='Mitre'
   const roca=route.line==='Roca'
@@ -32,7 +32,7 @@ function hall(stop:Stop,b:Batch,near:Batch){
   if(!mitre&&!roca&&!norte)return false
   const [bays,edge,width,start,depth,ribs,base,rise]=mitre?[2,-10,50,-126,250,25,8.65,16.5]:
     roca?[4,-62,33.27,-44,181,18,8.4,9.6]:[3,-43,17,-45,96,10,6,3.4]
-  const {box,brace}=frame(b,loc.x,0,loc.z,loc.yaw)
+  const {box,brace,at}=frame(b,loc.x,0,loc.z,loc.yaw)
   const inner=frame(near,loc.x,0,loc.z,loc.yaw)
   const post=mitre?'#38504d':roca?'#555558':'#834437'
   const n=mitre?22:roca?16:10
@@ -43,6 +43,8 @@ function hall(stop:Stop,b:Batch,near:Batch){
     for(let i=0;i<n;i++){
       const u=-r*Math.cos(i*pi/n),v=-r*Math.cos((i+1)*pi/n)
       const h=level(u),k=level(v)
+      const [X,Z]=at(mid+(u+v)*.5,start+depth*.5)
+      solids.push({x:X,z:Z,w:v-u,d:depth,h:Math.max(h,k)+.14,minY:Math.min(h,k)-.35,rotation:loc.yaw})
       const glass=i>=n/2-2&&i<n/2+2||i===2||i===n-3
       brace(mid+u,h,mid+v,k,start+depth/2,.18,glass?'#adc3c1':mitre?'#83928b':'#868887',depth+.2)
       box(mid+u,h-.14,start+depth/2,.129,.203,depth,post)
@@ -146,7 +148,7 @@ function traveller(b:Batch,x:number,y:number,z:number,a:number,r:()=>number){
 }
 const plate=new T.PlaneGeometry()
 function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boolean,
-    sign:T.Material,chart:T.Material,clock:T.Material){
+    sign:T.Material,chart:T.Material,clock:T.Material,solids:Solid[]){
   const {route,loc,boarding,name}=stop
   const modern=loc.y>2||route.line==='Belgrano Sur'||name==='Ciudad Universitaria'
   const high=loc.y>2,side=deck.side
@@ -174,6 +176,11 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
     const {box,brace}=frame(b,p.x,floor,p.z,p.a)
     const close=frame(near,p.x,floor,p.z,p.a)
     const depth=high?1.333:floor-.134
+    if(high&&i%4===0){
+      const span=Math.min(n-i,4)
+      const mid=deckPoint(deck,(i+span*.5)/n)
+      solids.push({x:mid.x,z:mid.z,w:mid.w,d:span*length/n,h:floor,minY:floor-depth,rotation:mid.a})
+    }
     box(0,-depth*.5-.057,0,w,depth,l+.119,high?'#9b9b90':'#887967')
     box(0,-.086,0,w+.103,.168,l+.104,i%4===0?'#bcb4a5':'#c4bbae')
     if(name==='Belgrano C'){
@@ -201,6 +208,12 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
     const u=side*(deck.island?0:w*.5-.49)
     if(covered(t)){
       const span=w+.37
+      if(i%3===0||!covered(t-1/n)){
+        let count=1
+        while((i+count)%3&&i+count<n&&covered(t+count/n))count++
+        const mid=deckPoint(deck,(i+count*.5)/n)
+        solids.push({x:mid.x,z:mid.z,w:mid.w+.37,d:length*count/n,h:floor+height+.14,minY:floor+height-.24,rotation:mid.a})
+      }
       for(const k of [-1,1]){
         const angle=(modern?.076:-.139)*k
         box(k*span*.25,height,0,span*.51,.148,l+.163,modern?'#bac6c9':'#768487',0,0,angle)
@@ -393,7 +406,7 @@ function paving(stop:Stop,g:T.Group,material:T.Material){
   mesh.receiveShadow=true;g.add(mesh)
 }
 
-export function stationScenes(city:T.Group,routes:Railway[]){
+export function stationScenes(city:T.Group,routes:Railway[],solids:Solid[]){
   const dial=paint(192,192,c=>{
     c.fillStyle=steel;c.beginPath();c.arc(96,96,96,0,2*pi);c.fill()
     c.fillStyle=cream;c.beginPath();c.arc(96,96,85,0,2*pi);c.fill()
@@ -408,10 +421,10 @@ export function stationScenes(city:T.Group,routes:Railway[]){
   const stops=railStops(routes).map(stop=>{
     const g=new T.Group(),close=new T.Group(),b=new Batch(),near=new Batch()
     g.add(close);city.add(g)
-    const shed=hall(stop,b,near)
+    const shed=hall(stop,b,near,solids)
     const art=stationArt(stop)
     const sign=new T.MeshBasicMaterial({map:art.map}),chart=new T.MeshLambertMaterial({map:art.chart})
-    stop.decks.forEach((p,i)=>platform(stop,p,i,b,near,shed,sign,chart,clock))
+    stop.decks.forEach((p,i)=>platform(stop,p,i,b,near,shed,sign,chart,clock,solids))
     access(stop,b,near,sign)
     paving(stop,close,surface)
     b.mount(g);near.mount(close,false)
