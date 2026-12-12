@@ -23,6 +23,8 @@ for(const k of Object.keys(data.posted))if(+k>=first)delete data.posted[k]
 const blank=new Proxy({},{get:()=>()=>{}})
 const sources=['places','pharmacies','restaurants','arts']
 const choices=[],stamp=new Map(),allNames=new Map(),marked=new Map(),walls=new Map()
+const claimed=new Set()
+const doorKey=(row,n)=>[row[10],row[7],n].join('/')
 const stats={}
 const inc=key=>stats[key]=(stats[key]||0)+1
 function reset(r){
@@ -63,7 +65,12 @@ for(const group of Object.values(plan))for(const [,x,z,,,,name] of group){
 for(const [i,j] of data.tiles){
   const key=i+'_'+j,tile=loadCell(key),rows=tile[1]
   indexWalls(tile)
-  for(const r of rows)reset(r)
+  for(const r of rows){
+    reset(r)
+    if(r[6]<0||data.redirects[r[6]]!==undefined)continue
+    const n=data.posted[r[6]]??r[5]
+    if(n&&r[10])claimed.add(doorKey(r,n))
+  }
   for(const [idx,x,z,k,smp,door,name] of plan[key]||[]){
     const r=rows[idx]
     if(r[0]!==x||r[1]!==z||r[4]!==k||r[10]!==smp||r[6]!==-1||r.length!==11)throw Error('Stale frontage '+key+'/'+idx)
@@ -113,6 +120,7 @@ function reserve(s,keep=false){
 for(const s of allNames.values())reserve(s,true)
 for(const [id,c] of stamp){
   const {panel,place,row}=c
+  if(claimed.has(doorKey(row,c.door))){inc('alreadyPosted');continue}
   if(!panel||panel.width<1.86||panel.name!==place[3]||!panel.shopBay){inc('superseded');continue}
   if(Math.hypot(row[0]/4-panel.x,row[1]/4-panel.z)>1.21){inc('offAxis');continue}
   let clear=false
@@ -124,10 +132,17 @@ for(const [id,c] of stamp){
   }
   if(!clear){inc('obstructed');continue}
   if(!reserve(panel)){inc('overlap');continue}
+  claimed.add(doorKey(row,c.door))
   c.accept=true
 }
 for(const c of choices){
-  if(c.name||!c.panel)continue
+  if(c.name)continue
+  if(c.door){
+    const key=doorKey(c.row,c.door)
+    if(claimed.has(key)){c.door=0;inc('sharedDoor');continue}
+    claimed.add(key)
+  }
+  if(!c.panel)continue
   if(reserve(c.panel))c.allow=true
 }
 data.places.length=first

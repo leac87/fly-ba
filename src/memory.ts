@@ -18,7 +18,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Doc
     past.hidden=!f
     if(f){
       // The photo belongs to the parcel, which may span several doors.
-      const number=data.posted?.[f[6]]??f[5]
+      const number=f[12]!==undefined?f[12]>>>1:data.posted?.[f[6]]??f[5]
       street=title(data.names[f[7]])+(number?' '+number:'')
       if(f[10]==='11-076-007'&&f[7]===355)street='Av. Santa Fe 1860'
       if(f[10]==='2-033-005')street='Bolívar 263'
