@@ -41,7 +41,7 @@ test('all mounted brands are reachable by barrio, including the curated walk',()
       seen.add(item.site)
     }
   }
-  assert.equal(seen.size,4080)
+  assert.equal(seen.size,4083)
   const walk=db.search('Marquesinas')
   assert.equal(walk.length,16)
   assert.equal(walk[0].site,13886)

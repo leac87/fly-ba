@@ -181,7 +181,7 @@ export function localPanel(c:Ctx,id:string,width:number,site?:number){
       const fills=['#ec5531','#f5bc38','#74b638','#ed4669','#fc8c29']
       fills.forEach((color,i)=>{
         const pos=(i-1.29)*dx
-        word('CEBRA'[i],pos,32,42,dx,color===white?coal:white,sans,'900')
+        word('CEBRA'[i],pos,32,42,dx,white,sans,'900')
         word('CEBRA'[i],pos,32,37,dx-4,color,sans,'900')
       })
       break
