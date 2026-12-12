@@ -39,7 +39,7 @@ class Deck{
 
 type Feature={link:Link;d:number;kind:'board'|'gate'|'light'|'pier';side:number;legend:string}
 type Local={solids:Solid[];pieces:[Link,number][];items:Feature[]}
-type Network={roads:Link[];local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
+type Network={roads:Link[];architecture:T.Group;local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
 const cache=new WeakMap<Atlas,Network>()
 export function motorNetwork(atlas:Atlas){
   const known=cache.get(atlas)
