@@ -10,11 +10,11 @@ function count(column,x,z){
   const name=districtAt(data,x,z)?.[0]??'Outside simplified boundary'
   rows.get(name)[column]++
 }
-for(const p of data.places)count(0,p[0],p[1])
+data.places.forEach((p,i)=>{if(data.redirects?.[i]===undefined)count(0,p[0],p[1])})
 for(const items of Object.values(unpack('doors')))for(let i=0;i<items.length;i+=5)count(1,items[i+1]/4,items[i+2]/4)
 for(const [i,j] of data.tiles){
   for(const [x,z,,,kind,,id,,h] of unpack(i+'_'+j)[1]){
-    if(id<0)continue
+    if(id<0||data.redirects?.[id]!==undefined)continue
     count(2,x/4,z/4)
     if(data.places[id][5]===1)count(3,x/4,z/4)
     if(h===0)count(4,x/4,z/4)
