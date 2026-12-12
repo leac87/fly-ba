@@ -17,7 +17,7 @@ test('plain throttle reaches 800 km/h in guided and manual flight and coasts the
   for(const s of [manual,guided]){
     assert.equal(s.speed*3.6,800)
     assert.equal(airspeed(s.speed,0,.1),s.speed)
-    assert.equal(airspeed(s.speed,1,.1,-0,-.5),boostLimit)
+    assert.equal(airspeed(s.speed,1,.1,false,-.5),boostLimit)
     assert.ok(airspeed(s.speed,-1,.1)<s.speed)
   }
 })
