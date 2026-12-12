@@ -1,9 +1,10 @@
 // Package a portable file after Vite builds the regular web version.
-import {readFileSync, writeFileSync} from 'node:fs'
+import {readFileSync, writeFileSync, appendFileSync,readdirSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
 const text=path=>readFileSync(path,'utf8')
 const asset=(path,mime)=>'data:'+mime+';base64,'+readFileSync('dist'+path).toString('base64')
 const notices=['three','@fontsource/barlow','@fontsource-variable/dm-sans']
-  .map(name=>name+'\n\n'+text('node_modules/'+name+'/LICENSE')).join('\n\n')
+  .map(name=>name+'\n\n'+text('node_modules/'+name+'/LICENSE')).join('\n\n')+'\n\n'+text('public/attribution.txt')
 writeFileSync('dist/third-party.txt',notices)
 const html=text('dist/index.html')
   .replaceAll('/wing.svg',asset('/wing.svg','image/svg+xml'))
@@ -13,13 +14,24 @@ const html=text('dist/index.html')
     return '<style>'+css+'</style>'
   })
   .replace(/<script type="module" crossorigin src="([^"]+)"><\/script>/,(_,path)=>{
-    const js=text('dist'+path).replaceAll('/city.bin',asset('/city.bin','application/octet-stream'))
+    const js=text('dist'+path)
     return '<script type="module">'+js.replaceAll('</script','<\\/script')+'</script>'
   })
-  .replace('</body>',()=>'<script type="text/plain" id="licenses">'+notices+'</script>\n</body>')
-if(!html.includes('data:application/octet-stream;base64,')||/["'(]\/assets\//.test(html)){
-  throw Error('An asset was not inlined')
+  .replace('</body>',()=>'<script type="text/plain" id="licenses">'+notices.replaceAll('</script','<\\/script')+'</script>\n')
+if(/["'(]\/assets\//.test(html))throw Error('An asset was not inlined')
+const file='dist/Fly-BA.html'
+const index=JSON.parse(gunzipSync(readFileSync('dist/metro/index.bin')))
+const sources=['index','sky',...index.tiles.map(([x,y])=>x+'_'+y)]
+const overviews=readdirSync('dist/metro/overview').filter(f=>f.endsWith('.webp'))
+// Stream the portable game to disk. Tags are inert binary payloads. The game
+// only decodes the tiles within sight of the current camera.
+writeFileSync(file,html.slice(0,html.lastIndexOf('</html>')))
+function payload(id,path){
+  const bytes=readFileSync(path).toString('base64')
+  appendFileSync(file,'<script type="application/octet-stream" id="'+id+'">'+bytes+'</script>\n')
 }
-writeFileSync('dist/Fly-BA.html',html)
-console.log('Offline game: dist/Fly-BA.html')
+for(const name of sources)payload('metro-'+name,'dist/metro/'+name+'.bin')
+for(const image of overviews)payload('overview-'+image.slice(0,-5),'dist/metro/overview/'+image)
+appendFileSync(file,'</body></html>')
+console.log('Portable game',file,sources.length,'archives',overviews.length,'aerial layers')
 
