@@ -65,7 +65,17 @@ export class Excavation{
       this.grid.get(key)!.push(h)
     }
   }
-  apply(s:Surface){
+  overlaps(x:number,z:number,w:number,d:number){
+    const left=x-w,right=x+w,top=z-d,bottom=z+d
+    if(right<this.left||left>this.right||bottom<this.top||top>this.bottom)return false
+    for(let i=Math.floor(left/span);i<=Math.floor(right/span);i++)
+      for(let j=Math.floor(top/span);j<=Math.floor(bottom/span);j++){
+        const list=this.grid.get(i*2048+j)
+        if(list)for(const h of list)if(right>=h.left&&left<=h.right&&bottom>=h.top&&top<=h.bottom)return true
+      }
+    return false
+  }
+  apply(s:Surface,maxY=.39){
     if(!this.count)return
     const p=s.points,f=s.faces
     const vertex=(i:number):Vertex=>[p[i*3],p[i*3+2],p[i*3+1],s.uv[i*2],s.uv[i*2+1]]
@@ -77,7 +87,7 @@ export class Excavation{
       const left=Math.min(x,u,i),right=Math.max(x,u,i),top=Math.min(z,v,j),bottom=Math.max(z,v,j)
       if(right<this.left||left>this.right||bottom<this.top||top>this.bottom)continue
       // A bridge marked by the street dataset may itself form a cover.
-      if(p[a*3+1]>.39)continue
+      if(p[a*3+1]>maxY)continue
       const ix=Math.floor(left/span),iz=Math.floor(top/span),jx=Math.floor(right/span),jz=Math.floor(bottom/span)
       if(ix===jx&&iz===jz&&!this.grid.has(ix*2048+iz))continue
       // Skip the distant shore polygon, whose bounding box covers the river.
