@@ -146,7 +146,7 @@ function floatingHall(b:Batch,solids:Solid[],x:number,z:number,a:number,w:number
 
 // Berths line the two mapped floating pier axes of the sailing club.
 // Hull colours, rig and individual occupancy are illustrative.
-function marina(b:Batch){
+function marina(b:Batch,solids:Solid[]){
   const rng=random(9192)
   for(const [x,z,a,count,spacing] of [[1474.7,-385,.044,78,6.22],[1580,1789,.036,21,6.54]]){
     const {X,Z,box,pole}=frame(b,solids,x,z,a)
@@ -155,6 +155,7 @@ function marina(b:Batch){
       if(rng()<.228||count===78&&Math.abs(z+along+110)<11)continue
       const length=8.3+rng()*6.1,u=side*(length*.5+2.27)
       b.add(yachtHull,X(u,along),.242,Z(u,along),3.63,1.61,length,ivory,a+side*Math.PI*.5,0,0,painted)
+      solids.push({x:X(u,along),z:Z(u,along),w:length*.892,d:3.39,h:2.6,rotation:a})
       box(u,2.24,along,length*.491,.851,2.64,ivory)
       box(u,2.37,along,length*.442,.318,2.67,glass)
       if(rng()<.821){
@@ -172,5 +173,5 @@ export function ships(b:Batch,solids:Solid[],port:Port){
     if(id===173065616||id===173065810)museum(b,solids,x,z,a,id===173065810)
     else floatingHall(b,solids,x,z,id===294910341?a+Math.PI:a,width*.1,length*.1,id===294910340?19.7:16)
   }
-  marina(b)
+  marina(b,solids)
 }
