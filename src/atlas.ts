@@ -89,7 +89,28 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;view?:[number,number,number,number]}
+// Non-cadastral viewpoints at road level. The optional final height keeps
+// the camera above a viaduct when the explorer is set to Street.
+const highwayStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
+  ['Puente Alsina','Ezequiel Demonty · Nueva Pompeya','Puente Valentín Alsina Puente Ezequiel Demonty',-3523.7,6025,-2.99,-3504,5902,-2.975,0.182,1.88],
+  ['Puente Nicolás Avellaneda','La Boca · Dock Sud','Puente Nuevo Nicolás Avellaneda',2175,3917,2.37,2113.5,3856.5,2.395,0.132,28.48],
+  ['Autopista 25 de Mayo','Centro · Constitución','AU1 AU 25 de Mayo Nudo 9 de Julio',-145,2124,1.6,-351.1,2122.9,1.601,0.125,11.35],
+  ['Paseo del Bajo','Puerto Madero · Corredor de camiones','Paseo del Bajo Raúl Alfonsín',1316,510,-3.115,1311,412,-3.115,-0.241,5.72],
+  ['Autopista Frondizi','Barracas · Salida La Boca','Autopista Presidente Arturo Frondizi AU 9 de Julio Sur',320,4365,-0.118,327.2,4470.1,-0.118,0.102,11.5],
+  ['Autopista Illia','Retiro · Avenida Castillo','Autopista Arturo Illia AU Illia',-785,-3062,2.272,-869,-3141.7,2.272,0.108,2.88],
+  ['Av. Leopoldo Lugones','Ciudad Universitaria · Aeroparque','Avenida Lugones',-4752,-6256,2.194,-4837.1,-6331.8,2.194,0.134,2.91],
+  ['Av. General Paz','Acceso Norte · Olivos y Tigre','Avenida General Paz Gral Paz',-7320,-8050,-1.753,-7260.1,-8068.2,-1.753,0.123,11.43],
+  ['Autopista Dellepiane','Terminal Dellepiane','Autopista Teniente General Luis Dellepiane AU Dellepiane',-8253,5200,0.413,-8299.9,5302,0.413,0.124,2.91],
+  ['Autopista Perito Moreno','Salida Villa Luro','AU6 AU Perito Moreno',-10560,3226,-0.514,-10507.9,3318.6,-0.514,0.128,11.39],
+  ['Av. Intendente Cantilo','Parque Norte · Ciudad Universitaria','Avenida Cantilo',-4736,-6316,-0.931,-4676.3,-6272.6,-0.931,0.121,2.91],
+  ['Autopista Buenos Aires – La Plata','Puerto Madero · Costanera Sur','AU Buenos Aires La Plata Autopista Doctor Ricardo Balbín',1846,2572,-0.875,1913.3,2630.6,-0.875,0.124,11.35],
+]
+export const roadViews=highwayStops.map(([label,note,alias,x,z,yaw,u,v,a,pitch,eye],i)=>{
+  const id='H'+String(i+1).padStart(2,'0')
+  const item:Destination={x,z,yaw,label,note:id+' · '+note,view:[u,v,a,pitch],eye}
+  return {id,item,name:simplify(label),alias:simplify(alias)}
+})
 export function primaryHeading(school?:Campus){
   if(!school?.[1])return ''
   const [,,number,district]=school
@@ -238,6 +259,10 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
+    if(data.motor)for(const {id,item,name,alias} of roadViews){
+      if(q===id.toLowerCase())return [item]
+      if(q.length>=4&&(name.includes(q)||alias.includes(q)))results.push([name===q||alias===q?-10:-3.4,item])
+    }
     for(const item of [...special,...barrios]){
       const k=simplify(item.label)
       if(k.includes(q))results.push([k===q?-10:-3,item])
