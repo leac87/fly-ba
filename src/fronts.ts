@@ -45,14 +45,21 @@ export function customZone(x:number,z:number){
 const clearance:Record<number,number>=offsets
 const acrossBoundary:Record<number,number[]>=sharedFronts
 function layoutRows(rows:Front[],atlas:Atlas,cell:string){
-  const hints=atlas.homeHints?.[cell]
+  const hints=atlas.homeHints?.[cell],lift=atlas.homeLifts?.[cell]
+  let next=0
   if(hints&&hints.length!==rows.length)throw Error('Residential profiles and frontage order disagree for '+cell)
   const adjusted=rows.map((r,i)=>{
     // Install before splitting the bays so that a shop trimming a neighbour
     // cannot shift historic details onto another parcel.
-    if(hints&&hints[i]!=='0'){
+    if(lift?.[next]===i||hints&&hints[i]!=='0'){
       const copy=r.slice() as Front
-      copy[13]=Number(hints[i])
+      if(lift?.[next]===i){
+        if(r[4]!==1||r[6]>=0)throw Error('Stale residential alignment in '+cell)
+        copy[0]+=lift[next+1]*.04*Math.sin(r[2]*.001)
+        copy[1]+=lift[next+1]*.04*Math.cos(r[2]*.001)
+        next+=2
+      }
+      copy[13]=hints?Number(hints[i]):0
       return copy
     }
     const fix=acrossBoundary[r[6]]
