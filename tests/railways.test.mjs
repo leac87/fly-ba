@@ -10,7 +10,7 @@ import {atlasPoint} from '../src/navigation.ts'
 import {hit} from '../src/flight.ts'
 
 test('the actual station and train meshes load and animate at all platform launches',async()=>{
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   const previous=globalThis.document
   globalThis.document={createElement:()=>createCanvas(4,4)}
   try{
