@@ -87,6 +87,45 @@ def service(k,seq,tracks,stops,platforms,boundary):
         path.extend([d,round(x,2),round(z,2),round(height(d),2)])
     return dict(line=ids[k],relation=k,path=path,stations=stations)
 
+def viewpoints(routes):
+    # Keep the station board sightline clear of other buildings and the
+    # extruded outlines of old sheds. Either end of a platform may be open.
+    from functools import lru_cache
+    @lru_cache(20)
+    def parts(i,j):
+        path=output/f'{i}_{j}.bin'
+        if not path.exists():return []
+        return [(p[0]/4,sh.Polygon(list(zip(p[3::2],p[4::2])))) for p in json.load(gzip.open(path))[0]]
+    from bisect import bisect_left
+    for line in routes:
+        path=line['path']
+        distances=path[::4]
+        for station in line['stations']:
+            name,centre,side,length=station
+            best=999;choice=None
+            for delta in (0,10,-10,21,-21,31,-31,43,-43,52,-52,60,-60):
+                if abs(delta)>length/2-3 or centre+delta<0:continue
+                d=centre+delta
+                i=min(len(path)-8,4*max(0,bisect_left(distances,d)-1))
+                t,x,z,y,e,u,v,h=path[i:i+8]
+                r=(d-t)/(e-t)
+                spacing=math.hypot(u-x,v-z)
+                dx,dz=(u-x)/spacing,(v-z)/spacing
+                x,z,y=x+(u-x)*r+4.16*side*dz,z+(v-z)*r-4.16*side*dx,y+(h-y)*r
+                fwd,along=(19,23) if y>2 else (9.32,12.75)
+                nearby=[(height,g) for u in range(math.floor((x-33)/384),math.floor((x+33)/384)+1) for v in range(math.floor((z-33)/384),math.floor((z+33)/384)+1)
+                  for height,g in parts(u,v) if g.distance(sh.Point(x*4,z*4))<137]
+                for direction in (-1,1):
+                    ox=direction*dx*along-side*dz*fwd;oz=direction*dz*along+side*dx*fwd
+                    cost=0
+                    for j in range(21):
+                        rate=j*.05
+                        if any(height>1.75+(y+1.65)*(1-rate)-.26 and sh.intersects_xy(g,(x+ox*rate)*4,(z+oz*rate)*4) for height,g in nearby):cost+=1
+                    if cost<best:best=cost;choice=(delta,direction)
+                    if best==0:break
+                if best==0:break
+            if best:print('limited station view',name,best)
+            station.extend(choice)
 def main():
     data=json.load(gzip.open(output/'index.bin'))
     m,t,s,p=sources()
@@ -97,6 +136,7 @@ def main():
         print(k,entry['line'],entry['path'][-4],entry['stations'])
         assert entry['stations'] and entry['stations'][-1][1]<=entry['path'][-4]+2
         rail.append(entry)
+    viewpoints(rail)
     data['rail']=rail
     packed(output/'index.bin',data)
 
