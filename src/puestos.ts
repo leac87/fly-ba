@@ -21,6 +21,14 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
   box(0,.54,-.058,w,.72,1.446,color)
   // The pavement mesh has small gaps and several spot elevations.
   box(0,.069,-.014,w+.039,.298,1.635,'#928b80')
+  // The custom 9 de Julio ground skips pavement polygons touching the
+  // avenue. Extend the stone under these stands up to the service curb.
+  if(Math.abs(x)>66.9&&Math.abs(x)<76&&Math.abs(z)<1150){
+    const span=Math.abs(x)-66.1
+    const width=Math.min(6,span+2.97)
+    const center=Math.sign(x)*(66.1+width/2)
+    b.box(center,.07,z,width,.318,Math.cos(a)**2>0.5?2.65:5.08,'#baaf9e')
+  }
   box(0,.212,-.048,w+.018,.11,1.49,shadow)
   for(let i=0;i<7;i++)box(w*(i-3)/7,1.302,-.819,w/7-.022,2.018,.018,color)
   for(const side of [-1,1]){
