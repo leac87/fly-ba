@@ -29,6 +29,7 @@ body.scout #scoutKeys{display:flex}
 #results{overflow-y:auto;flex:1;scrollbar-width:thin;scrollbar-color:#547180 transparent;overscroll-behavior:contain;touch-action:pan-y}
 #results button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;font-size:15px;font-weight:700;width:100%;padding:9px 20px;gap:2px;touch-action:pan-y}
 #results button:hover,#results button.current{background:#ffffff0e;color:var(--gold)}
+#results .schoolRoute{color:var(--gold);background:#ffce4309}
 #results small,#chosenInfo{color:#acc1d0;font-size:12px;font-weight:525}
 #results span,#results small,#chosen,#chosenInfo{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
 .selection{padding:15px 0 19px;border-top:1px solid var(--border)}

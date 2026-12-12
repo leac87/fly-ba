@@ -151,10 +151,25 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     function heading(text:string){
       const h=document.createElement('h3');h.textContent=text;results.append(h)
     }
-    heading(category?collections[category]+' · '+items.length:!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    const tour=items[0]?.schoolTour
+    heading(category?collections[category]+' · '+items.length:tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     items.forEach((p,i)=>{
+      if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query)))){
+        const route=document.createElement('button')
+        route.className='schoolRoute'
+        const label=document.createElement('span'),sub=document.createElement('small')
+        label.textContent='Escuelas por barrio ›'
+        sub.textContent='Explore 48 schools at street level'
+        route.append(label,sub)
+        route.onclick=()=>{
+          search.value='Escuelas por barrio'
+          listResults();fit()
+          results.querySelector<HTMLButtonElement>('button')?.click()
+        }
+        results.append(route)
+      }
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
@@ -176,6 +191,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
+      if(tour&&p.site===choice.site)button.classList.add('current')
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
     })
@@ -248,7 +264,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
-    category='';search.value='';listResults()
+    category='';search.value=choice.schoolTour?'Escuelas por barrio':''
+    listResults()
+    if(choice.schoolTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()
