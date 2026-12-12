@@ -272,9 +272,9 @@ test('panorama links use geographic north and the game coordinate frame',()=>{
   assert.equal(view.searchParams.get('heading'),'239')
   assert.equal(view.searchParams.get('map_action'),'pano')
 })
-test('five colour laser surveys supply independent relief meshes',()=>{
+test('eight colour laser surveys supply independent relief meshes',()=>{
   const records=unpack('heritage')
-  assert.equal(records.length,5)
+  assert.equal(records.length,8)
   for(const {id,x,z,rows,cols,depth,map} of records){
     assert.ok(districtAt(data,x,z),id)
     assert.equal(depth.length,rows*cols)
