@@ -8,7 +8,7 @@ import type {StructureKit} from './towers.ts'
 const pi=Math.PI,tau=pi*2,iron='#354344',bronze='#425a53',verdigris='#57827a',copper='#bd8d4e',cream='#f6ebd4',white='#fff8e8',stone='#ceb89f',slate='#656467',brick='#a25037',glass='#355164',grey='#b4afa7',steel='#899999',cyan='#92c6cd'
 // L10, L14 and L15 use the first dedicated version recorded by the
 // collection audit, before the modeled horses, casts and plinths were replaced.
-const old:Record<string,number>={L10:68,L14:272,L15:272,L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
+const old:Record<string,number>={L06:1220,L10:68,L14:272,L15:272,L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
 export const icons=sites.slice(150).filter(s=>s.id<'L16'&&s.id!=='L08'||s.id==='L34').map(s=>({...s,previous:old[s.id]||0}))
 
 type Vec=[number,number,number]
@@ -258,36 +258,125 @@ function transporter(kit:StructureKit,near:boolean){
         if(i<10)for(const k of [-1,1])b(i*5.12+2.56,40.017,e*4.828,.248,8.713,.213,edge,0,0,k*.621)
       }
     }
-    // Cable-suspended passenger platform docked on the city side.
-    b(-29,3.237,0,13.49,.716,10.521,metal)
-    for(const side of [-1,1]){
-      b(-29,6.34,4.324*side,12.82,.343,1.591,'#764835')
-      b(-29,4.461,4.321*side,12.49,1.831,.104,'#995836')
-      for(let j=-1;j<=1;j++)b(-29+5.21*j,19.96,side*4.32,.118,33.49,.122,iron)
+    // The historic car remains docked. Its rigid suspension, tram rails
+    // and timber passenger shelters sit clear of the central channel.
+    const car=-26.21
+    b(car,3.231,0,12,.731,8,metal)
+    for(const e of [-1,1]){
+      b(car,6.341,e*3.147,11.86,.277,1.713,'#754632')
+      b(car,4.459,e*3.776,11.72,1.802,.154,'#9c5735')
+      b(car,35.657,e*3.744,12.289,.786,.42,edge)
+      for(const u of [-5.66,0,5.66]){
+        b(car+u,20.941,e*3.776,.179,29.312,.167,iron)
+        const [px,pz]=local(x,z,a,car+u,e*3.776)
+        kit.solids.push({x:px,z:pz,w:.189,d:.174,h:36.5,minY:6.247,rotation:a})
+      }
+      for(let j=0;j<5;j++){
+        const h=6.447+j*5.772
+        b(car,h,e*3.776,11.54,.143,.166,edge)
+        for(const k of [-1,1])girder(kit,P(car+k*5.66,h+(j%2?0:5.772),e*3.776),P(car,h+(j%2?5.772:0),e*3.776),.129,.143,metal)
+      }
     }
+    const [cx,cz]=local(x,z,a,car,0)
+    kit.solids.push({x:cx,z:cz,w:12,d:8,h:6.529,minY:2.871,rotation:a})
     return
   }
-  for(const side of [-1,1]){
-    for(let j=-20;j<=20;j++){
-      const u=j*2.56
-      b(u,44.19,side*4.585,.069,1.25,.07,iron)
-      if(j%2===0){
-        for(const h of [36.518,43.588]){
-          b(u,h,side*5.152,.988,.885,.132,edge)
-          for(const e of [-1,1])for(const k of [-1,1])b(u+e*.353,h+k*.294,side*5.23,.133,.117,.086,slate)
+  const car=-26.21,rust='#805133',wood='#af6b41',pale='#d6c5a4',pin='#96958c'
+  for(let j=0;j<63;j++){
+    const u=car+((j+.5)/63-.5)*11.931
+    b(u,3.622,0,.183,.088,7.82,[wood,'#a86a45','#b3784a'][j%3])
+    for(const e of [-1,1])for(const k of [-1,1])post(u,3.672,e*.714+k*.097,.024,.026,pin)
+  }
+  for(const e of [-1,1]){
+    b(car,3.708,e*.714,12,.085,.082,slate)
+    b(car,3.671,e*.714,12,.062,.146,iron)
+    for(const h of [2.94,3.478])b(car,h,4*e,12.024,.072,.178,edge)
+    for(const v of [2.432,3.851]){
+      b(car,6.462,v*e,11.93,.104,.122,pale)
+      for(const h of [3.761,4.159,4.946,6.183])b(car,h,v*e,11.894,.106,.127,rust)
+      if(v<3)for(let j=-9;j<=9;j++)b(car+j*.591,4.493,e*v,.049,1.573,.06,iron)
+    }
+    for(let j=0;j<17;j++){
+      const u=car+(j-8)*.676
+      b(u,5.57,3.846*e,.616,1.201,.052,j%3?glass:'#4f676d')
+      b(u+.322,4.938,3.933*e,.052,2.471,.151,pale)
+      b(u,5.594,3.939*e,.581,.034,.037,pale)
+      b(u,5.534,3.941*e,.034,1.128,.056,pale)
+      b(u,4.583,e*3.867,.563,.592,.098,wood)
+      b(u,4.581,e*3.93,.444,.486,.052,rust)
+      for(const k of [-1,1])b(u+k*.135,4.574,e*3.969,.026,.448,.042,wood)
+      b(u,6.531,e*3.144,.059,.077,1.618,pale)
+    }
+    for(let j=-23;j<=23;j++)b(car+j*.25,3.224,e*4.014,.059,.064,.047,pin)
+    for(const k of [-1,1]){
+      const xx=car+k*5.617
+      b(xx,4.228,0,.059,.091,4.755,steel)
+      for(let j=-10;j<=10;j++)b(xx,3.972,j*.216,.049,.597,.049,edge)
+      for(let j=0;j<2;j++){
+        const u=car+k*(3.979+j*.941)
+        kit.oval(...P(u,35.827,3.978*e),.416,.416,.111,slate,a)
+        kit.oval(...P(u,35.827,4.081*e),.157,.157,.099,pin,a)
+      }
+    }
+    // Catwalk, running rails and paired lattice girders.
+    for(const h of [36.092,36.876,43.171,43.949])b(0,h,e*4.82,103.1,.094,.766,edge)
+    b(0,35.961,e*3.752,102.7,.126,.15,slate)
+    for(let j=0;j<253;j++){
+      const u=((j+.5)/253-.5)*102.7
+      b(u,43.991,e*4.008,.381,.067,1.028,slate)
+      if(j%3===0)b(u,44.527,e*4.643,.061,1.147,.061,edge)
+    }
+    for(let j=0;j<3;j++)b(0,44.177+j*.447,e*4.647,102.817,.067,.082,edge)
+    for(let j=-10;j<=10;j++){
+      const u=j*5.12
+      for(const h of [36.518,43.588]){
+        b(u,h,e*5.152,.988,.885,.132,edge)
+        for(let row=-2;row<=2;row++)for(let col=-2;col<=2;col++)
+          b(u+.187*col,h+row*.161,e*5.234,.062,.063,.058,pin)
+      }
+      for(const q of [-1,1]){
+        b(u+q*.171,40.044,e*4.811,.059,6.388,.471,edge)
+        for(let k=-14;k<=14;k++)b(u+q*.109,40.044+k*.211,e*5.014,.057,.058,.057,pin)
+      }
+      if(j===10)continue
+      for(const q of [-1,1]){
+        const t=q*.621
+        b(u+2.56,40.017,e*4.947,.287,8.714,.049,slate,0,0,t)
+        for(let k=-13;k<=13;k++){
+          const dy=.291*k
+          b(u+2.56-Math.sin(t)*dy,40.017+Math.cos(t)*dy,e*4.995,.061,.061,.045,pin,0,0,t)
+        }
+      }
+      girder(kit,P(u,43.489,4.584*e),P(u+5.12,43.489,-4.584*e),.146,.166,slate)
+    }
+    // Tapered tower legs with riveted splice plates on both faces.
+    const center=e*38.5
+    for(const q of [-1,1])for(const side of [-1,1]){
+      for(let level=0;level<8;level++){
+        const w=4.41-level*.256,v=7.13-level*.33,h=3.31+level*4.97
+        b(center+q*w,h,side*v,1.062,.873,1.071,edge)
+        for(let m=-2;m<=2;m++)for(let n=-2;n<=2;n++){
+          b(center+q*w+m*.196,h+n*.157,side*(v+.549),.071,.068,.056,pin)
+          b(center+q*(w+.552),h+n*.157,side*v+m*.196,.066,.068,.069,pin)
+        }
+        if(level<7)for(let j=0;j<13;j++){
+          const t=(j+.5)/13
+          b(center+q*(w-.256*t),h+4.97*t,side*(v-.33*t+.392),.065,.069,.053,pin)
+          b(center+q*(w-.256*t+.39),h+4.97*t,side*(v-.33*t),.058,.072,.071,pin)
         }
       }
     }
-    for(let j=0;j<3;j++)b(0,43.926+j*.455,side*4.585,102.569,.075,.084,edge)
-    for(let i=0;i<96;i++)b(side*38.5,3.225+.349*i,6.6-.023*i,1.081,.059,.149,grey)
-    for(const e of [-1,1])b(side*38.5+e*.513,19.963,5.512,.093,33.63,.083,edge,0,-.067)
-    for(let j=-9;j<=9;j++){
-      b(-29+.671*j,5.136,side*4.39,.035,2.381,.098,cream)
-      b(-29+.671*j,5.619,side*4.33,.598,.977,.138,glass)
+    for(let i=0;i<96;i++)b(center,3.225+.349*i,6.6-.023*i,1.081,.059,.149,grey)
+    for(const q of [-1,1])b(center+q*.513,19.963,5.512,.093,33.63,.083,edge,0,-.067)
+    for(let level=0;level<7;level++){
+      const h=3.23+level*4.97,v=6.6-.33*level
+      b(center,h,v,2.711,.113,1.461,slate)
+      for(const q of [-1,1]){
+        for(let j=0;j<4;j++)b(center+q*(.564+j*.224),h+.503,v+.697,.038,1.01,.039,edge)
+        b(center+q*.929,h+1.015,v+.697,.876,.045,.048,edge)
+      }
     }
-    for(let i=-6;i<=6;i++)post(-29+i,4.58,side*5.16,.042,2.076,iron)
   }
-  for(let j=-27;j<=27;j++)b(-29+j*.234,3.632,0,.211,.128,9.88,'#976847')
 }
 function caminito(kit:StructureKit,near:boolean){
   const colors=['#239393','#c84233','#eed049','#3379a5','#c56c37','#63a569','#b83b34','#e29929','#276883']
