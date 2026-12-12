@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {unpack,decode} from './atlas.ts'
-import {focus,detailWindow,type DetailPage} from './relief-window.ts'
+import {focus,detailWindow,detailedSurveys,surveyDepth,type DetailPage} from './relief-window.ts'
 
 // Relief meshes derived from the 2016 city survey. The coloured samples carry
 // baked daylight. Rendering them unlit avoids applying a second set of shadows.
@@ -63,7 +63,7 @@ export function surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRend
       const mesh=relief(item,material,stride)
       mesh.position.sub(lod.position)
       lod.addLevel(mesh,range,.1)
-      if(stride===1&&(item.id==='cck'||item.id==='legislatura')){
+      if(stride===1&&detailedSurveys.includes(item.id)){
         let fine:ReturnType<typeof detailWindow>|undefined
         let color:T.Texture|undefined
         let loading=false,wanted=false,failed=false
@@ -75,7 +75,7 @@ export function surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRend
             if(!wanted)return
             const tex=await loader.loadAsync('data:image/webp;base64,'+page.map)
             if(!wanted){tex.dispose();return}
-            const depth=decode(page.values)
+            const depth=surveyDepth(page,decode(page.values))
             page.values=page.map=''
             tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
             fine=detailWindow(item,mesh,page,depth)

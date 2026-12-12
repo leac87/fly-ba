@@ -10,13 +10,24 @@ const width=192,height=120 // 16 × 10 metres on the regular 12-cell/m grid
 const dx=factor*width,dy=factor*height
 const stride=dx+1,vertices=stride*(dy+1)
 const clamp=(q:number,n:number)=>Math.min(n,Math.max(0,q))
+export const detailedSurveys=['cck','legislatura','casa','congreso','colon']
+
+// The newer surveys need signed centimetres for deeply recessed façades.
+export function surveyDepth(page:DetailPage,bytes:Uint8Array){
+  if(bytes.length===page.rows*page.cols)return bytes
+  if(bytes.length!==page.rows*page.cols*2)throw Error('Invalid survey depth '+page.id)
+  const values=new Int16Array(page.rows*page.cols)
+  const data=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength)
+  for(let i=0;i<values.length;i++)values[i]=data.getInt16(2*i,true)
+  return values
+}
 
 // Refine only the region nearest the eye. The focus follows the camera's
 // intersection with the vertical wall, so looking up also resolves the cornice.
 export function focus(item:Relief,position:T.Vector3,direction:T.Vector3){
   const a=item.angle*Math.PI/180,c=Math.cos(a),s=Math.sin(a)
   const x=position.x-item.x,z=position.z-item.z
-  const u=x*c-z*s+item.w/2,v=x*s+z*c-2.48
+  const u=x*c-z*s+item.w/2,v=x*s+z*c-(item.id==='casa'?0:2.48)
   const du=direction.x*c-direction.z*s,dv=direction.x*s+direction.z*c
   const d=Math.hypot(u-clamp(u,item.w),v,position.y-clamp(position.y,item.h))
   const t=dv<-.08?clamp(-v/dv,39):0
@@ -29,7 +40,7 @@ export function focus(item:Relief,position:T.Vector3,direction:T.Vector3){
 // The near patch and the rest of the wall use exactly the same UV space.
 // Depth at the boundary is interpolated on the regular mesh edges, tapering
 // to the high-frequency survey over the first 12.5 cm inside the patch.
-export function detailWindow(item:Relief,base:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>,page:DetailPage,depth:Uint8Array){
+export function detailWindow(item:Relief,base:T.Mesh<T.BufferGeometry,T.MeshBasicMaterial>,page:DetailPage,depth:Uint8Array|Int16Array){
   if(item.id!==page.id||page.cols!==(item.cols-1)*factor+1||page.rows!==(item.rows-1)*factor+1||
      depth.length!==page.cols*page.rows||item.cols<=width||item.rows<=height)throw Error('Mismatched relief '+page.id)
   const coarse=base.geometry.index!
@@ -93,7 +104,8 @@ export function detailWindow(item:Relief,base:T.Mesh<T.BufferGeometry,T.MeshBasi
       }
     }
     pos.needsUpdate=coords.needsUpdate=true
-    geometry.boundingSphere=new T.Sphere(new T.Vector3(((col+width*.5)/(item.cols-1)-.5)*item.w,(1-(row+height*.5)/(item.rows-1))*item.h,2.48),10.5)
+    const deep=item.id==='colon'
+    geometry.boundingSphere=new T.Sphere(new T.Vector3(((col+width*.5)/(item.cols-1)-.5)*item.w,(1-(row+height*.5)/(item.rows-1))*item.h,deep?-4.5:1.5),deep?12.2:10.5)
     mesh.visible=true
   }
   function dispose(){

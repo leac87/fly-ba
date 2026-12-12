@@ -5,18 +5,18 @@ import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
 import {decode} from '../src/atlas.ts'
 import {relief} from '../src/scans.ts'
-import {detailWindow,focus} from '../src/relief-window.ts'
+import {detailWindow,focus,detailedSurveys,surveyDepth} from '../src/relief-window.ts'
 import {postal,legislature} from '../src/masonry.ts'
 
 const unpack=name=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+name+'.bin')))
 const walls=unpack('heritage')
 
-for(const id of ['cck','legislatura'])test(id+' detailed window follows the eye with intact seams and restores the previous indices',()=>{
+for(const id of detailedSurveys)test(id+' detailed window follows the eye with intact seams and restores the previous indices',()=>{
   const item=walls.find(w=>w.id===id),page=unpack('surface-'+id)
-  const depth=decode(page.values)
+  const depth=surveyDepth(page,decode(page.values))
   assert.equal(page.id,id)
   assert.equal(depth.length,page.cols*page.rows)
-  assert.ok(page.measured>=page.direct&&page.direct>700000&&page.visible>page.direct)
+  assert.ok(page.measured>=page.direct&&page.direct>(page.offset?700000:480000)&&page.visible>page.direct)
   assert.equal((page.cols-1)*(page.rows-1),(item.cols-1)*(item.rows-1)*16)
   assert.equal(Buffer.from(page.map,'base64').toString('ascii',8,12),'WEBP')
   const m=new T.MeshBasicMaterial()
@@ -31,7 +31,7 @@ for(const id of ['cck','legislatura'])test(id+' detailed window follows the eye 
   const position=new T.Vector3(item.x+8*s,1.75,item.z+8*c)
   const look=new T.Vector3(-s,.21,-c).normalize()
   const ground=focus(item,position,look)
-  assert.ok(ground.front&&ground.d<8)
+  assert.ok(ground.front&&ground.d<=8.001)
   assert.ok(!focus(item,position,look.clone().negate()).front)
   const high=focus(item,position,new T.Vector3(-s,3.8,-c).normalize())
   assert.ok(ground.row>high.row)

@@ -45,7 +45,7 @@ const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {relief}=await moduleFor('scans')
-const {detailWindow,focus}=await moduleFor('relief-window')
+const {detailWindow,focus,detailedSurveys,surveyDepth}=await moduleFor('relief-window')
 const {airport}=await moduleFor('airport')
 const {airplane}=await moduleFor('plane')
 const {pilot,takeoffPoint}=await moduleFor('runway')
@@ -71,7 +71,7 @@ async function drawSurvey(item){
   const d=Math.hypot(item.x-eye.x,item.z-eye.z,item.h*.5-eye.y)
   if(d>cam.far+item.w||!frustum.intersectsSphere(sphere.set(new T.Vector3(item.x,item.h*.5+heightAt(item.x,item.z),item.z),Math.hypot(item.w,item.h)*.61)))return
   const goal=focus(item,eye,cam.getWorldDirection(new T.Vector3()))
-  const fine=!process.env.STANDARD_SURVEY&&['cck','legislatura'].includes(item.id)&&goal.d<36&&goal.front
+  const fine=!process.env.STANDARD_SURVEY&&detailedSurveys.includes(item.id)&&goal.d<36&&goal.front
   const key=item.id+(fine?'_fine':'')
   if(!reliefMaterials.has(key)){
     const page=fine?unpack('surface-'+item.id):item
@@ -79,7 +79,7 @@ async function drawSurvey(item){
     const tex=createCanvas(photo.width,photo.height)
     tex.getContext('2d').drawImage(photo,0,0)
     const material=new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.42,side:T.DoubleSide})
-    reliefMaterials.set(key,{page,material,depth:fine?Buffer.from(page.values,'base64'):null})
+    reliefMaterials.set(key,{page,material,depth:fine?surveyDepth(page,Buffer.from(page.values,'base64')):null})
   }
   const {page,material,depth}=reliefMaterials.get(key)
   const mesh=relief(item,material,d<154?1:d<460?3:7)
