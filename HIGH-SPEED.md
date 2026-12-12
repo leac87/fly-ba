@@ -43,6 +43,24 @@ In a separate pair with 1920 × 1080 throughout both flights, the updated versio
 
 A separate scenery benchmark ran during parts of the first pair. The fixed-resolution pair provides a check without that known overlap. At fixed 1080p the updated version rendered 1.36 million triangles per frame versus 1.24 million previously, since all the detailed blocks arrived in time. It had fewer long frames and no coverage misses. Average FPS and worst steering response regressed on that pair. The initial abrupt change of heading remains a source of stalls. All four runs followed identical positions.
 
+## First turn after loading
+
+The comparisons above came before a final change that draws four very small views while the loading screen is visible. This uploads geometry and textures around the aircraft that shader compilation alone missed. Both rechecks keep rendering at 1920 × 1080 throughout. These single runs show the first-turn tradeoff. They are separate from the repeated measurements.
+
+| Fixed 1080p stress run | Before warmup change | After warmup change |
+| --- | ---: | ---: |
+| Startup | 10.23 s | 11.43 s |
+| First input to draw | 114.4 ms | 31 ms |
+| Worst steering input to draw | 114.4 ms | 35.2 ms |
+| Worst frame | 301.4 ms | 138.6 ms |
+| Frames over 100 ms | 4 | 2 |
+| Frames over 50 ms | 25 | 58 |
+| Total excess delay | 863 ms | 995 ms |
+| Average FPS | 27.48 | 26.09 |
+| Missing beneath or ahead | 0 | 0 |
+
+The first input and worst frames improved. The later, moderately slow intervals were more frequent on this stress pass. The warmup is intended to improve responsiveness on the first turn.
+
 ## What changed
 
 * The game looks up to 3.2 seconds down the flight path. It gives nearby collision shapes, walls and roofs priority over balconies and shops. A worker decompresses tiles, triangulates roofs and prepares wall and normal buffers. The renderer takes ownership of the buffers without copying them. Browsers that block workers use the incremental builder. Collision checks are roughly 65 cm apart at maximum speed.
