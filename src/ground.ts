@@ -188,6 +188,21 @@ export function terrain(group:T.Group,data:Atlas){
   floor(-36000,minZ,36000+minX,maxZ-minZ)
   floor(maxX,minZ,26000-maxX,maxZ-minZ)
   for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
+  // Roads and land use immediately outside the municipal survey. The
+  // shore and the surveyed city remain above this contextual layer.
+  for(const [kind,...path] of data.fringe?.areas||[]){
+    const color=['#a49c8c','#87a064','#577f83','#a5a29b'][kind]
+    sheet(path[0]/2,path[1]/2).polygon(path,[-.094,.027,.072,-.07][kind],color)
+  }
+  for(const [width,...path] of data.fringe?.paths||[]){
+    const rail=width===36
+    for(let i=2;i<path.length;i+=2){
+      const x=path[i-2]/2,z=path[i-1]/2,u=path[i]/2,v=path[i+1]/2
+      const batch=sheet(x,z)
+      if(!rail)batch.strip(x,z,u,v,width/10+5.3,.032,'#afa799',1)
+      batch.strip(x,z,u,v,width/10,rail?.091:.064,rail?'#857864':'#626668')
+    }
+  }
   // La Plata's shore includes dock basins and the irregular edges of the reserve.
   for(const [way,[kind,...p]] of data.ways.entries()){
     if(motor.minor.has(way))continue
