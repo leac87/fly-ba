@@ -62,9 +62,19 @@ export function prepareMap(data:Atlas){
   c.fillStyle='#436e61'
   for(const p of data.parks)polygon(p)
   c.fillStyle='#225974'
-  for(const [k,,, ...p] of data.areas)if(k==='water')polygon(p)
-  for(const [k,...p] of data.ways)if(k==='shore')polygon([...p,-24000,-36000,47000,-36000,47000,35000])
-  for(const [, ...p] of data.motor?.water||[])polygon(p.map(v=>v*.5))
+  for(const [i,[k,,, ...p]] of data.areas.entries())if(k==='water'&&!data.port?.areas.includes(i))polygon(p)
+  if(data.port){
+    c.beginPath()
+    for(const ring of data.port.rings){
+      c.moveTo(ring[0]/10,ring[1]/10)
+      for(let i=2;i<ring.length;i+=2)c.lineTo(ring[i]/10,ring[i+1]/10)
+      c.closePath()
+    }
+    c.fill('evenodd')
+  }else{
+    for(const [k,...p] of data.ways)if(k==='shore')polygon([...p,-24000,-36000,47000,-36000,47000,35000])
+    for(const [, ...p] of data.motor?.water||[])polygon(p.map(v=>v*.5))
+  }
   const replaced=new Set(data.motor?.skip)
   for(const [row,[,kind,,,,,...p]] of data.roads.entries()){
     if(replaced.has(row))continue
