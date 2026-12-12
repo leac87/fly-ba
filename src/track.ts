@@ -1,7 +1,7 @@
 // Each alignment carries distance along the route followed by east, south
 // and deck elevation. Distances and positions are in game metres.
 export interface Railway{
-  line:string;relation:number;path:number[]
+  line:string;relation:number;path:number[];gauge?:number;decks?:Record<string,Deck[]>
   stations:[string,number,number,number,number?,number?][]
 }
 
@@ -19,6 +19,49 @@ export function railPoint(r:Railway,metres:number){
   const length=Math.hypot(dx,dz)
   const x=p[i+1]+t*dx,z=p[i+2]+t*dz,y=p[i+3]+t*dy
   return {x,z,y,dx:dx/length,dz:dz/length,yaw:Math.atan2(dx,dz),slope:-Math.atan2(dy,length)}
+}
+// One point every ~9 m, in decimetres. The path follows the platform
+// centre, independently of the curvature of the passenger track.
+export interface Deck{
+  way:number;ref:string;path:number[];side:number;island:boolean;cover:number[]
+}
+export interface Trackside{tracks:number[][];skip:number[][]}
+export function deckLength({path:p}:Deck){
+  let length=0
+  for(let i=3;i<p.length;i+=3)length+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2])
+  return length*.1
+}
+export function deckPoint({path:p}:Deck,t:number,across=0){
+  const f=Math.max(0,Math.min(1,t))*(p.length/3-1),i=Math.min(p.length-6,Math.floor(f)*3)
+  const u=f-i/3,dx=p[i+3]-p[i],dz=p[i+4]-p[i+1]
+  const a=Math.atan2(dx,dz),c=Math.cos(a),s=Math.sin(a)
+  const w=(p[i+2]+(p[i+5]-p[i+2])*u)*.1
+  return {x:(p[i]+dx*u)*.1+across*c,z:(p[i+1]+dz*u)*.1-across*s,w,a,c,s}
+}
+export function deckHeight(route:Railway){
+  return route.line==='Belgrano Norte'?.48:route.line==='Urquiza'?.91:1.07
+}
+export function boardingView(route:Railway,name:string,d:number,deck:Deck){
+  const origin=railPoint(route,d)
+  const length=deckLength(deck)
+  let at=0,nearest=Infinity
+  for(let i=0;i<=100;i++){
+    const p=deckPoint(deck,i/100)
+    const di=Math.hypot(p.x-origin.x,p.z-origin.z)
+    if(di<nearest){nearest=di;at=i/100}
+  }
+  const t=Math.min(.85,at+26/length)
+  const p=deckPoint(deck,t)
+  const camera=deckPoint(deck,t,deck.side*(Math.min(1.09,p.w*.41)-p.w*.5))
+  const signT=t-5.9/length
+  const centre=deckPoint(deck,signT)
+  const sign=deckPoint(deck,signT,deck.side*(Math.min(1.96,centre.w*.59)-centre.w*.5))
+  const yaw=Math.atan2(sign.x-camera.x,camera.z-sign.z)-deck.side*.127
+  const view:[number,number,number,number]=[camera.x,camera.z,yaw,.021]
+  const train:[number,number]=[route.relation,d]
+  const eye=Number((origin.y+deckHeight(route)+1.75).toFixed(2))
+  const item={label:'Estación '+name,note:'Tren · '+route.line,x:sign.x,z:sign.z,yaw,eye,view,train}
+  return {item,sign,signT,t,length}
 }
 export function railStops(routes:Railway[]){
   const seen=new Set<string>()
