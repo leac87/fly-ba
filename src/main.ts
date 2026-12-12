@@ -14,7 +14,8 @@ import type {Relief} from './scans'
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far,reliefs]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage')])
+  const [data,far,reliefs,motor]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),unpack<import('./motor').MotorData>('motor')])
+  data.motor=motor
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
