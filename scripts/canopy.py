@@ -4,12 +4,11 @@ Only use textured, green, partly shaded patches. No labels, image pixels or
 species claims are transferred. Keep measured and estimated rows separate.
 """
 import collections, math, json, gzip
-from pathlib import Path
 import numpy as np
 from scipy import ndimage
 from scipy.spatial import cKDTree
 from PIL import Image
-from geo import output, packed, sh, key, size, districts
+from geo import output, packed, sh, key, districts
 from aerial import tilecache, pt
 
 def candidates():
@@ -94,10 +93,17 @@ def main():
         no.extend(outline(p,4) for p in g.get('roses',[])+g.get('water',[]) if len(p)>=6)
         for field in ('art','canopies','benches','play','fountains','tables'):
             for u,v,*_ in g.get(field,[]):no.append(sh.Point(u,v))
+    for site in sites:
+        for _,x,z,a,w,d in site.get('courts',[]):
+            c,s=math.cos(a),math.sin(a)
+            no.append(sh.Polygon([(x+u*c+v*s,z-u*s+v*c) for u,v in [(-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2)]]))
+    for g in json.load(open('src/grounds.json',encoding='utf8')).values():
+        for kind,p in g['paths']:
+            if len(p)>=4:no.append(line(p,4).buffer(9 if kind!='turf' else 14))
     estimates=exclude(estimates,index(no),3.4)
     for g in range(3):
         roads=[line(p) for _,k,_,_,_,_,*p in atlas['roads'] if len(p)>=4 and (0 if k==0 else 1 if k==1 else 2)==g]
-        estimates=exclude(estimates,index(roads),[13.8,9,6.57][g])
+        estimates=exclude(estimates,index(roads),[4.27,6.82,13.95][g])
     for site in sites:
         if site['id']<'L16' or site['id']=='L34':
             estimates=estimates[np.hypot(estimates[:,0]-site['x'],estimates[:,1]-site['z'])>23]
