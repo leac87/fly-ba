@@ -7,6 +7,7 @@ import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './fligh
 import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
 import {explorer} from './explorer'
+import {detailLink} from './close-views'
 import {historyViewer} from './memory'
 import {clearStreet,explore,streetView} from './navigation'
 import {el,instruments,prepareMap,setCourse} from './hud'
@@ -44,7 +45,8 @@ async function run(){
   for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
   if(fringe){fringe.paths.length=0;fringe.areas.length=0}
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
-  await warm(initial())
+  const entry=detailLink(location.hash)
+  if(!entry)await warm(initial())
   let scout=false,destination:Destination|undefined
   let arrival:{x:number;z:number;yaw:number;site:number}|undefined
   function rememberDoor(target:Destination){
@@ -340,6 +342,7 @@ async function run(){
     render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
     snap=false
   }
+  if(entry)await navigator.openDetail(entry)
   frame(last)
   el('load').remove()
 }

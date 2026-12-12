@@ -337,5 +337,12 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('pauseMap').onclick=show
   const radar=document.querySelector<HTMLElement>('.radar')!
   radar.onclick=show;radar.onkeydown=e=>{if(e.key==='Enter')show()}
-  return {show,dialog}
+  // A gallery link uses the normal travel path. Keep the selection so F
+  // returns to the right place in the list on the very first visit.
+  function openDetail(item:Destination){
+    choice=item
+    height=1.75
+    return travel(atlasPoint(item,height,data))
+  }
+  return {show,dialog,openDetail}
 }

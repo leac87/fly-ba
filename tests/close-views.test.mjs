@@ -4,7 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {cityDistance,directory} from '../src/atlas.ts'
 import {atlasPoint} from '../src/navigation.ts'
-import {closeViews,detailRoute,detailView} from '../src/close-views.ts'
+import {closeViews,detailLink,detailRoute,detailView} from '../src/close-views.ts'
 import {boulevard,boulevardTree,corridor,featureParcel,upperCorridor} from '../src/corridors.ts'
 import {economics,providencia,uade} from '../src/campus-landmarks.ts'
 import {claretianos,interchange,plazaConstitucion} from '../src/constitucion.ts'
@@ -20,11 +20,13 @@ const {search}=directory(atlas,load('doors'))
 
 test('the Buenos Aires detail route opens each saved camera, including the elevated viewpoints',()=>{
   assert.equal(closeViews.length,40)
+  for(const hash of ['','#D41','D01','#D03?x=1','#overview'])assert.equal(detailLink(hash),undefined)
   assert.deepEqual(search(detailRoute),closeViews.map(v=>v.item))
   for(const [n,{id,item}] of closeViews.entries()){
     assert.equal(id,'D'+String(n+1).padStart(2,'0'))
     assert.equal(search(id.toLowerCase())[0],item)
     assert.equal(item.lookout,id)
+    assert.equal(detailLink('#'+id.toLowerCase()),item)
     const {scout,state}=atlasPoint(item,1.75,atlas)
     assert.ok(scout&&cityDistance(atlas,state.x,state.z)<1,id)
     assert.deepEqual([state.x,state.z,state.yaw,state.pitch],item.view,id)

@@ -51,6 +51,9 @@ export const closeViews=shots.map(([id,label,note,x,z,cx,cz,yaw,pitch,alias='',e
 })
 export const detailRoute='Buenos Aires en detalle'
 const byId=new Map(closeViews.map(v=>[v.id,v.item]))
+export function detailLink(hash:string){
+  return hash.startsWith('#')?byId.get(hash.slice(1).toUpperCase()):undefined
+}
 export function detailView(id:string){
   const result=byId.get(id)
   if(!result)throw Error('Missing detail view '+id)
