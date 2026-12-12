@@ -145,7 +145,15 @@ def model():
     for i in range(8):
         g=np.hypot(*np.gradient(field,step))
         field+=(gaussian_filter(field,2.04)-field)*smooth((g-.037)/.025)
-    for deck in platforms:flat(*deck,19,64)
+    # Resolve neighbouring platforms to a common level. The two platforms
+    # at Carranza are staggered on a hill, so blend their approaches.
+    for x,z,a,w,d in platforms:
+        same=[(u,v) for u,v,*_ in platforms if math.hypot(x-u,z-v)<52]
+        target=np.mean([field[round((v-z0)/step),round((u-x0)/step)] for u,v in same])
+        flat(x,z,a,w,d,21,72,target)
+    for i in range(7):
+        g=np.hypot(*np.gradient(field,step))
+        field+=(gaussian_filter(field,1.45)-field)*smooth((g-.038)/.024)
     field[fixed | (outer<25)]=bank
     # Store deltas in units of 1/64 m. Most adjacent heights differ by
     # only a few units, even on the steeper streets.
