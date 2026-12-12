@@ -43,9 +43,16 @@ for(const [i,j] of atlas.tiles){
     trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
   }
   const {signs}=layoutFrontages(batch,rows,atlas,[],key,[],undefined,countShop)
-  // The 21,141 survey trade candidates include the side of the same
-  // corner cafe. Check the named window and address in place of its duplicate.
+  // Two of the 21,141 survey trade candidates are additional bays of
+  // named cafés. Check both businesses before accepting those omissions.
   for(const r of rows){
+    if(r[10]==='36-128-039'&&r[7]===1130&&r[6]===-1&&r[12]===1643){
+      const row=signs.filter(s=>s.boedo&&s.site!==undefined)
+      if(r[5]!==821||!row.some(s=>s.site===14486&&s.boedo==='martinez')||
+        !row.some(s=>s.site===20540&&s.boedo==='pigmento')||!row.some(s=>s.site===20551&&s.boedo==='shoes')||
+        signs.some(s=>s.surveyBay!==undefined&&Math.hypot(s.x-r[0]/4,s.z-r[1]/4)<2))throw Error('Check the shop row on Boedo')
+      joinedReturns++
+    }
     if(r[10]!=='48-132-001'||r[7]!==1345||r[6]>=0||!(r[12]&1))continue
     const near=s=>Math.hypot(s.x-r[0]/4,s.z-r[1]/4)<2.25
     if(!signs.some(s=>s.site===12215&&s.name==='Tienda de Café')||
@@ -147,7 +154,7 @@ if(!process.env.SIGN_REPORT){
 for(const id of [5578,20241,20245,20250,20252,35562,38830,42929]){
   if(!seen.has(id)||out.some(row=>row[0]===id))throw Error('Check Abasto sign '+id)
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43365||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43365||metrics['retail matches']!==1052||joinedReturns!==2||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
   // A directory name alone is insufficient. Include only fitted main

@@ -171,7 +171,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       const mark:Sign={...p,foundation,y,width,h,name,a,theme,ink:ivory,boedo:art}
       if(primary){
         mark.site=id
-        mark.brand=id===14486?'cafe':id===20540?'pigmento':undefined
+        mark.brand=id===14486?'cafe':id===20540?'pigmento':'calzarte'
         mark.shopBay=[w,id===14486?-2.45:id===20551?2.53:0]
       }
       signs.push(mark)

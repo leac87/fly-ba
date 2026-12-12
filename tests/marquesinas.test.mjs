@@ -44,8 +44,9 @@ test('all mounted brands are reachable by barrio, including the curated walk',()
       seen.add(item.site)
     }
   }
-  assert.equal(seen.size,4070)
-  assert.equal(seen.size+secondary.size,4083)
+  assert.equal(seen.size,4071)
+  assert.equal(seen.size+secondary.size,4084)
+  assert.deepEqual(db.search('Marquesinas Calzarte Boedo').map(p=>p.site),[20551])
   for(const ids of sameBranch)for(const id of ids){
     const p=data.places[id]
     assert.equal(simplify(p[4]),simplify(data.places[ids[0]][4]))
