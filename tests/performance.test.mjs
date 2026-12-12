@@ -109,7 +109,10 @@ test('walking under the Boedo canopy retains aircraft collision at the same heig
     assert.equal(check(at,true),null)
     assert.equal(check(at),'Building')
     assert.equal(check({...at,y:2.7},true),'Building')
-    assert.equal(check({...at,y:4.2}),null)
+    // At the south end the aircraft's wing still overlaps the projecting
+    // balcony next door. Moving out beyond that roof clears both.
+    assert.equal(check({...at,y:4.2}),u===-3?'Building':null)
+    assert.equal(check({...at,...boedoOrigin(boedoRow[2],u,4.36),y:4.2}),null)
   }
 }))
 
