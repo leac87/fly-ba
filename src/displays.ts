@@ -1,3 +1,4 @@
+import type {Boutique} from './boutiques'
 import {rooms,diningRoom,type Room} from './dining'
 import {homePlates,homePlate,homeGlass,type HomePlate} from './home-art'
 import {stallPanels,stallPanel,type StallPanel} from './press-rack'
@@ -13,7 +14,7 @@ import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 import {prints,drawPrint,type Print} from './counter-art'
 import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
+export type Finish=Boutique|'books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
 const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=14,rows=Math.ceil(types.length*2/cols)
@@ -403,8 +404,11 @@ export class Displays{
   pane:number[]=[]
   add(x:number,y:number,z:number,a:number,w:number,h:number,kind:Finish,alt=false){
     if(w<=.08||h<=.08)return
-    // The main 4032 px atlas is full. These four bays fit the shared
-    // 256 px counter sheet with the same foundation and glazing shader.
+    // Special trades use the shared 256 px counter sheet. Keep both
+    // foundation modes and the same glazing shader as the full-size atlas.
+    if(kind==='shoe-back'||kind==='fragrance-aisle')return this.print(x,y,z,a,w,h,kind)
+    if(kind==='shoe-aisle')return this.print(x,y,z,a,w,h,alt?'shoe-aisle-B':'shoe-aisle-A')
+    if(kind==='fragrance')return this.print(x,y,z,a,w,h,alt?'fragrance-B':'fragrance-A')
     if(kind==='granja')return this.print(x,y,z,a,w,h,alt?'granja-B':'granja-A')
     if(kind==='empanadas')return this.print(x,y,z,a,w,h,alt?'empanadas-B':'empanadas-A')
     const i=types.indexOf(kind)+(alt?types.length:0)
