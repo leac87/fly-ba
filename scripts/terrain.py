@@ -147,9 +147,10 @@ def model():
         field+=(gaussian_filter(field,2.04)-field)*smooth((g-.037)/.025)
     # Resolve neighbouring platforms to a common level. The two platforms
     # at Carranza are staggered on a hill, so blend their approaches.
+    surface=field.copy()
     for x,z,a,w,d in platforms:
-        same=[(u,v) for u,v,*_ in platforms if math.hypot(x-u,z-v)<52]
-        target=np.mean([field[round((v-z0)/step),round((u-x0)/step)] for u,v in same])
+        same=[(u,v) for u,v,*_ in platforms if math.hypot(x-u,z-v)<195]
+        target=np.mean([surface[round((v-z0)/step),round((u-x0)/step)] for u,v in same])
         flat(x,z,a,w,d,21,72,target)
     for i in range(7):
         g=np.hypot(*np.gradient(field,step))
