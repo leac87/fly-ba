@@ -40,6 +40,7 @@ import {discSigns,localProfile} from './local-shops'
 import {fitStore,recoletaCafe} from './local-fronts'
 import {boedoClear,boedoPrint,boedoShops} from './boedo-scene'
 import {boedoCell,boedoRow} from './boedo'
+import {perfumery} from './boutiques'
 import {bakeryReturns,danielCorner} from './shop-corners'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
@@ -508,7 +509,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       for(let j=.16;j<w;j+=.31)block(j-w/2,1.6,0,.043,2,.07,dark)
     }
     if(shop){
-      const inventory=local?.finish??merchandise(tag,verified===undefined?place?.[2]:undefined)
+      const inventory=perfumery(tag,place?.[2],brand?.id)?'fragrance':local?.finish??merchandise(tag,verified===undefined?place?.[2]:undefined)
       const terraceSign=site===22612&&brand?.id==='chungo'
       const variant=Math.abs(x4*29+z4*127)
       const seed=Math.imul(Math.floor(x4*31)+Math.floor(z4*13),2654435761)>>>0

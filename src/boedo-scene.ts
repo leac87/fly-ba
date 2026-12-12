@@ -228,7 +228,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       box(-.083,3.09,.981,8.08,.067,.727,ivory)
       for(let j=0;j<5;j++){
         const u=-3.257+j*1.445
-        window(u,1.639,.377,1.411,2.637,j===2?'pharmacy-aisle':'chemist',j%2===0)
+        window(u,1.639,.377,1.411,2.637,j===2?'fragrance-aisle':'fragrance',j%2===0)
         box(u-.712,1.647,.46,.051,2.744,.158,'#cbc8c2')
       }
       box(-.37,.317,.462,7.219,.187,.18,stone)
@@ -246,7 +246,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       sign(0,4.802,.372,8.126,1.157,'Calzarte','#e6e6e1','shoes',true)
       for(let j=0;j<4;j++){
         const u=-3.036+j*2.014
-        window(u,1.564,.371,1.972,2.52,j===3?'aisle':'clothes',j%2===1)
+        window(u,1.564,.371,1.972,2.52,j===3?'shoe-aisle':'shoe-back',j%2===1)
         box(u-1,1.638,.43,.086,2.794,.144,black)
         if(j===3)continue
         for(let k=0;k<5;k++){

@@ -29,6 +29,8 @@ export function tradeColors(kind:Finish,variant:number){
 export function glazing(kind:Finish,entry:boolean,count:number):Finish{
   if(!entry||count===1||kind==='workshop'||kind==='kiosk')return kind
   if(kind==='chemist')return 'pharmacy-aisle'
+  if(kind==='fragrance')return 'fragrance-aisle'
+  if(kind==='shoes')return 'shoe-aisle'
   if(kind==='hardware')return 'tool-aisle'
   if(kind==='market'||kind==='books'||kind==='wine')return 'aisle'
   if(kind==='hotel')return 'lobby'

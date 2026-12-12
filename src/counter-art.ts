@@ -1,6 +1,7 @@
 // Original window vinyls and displays. Each illustration uses one shared
 // 256 px square regardless of how many shop windows carry it.
 import {foodCase} from './local-food.ts'
+import {boutique,boutiqueArt,type BoutiqueArt} from './boutiques.ts'
 export const prints=[
   'piel','solar','belleza','perfumeria',
   'volante','especiales','frutas','pan',
@@ -8,12 +9,13 @@ export const prints=[
   'mostrador','helados','golosinas','turnos',
   'compras','ofertas','almacen','recetas',
   'acceso','online','bienvenido','agua','bebidas',
-  'granja-A','granja-B','empanadas-A','empanadas-B'
+  'granja-A','granja-B','empanadas-A','empanadas-B',...boutiqueArt
 ] as const
 export type Print=typeof prints[number]
 const milk='#fff6e7',white='#ffffff',teal='#125f61',navy='#162b4a',red='#cc2437',sun='#ffc739'
 
 export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
+  if(boutiqueArt.includes(kind as BoutiqueArt))return boutique(c,kind as BoutiqueArt,rng)
   if(kind.startsWith('granja-')||kind.startsWith('empanadas-')){
     c.save()
     c.scale(.8,.8)
