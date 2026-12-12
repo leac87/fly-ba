@@ -41,6 +41,7 @@ await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const atlas=unpack('index')
+atlas.motor=unpack('motor')
 prepareVenues(atlas)
 const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
