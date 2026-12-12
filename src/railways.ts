@@ -88,29 +88,6 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     const p=r.path
     // Two Mitre branches share the trunk through Belgrano R.
     const start=r.relation===2790166?9348:0
-    let pier=-1e3
-    for(let i=4;i<p.length;i+=4){
-      if(p[i]<start)continue
-      const at=(p[i]+p[i-4])*.5
-      const {x,z,dx,dz,y,yaw,slope}=railPoint(r,at)
-      const {b}=chunk(x,z)
-      const length=p[i]-p[i-4]
-      const raised=y>.71
-      if(raised){
-        const depth=Math.min(1.27,y-.24)
-        b.box(x,y-depth/2-.116,z,4.38,depth,length+.29,concrete,yaw,slope)
-        if(at-pier>23&&y>2.03){
-          b.box(x,(y-1.2)*.5,z,1.573,y-1.146,1.742,'#9d978a',yaw)
-          b.box(x,y-1.769,z,3.83,.663,1.81,concrete,yaw)
-          pier=at
-        }
-      }
-      b.box(x,y-.132,z,3.343,.231,length+.117,'#928675',yaw,slope)
-      for(const k of [-1,1]){
-        b.box(x+k*dz*.771,y+.049,z-k*dx*.771,.093,.151,length+.1,rail,yaw,slope)
-        if(raised)b.box(x+k*dz*2.098,y+.18,z-k*dx*2.098,.199,.726,length+.17,rim,yaw,slope)
-      }
-    }
     const type=trains[r.line]||'#295488'
     if(!coaches.has(type))coaches.set(type,carriages(type))
     const train=new T.InstancedMesh(coaches.get(type)!,shade,48)
