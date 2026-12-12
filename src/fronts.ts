@@ -162,6 +162,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     if(customZone(x,z)||smp==='2-009-003'&&road===918||smp==='11-076-007'&&road===355||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
+    if(atlas.redirects?.[site]!==undefined)continue
     const place=atlas.places[site]
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const campus=atlas.schools?.[site]
