@@ -9,15 +9,16 @@ import {historyViewer} from './memory'
 import {clearStreet,explore,streetView} from './navigation'
 import {el,instruments,prepareMap,setCourse} from './hud'
 import {world} from './world'
+import type {Relief} from './scans'
 
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky')])
+  const [data,far,reliefs]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage')])
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
-  const {solids,render,warm,collision,visibleFront}=world(canvas,data,far)
+  const {solids,render,warm,collision,visibleFront}=world(canvas,data,far,reliefs)
   const history=historyViewer(data,()=>{release();engine.update(0,false)})
   await warm(initial())
   let scout=false,destination:Destination|undefined
