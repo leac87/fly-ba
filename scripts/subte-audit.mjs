@@ -35,6 +35,8 @@ for(const point of points){
   if(!index.has(key))index.set(key,[])
   index.get(key).push(point)
 }
+const xs=points.map(p=>p.x),zs=points.map(p=>p.z)
+const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...zs),bottom=Math.max(...zs)
 const occluded=new Set()
 let surfaces=0
 function check(mesh){
@@ -48,7 +50,7 @@ function check(mesh){
     const det=(u-x)*(w-z)-(l-x)*(v-z)
     if(Math.abs(det)<1e-7)continue
     const minX=Math.min(x,u,l),maxX=Math.max(x,u,l),minZ=Math.min(z,v,w),maxZ=Math.max(z,v,w)
-    if(maxX< -12000||minX>2300||maxZ< -6900||minZ>6900)continue
+    if(maxX<left||minX>right||maxZ<top||minZ>bottom)continue
     for(let i=Math.floor(minX/48);i<=Math.floor(maxX/48);i++)for(let j=Math.floor(minZ/48);j<=Math.floor(maxZ/48);j++){
       const bucket=index.get(i*4096+j)
       if(!bucket)continue
