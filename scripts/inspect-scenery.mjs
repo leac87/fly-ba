@@ -191,13 +191,18 @@ if(highFlight){
   atlas.horizon=unpack('horizon')
   backdrop=skyline(background,atlas,unpack('sky'))
   const plane=new T.PlaneGeometry(3072,3072,96,96)
+  const wide=new T.PlaneGeometry(6144,6144,96,96)
   const regions=new Set(atlas.tiles.map(([x,z])=>Math.floor(x/8)+'_'+Math.floor(z/8)))
+  if(!process.env.LEGACY_DISTRICTS)for(const [i,j] of JSON.parse(readFileSync('src/province-pages.json','utf8'))){
+    if(selected.some(({item})=>Math.hypot((i+.5)*6144-item.x,(j+.5)*6144-item.z)<Math.min(18800,8000+level*4)))regions.add('p'+i+'_'+j)
+  }
   for(const id of regions){
-    const [i,j]=id.split('_').map(Number),x=(i+.5)*3072,z=(j+.5)*3072
+    const outer=id.startsWith('p'),span=outer?6144:3072
+    const [i,j]=id.replace(/^p/,'').split('_').map(Number),x=(i+.5)*span,z=(j+.5)*span
     const photo=await loadImage(readFileSync(base+'/overview/'+id+'.webp'))
     const tex=createCanvas(photo.width,photo.height)
     tex.getContext('2d').drawImage(photo,0,0)
-    const mesh=new T.Mesh(plane,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.32}))
+    const mesh=new T.Mesh(outer?wide:plane,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.32}))
     mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.82,z)
     mesh.userData.overview=true
     background.add(mesh)
