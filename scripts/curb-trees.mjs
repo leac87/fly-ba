@@ -36,7 +36,7 @@ for(const [k,u,v,t] of Object.values(data.civic).flat()){
   curb.get(q).push([stop.x,stop.z,[5.9,2.3,8.6,3.35,3.68,3.72,1.43,1.23,5.8][k]??2.2])
 }
 const layer={},districts=new Set()
-let total=0,shifted=0,travel=0,longest=0,unverified=0
+let total=0,shifted=0,travel=0,longest=0,unverified=0,centerline=0
 for(const [i,j,,,num] of data.tiles){
   if(!num)continue
   const id=i+'_'+j,tile=unpack(id),raw=tile[2],source=[]
@@ -77,27 +77,34 @@ for(const [i,j,,,num] of data.tiles){
       if(!hit||Math.abs(c)>Math.abs(hit.c))hit={r,c,t}
     }
     if(!hit)continue
-    // A wide avenue can have a planted median or an island. Keep every
-    // tree already on a paved refuge or very near the central reservation.
+    // A wide avenue can have a planted median. Distinguish address markers
+    // almost exactly on a street axis from planted islands. Diagonal Norte
+    // has no planted strip through the 700 and 800 blocks (Oct 2025).
     const {r,c,t}=hit
-    if(r.width>16&&Math.abs(c)<2.5||walks.some(p=>contains(p,0,x*5,z*5)))continue
-    if(t<r.crossStart+1.6||t>r.length-r.crossEnd-1.6)continue
+    const diagonal=r.id===843&&r.number>=700&&r.number<1000
+    const onAxis=Math.abs(c+r.center)<.5&&(r.width<16||diagonal||r.dir&&r.width<22)
+    if(!onAxis&&r.width>16&&Math.abs(c)<2.5||walks.some(p=>contains(p,0,x*5,z*5)))continue
+    if(!onAxis&&(t<r.crossStart+1.6||t>r.length-r.crossEnd-1.6))continue
     total++
     const offset=r.width*.5-Math.abs(c),side=Math.sign(c)||1
-    if(offset>5.25)continue
+    if(!onAxis&&offset>5.25)continue
     const possible=walks.filter(p=>{
       for(let m=0;m<p.length;m+=2)if(Math.abs(p[m]*.1-x)<94&&Math.abs(p[m+1]*.1-z)<94)return true
       return false
     })
-    const obstacles=tile[2].concat(tile[4]||[]).filter((q,index)=>index!==k&&Math.abs(q[0]/2-x)<12&&Math.abs(q[1]/2-z)<12)
-    const doors=tile[1].filter(f=>Math.abs(f[0]/4-x)<20&&Math.abs(f[1]/4-z)<20)
-    const nearby=walls.filter(b=>b.l<x+10&&b.r>x-10&&b.t<z+10&&b.b>z-10)
-    const fixtures=structures.filter(([a,b])=>Math.abs(a-x)<18&&Math.abs(b-z)<18)
+    const reach=onAxis?17:7
+    const obstacles=tile[2].concat(tile[4]||[]).filter((q,index)=>index!==k&&Math.abs(q[0]/2-x)<reach+5&&Math.abs(q[1]/2-z)<reach+5)
+    const doors=tile[1].filter(f=>Math.abs(f[0]/4-x)<reach+13&&Math.abs(f[1]/4-z)<reach+13)
+    const nearby=walls.filter(b=>b.l<x+reach+3&&b.r>x-reach-3&&b.t<z+reach+3&&b.b>z-reach-3)
+    const fixtures=structures.filter(([a,b])=>Math.abs(a-x)<reach+11&&Math.abs(b-z)<reach+11)
     let best=Infinity,place
-    for(const gap of [1.12,1.48,.89,1.96,2.34])for(const along of [0,1.25,-1.25,2.5,-2.5,3.75,-3.75]){
-      const step=side*(offset+gap)
+    const steps=[0,1.25,-1.25,2.5,-2.5,3.75,-3.75]
+    if(onAxis)steps.push(5,-5,6.5,-6.5,8,-8,9.5,-9.5)
+    for(const sign of onAxis?[side,-side]:[side])for(const gap of [1.12,1.48,.89,1.96,2.34])for(const along of steps){
+      if(onAxis&&(t+along<r.crossStart+2||t+along>r.length-r.crossEnd-2))continue
+      const step=sign*(r.width*.5+gap)-c
       const cost=Math.hypot(step,along)+Math.abs(gap-1.16)*.98+Math.abs(along)*.18
-      if(cost>=best||Math.hypot(step,along)>6.55)continue
+      if(cost>=best||Math.hypot(step,along)>(onAxis?16.8:6.55))continue
       const a=Math.round((x+along*r.dx-step*r.dz)*10),b=Math.round((z+along*r.dz+step*r.dx)*10)
       const px=a*.1,pz=b*.1,pad=radius+.29
       if(Math.abs(px-384*i-192)>189||Math.abs(pz-384*j-192)>189)continue
@@ -119,6 +126,7 @@ for(const [i,j,,,num] of data.tiles){
       const [,a,b]=place,dist=Math.hypot(a/10-x,b/10-z)
       const district=districtAt(data,a/10,b/10)
       if(!district)continue
+      if(onAxis)centerline++
       districts.add(district[0])
       tile[2][k][0]=a/5;tile[2][k][1]=b/5
       shifted++;travel+=dist;longest=Math.max(longest,dist);fits.push(...place)
@@ -137,7 +145,7 @@ for(const [i,j,,,num] of data.tiles){
     }
   }
 }
-console.log({total,shifted,districts:districts.size,cells:Object.keys(layer).length,mean:travel/shifted,longest,unverified})
+console.log({total,shifted,centerline,districts:districts.size,cells:Object.keys(layer).length,mean:travel/shifted,longest,unverified})
 if(unverified||!shifted)throw Error('Check fitted street trees')
 if(process.argv.includes('--apply')){
   const index=unpack('index')
