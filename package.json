@@ -1,11 +1,12 @@
 {
   "name": "fly-ba",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs",
+    "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/verify-build.mjs",
+    "audit:views": "node --experimental-strip-types scripts/check-views.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"
   },
