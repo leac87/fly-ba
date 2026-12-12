@@ -40,6 +40,8 @@ import {discSigns,localProfile} from './local-shops'
 import {fitStore,recoletaCafe} from './local-fronts'
 import {boedoClear,boedoPrint,boedoShops} from './boedo-scene'
 import {boedoCell,boedoRow} from './boedo'
+import {diagonalCell,diagonalClear,districtFront} from './diagonal'
+import {diagonalShops} from './diagonal-scene'
 import {perfumery} from './boutiques'
 import {bakeryReturns,danielCorner} from './shop-corners'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
@@ -313,7 +315,7 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
       seats.push([s.x+dz*u+dx*v,s.z-dx*u+dz*v])
     }
   }
-  return (x:number,z:number,car:boolean)=>boedoClear(x,z)||access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+  return (x:number,z:number,car:boolean)=>boedoClear(x,z)||diagonalClear(x,z)||access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
     ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 
@@ -343,11 +345,13 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
   highwayDetails(b,atlas,cell,signs)
   cornerFurniture(b,signs,atlas,cell)
   if(cell===boedoCell)boedoShops(b,signs,displays,atlas)
+  if(cell===diagonalCell)diagonalShops(b,signs,displays,atlas)
   yield
   let index=0
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0,yard=0] of layoutRows(rows,atlas,cell)){
     if(++index%10===0)yield
     if(cell===boedoCell&&road===1130&&boedoRow.some(shop=>shop.lot===smp))continue
+    if(cell===diagonalCell&&districtFront(smp,road))continue
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
     const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4

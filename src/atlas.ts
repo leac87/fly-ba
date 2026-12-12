@@ -1,5 +1,6 @@
 import {streetCorners,atCorner} from './corners.ts'
 import {charcasDoor} from './charcas.ts'
+import {diagonalView,islandView} from './diagonal.ts'
 import storeIndex from './store-index.json' with {type:'json'}
 import installedSigns from './marquesinas.json' with {type:'json'}
 import branchViews from './branch-views.json' with {type:'json'}
@@ -416,6 +417,8 @@ export function siteLink(data:Atlas,hash:string){
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  const diagonal=diagonalView(id,x,z)
+  if(diagonal)return {x:ax/4,z:az/4,site:id,label:name,note:address,yaw:diagonal[2],view:diagonal}
   const charcas=charcasDoor(id,ax,az)
   if(charcas)return {...charcas,label:title(name),note:address||'Charcas · Recoleta',site:id}
   // The municipal frontage point for the school falls on the chapel.
@@ -726,6 +729,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^(?:diagonal norte|diagonal norte y esmeralda|diagonal norte y peron|peron y esmeralda|esmeralda y peron)$/.test(q))
+      return [groveViews[1].item,islandView(),...[15577,11485,41774,37361].map(id=>listedSite(data,id)).filter((p):p is Destination=>!!p)]
+    if(/^(?:monumento (?:a )?lisandro de la torre|lisandro de la torre monumento|plazoleta lisandro de la torre)$/.test(q))return [islandView()]
     if(/^ar\d\d$/.test(q))return groveViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
     const grove=q.match(/^(?:arboledas?|arbolado|arboles|tree tour)(?: (.*))?$/)
     if(grove)return groveViews.filter(p=>p.terms.includes(grove[1]||'')).map(p=>p.item)

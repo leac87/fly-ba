@@ -67,6 +67,16 @@ for(const [i,j,,,num] of data.tiles){
     const [u,v,h,kind,,meta]=tile[2][k]
     const x=u/2,z=v/2
     if(inPark(meta)||rows.has(n)||Math.abs(x)<108&&Math.abs(z)<1250)continue
+    // Address marker on the junction axis opposite the café. The Oct
+    // 2025 view shows a row on the YPF side, clear of the crossing.
+    if(id==='0_0'&&raw[n][0]===716&&raw[n][1]===512){
+      if(!walks.some(p=>contains(p,0,1851,1256.5)))throw Error('Review Diagonal Norte sidewalk')
+      fits.push(n,3702,2513)
+      const d=Math.hypot(x-370.2,z-251.3)
+      tile[2][k][0]=740.4;tile[2][k][1]=502.6
+      longest=Math.max(longest,d);total++;shifted++;centerline++;travel+=d
+      continue
+    }
     if(Math.abs(x+3298)<35&&Math.abs(z-1953)<53)continue
     if(data.treeBanks?.[id]?.some(p=>p[0]===raw[n][0]&&p[1]===raw[n][1]))continue
     const radius=Math.max(.23,trunkRadius(h,kind,meta))
