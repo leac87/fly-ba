@@ -267,12 +267,14 @@ At higher altitudes, 40 additional images at 6 m per pixel extend the landscape 
 | V | Go to street level | Return to the plane |
 | H | | Open the historic façade viewer when a parcel is in view |
 | F | Open map | Open map |
-| M | Toggle engine and wind | |
+| M | Toggle engine, wind and traffic horns | |
 | G | Toggle or restart the guided route | Restart the guided route |
 | Space / Esc | Start, pause or resume | Pause or resume |
 | R | Reset to the Obelisco | Reset to the Obelisco |
 
 Hold **S** or the touch **−** button to slow to **2 km/h** for a close look around. Release the button to hold that speed in level flight. This works in both guided and manual flight. The faster you fly, the more gradual the response to the same steering input.
+
+**To land on a street**, line up with a clear stretch of road and hold **↓** or pull the stick down. Release just above the road for a low pass, or keep descending until the altimeter reads **0 m**. Cars in your path pull aside or wait at crossings. Press **M** or tap the speaker to hear them honk. Steer left or right as you roll, brake to a stop with **S** or **−**, and hold **W** or **+** to take off again. Buildings and the Obelisco still end the flight on contact.
 
 **On touchscreens**, tap **Start flight** to follow the route. Drag anywhere on the lower part of the screen to take over. The stick starts where your thumb lands. Slide sideways to bank, up to climb or down to dive. Lift your thumb to level out. Drag the upper part of the screen to look around.
 

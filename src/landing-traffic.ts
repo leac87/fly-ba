@@ -91,7 +91,8 @@ export class LandingTraffic {
     const {driver,...horn}=this.nearest
     driver.warned=true
     this.nearest=undefined
-    this.nextHorn=this.time+.38
+    // Let the initial burst settle down while the plane is parked.
+    this.nextHorn=this.time+.38+horn.distance*.007+(this.plane.speed<2?.8:0)
     return horn
   }
 }

@@ -102,7 +102,7 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
     pitchLimit=lift>0 ? .28+.50*agility : .23+.42*agility
     // Give the last few metres more travel on the controls. Keep enough
     // downward authority to reach the surface even with a partial stick.
-    if(lift<0)pitchLimit=Math.min(pitchLimit,.075+.05*s.y)
+    if(lift<0)pitchLimit=Math.min(pitchLimit,(.075+.05*s.y)*Math.max(1,15/Math.max(s.speed,1)))
     rudder=.31+.45*agility
     response=6*agility
   }
