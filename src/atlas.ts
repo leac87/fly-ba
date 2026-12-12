@@ -259,7 +259,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const [x,z,kind,name,address,,ax,az,heading]=p
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const ship=data.port&&floatingMuseum(p)
-  if(ship)return {...ship,site:id}
+  // Retain the directory's street pin while the view faces the hull.
+  if(ship)return {...ship,x:ax/4,z:az/4,site:id}
   const side=dockRestaurant(p)
   if(side)return {x:ax/4,z:az/4,label:"McDonald’s",note:'Puerto Madero · '+side,site:id,yaw:-heading/1000}
   const hint=nearbyAddress(data,id)
