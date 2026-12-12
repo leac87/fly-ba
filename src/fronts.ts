@@ -316,7 +316,12 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
             }else block(u,.72,.41,bay-.21,.13,.27,paint)
           }else{
             const entry=k===doorIndex
-            const display=glazing(inventory,entry,count)
+            let display=glazing(inventory,entry,count)
+            if(display==='coffee'){
+              if(/pizz|pizzer|ugi s|ugis|tomasso|kentucky/.test(tag))display='pizza'
+              else if(/parrill|asador|steakhouse|grill/.test(tag))display='grill'
+              else if(/fast food|comida rapida|mostaza|mcdonald|burger king/.test(tag))display='counter'
+            }
             face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,((wide||k<doorIndex?k:k-1)%2===0)!==(variant%3===0))
             if(inventory==='workshop')continue
             block(u,.264,.291,bay-.21,.201,.081,base)
