@@ -206,7 +206,13 @@ function congress(b:Batch,solids:Solid[]){
   // Six columns support the projecting ceremonial portico.
   const box=facade(b,-1006,623)
   box(0,13.7,-3,31,27.27,6.02,stone)
-  for(let i=0;i<19;i++)box(0,.24+i*.198,3.6-i*.188,28,.32,11.9-i*.38,i%2===1?'#aca594':'#cec4ae')
+  // The top landing must support the full footprint of the column plinths.
+  // Keep the foot of the stairs on the pavement line while tapering towards it.
+  for(let i=0;i<19;i++){
+    const depth=11.9-i*.196
+    box(0,.24+i*.198,depth/2-2.35,28,.32,depth,i%2===1?'#aca594':'#cec4ae')
+  }
+  box(0,3.784,2.85,28,.387,5.78,stone)
   for(let i=-2;i<=2;i++){
     const u=i*4.72
     box(u,8.15,.22,2.92,9,.57,bronze)
@@ -214,6 +220,7 @@ function congress(b:Batch,solids:Solid[]){
   }
   for(let i=0;i<6;i++){
     const u=(i-2.5)*4.72
+    box(u,4.059,4,3.23,.351,3.23,light)
     b.column(-1002,13.04,623-u,1.11,18.15,light)
     for(const y of [4.54,5.3,20.75,21.81]){
       b.column(-1002,y,623-u,1.46,.63,stone)
