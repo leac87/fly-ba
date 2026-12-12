@@ -124,7 +124,8 @@ function intersections(data:Atlas,names:string[],first:string,second:string){
       const u=r[j],v=r[j+1]
       const id=meet.get(key(u,v))
       if(id===undefined||id===r[0]||points.some(p=>Math.hypot(p.x-u/2,p.z-v/2)<55))continue
-      points.push({x:u/2,z:v/2,label:title(data.names[id])+' y '+title(data.names[r[0]]),note:'Intersection',road:id})
+      const view:Destination['view']=u===-13302&&v===-9928?[-6638.5,-4966.2,-2.097,.09]:undefined
+      points.push({x:u/2,z:v/2,label:title(data.names[id])+' y '+title(data.names[r[0]]),note:'Intersection',road:id,view})
     }
   }
   return points
