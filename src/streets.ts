@@ -89,16 +89,7 @@ export function streets(group:T.Group,b:Batch){
       if(dz>120) {
         b.box(s*11,0.12,z,1.1,0.39,103,'#d6ccae')
         if(s===1)b.box(0,0.16,z,6.7,0.5,106,'#d3c9b5')
-        if(dz<320&&s===1){
-          for(let k=-1;k<=1;k++){
-            const p=z+k*27
-            b.box(0,2.05,p,2.85,3.65,24,'#4a7480')
-            for(let j=-2;j<=2;j++) b.box(0,2.04,p+j*5,5.2,3.6,0.24,'#d7ddd0')
-            b.box(0,4.03,p,7.1,0.42,26.5,'#e6e5d9')
-            b.box(0,3.66,p,7.2,0.32,26.4,'#fccc3d')
-            b.box(0,4.35,p,4.6,0.29,25,'#84aab3')
-          }
-        }
+
       }
     }
     // Lane markers and Metrobus lanes bend around the plaza.
