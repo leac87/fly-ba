@@ -55,6 +55,7 @@ const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
 const {ElevationGrid}=await moduleFor('terrain')
+const {board}=await moduleFor('corner-scene')
 const {streetCorners,atCorner,cornerId}=await moduleFor('corners')
 await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
@@ -370,7 +371,7 @@ function display(o){
 
 const identity=new T.Matrix4()
 let page=1
-for(const [n,{item,id,accessSite,down}] of selected.entries()){
+for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
   if(item.pose)Object.assign(state,item.pose)
   const {near,walls,trees}=streetScene(state.x,state.z,state.y)
@@ -432,6 +433,20 @@ for(const [n,{item,id,accessSite,down}] of selected.entries()){
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
   ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+8,top+height+17,width-16)
   const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
+  if(cornerSite){
+    const p=cornerSite
+    const scores=[p.first,p.second].map(arm=>{
+      const b=board(p,arm)
+      let visible=0
+      for(const u of [-.41,-.2,0,.2,.41])for(const v of [-.14,0,.14]){
+        trans.set(b.x+b.dx*b.width*u,heightAt(p.x,p.z)+b.y+v,b.z+b.dz*b.width*u,1).applyMatrix4(projection)
+        const ix=Math.floor((1+trans.x/trans.w)*W/2),iy=Math.floor((1-trans.y/trans.w)*H/2)
+        if(ix>=0&&ix<W&&iy>=0&&iy<H&&Math.abs(1/zbuffer[iy*W+ix]-trans.w)<.18)visible++
+      }
+      return visible
+    })
+    console.log('Pair',id,scores.join('/'),'of 15/15')
+  }
   if(accessCheck&&down){
     // Probe the sloping treads at three depths. The stepped surface and
     // moving combs can sit at different heights at the same coordinate.

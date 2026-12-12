@@ -51,7 +51,31 @@ function register(data:Atlas){
     nodes.set(u+'/'+v,p)
     all.push(p)
   }
-  return {cells,nodes,all}
+  // Small spatial buckets include the arm extents across sector boundaries.
+  const posts=new Map<number,Corner[]>()
+  for(const p of all){
+    for(let u=Math.floor((p.x-4)/12);u<=Math.floor((p.x+4)/12);u++)
+      for(let v=Math.floor((p.z-4)/12);v<=Math.floor((p.z+4)/12);v++){
+        const key=u*4096+v
+        if(!posts.has(key))posts.set(key,[])
+        posts.get(key)!.push(p)
+      }
+  }
+  function nearPost(x:number,z:number,margin:number){
+    const points=posts.get(Math.floor(x/12)*4096+Math.floor(z/12))
+    if(!points)return false
+    for(const p of points){
+      const a=x-p.x,b=z-p.z
+      if(a*a+b*b<margin**2)return true
+      if(margin>2)continue // parked vehicles fit below both arms
+      for(const arm of [p.first,p.second]){
+        const d=a*arm.dx+b*arm.dz
+        if(d>0&&d<2.2+margin&&Math.abs(a*arm.dz-b*arm.dx)<margin)return true
+      }
+    }
+    return false
+  }
+  return {cells,nodes,all,nearPost}
 }
 const saved=new WeakMap<Atlas,ReturnType<typeof register>>()
 export function streetCorners(data:Atlas){

@@ -15,6 +15,7 @@ await server.close()
 const data=process.env.FLY_OUTPUT||'public/metro'
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(data+'/'+name+'.bin')))
 const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
+atlas.corners=unpack('corners')
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={},seated=new Set()
@@ -23,7 +24,7 @@ let tables=0
 for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,tile=unpack(key),rows=tile[1]
   if(splitTrees){
-    splitTrees(tile)
+    splitTrees(tile,atlas,key)
     trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
   }
   const {signs}=layoutFrontages(batch,rows,atlas,[],key)

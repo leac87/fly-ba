@@ -16,6 +16,7 @@ import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {foundationDepth} from './terrain'
+import {streetCorners} from './corners'
 import {stairCuts,subteClearance} from './subte'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
@@ -104,6 +105,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     [{x:u/4,z:v/4,c:Math.cos(t*.001),s:Math.sin(t*.001),w:kind===3?1.72:1.92}]:[])
   const seen=new Set<string>()
   const frontage=tile[1]
+  const {nearPost}=streetCorners(atlas)
   const transit=subteClearance(atlas)
   const trees:number[][]=[]
   for(const tree of tile[2]){
@@ -163,6 +165,12 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
         }
         x=tx;z=tz
       }
+    }
+    // Revert to the surveyed point if fitting a tree to a frontage put it
+    // through a sign. Suppress a trunk only when both positions collide.
+    if(nearPost(x,z,.52)){
+      if(nearPost(u/2,v/2,.52)||stalls.length)continue
+      x=u/2;z=v/2
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
     trees.push([x*2,z*2,h,type])

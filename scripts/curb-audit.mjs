@@ -18,7 +18,7 @@ await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index')
-for(const name of ['motor','busways','fringe'])data[name]=unpack(name)
+for(const name of ['motor','busways','fringe','corners'])data[name]=unpack(name)
 data.buses=unpack('colectivos')
 prepareVenues(data)
 // A census point may be projected onto the sidewalk during streaming.
