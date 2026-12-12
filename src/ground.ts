@@ -228,6 +228,13 @@ export function terrain(group:T.Group,data:Atlas){
       else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
     }
   }
+  // Narrow backing strips on mapped routes outside the survey carriageway.
+  // Only crossings of the park layer need to render above road height.
+  for(const [t,x,z,u,v] of data.busways||[]){
+    const length=Math.hypot(x-u,z-v)
+    const dx=.73*(u-x)/length,dz=.73*(v-z)/length
+    sheet(x/10,z/10).strip(x/10-dx,z/10-dz,u/10+dx,v/10+dz,3.59,t===2?.194:.114,'#5c636a',0)
+  }
   // The Riachuelo and port basins are multipolygon relations. Their outlines
   // are independent of the narrow linear waterways in the street layer.
   for(const [id,...ring] of data.motor?.water||[]){
