@@ -10,6 +10,9 @@ mkdirSync(dest,{recursive:true})
 const load=k=>JSON.parse(gunzipSync(readFileSync(join(root,k+'.bin'))))
 const atlas=load('index'),grid=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
 const regions=[...new Set(atlas.tiles.map(([i,j])=>Math.floor(i/8)+'_'+Math.floor(j/8)))]
+// Use the same volume exclusions as the game and horizon. A roof painted
+// over the pitch of a custom stadium would obscure it once the overlay fades in.
+const replaced=JSON.parse(readFileSync('.geo/distant-exclude.json','utf8'))
 const faces=['#bcae9a','#ae5840','#7693a1','#718958','#d2cbbf','#918782','#b5957f','#c0b7aa','#aca198']
 const green=['#729549','#937ab0','#4c7848','#7e994a','#528654']
 function paint(region){
@@ -22,7 +25,8 @@ function paint(region){
     const k=x+'_'+z
     if(!grid.has(k))continue
     const [buildings,,leaves,,supplement=[]]=load(k)
-    for(const row of buildings)lots.push(row)
+    const omit=new Set(replaced[k])
+    for(let n=0;n<buildings.length;n++)if(!omit.has(n))lots.push(buildings[n])
     for(const row of leaves)trees.push(row)
     for(const row of supplement)trees.push(row)
   }
