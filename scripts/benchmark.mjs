@@ -24,8 +24,8 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
     if(id.endsWith('/src/world.ts'))return code
       .replace('const h=height(s.x,s.z)', 'window.bench.prepare(renderer);const h=height(s.x,s.z)')
       .replace('if(sport(s))','window.bench.tick("stream");if(sport(s))')
-      .replace('setTerrain?.(city)','window.bench.tick("scene");setTerrain?.(city);window.bench.tick("terrain")')
-      .replace('renderer.render(scene,camera)','window.bench.shadow=renderer.shadowMap.needsUpdate;renderer.render(scene,camera);window.bench.end(renderer,s)')
+      .replace('survey(camera,height(camera.position.x,camera.position.z))','$&;window.bench.tick("scene")')
+      .replace('renderer.render(scene,camera)','window.bench.tick("terrain");window.bench.shadow=renderer.shadowMap.needsUpdate;renderer.render(scene,camera);window.bench.end(renderer,s)')
   }}]})
 const files=new Map(bundle.output.map(o=>['/'+o.fileName,o.code??o.source]))
 function measure({frames,step,profile,warm,shots}){

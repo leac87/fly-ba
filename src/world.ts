@@ -133,6 +133,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   batch.mount(city)
   const plane=airplane()
   scene.add(city,plane.pivot)
+  setTerrain?.(city)
 
   function resize(){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight))))
@@ -222,7 +223,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       mesh.visible=camera.position.distanceToSquared(sphere.center)<visible*visible
     }
     survey(camera,height(camera.position.x,camera.position.z))
-    setTerrain?.(city)
     renderer.render(scene,camera)
     marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
     target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530

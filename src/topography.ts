@@ -79,5 +79,12 @@ export function topography(grid:ElevationGrid){
     node.updateWorldMatrix(true,false)
     obj.boundingSphere!.radius+=27/Math.max(.001,node.matrixWorld.getMaxScaleOnAxis())
   }
-  return (city:T.Object3D)=>city.traverse(mount)
+  // Register new subtrees when they arrive. Walking the whole city every
+  // frame also visited thousands of hidden skyline and railway objects.
+  function added({child}:{child:T.Object3D}){child.traverse(watch)}
+  function watch(node:T.Object3D){
+    mount(node)
+    node.addEventListener('childadded',added)
+  }
+  return (city:T.Object3D)=>city.traverse(watch)
 }
