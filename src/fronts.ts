@@ -59,7 +59,7 @@ function layoutRows(rows:Front[],atlas:Atlas,cell:string){
         copy[1]+=lift[next+1]*.04*Math.cos(r[2]*.001)
         next+=2
       }
-      copy[13]=hints?Number(hints[i]):0
+      copy[13]=hints?parseInt(hints[i],36):0
       return copy
     }
     const fix=acrossBoundary[r[6]]
@@ -256,11 +256,10 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
   const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees)
   displays.mount(parent)
   panels(parent,signs)
-  const clear=clearFronts(signs,atlas)
-  return (x:number,z:number,car:boolean)=>access.blocks(x,z,car)||clear(x,z,car)
+  return clearFronts(signs,atlas,access)
 }
 
-export function clearFronts(signs:Sign[],atlas:Atlas){
+export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof curbAccess>){
   const inView=curbViews(atlas)
   // Keep kerbside furniture out of the dining area. Reserve a short
   // clear view of historic shop windows from across the street.
@@ -275,7 +274,7 @@ export function clearFronts(signs:Sign[],atlas:Atlas){
       seats.push([s.x+dz*u+dx*v,s.z-dx*u+dz*v])
     }
   }
-  return (x:number,z:number,car:boolean)=>inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+  return (x:number,z:number,car:boolean)=>access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
     ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 
