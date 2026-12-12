@@ -146,6 +146,15 @@ def placement(data,pairs,buildings,walks,trees,fixtures):
         b=u/np.sin(ang)
         px=np.round(x+a*np.cos(t)+b*np.cos(t2),1)
         pz=np.round(z+a*np.sin(t)+b*np.sin(t2),1)
+        # The individually modelled 9 de Julio lanes reach x=63.85.
+        # Sample their edge too, keeping the same geometry tests as elsewhere.
+        avenue=(np.abs(px)<64.5)&(np.abs(pz)<1150)
+        px[avenue]=np.sign(px[avenue])*64.5
+        # Leave space between the signal mast and the station railings on
+        # the corner opposite the Obelisco.
+        obelisco=(ref[:,0]==-9718)&(cross[:,0]==-9797)
+        px[obelisco,:]=64.7
+        pz[obelisco,:]=8.7
         mask=(u>1.66)&(v>1.66)&((px-x)**2+(pz-z)**2<25**2)
         row,col=np.where(mask)
         dots=sh.points(px[row,col],pz[row,col])
@@ -166,7 +175,7 @@ def placement(data,pairs,buildings,walks,trees,fixtures):
         # Test the ends of both boards and the post for clearance from
         # mapped walls. Street furniture is adjusted separately in the game.
         clear=np.ones(len(r),dtype=bool)
-        for angle,span,minD in ((t,0,1.27),(t,1.87,.74),(t2,1.87,.74)):
+        for angle,span,minD in ((t,0,1.27),(t,1.13,.68),(t2,1.13,.68),(t,2.2,.56),(t2,2.2,.56)):
             q=sh.points(px[r,c]+np.cos(angle[r,0])*span,pz[r,c]+np.sin(angle[r,0])*span)
             blocked=buildings.query(q,predicate='dwithin',distance=minD)[0]
             clear[blocked]=False
@@ -189,7 +198,7 @@ def select(options):
         i,j=math.floor(u/16),math.floor(v/16)
         if any((u-m)**2+(v-n)**2<7**2 for h in range(i-1,i+2)for l in range(j-1,j+2) for m,n in near[h,l]):continue
         near[i,j].append((u,v))
-        chosen[x,z]=[a,b,round(u*10),round(v*10),c,d]
+        chosen[x,z]=[a,b,round(u*10),round(v*10),c or d,d or c]
     return chosen
 
 def main():
