@@ -81,6 +81,8 @@ body.scout #scoutKeys{display:flex}
 .timeline{display:flex;align-items:center;justify-content:center;gap:25px;margin:12px}
 .timeline button{margin:0}
 #archive footer{margin:6px 10px 12px}
+#comparison{display:inline-flex;background:#24435b;color:white;font-size:13px;text-decoration:none;border-radius:20px;padding:9px 17px;margin:0 0 10px;font-weight:700}
+#comparison:hover,#comparison:focus-visible{background:#365875;color:#ffdc60}
 #past[hidden],.timeline button[hidden]{display:none}
 @media(max-width:700px),(pointer:coarse){#past:not([hidden]){bottom:190px;max-width:70vw}}
 
