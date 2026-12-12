@@ -260,10 +260,13 @@ test('retail signs can be drawn at every supported width',()=>{
   const labels=new Map()
   for(const [i,p] of data.places.entries()){
     if(p.length<10||data.redirects[i]!==undefined)continue
-    const style=shopStyle(simplify(p[3]))
+    const style=shopStyle(simplify(p[3]),p[2])
     if(style)labels.set(style.id,p[3])
   }
-  assert.equal(labels.size,25)
+  assert.equal(labels.size,55)
+  assert.equal(shopStyle('puma','sportswear_store'),undefined)
+  assert.equal(shopStyle('puma','fuel')?.id,'puma')
+  assert.equal(shopStyle('365','bank'),undefined)
   const c=createCanvas(768,64).getContext('2d')
   for(const [id,name] of labels){
     for(const width of [112,277,761]){
