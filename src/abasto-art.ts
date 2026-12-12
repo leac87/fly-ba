@@ -2,7 +2,7 @@ import * as T from 'three'
 import {arcades} from './abasto'
 import {paint} from './shapes'
 
-// Original drawings of the September 2024 storefronts. All eleven signs,
+// Original drawings of the 2024/25 storefronts. All signs,
 // the clock, lettering and shop displays share a single near-view material.
 type C=CanvasRenderingContext2D
 const pi=Math.PI
@@ -130,11 +130,50 @@ function shop(c:C,x:number,y:number,hall:number){
   }
   c.restore()
 }
+function sideWindows(c:C){
+  c.save();c.translate(1536,0)
+  c.fillStyle='#424446';c.fillRect(0,0,512,90)
+  c.font='italic bold 54px Arial, sans-serif';c.fillStyle='#f2ead5'
+  c.fillText('AUTOMAC',192,47,313)
+  c.lineWidth=9;c.strokeStyle='#ffc837'
+  c.beginPath()
+  c.moveTo(427,68);c.bezierCurveTo(433,2,453,2,453,66)
+  c.bezierCurveTo(462,2,482,2,478,68);c.stroke()
+  c.fillStyle='#292529';c.fillRect(0,90,512,204)
+  c.font='38px Arial, sans-serif';c.fillStyle='#f5e6d5'
+  c.fillText('cristobalcolon',256,134)
+  c.fillStyle='#dd695d';c.save();c.translate(256,218);c.rotate(-.11)
+  c.beginPath();c.moveTo(-87,-47);c.lineTo(87,-47)
+  c.quadraticCurveTo(18,0,87,47);c.lineTo(-87,47);c.quadraticCurveTo(-18,0,-87,-47);c.fill()
+  c.restore()
+  c.fillStyle='#151318';c.fillRect(0,294,512,204)
+  c.fillStyle='#e8dfd8';c.font='italic 30px Georgia, serif';c.fillText('Parfumerie.',256,325)
+  c.fillStyle='#c6bdd1';c.fillRect(87,352,338,142)
+  for(let j=0;j<29;j++){
+    c.fillStyle=j%2?'#625081':'#b390bf'
+    c.beginPath();c.arc(120+j*9,404+34*Math.cos(j*.4),3+j%7,0,2*pi);c.fill()
+  }
+  c.fillStyle='#453a61';c.fillRect(227,381,58,88)
+  c.fillStyle='#c6a468';c.fillRect(235,366,42,21);c.fillRect(232,408,48,33)
+  c.fillStyle='#b42636';c.fillRect(0,498,512,204)
+  c.fillStyle='#f2ecdf';c.font='italic 900 96px Arial, sans-serif'
+  c.fillText('FILA',256,605)
+  c.fillStyle='#ccb091';c.fillRect(0,702,512,204)
+  c.fillStyle='#31353c';c.font='bold 35px Arial, sans-serif';c.fillText('ABASTO',102,741)
+  c.font='18px Arial, sans-serif';c.fillText('S H O P P I N G',102,769)
+  c.fillStyle='#31303a';c.fillRect(131,798,250,108)
+  c.fillStyle='#e5c963';c.beginPath();c.arc(435,754,48,0,pi*2);c.fill()
+  c.fillStyle='#363639';c.font='bold 25px Arial, sans-serif';c.fillText('Subte',435,754)
+  c.fillStyle='#504d4b';c.fillRect(0,906,512,118)
+  c.fillStyle='#ede6d5';c.font='bold 73px Arial, sans-serif';c.fillText('TCL  QLED TV',256,968,448)
+  c.restore()
+}
 export function marketArt(group:T.Group){
-  const W=1536,H=1024
+  const W=2048,H=1024
   const map=paint(W,H,c=>{
     c.textAlign='center';c.textBaseline='middle'
     dial(c)
+    sideWindows(c)
     displayCases(c)
     shop(c,0,576,0);shop(c,768,576,1)
     shop(c,0,800,2);shop(c,768,800,3)
@@ -147,16 +186,27 @@ export function marketArt(group:T.Group){
     c.font='28px Arial, sans-serif';c.fillText('P I S O   A L T O',1280,197,294)
   })
   const points:number[]=[],uv:number[]=[],idx:number[]=[]
-  function print(x:number,y:number,z:number,w:number,h:number,l:number,t:number,d:number,b:number){
+  function print(x:number,y:number,z:number,w:number,h:number,l:number,t:number,d:number,b:number,angle=0,vertical=false){
     const a=points.length/3
     for(const [i,j] of [[0,0],[1,0],[1,1],[0,1]]){
-      points.push(x+(i-.5)*w,y+(.5-j)*h,z)
-      uv.push((l+2+(d-4)*i)/W,1-(t+2+(b-4)*j)/H)
+      points.push(x+Math.cos(angle)*(i-.5)*w,y+(.5-j)*h,z-Math.sin(angle)*(i-.5)*w)
+      uv.push((l+2+(d-4)*(vertical?1-j:i))/W,1-(t+2+(b-4)*(vertical?i:j))/H)
     }
     idx.push(a,a+2,a+1,a,a+3,a+2)
   }
-  for(const {x,z,r,index,center,side} of arcades()){
-    if(side)continue
+  for(const {x,z,r,index,center,side,a,wing,corner} of arcades()){
+    if(side){
+      const sign=(t:number,v=.66,h=3.45,y=1.8)=>print(x+v*Math.sin(a),y,z+v*Math.cos(a),1.244*r,h,1536,t,512,t?204:90,a)
+      if(corner){
+        print(x+.452*Math.sin(a),1.57,z+.452*Math.cos(a),1.25*r,3.1,side<0?0:768,576,768,224,a)
+      }else if(wing){
+        if(side<0&&index===2)sign(0,.666,.72,3.16)
+        if(side>0)sign(index===0?498:702,.662,3.25,1.691)
+      }else if(side===-1&&index===0)sign(294)
+      else if(side===1&&index===0)sign(90)
+      else if(side===1)print(x+.439*Math.sin(a),1.76,z+.439*Math.cos(a),1.248*r,3.38,index<0?0:768,800,768,224,a)
+      continue
+    }
     if(center){
       print(x,22.4+(504-288)*22/1024,z+.672,22,12.375,0,0,1024,576)
       print(x,4.019,z+.52,3.17,1.06,1024,0,512,112)
@@ -169,6 +219,13 @@ export function marketArt(group:T.Group){
     }else{
       const edge=Math.abs(index)===2
       print(x,1.842,z+.44,1.254*r,3.48,edge||index<0?0:768,edge?800:576,768,224)
+      if(!edge){
+        // A lit sign over the glass is in front of the slim metal dividers.
+        const m=index<0
+        print(x+(m?.248:-.29)*1.254*r,m?2.519:2.621,z+.531,m?4.724:2.219,
+          m?.868:.75,m?395:844,m?615:612,m?359:170,m?57:51)
+      }
+      print(x+Math.sign(index)*(edge?-1:1)*r*.815,9.98,z+.687,1.439,9.38,1536,906,512,118,0,true)
     }
   }
   const g=new T.BufferGeometry()
