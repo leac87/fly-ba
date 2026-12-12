@@ -292,7 +292,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   }
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
-  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
+  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation)
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
   const occupied=frontages(g,b,tile[1],atlas,roads,name,tile[2])
