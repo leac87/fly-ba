@@ -11,7 +11,8 @@ from scipy.interpolate import LinearNDInterpolator
 
 # x goes east, z goes south. The outside rows cover the buffer beyond CABA.
 x0,z0,step,nx,nz=-15872,-10240,16,1281,1425
-bank=3.25
+# Median of the GCBA heights within 50 metres of the quay.
+bank=5.
 def contour_samples():
     with zipfile.ZipFile(cache/'curvas-de-nivel-zip.zip') as f:
         def get(ext):
@@ -135,11 +136,13 @@ def model():
     field=bank+(field-bank)*ramp
     # Regularise abrupt survey gaps and constructed terraces. At the edge
     # of the playable buffer continue the nearest known grade gently.
+    outer=np.minimum.reduce([X-x0,Z-z0,x0+(nx-1)*step-X,z0+(nz-1)*step-Z])
+    field=bank+(field-bank)*smooth((outer-90)/1120)
     field=gaussian_filter(field,1.54)
     for i in range(8):
         g=np.hypot(*np.gradient(field,step))
         field+=(gaussian_filter(field,2.04)-field)*smooth((g-.037)/.025)
-    field[fixed]=bank
+    field[fixed | (outer<25)]=bank
     # Store deltas in units of 1/64 m. Most adjacent heights differ by
     # only a few units, even on the steeper streets.
     q=np.rint(field*64).astype('<i2')
