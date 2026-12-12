@@ -116,7 +116,18 @@ def build(data):
             target=moles if k=='breakwater' else piers
             if any(abs(x)>13000 or abs(z)>14600 for x,z in p):continue
             if width>.33:target.append([i,round(width*10),*coords(p)])
-    result=dict(rings=rings,ways=ways,areas=areas,cranes=cranes,piers=piers,moles=moles,ships=ships)
+    # The separate metropolitan backdrop extrudes floating museums and
+    # some low-confidence segmentation over open water into buildings.
+    # Retain real pier buildings. Suppress the same entries in collisions.
+    fringe=json.load(gzip.open(output/'fringe.bin'))['buildings']
+    skip=[]
+    for idx,(u,v,w,d,a,h,src) in enumerate(fringe):
+        point=sh.Point(u/2,v/2)
+        if not water.contains(point):continue
+        if not src or any(math.hypot(u/2-x/10,v/2-z/10)<1 for _,x,z,*_ in ships):
+            skip.append(idx)
+    assert sum(bool(fringe[n][6]) for n in skip)==len(ships)
+    result=dict(rings=rings,ways=ways,areas=areas,cranes=cranes,piers=piers,moles=moles,ships=ships,skip=skip)
     print('features',{k:len(v) for k,v in result.items()},Counter(v[1] for v in cranes))
     print('coast vertices',sum(len(v)//2 for v in rings),'ships',ships)
     return result
