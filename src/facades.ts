@@ -87,6 +87,7 @@ function makeAtlas() {
 }
 
 // Share wall geometry across an entire neighborhood. Give each wall its own bay count.
+let facadeMaterial:T.MeshLambertMaterial|undefined
 export class Walls {
   private positions:number[]=[]
   private colors:number[]=[]
@@ -112,7 +113,7 @@ export class Walls {
     geo.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
     geo.setIndex(this.indices)
     geo.computeVertexNormals()
-    const mat=new T.MeshLambertMaterial({map:makeAtlas(),vertexColors:true})
+    const mat=facadeMaterial??=new T.MeshLambertMaterial({map:makeAtlas(),vertexColors:true})
     // Sky reflected in the upper glazing, with a warmer tint toward the sun.
     mat.onBeforeCompile=shader=>{
       shader.vertexShader='varying vec3 sight;\n'+shader.vertexShader.replace('#include <begin_vertex>',
