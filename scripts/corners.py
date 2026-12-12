@@ -156,6 +156,9 @@ def placement(data,pairs,buildings,walks,trees,fixtures):
         px[obelisco,:]=64.7
         pz[obelisco,:]=8.7
         mask=(u>1.66)&(v>1.66)&((px-x)**2+(pz-z)**2<25**2)
+        # A moved point cannot cross the junction into another block.
+        mask&=((pz-z)*np.cos(t)-(px-x)*np.sin(t)>1.35)
+        mask&=((px-x)*np.sin(t2)-(pz-z)*np.cos(t2)>1.35)
         row,col=np.where(mask)
         dots=sh.points(px[row,col],pz[row,col])
         inside,idx=walks.query(dots,predicate='within')
@@ -186,7 +189,7 @@ def placement(data,pairs,buildings,walks,trees,fixtures):
         for i,j in enumerate(scores.argmin(axis=1)):
             if not np.isfinite(scores[i,j]):continue
             X,Z,F,G,A,B,T,S,W,D,H,R=chunk[i]
-            priority=scores[i,j]+2.2*abs(math.cos(H))-.9*R
+            priority=scores[i,j]+2.2*abs(math.cos(H))-.9*R-(10 if obelisco[i] else 0)
             results.append((priority,X,Z,F,G,A,B,px[i,j],pz[i,j],R))
     return results
 def select(options):
