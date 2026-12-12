@@ -1,3 +1,4 @@
+import {surfaceData,surfaceGeometry,type SurfaceData} from './surface-data'
 import * as T from 'three'
 import {Surfaces} from './city'
 import {use} from './elevations'
@@ -119,9 +120,18 @@ export class Roofs{
     const scale=1/(Math.sqrt(span||1)*(mode===sheet?16:mode===tile?6.4:9.6))
     for(const p of path)uv.push((p.x*dx+p.y*dz)*scale,(p.y*dx-p.x*dz)*scale)
   }
-  mount(g:T.Group,founded=false){
-    this.groups.forEach(({surface,uv},mode)=>{
-      if(surface.indices.length)surface.mount(g,roofing(mode),uv).userData.founded=founded
+  pack(){
+    return this.groups.map(({surface,uv})=>surface.indices.length?
+      surfaceData(surface.vertices,surface.colors,uv,surface.indices):null)
+  }
+  static mount(g:T.Group,founded:boolean,parts:(SurfaceData|null)[]){
+    parts.forEach((part,mode)=>{
+      if(!part)return
+      const mesh=new T.Mesh(surfaceGeometry(part),roofing(mode))
+      mesh.receiveShadow=mesh.castShadow=true
+      mesh.userData.unique=true
+      mesh.userData.founded=founded
+      g.add(mesh)
     })
   }
 }

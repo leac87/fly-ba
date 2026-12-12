@@ -188,27 +188,11 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
   tile[2]=trees
 }
-export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
-  return complete(geometrySteps(tile,atlas,seed,cell))
-}
-function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
-  separateTrees(tile,atlas,cell)
-  yield
-  const {trees}=motorNetwork(atlas)
-  const [i,j]=cell.split('_').map(Number)
-  const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
-  const decks=railTrees(atlas,cell)
-  const clear=([u,v,h]:number[])=>!decks.some(([x,z,dx,dz,l,r])=>{
-    const a=u*.5-x,b=v*.5-z,t=Math.max(0,Math.min(l,a*dx+b*dz))
-    return (a-t*dx)**2+(b-t*dz)**2<r*r
-  })&&trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)&&
-    !park.some(p=>(u*.5-p.x)**2+(v*.5-p.z)**2<(p.r+.45)**2)
-  tile[2]=tile[2].filter(clear)
-  if(tile[4])tile[4]=tile[4].filter(clear)
-  const g=new T.Group(),walls=new Walls(),rooftops=new Roofs(),b=new Batch()
+type Panel=[number,number,number,number,number,number,number,number|undefined]
+export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
+  const walls=new Walls(),rooftops=new Roofs(),solids:Solid[]=[],panels:Panel[]=[]
   const rng=random(seed)
-  const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
-  stations(b,atlas,cell,solids)
+  let hasHall=false
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
   const survey=atlas.rooftops?.[cell],colors=survey&&decode(survey[0])
   const study=studiedSectors.get(cell)
@@ -240,10 +224,10 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const foundation=atlas.elevation?.height(x,z)
     if(house)outline[0]=2*h
     solids.push({x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip})
-    b.foundation=walls.foundation=foundation
+    walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
     const levels=floors(h,elevation),kind=elevation?.kind??0
-    if(hall)pediment(g)
+    if(hall)hasHall=true
     else if(hip){
       rooftops.hip(hip,h+(foundation??0),roof)
       const gable=house&&frontGable(house,hip)
@@ -255,7 +239,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       if(len<.08)continue
       if(style===16||len<1.15||h<2.7){
         const skirt=walls.skirt
-        b.box((a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
+        panels.push([(a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,style,Math.atan2(a.y-e.y,e.x-a.x),foundation])
         continue
       }
       const role=exposure(elevation,i)
@@ -282,16 +266,57 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     }
   }
   plans.check()
+  yield
+  const roofs=rooftops.pack()
+  yield
+  return {roofs,walls:walls.pack(),solids,panels,hasHall}
+}
+
+export type BuildingData=ReturnType<typeof buildingSteps> extends Generator<void,infer R>?R:never
+const prepared=new WeakMap<Tile,BuildingData>()
+export function withBuildings(tile:Tile,data:BuildingData){
+  prepared.set(tile,data)
+  return tile
+}
+
+export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
+  return complete(geometrySteps(tile,atlas,seed,cell))
+}
+function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
+  separateTrees(tile,atlas,cell)
+  yield
+  const {trees}=motorNetwork(atlas)
+  const [i,j]=cell.split('_').map(Number)
+  const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
+  const decks=railTrees(atlas,cell)
+  const clear=([u,v,h]:number[])=>!decks.some(([x,z,dx,dz,l,r])=>{
+    const a=u*.5-x,b=v*.5-z,t=Math.max(0,Math.min(l,a*dx+b*dz))
+    return (a-t*dx)**2+(b-t*dz)**2<r*r
+  })&&trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)&&
+    !park.some(p=>(u*.5-p.x)**2+(v*.5-p.z)**2<(p.r+.45)**2)
+  tile[2]=tile[2].filter(clear)
+  if(tile[4])tile[4]=tile[4].filter(clear)
+  const g=new T.Group(),b=new Batch()
+  const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
+  stations(b,atlas,cell,solids)
+  const shell=prepared.get(tile)??(yield* buildingSteps(tile,atlas,seed,cell))
+  prepared.delete(tile)
+  for(const o of shell.solids)solids.push(o)
+  if(shell.hasHall)pediment(g)
+  for(const [x,y,z,w,h,style,a,foundation] of shell.panels){
+    b.foundation=foundation
+    b.box(x,y,z,w,h,.08,facades[style],a)
+  }
   b.foundation=undefined
   yield
-  rooftops.mount(g,!!atlas.elevation)
+  Roofs.mount(g,!!atlas.elevation,shell.roofs)
   yield
   const paving=new Surfaces()
   const yards=atlas.patios?.[cell]
   if(yards)patios(cell,yards,paving,b,solids,tile[2].concat(tile[4]||[]),(x,z)=>skipBuilding(x,z,atlas))
   parkFurniture(b,atlas.plazas?.[cell],paving)
   if(paving.indices.length)paving.mount(g)
-  walls.mount(g,!!atlas.elevation)
+  Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,false,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
@@ -416,7 +441,11 @@ function* flightDetails(solids:Solid[],seed:number){
 
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;air?:T.Group;seed:number;check:ReturnType<typeof localHit>}
-export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void){
+export function sectorSeed(id:string){
+  const [i,j]=id.split('_').map(Number)
+  return (i+77)*338+j+89
+}
+export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>){
   const roofscape=overview(parent,data,prepare)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const valid=new Set(survey)
@@ -429,15 +458,14 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     if(!survey.has(id))return Promise.resolve<Tile>([[],[],[]])
     let task=loading.get(id)
     if(!task){
-      task=unpack<Tile>(id).catch(error=>{loading.delete(id);throw error})
+      task=read(id).catch(error=>{loading.delete(id);throw error})
       loading.set(id,task)
     }
     return task
   }
   function* build(id:string,tile:Tile){
     if(loaded.has(id))return
-    const [i,j]=id.split('_').map(Number)
-    const seed=(i+77)*338+j+89
+    const seed=sectorSeed(id)
     const result=yield* geometrySteps(tile,data,seed,id)
     loaded.set(id,{...result,tile,seed,check:localHit(result.solids,data.elevation)})
     parent.add(result.g)

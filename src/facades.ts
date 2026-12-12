@@ -1,3 +1,4 @@
+import {surfaceData,surfaceGeometry,type SurfaceData} from './surface-data'
 import * as T from 'three'
 import {paint,random} from './shapes'
 import {upperArt} from './upper-art'
@@ -121,13 +122,11 @@ export class Walls {
     }
     if(this.foundation!==undefined&&!baseY)for(let i=0;i<6;i++)this.colors.push(tint*.53)
   }
-  mount(group:T.Group,founded=false) {
-    const geo=new T.BufferGeometry()
-    geo.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
-    geo.setAttribute('uv',new T.Float32BufferAttribute(this.uvs,2))
-    geo.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
-    geo.setIndex(this.indices)
-    geo.computeVertexNormals()
+  pack(){
+    return surfaceData(this.positions,this.colors,this.uvs,this.indices)
+  }
+  static mount(group:T.Group,founded:boolean,data:SurfaceData) {
+    const geo=surfaceGeometry(data)
     const mat=facadeMaterial??=new T.MeshLambertMaterial({map:makeAtlas(),vertexColors:true})
     // Sky reflected in the upper glazing, with a warmer tint toward the sun.
     mat.onBeforeCompile=shader=>{
