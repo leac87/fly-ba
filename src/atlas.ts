@@ -18,6 +18,7 @@ export interface Atlas{
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
+  posted:Record<number,number>
   rail:Railway[]
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
@@ -265,8 +266,10 @@ export function directory(data:Atlas,doors:Doors={}){
       if(!inArea&&!words.every(w=>s.includes(w)))continue
       const item=atSite(data,i,inArea?local:q)
       const name=simplify(item.label)
-      const weight=s===q||name===q?-4:inArea&&name===local?-3:inArea&&s.startsWith(local)?-1:s.startsWith(q)?0:s.includes(q)?1:3
-      results.push([weight+Math.min(.99,s.length/250),item])
+      const mapOnly=p[6]===undefined&&p[5]!==4
+      const posted=address&&data.posted?.[i]===+address[2]&&simplify(p[4])===q
+      const weight=posted?-5.6:s===q||name===q?-4:inArea&&name===local?-3:inArea&&s.startsWith(local)?-1:s.startsWith(q)?0:s.includes(q)?1:3
+      results.push([weight+(mapOnly?1.5:0)+Math.min(.49,s.length/500),item])
       if(results.length>1400&&q.length<3)break
     }
     return results.sort((a,b)=>a[0]-b[0]).slice(0,45).map(r=>r[1])
