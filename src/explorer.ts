@@ -13,8 +13,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const go=el('go') as HTMLButtonElement
   const list=directory(data)
   let doors:Promise<void>|undefined
-  const suggested=[...list.special,...highlights]
-  const catalog=destinations(suggested)
+  const picks=[...list.special,...highlights]
+  const catalog=destinations(picks)
+  const suggested=picks.map(place=>catalog.find(p=>p.item.label===place.label)?.item||place)
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
