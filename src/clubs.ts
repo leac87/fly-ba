@@ -3,7 +3,10 @@ import {sites,type Ground} from './sites.ts'
 import type {StructureKit} from './towers.ts'
 import type {Block} from './stadium.ts'
 
-export const sports=sites.slice(120,150).map(s=>({...s,...details[s.id as keyof typeof details]}))
+export const sports=sites.slice(120,150).map(s=>{
+  const d=details[s.id as keyof typeof details]
+  return {...s,...d,previous:s.id==='S22'?5248:d.previous}
+})
 const pi=Math.PI,paper='#f2efde',steel='#8d9897',ink='#2b3c49',slate='#575c63',lime='#86a442',clay='#bd6549'
 const arenas:Record<string,[string,number,string,string,string]>={
   S21:['LUNA PARK',17,'#a55440','#e3c39b','#aa2934'],
@@ -19,6 +22,110 @@ function local(kit:StructureKit,x:number,z:number,a:number){
   const block:Block=(u,y,v,w,h,d,color,ry=0,rx=0,rz=0)=>kit.box(x+u*c+v*s,y,z-u*s+v*c,w,h,d,color,a+ry,rx,rz)
   return block
 }
+// Villa Crespo. The outer screen consists of repeated metal cassettes.
+// Angles run from closed to 75 degrees in six steps, varying in two axes.
+// Aperture patterns and the positions of the cassettes are illustrative.
+export function arenaPanels(b:Block,len:number,side:number){
+  const count=Math.max(1,Math.round(len/.377)),pitch=len/count
+  const front=side===6||side===8
+  const night='#263843',edge='#687d85',silver='#c4ccca'
+  const metal=['#d4d8d3','#c6cecc','#cbd3d1','#b8c6c6','#a8babc','#9daeb0']
+  const height=19.922/6
+  for(let j=0;j<=6;j++)b(0,4.953+j*height,.347,len,.084,.231,edge)
+  for(let i=0;i<count;i++){
+    const u=(i+.5)*pitch-len/2
+    const along=side===6?u-len/2:side===8?u+len/2:u+.82*side
+    if(i%5===0)b(u,14.92,.277,.091,19.841,.197,night)
+    for(let j=0;j<6;j++){
+      if(front&&Math.abs(along)<19.32&&j<4)continue
+      const phase=along*.142+j*.726+.793*Math.sin(along*.241-j*.537)
+      const signal=Math.sin(phase)*.68+Math.sin(along*.064+j*.292+side*.45)*.32
+      const k=Math.min(5,Math.max(0,Math.round(2.12+2.997*signal)))
+      const r=k*pi/12,c=Math.cos(r),s=Math.sin(r),h=height-.059
+      const y=4.953+(j+.5)*height
+      const w=pitch*.954,color=metal[k]
+      const v=.617
+      const piece=(xx:number,yy:number,ww:number,hh:number,dd:number,tone:string,zz=0)=>
+        b(u+xx*c+zz*s,y+yy,v-xx*s+zz*c,ww,hh,dd,tone,r)
+      const rim=.078-k*.009,cut=w-2*rim
+      // Narrow slots are real gaps between the two long folds and the webs.
+      for(const e of [-1,1]){
+        piece(e*(w-rim)*.5,0,rim,h,.021,color)
+        piece(e*(w-.022)*.5,0,.025,h,.061,e===1?silver:edge,-.023)
+        b(u,y+e*(h*.5-.046),.447,.082,.077,.339,edge)
+      }
+      const division=h/5
+      const web=.464-.057*k
+      for(let n=0;n<=5;n++){
+        const end=n===0||n===5,offset=n===0?web/4:n===5?-web/4:0
+        piece(0,-h/2+n*division+offset,cut+.004,end?web/2:web,.022,color)
+      }
+    }
+  }
+}
+
+function vestibule(kit:StructureKit,near:boolean){
+  const x=-6015.85,z=-1318.58,r=.682
+  const b=local(kit,x,z,r),silver='#a1afb3',dark='#182a35',concrete='#b2b1a9'
+  if(!near){
+    b(0,11.47,.88,38.979,13.829,1.102,'#285068')
+    b(0,9.44,1.911,38.94,3.754,1.067,'#192a38')
+    b(0,7.462,1.77,39.248,.277,2.976,dark)
+    b(0,18.358,1.097,39.579,.273,1.321,steel)
+    for(let k=-3;k<=3;k++)b(k*6.26,3.74,2.48,.618,7.217,.714,concrete)
+    kit.logo('movistar arena',x+2.532*Math.sin(r),9.427,z+2.532*Math.cos(r),31.072,3.251,r,'#fcffff')
+    return
+  }
+  const pitch=38.73/26
+  for(let i=0;i<26;i++){
+    const u=(i-12.5)*pitch
+    for(let j=0;j<6;j++){
+      const h=11.337+(j+.5)*1.132
+      const tower=Math.abs(i-6)<4||Math.abs(i-19)<2
+      const high=j>1+3*Math.sin(i*.567)*.521
+      const color=tower&&j<4?'#285166':high?(i%3===0?'#527d91':'#608c9b'):i%2?'#396071':'#325367'
+      b(u,h,1.454,pitch-.025,1.122,.059,color)
+      b(u,h+.553,1.507,pitch,.048,.107,dark)
+      if(tower&&j<4){
+        b(u,h-.037,1.49,pitch-.102,.098,.028,'#4b6e7a')
+        for(const q of [-1,1])b(u+q*.442,h,1.488,.059,1.016,.02,'#608193')
+      }
+    }
+    b(u-pitch/2,14.762,1.537,.073,6.881,.145,dark)
+    b(u,5.963,1.491,pitch-.076,2.814,.119,i%2?'#315967':'#3c6875')
+    b(u-pitch/2,5.953,1.586,.087,2.933,.192,silver)
+    b(u,7.296,2.739,.487,.084,.227,'#fcefc9')
+    for(const y of [7.81,11.117])b(u,y,2.457,pitch,.064,.068,'#3a505b')
+  }
+  for(let j=-3;j<=3;j++){
+    const u=j*6.26
+    for(const y of [.572,1.38,6.961])b(u,y,2.48,.677,.099,.754,steel)
+    b(u,1.19,2.877,.523,.077,.021,'#ffd646')
+    b(u,6.361,2.871,.481,1.611,.101,dark)
+    b(u,6.354,2.953,.054,1.44,.066,'#91d2dd')
+    if(j<3)for(let k=0;k<3;k++){
+      const t=u+1.328+k*1.798
+      b(t,1.961,1.656,1.715,3.182,.162,'#1f3844')
+      for(const e of [-1,1]){
+        b(t+e*.401,1.92,1.746,.747,3.042,.038,'#385966')
+        b(t+e*.401,2.448,1.783,.687,.634,.031,'#52798a')
+        b(t+e*.4,1.639,1.834,.742,.057,.034,'#87b7c7')
+        b(t+e*.096,1.57,1.892,.052,.662,.074,silver)
+      }
+      b(t,3.922,1.694,1.661,.413,.109,dark)
+      b(t,3.931,1.761,.343,.092,.063,'#66c7b2')
+    }
+  }
+  for(const e of [-1,1]){
+    b(e*19.4,11.971,1.421,.362,13.238,1.532,steel)
+    for(let k=0;k<6;k++){
+      const u=e*(19.867+k*1.871)
+      b(u,.784,3.844,.172,.849,.174,'#586268')
+      b(u,1.076,3.844,.186,.063,.188,paper)
+    }
+  }
+}
+
 function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
   const {id,roof:p}=site,[cx,cz,a,w,d]=('box' in site?site.box:undefined)!
   const [name,H,face,trim,accent]=arenas[id],luna=id==='S21',movistar=id==='S22'
@@ -28,13 +135,7 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
     kit.cap(p,H,steel)
     kit.solids.push({x:cx,z:cz,rotation:a,w:Math.hypot(w,d),d:Math.hypot(w,d),h:H+rise,outline:[H*2,0,...p.map(v=>v/2)]})
   }
-  if(movistar&&!near){
-    // One continuous marquee straddles the two slightly angled sections
-    // along the main forecourt, where the footprint changes direction.
-    const x=-6015.85,z=-1318.58,r=.682
-    local(kit,x,z,r)(0,5.84,.737,25.942,2.735,.83,accent)
-    kit.logo(name,x+1.232*Math.sin(r),5.84,z+1.232*Math.cos(r),25,2.281,r,paper)
-  }
+  if(movistar)vestibule(kit,near)
   // Folded metal shell across the full span of the hall.
   const steps=luna?32:20
   const span=w*(movistar?.85:.88)
@@ -65,11 +166,11 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
     const b=local(kit,x,z,r),count=Math.max(1,Math.round(len/(movistar?2.08:3.11))),pitch=len/count
     const fascia=4.53
     if(!near){
-      b(0,H/2,-.06,len+.17,H,.41,face)
+      b(0,H/2,-.06,len+.17,H,.41,movistar?'#324657':face)
       b(0,2.38,.18,len,.3+fascia,.21,ink)
       b(0,fascia,.68,len+.23,.55,1.91,trim)
       b(0,H-.42,.12,len+.12,.77,.61,trim)
-      b(0,H*.63,.117,len,.51,.26,accent)
+      if(!movistar)b(0,H*.63,.117,len,.51,.26,accent)
       if(!movistar&&len>Math.min(25,w*.64)){
         const width=Math.min(luna?21:25,len*.73)
         b(0,fascia+1.31,.51,width+.61,2.71,.63,accent)
@@ -77,6 +178,7 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
       }
       continue
     }
+    if(movistar)arenaPanels(b,len,i)
     for(let j=0;j<count;j++){
       const u=(j+.5)*pitch-len/2
       b(u-pitch/2,2.19,.33,.22,4.35,.42,trim)
@@ -85,15 +187,7 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
         b(u+side*.087,1.47,.423,.059,.83,.095,paper)
       }
       for(const h of [.52,2.95,3.23,4])b(u,h,.39,pitch,.088,.09,steel)
-      if(movistar){
-        // Alternating screens evoke the perforated panel facade in Villa Crespo.
-        for(let k=0;k<10;k++){
-          const v=u+pitch*(k/10-.45),wave=.5+.5*Math.sin(v*.136+x*.037)
-          const lift=wave*3.5
-          b(v,8.12+(H-8.12-lift)*.5,.413+wave*.24,pitch*.081,H-8.12-lift,.14,k%3===0?'#a0bcc6':trim)
-          b(v,H-lift/2,.47,pitch*.09,Math.max(.051,lift),.15,accent)
-        }
-      }else{
+      if(!movistar){
         const top=H-1.25
         for(const side of [-1,1])b(u+side*pitch*.456,(top+5)*.5,.31,.13,top-5,.34,trim)
         b(u,H-2.38,.18,pitch*.71,1.68,.22,ink)
