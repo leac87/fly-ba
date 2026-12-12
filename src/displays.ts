@@ -1,11 +1,12 @@
+import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
 import {saloon} from './cafes'
 import * as T from 'three'
 import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded']
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels]
 const rows=Math.ceil(types.length*2/8)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
@@ -21,7 +22,8 @@ function displays(){
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
       c.save();c.translate(i%8*size,Math.floor(i/8)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
+      if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
+      else if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
       else if(kind==='stone'||kind==='brick'||kind==='tiles'){
         const brick=kind==='brick',tile=kind==='tiles'
         const colors=brick?(i>=types.length?['#a86952','#a36751','#985941','#945442']:['#8d4932','#99593f','#9e614b','#a55f46']):
@@ -372,7 +374,7 @@ export class Displays{
     const base=this.pos.length/3
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
-    const glass=i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
+    const glass=schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.pane.push(glass,glass,glass,glass)
     this.uv.push(u,v-.984/rows,u+.123,v-.984/rows,u+.123,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
