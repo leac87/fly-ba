@@ -4,17 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
   <meta name="theme-color" content="#142736" />
-  <title>Fly BA — Obelisco to Salesforce</title>
+  <title>Fly BA — Ciudad de Buenos Aires</title>
   <link rel="icon" href="/wing.svg" type="image/svg+xml" />
 </head>
 <body data-state="ready">
-  <canvas id="game" aria-label="3D flight from the Obelisco to Salesforce in Buenos Aires"></canvas>
+  <canvas id="game" aria-label="Explore Buenos Aires in 3D"></canvas>
   <div class="wash"></div>
   <main id="hud">
     <header>
       <div class="brand">
         <div class="logo"><img src="/wing.svg" alt="" />FLY<span>BA</span></div>
-        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg><span id="place">Obelisco</span> <span class="destination">→</span> Salesforce</div>
+        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg><span id="place">Obelisco</span> <span id="routeName"><span class="destination">→</span> Salesforce</span></div>
       </div>
       <div class="heading"><canvas id="tape" width="800" height="120" aria-label="Compass"></canvas></div>
       <div class="actions">
@@ -28,11 +28,12 @@
           <svg viewBox="0 0 24 24"><path stroke-width="3.8" d="M8 6v12M16 6v12"/></svg>
         </button>
       </div>
+      <button id="openMap" title="Explore Buenos Aires (F)" aria-label="Explore Buenos Aires"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></svg>Explore<kbd>F</kbd></button>
       <button id="auto" aria-pressed="true" aria-label="Autopilot" title="Follow the route from Obelisco (G)">Autopilot<span></span></button>
     </header>
     <div id="target" hidden>Salesforce</div>
     <div id="toast" role="status"></div>
-    <div class="radar"><div id="remaining"></div><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
+    <div class="radar" role="button" tabindex="0" aria-label="Open city map"><div id="remaining"></div><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
     <div class="instruments">
       <div class="metric">
         <div class="label"><svg viewBox="0 0 24 24"><path d="M3.8 19a10 10 0 1 1 16.4 0M12 13l5-5M5 13H3m18 0h-2M12 4v2M5.5 6.5 7 8"/><circle cx="12" cy="13.3" r="1.5"/></svg>Speed</div>
@@ -45,12 +46,13 @@
     </div>
     <div class="bottom">
       <button class="primary" id="start"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="currentColor" d="M5 3v14l12-7z"/></svg>Start flight<kbd>Space</kbd></button>
-      <div class="keys">
+      <div class="keys" id="flightKeys">
         <div><kbd>←</kbd><kbd>→</kbd>Turn</div>
         <div><kbd>↑</kbd><kbd>↓</kbd>Pitch</div>
         <div><kbd>W</kbd><kbd>S</kbd>Speed</div>
         <div><kbd>R</kbd>Reset</div>
       </div>
+      <div class="keys" id="scoutKeys"><div><kbd>W</kbd><kbd>S</kbd>Move</div><div><kbd>←</kbd><kbd>→</kbd>Look</div><div><kbd>Q</kbd><kbd>E</kbd>Height</div></div>
     </div>
     <div id="touch">
       <div id="stick"><div></div></div>
@@ -63,6 +65,8 @@
       <h1 id="status">Flight paused</h1>
       <div id="message"></div>
       <div class="guide">
+        <div>Explore Buenos Aires<span>F</span></div>
+        <div>Street view / plane<span>V</span></div>
         <div>Turn left / right<span>← &nbsp; → &nbsp; or &nbsp; A &nbsp; D</span></div>
         <div>Climb / dive<span>↑ &nbsp; ↓</span></div>
         <div>Faster / slower<span>W &nbsp; S</span></div>
@@ -72,10 +76,35 @@
       </div>
       <div class="touchGuide">Drag the left stick to turn, climb or dive. Hold + or − to adjust your speed. Drag the view to look around.</div>
       <button class="primary" id="resume">Resume flight</button>
+      <button id="pauseMap">Open city map</button>
       <button id="reset">Reset flight</button>
-      <footer>Map data adapted from <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano" target="_blank" rel="noopener">GCBA · Buenos Aires Data</a><br><a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a></footer>
+      <footer>Map data adapted from <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano" target="_blank" rel="noopener">GCBA · Buenos Aires Data</a><br><a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><br>Places from <a href="https://overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a></footer>
     </section>
   </div>
+  <dialog id="explorer" aria-labelledby="mapTitle">
+    <canvas id="cityMap" aria-label="Select a point in Buenos Aires"></canvas>
+    <div class="zoomTools">
+      <button class="circle" id="mapPlus" aria-label="Zoom in">+</button><button class="circle" id="mapMinus" aria-label="Zoom out">−</button>
+      <button class="circle" id="fitMap" aria-label="Fit whole city"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    </div>
+    <section class="finder">
+      <div class="mapHead"><img src="/wing.svg" width="39" alt=""/><h2 id="mapTitle">Buenos Aires</h2><button id="closeMap" aria-label="Close map">×</button></div>
+      <label class="query"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><input id="search" autocomplete="off" placeholder="Street, school, shop or barrio" aria-label="Search the city" type="search"/></label>
+      <div id="results"></div>
+      <div class="selection">
+        <div id="chosen"></div>
+        <div id="chosenInfo"></div>
+        <div class="levels" aria-label="Altitude">
+          <button data-level="1.75">Street<small>1.75 m</small></button>
+          <button data-level="135" aria-pressed="true">Rooftops<small>135 m</small></button>
+          <button data-level="700">Skyline<small>700 m</small></button>
+          <button data-level="3000">City<small>3 km</small></button>
+        </div>
+        <button id="go" class="primary">Fly here</button>
+      </div>
+    </section>
+    <div class="credits">GCBA · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> · Overture Maps</div>
+  </dialog>
   <div id="load"><img src="/wing.svg" width="64" alt=""/>Preparing flight…</div>
   <script type="module" src="/src/main.ts"></script>
 </body>
