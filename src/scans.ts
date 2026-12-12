@@ -99,9 +99,12 @@ export function surveyMeshes(group:T.Group,records:Relief[]){
     }
     group.add(lod)
   }
-  return (camera:T.Camera)=>{
+  const local=new T.Vector3()
+  return (camera:T.Camera,terrainHeight=0)=>{
+    local.copy(camera.position)
+    local.y-=terrainHeight
     camera.getWorldDirection(direction)
-    for(const update of updates)update(camera.position,direction)
+    for(const update of updates)update(local,direction)
   }
 }
 
