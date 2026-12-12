@@ -53,13 +53,15 @@ export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:b
   if(!near){
     const slot=group===3?1:group===12?2:0
     b.add(trunks[slot],x,0,z,trunk,stemTop,trunk,bark,start,0,0,trunkMaterial())
-    b.add(core,x,cy,z,r*.796,size*.87,r*.78,hue,start)
-    if(tier)b.add(core,x,cy+size*.56,z,r*.46,size*.54,r*.46,hue,start+.84)
+    const mat=sprayMaterial()
+    b.add(twigs,x,cy-.21*size,z,r*1.05,size*.81,r,hue,start,.11,0,mat)
+    const top=tier?.58:.864
+    b.add(twigs,x,cy+.35*size,z,r*top,size*.73,r*top,hue.clone().multiplyScalar(1.23),start+.85,-.09,0,mat)
     return
   }
   const n=tier?6:habit==='spreading'?5:4
   for(let j=0;j<n;j++){
-    const t=j/(n-1),a=start+circle*(tier?j*.382:t*(n-1)/n)+rng()*.473
+    const t=j/(n-1),a=start+circle*(tier?j*.382:j/n)+rng()*.473
     const f=tier?1.11-.68*t:1
     const d=r*(.547+.252*rng())*f
     const y=cy+size*(tier?t*1.35-.608:rng()*.56-.309)
@@ -88,7 +90,7 @@ export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:b
   if(group===18||group===6&&trunk>.36){
     for(let j=0;j<5;j++){
       const a=start+j*1.256
-      arm(b,x,.095,z,Math.sin(a)*trunk*1.82,.33,Math.cos(a)*trunk*1.82,trunk*.72,bark)
+      arm(b,x,.23+trunk*.63,z,Math.sin(a)*trunk*1.85,-trunk*.63,Math.cos(a)*trunk*1.85,trunk*.72,bark)
     }
   }
 }

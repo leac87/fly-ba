@@ -50,16 +50,18 @@ def main():
         old=1 if 'jacaranda' in raw else 2 if 'tipuana' in raw else 3 if 'platanus' in raw else 4 if any(n in raw for n in ['phoenix','washingtonia','syagrus','palmera']) else 0
         t=family(name)
         cm=round(float(d or 0)) if '*' not in d else 0
-        if not 1<=cm<=255:cm=0
+        # Only the street register includes bed levels. Use the two free
+        # park bits for the diameters of mature, often multi-stemmed trees.
+        if not 1<=cm<=(1023 if park else 255):cm=0
         totals['diameter']+=int(cm>0)
         totals['park' if park else 'street']+=1
         totals['corrected jacarandas']+=int(old!=1 and t==1)
         totals['classified']+=int(t>0)
         if level:totals[['','level','raised','lowered'][level]]+=1
         families[t]+=1
-        meta=t|(level<<5)|(128 if park else 0)
+        meta=t|(((cm>>8) if park else level)<<5)|(128 if park else 0)
         code='%d_%d'%key(x,z)
-        groups[code].append(([round(2*x),round(2*z),round(min(35,max(2,h))),old],cm,meta))
+        groups[code].append(([round(2*x),round(2*z),round(min(35,max(2,h))),old],cm&255,meta))
 
     index=output/'index.bin'
     data=json.load(gzip.open(index))

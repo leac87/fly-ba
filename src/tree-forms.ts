@@ -50,13 +50,16 @@ export function treeProfiles(layer:string|undefined,count:number){
 }
 export const treeFamily=(type=0,profile=0)=>((profile>>>8)&31)||type
 export const inPark=(profile:number)=>(profile&32768)!==0
-export const bedLevel=(profile:number)=>(profile>>>13)&3
+export const bedLevel=(profile:number)=>inPark(profile)?0:(profile>>>13)&3
+export const diameter=(profile:number)=>(profile&255)+(inPark(profile)?(profile>>>5)&768:0)
 export function trunkRadius(h:number,type:number,profile=0){
-  const cm=profile&255
+  const cm=diameter(profile)
   if(!cm)return type===4?.34:Math.max(.091,Math.min(.459,.029*(h*.88+.88)))
   // Bound implausible or multi-stem diameters. The value in the survey
   // is diameter at chest height in centimetres, not radius at ground.
-  return Math.max(.027,Math.min(inPark(profile)?1.22:.63,cm*.005))
+  const group=treeFamily(type,profile)
+  const max=inPark(profile)?(group===18?2.42:group===20||group===4?.52:1.22):.63
+  return Math.max(.027,Math.min(max,cm*.005))
 }
 export function crownSize(h:number,group:number,seed:number){
   const plant=forms[group]
