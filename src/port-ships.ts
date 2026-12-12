@@ -61,17 +61,24 @@ function museum(b:Batch,solids:Solid[],x:number,z:number,a:number,large:boolean)
   b.add(large?whiteHull:darkHull,x,0,z,width,height,length,'#ffffff',a,0,0,painted)
   body(0,0,width*.89,length*.91,height+1.05)
   const s=width/13.32
+  const entry=.208*length
   for(const side of both){
     for(let j=1;j<stations.length;j++){
       const [v,p]=stations[j-1],[q,r]=stations[j]
       const u=width*p*side,t=width*r*side
       const y0=height*(1+Math.abs(2*v)**3*.118),y1=height*(1+Math.abs(2*q)**3*.118)
       beam([u,y0,v*length],[t,y1,q*length],.17,brass)
-      for(const h of [.39,.892])beam([u,y0+h,v*length],[t,y1+h,q*length],.072,ivory)
+      const openings=side<0?[[v*length,Math.min(q*length,entry-1.16)],
+        [Math.max(v*length,entry+1.16),q*length]]:[[v*length,q*length]]
+      function rail(at:number,h:number):[number,number,number]{
+        const f=(at/length-v)/(q-v)
+        return [u+(t-u)*f,y0+(y1-y0)*f+h,at]
+      }
+      for(const [lo,hi] of openings)if(hi>lo)for(const h of [.39,.892])beam(rail(lo,h),rail(hi,h),.072,ivory)
       const n=Math.ceil((q-v)*length/2.89)
       for(let k=0;k<n;k++){
         const f=k/n,along=(v+f*(q-v))*length,at=u+f*(t-u),level=y0+(y1-y0)*f
-        pole(at,level+.437,along,.041,.943,ivory)
+        if(side>0||Math.abs(along-entry)>1.16)pole(at,level+.437,along,.041,.943,ivory)
         if(j>1&&j<stations.length-1){
           b.oval(X(at,along),height*.854,Z(at,along),.098,.172,.176,ink,a)
         }
@@ -118,9 +125,19 @@ function museum(b:Batch,solids:Solid[],x:number,z:number,a:number,large:boolean)
     b.oval(X(u,v),height+2.08*s,Z(u,v),.897*s,.62*s,3.19*s,ivory,a)
     b.oval(X(u,v),height+2.465*s,Z(u,v),.683*s,.348*s,2.72*s,'#cdad7a',a)
   }
-  const v=.208*length,gap=large?22.9:19.02
-  beam([-.445*width,height+.29,v],[-gap,.67,v+5],1.83,pine,.24)
-  for(const d of both)beam([-.445*width,height+1.14,v+d*.94],[-gap,1.59,v+5+d*.94],.101,ivory)
+  // Reach the western coping at both moorings. Offset along the true
+  // normal of the ramp so the handrails follow both edges of its deck.
+  const gap=large?24.21:21.96,start=-.455*width,run=gap+start
+  const hyp=Math.hypot(run,5)
+  function ramp(f:number,d:number,h:number):[number,number,number]{
+    return [start-run*f+d*5/hyp,height+.039+(.302-height-.039)*f+h,entry+5*f+d*run/hyp]
+  }
+  beam(ramp(0,0,0),ramp(1,0,0),1.83,pine,.24)
+  for(const d of both){
+    for(const y of [.61,1.057])beam(ramp(0,d*.893,y),ramp(1,d*.893,y),.086,ivory)
+    for(let k=0;k<=9;k++)beam(ramp(k/9,d*.893,.065),ramp(k/9,d*.893,1.078),.068,ivory)
+  }
+  for(let k=1;k<38;k++)beam(ramp(k/38,-.863,.129),ramp(k/38,.863,.129),.047,'#8a653e',.024)
   pole(0,height+3.08,.476*length,.086,5.46,ivory)
   for(let i=0;i<3;i++)box(0,height+5.62-.45*i,.476*length+1.31,.055,.452,2.64,i===1?ivory:'#81bade')
 }
