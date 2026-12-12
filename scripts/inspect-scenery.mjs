@@ -23,7 +23,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
-const {directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
+const {lookouts,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
@@ -90,7 +90,7 @@ const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews,carouselViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
+const selected=[...places.concat(roadViews,carouselViews,lookouts).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
@@ -149,7 +149,7 @@ function streetScene(x,z,height){
   const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||172)
   for(const id of keys){
     const [i,j]=id.split('_').map(Number),d=distance(id)
-    if(d>(highFlight?(height>845?-1:height>550?410:665):level>2?332:stateRange))continue
+    if(d>(highFlight?(height>845?-1:height>550?410:Number(process.env.RANGE||665)):level>2?332:stateRange))continue
     active.add(id)
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
