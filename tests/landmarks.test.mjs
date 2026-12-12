@@ -8,9 +8,23 @@ import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
 import {guide,pathLength} from '../src/guide.ts'
 import {initial} from '../src/flight.ts'
-import {stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
+import {historicCounts,stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('architecture solids clear the guided flight and close views exceed their earlier models',()=>{
+  const models=historicCounts()
+  assert.equal(models.length,43)
+  const meshOnly=['A01','A02','A03','A04','A05','A08','A13']
+  assert.deepEqual([...models.map(s=>s.id),...meshOnly].sort(),sites.slice(0,50).map(s=>s.id))
+  for(const p of models){
+    assert.ok(p.total>=10*p.previous&&p.total>p.distant&&p.distant>0,p.id+' '+p.total+' / '+p.previous)
+  }
+  const solids=models.flatMap(p=>p.solids),state=initial()
+  for(let t=0;t<pathLength+710;){
+    t=guide(state,t,1/30,0)
+    assert.equal(hit(state,solids),null,'Building on approach near '+Math.round(state.x)+', '+Math.round(state.z))
+  }
+})
 test('the remaining thirty sports sites model both aerial and ground detail',()=>{
   const profiles=clubCounts()
   assert.equal(profiles.length,30)
