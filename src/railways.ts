@@ -13,37 +13,85 @@ const trains:Record<string,string>={
   'San Martín':'#2c698e','Roca':'#509bc7','Belgrano Sur':'#4485ac'
 }
 const tyre=new T.CylinderGeometry(1,1,1,12)
-function carriages(tint:string){
+function carriages(r:Railway,cab:boolean){
   const g=new T.Group(),b=new Batch()
-  const light='#e4e7da',dark='#263541',rubber='#272930'
-  b.box(0,.68,0,2.62,.78,17.12,'#393f43')
-  b.box(0,1.7,0,2.99,1.46,18.14,light)
-  b.box(0,2.9,0,2.945,1.22,18.068,tint)
-  b.box(0,3.611,0,2.836,.316,17.826,light)
-  b.box(0,3.8,0,2.471,.236,17.783,rim)
+  const norte=r.line==='Belgrano Norte',tosh=r.line==='Urquiza'
+  const engine=cab&&(norte||r.line==='San Martín')
+  const tint=trains[r.line]||'#307fb0',light=tosh?'#c1c2bc':norte?'#e9d3a5':'#e6ebea'
+  const dark='#243542',rubber='#293137',skirt=norte?'#8a3430':tosh?'#797d7b':tint
+  const gauge=(r.gauge??1676)/2000
+  const scale=norte||r.line==='Belgrano Sur'?.92:tosh?.965:1
+  const gap=(gauge+.037)/scale
+  b.box(0,.736,0,2.685,.53,17.91,'#383b3c')
+  b.box(0,.54,0,1.89,.731,6.58,'#545556')
+  b.box(0,1.655,0,2.986,1.35,18.12,light)
+  b.box(0,2.852,0,2.976,1.251,18.064,tosh?light:tint)
+  b.box(0,3.538,0,2.91,.267,17.998,norte?tint:light)
+  b.box(0,3.743,0,2.636,.165,17.86,rim)
+  for(const off of [-5.89,5.89]){
+    b.box(0,3.929,off,1.917,.289,2.811,metal)
+    for(let i=-3;i<=3;i++)b.box(0,4.083,off+i*.281,1.58,.043,.123,'#5f6869')
+    b.box(0,.473,off,2*gap+.35,.419,2.686,dark)
+    for(const t of [-.84,.84]){
+      b.add(tyre,0,.408,off+t,.124,2*gap+.3,.124,rubber,0,0,pi/2)
+      for(const k of [-1,1])b.add(tyre,k*gap,.408,off+t,.414,.146,.414,rubber,0,0,pi/2)
+    }
+  }
   for(const dir of [-1,1]){
-    b.box(dir*1.495,1.47,0,.043,.57,18.039,tint)
-    b.box(dir*1.495,1.151,0,.054,.094,18.075,'#fab943')
+    const x=dir*1.5
+    b.box(x,1.347,0,.043,.69,18.067,skirt)
+    b.box(x,1.745,0,.057,tosh?.253:.104,18.053,tosh?'#e3b847':norte?'#f2d296':'#64b8da')
+    b.box(x,1.883,0,.059,tosh?.066:.068,18.075,tosh?'#ad3126':'#e9b348')
+    if(tosh)for(let k=0;k<4;k++)b.box(x,2.008+k*.068,0,.045,.038,17.931,'#929795')
     for(let j=-5;j<=5;j++){
       const v=j*1.552
-      if(j===0||Math.abs(j)===4){
-        b.box(dir*1.513,2.23,v,.069,2.213,1.354,'#cbd2ce')
-        for(const k of [-1,1])b.box(dir*1.552,2.732,v+k*.344,.052,.825,.502,dark)
-        b.box(dir*1.556,2.265,v,.039,2.262,.035,rail)
+      if(engine&&j<4){
+        b.box(x,2.623,v,.047,1.342,1.513,j%3===0?light:skirt)
+        if(j<2){
+          b.box(x*1.019,2.834,v,.061,.834,1.365,'#434d55')
+          for(let h=-2;h<3;h++)b.box(x*1.028,2.837+h*.162,v,.041,.042,1.366,metal)
+        }
+      }else if(j===0||Math.abs(j)===4){
+        b.box(dir*1.514,2.234,v,.069,2.241,1.358,tosh?'#a2aaaa':norte?'#be4132':'#cdd7d7')
+        for(const k of [-1,1])b.box(dir*1.554,2.733,v+k*.343,.051,.851,.493,dark)
+        b.box(dir*1.556,2.258,v,.039,2.254,.035,rail)
+        b.box(dir*1.564,1.117,v,.129,.071,1.362,metal)
       }else{
-        b.box(dir*1.488,2.844,v,.098,1.036,1.354,dark)
-        b.box(dir*1.544,3.064,v,.029,.034,1.355,metal)
+        b.box(dir*1.488,2.791,v,.098,1.045,1.37,rubber)
+        b.box(dir*1.542,2.794,v,.024,.953,1.269,'#314754')
+        b.box(dir*1.559,3.071,v,.028,.151,1.247,'#527689')
+        if(tosh||norte)b.box(dir*1.568,2.948,v,.019,.043,1.287,metal)
       }
     }
-    for(const off of [-5.89,5.89]){
-      b.box(0,4.052,off,1.843,.342,2.881,metal)
-      for(const t of [-.84,.84])b.add(tyre,dir*1.176,.465,off+t,.444,.213,.444,rubber,0,0,pi/2)
+    if(!cab||dir<0){
+      b.box(0,2.011,dir*9.12,1.68,2.29,.49,rubber)
+      b.box(0,2.139,dir*9.26,.968,1.988,.275,metal)
+      b.box(0,2.732,dir*9.401,.697,.613,.035,dark)
+      continue
     }
-    b.box(0,2.129,dir*9.032,2.734,2.302,.332,tint)
-    b.box(0,2.799,dir*9.223,2.359,.936,.065,dark)
-    b.box(0,.986,dir*9.032,2.707,.362,.419,rubber)
-    for(let k=-3;k<=3;k++)b.box(k*.35,1.568,dir*9.213,.154,.712,.039,'#edd5a4',0,0,-.378)
-    for(const u of [-.88,.88])b.box(u,2.178,dir*9.218,.25,.153,.074,'#fff0c8')
+    const face=tosh?'#e5b332':norte?'#ae3026':'#157bb0'
+    b.box(0,2.082,9.041,2.842,2.593,.421,face)
+    b.box(0,2.855,9.176,2.685,1.284,.333,engine?light:dark)
+    b.box(0,3.521,9.026,2.799,.247,.446,light)
+    b.box(0,3.668,9.005,2.568,.109,.365,metal)
+    b.box(0,.819,9.127,2.775,.311,.437,rubber)
+    b.box(0,1.304,9.271,2.717,.612,.124,'#b53428')
+    for(let k=-3;k<=3;k++)b.box(k*.362,1.306,9.345,.17,.646,.038,'#f3e4cb',0,0,-.495)
+    for(const k of [-1,1]){
+      b.box(k*.623,2.862,9.351,1.126,.798,.076,'#243542')
+      b.box(k*.623,3.096,9.395,1.074,.166,.021,'#466372')
+      b.box(k*.741,2.706,9.416,.034,.677,.014,rail,0,0,.684*k)
+      b.box(k*1.053,1.964,9.281,.455,.237,.157,rubber)
+      for(const off of [-.081,.081])b.oval(k*1.053+off,1.961,9.362,.068,.068,.04,'#fff1c6')
+      b.box(k*1.414,2.564,9.19,.058,1.956,.115,light)
+    }
+    b.box(0,1.034,9.39,.468,.435,.342,rubber)
+    b.box(0,3.483,9.281,1.16,.238,.182,dark)
+    for(let k=-4;k<=4;k++)b.box(k*.087,3.485,9.383,.056,.087,.024,'#f1b653')
+    if(engine){
+      b.box(0,4.039,0,1.991,.486,7.27,metal)
+      for(let j=-2;j<=2;j++)b.column(0,4.328,j*1.284,.55,.124,rail)
+    }
   }
   // Collapse local instances once. All cars of this livery share the same geometry.
   b.mount(g)
