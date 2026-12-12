@@ -181,6 +181,8 @@ def main():
     print(stats)
     print({k:len(v) for k,v in r.items()})
     print(r['grounds'])
+    import fix_geometry
+    fix_geometry.main()
     print('MB',sum(p.stat().st_size for p in output.glob('*.bin'))/1e6)
 if __name__=='__main__':main()
 
