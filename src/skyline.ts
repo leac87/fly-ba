@@ -110,6 +110,7 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       mesh.userData={high,mid,all:count}
       mesh.boundingSphere=new T.Sphere(new T.Vector3((i+.5)*SIZE,46,(j+.5)*SIZE),360)
       mesh.visible=false
+      mesh.matrixAutoUpdate=false
       group.add(mesh);boxes.set(cell,mesh)
     }
     if(source?.[1]){
@@ -119,6 +120,8 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       m.position.set(i*SIZE,0,j*SIZE)
       m.userData={high,peaks,all}
       m.visible=false
+      m.updateMatrix()
+      m.matrixAutoUpdate=false
       group.add(m);towers.set(cell,m)
     }
   }

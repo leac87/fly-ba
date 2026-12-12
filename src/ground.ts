@@ -370,6 +370,8 @@ export function terrain(group:T.Group,data:Atlas){
     motor.excavate.apply(surface)
     if(data.elevation)refineGrade(surface,data.elevation,surface===base)
     const mesh=surface.mesh(mat)
+    mesh.renderOrder=surface===base?11:10
+    mesh.matrixAutoUpdate=false
     if(surface!==base){
       mesh.geometry.computeBoundingSphere()
       mesh.userData.pavement=true

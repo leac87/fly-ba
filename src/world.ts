@@ -47,7 +47,8 @@ function atmosphere(scene:T.Scene){
       #include <colorspace_fragment>
     }`
   }))
-  dome.renderOrder=-10
+  // Let foreground depth reject hidden sky and pavement fragments.
+  dome.renderOrder=12
   sky.add(dome)
   const rng=random(99), cloud=new Batch()
   const cloudMat=new T.ShaderMaterial({
@@ -136,6 +137,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   batch.mount(city,true,true,288)
   const plane=airplane()
   scene.add(city,plane.pivot)
+  scene.matrixAutoUpdate=city.matrixAutoUpdate=false
   setTerrain?.(city)
 
   function resize(){
@@ -149,7 +151,11 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   window.addEventListener('resize',resize)
   // Compile the other bearings and the cockpit while the first survey
   // tiles load. Otherwise a turn can block on a new shader mid-flight.
-  const programs=renderer.compileAsync(scene,camera)
+  const programs=renderer.compileAsync(scene,camera).then(()=>{
+    // Three defers uniform lookups and shader diagnostics until the first
+    // draw. Resolve these while loading so turns don't force a GPU sync.
+    for(const program of renderer.info.programs??[])program.getUniforms()
+  })
   async function warm(s:State){
     await Promise.all([programs,survey.ready,stream.warm(s)])
   }
