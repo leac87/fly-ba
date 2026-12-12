@@ -10,6 +10,10 @@ export function streetView(target:Destination,data:Atlas){
   if(Math.hypot(target.x+12308,target.z+499.75)<1.6){
     return {x:-12308+6.49*.83038+10.2*.55719,z:-499.75-6.49*.55719+10.2*.83038,yaw:-.591,pitch:.159}
   }
+  if(Math.hypot(target.x-277,target.z-566)<8.65&&/Tortoni|del tango|de Mayo 829/i.test(target.label))
+    return {x:276.74,z:580.15,yaw:0,pitch:.189}
+  if(Math.hypot(target.x+1121,target.z+919)<12&&/Grand Splendid|Santa Fe 1860/i.test(target.label))
+    return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
   if(target.view){
     const [x,z,yaw,pitch]=target.view
     return {x,z,yaw,pitch}
@@ -39,7 +43,7 @@ export function streetView(target:Destination,data:Atlas){
       const x=u+t*dx,z=v+t*dz,d=Math.hypot(x-target.x,z-target.z)
       if(d<best){
         best=d
-        result={x,z,yaw:target.road===id||d<4?Math.atan2(dx,-dz):Math.atan2(target.x-x,z-target.z),pitch:d>21?.1:.024}
+        result={x,z,yaw:target.note==='Barrio'||target.note==='Map location'||target.road===id||d<4?Math.atan2(dx,-dz):Math.atan2(target.x-x,z-target.z),pitch:d>21?.1:.024}
       }
     }
   }
