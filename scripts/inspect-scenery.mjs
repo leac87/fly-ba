@@ -59,9 +59,11 @@ const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const surveys=unpack('heritage')
 const reliefMaterials=new Map()
 async function drawSurvey(item){
-  const d=Math.hypot(item.x-cam.position.x,item.z-cam.position.z,item.h*.5-cam.position.y)
-  if(d>cam.far+item.w||!frustum.intersectsSphere(sphere.set(new T.Vector3(item.x,item.h*.5,item.z),Math.hypot(item.w,item.h)*.61)))return
-  const goal=focus(item,cam.position,cam.getWorldDirection(new T.Vector3()))
+  const eye=cam.position.clone()
+  eye.y-=heightAt(eye.x,eye.z)
+  const d=Math.hypot(item.x-eye.x,item.z-eye.z,item.h*.5-eye.y)
+  if(d>cam.far+item.w||!frustum.intersectsSphere(sphere.set(new T.Vector3(item.x,item.h*.5+heightAt(item.x,item.z),item.z),Math.hypot(item.w,item.h)*.61)))return
+  const goal=focus(item,eye,cam.getWorldDirection(new T.Vector3()))
   const fine=!process.env.STANDARD_SURVEY&&['cck','legislatura'].includes(item.id)&&goal.d<36&&goal.front
   const key=item.id+(fine?'_fine':'')
   if(!reliefMaterials.has(key)){
@@ -111,13 +113,17 @@ for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.
 }
 for(const [seconds,look,tilt,label] of JSON.parse(process.env.DEPARTURES||'[]')){
   const {state}=takeoffPoint(airportViews[0].item)
-  for(let i=0;i<seconds*90;i++)pilot(state,{turn:0,gas:0,lift:0},1/90,false)
+  for(let i=0;i<seconds*90;i++)pilot(state,{turn:0,gas:0,lift:0},1/90,false,atlas.elevation)
   selected.push({id:seconds+'s',item:{...airportViews[0].item,label,pose:state,look,tilt,seconds}})
 }
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
 const plane=process.env.DEPARTURES?airplane():null
-if(plane)common.add(plane.pivot)
+const aircraft=new WeakSet()
+if(plane){
+  common.add(plane.pivot)
+  plane.pivot.traverse(node=>aircraft.add(node))
+}
 const airfield=airport(common,solids)
 const parks=calesitas(common,solids)
 const update=structures(common,solids),sport=stadiums(common,solids)
@@ -143,7 +149,7 @@ let backdrop
 if(highFlight){
   atlas.horizon=unpack('horizon')
   backdrop=skyline(background,atlas,unpack('sky'))
-  const plane=new T.PlaneGeometry(3072,3072)
+  const plane=new T.PlaneGeometry(3072,3072,96,96)
   const regions=new Set(atlas.tiles.map(([x,z])=>Math.floor(x/8)+'_'+Math.floor(z/8)))
   for(const id of regions){
     const [i,j]=id.split('_').map(Number),x=(i+.5)*3072,z=(j+.5)*3072
@@ -214,13 +220,22 @@ function display(o){
   const distantShader=highFlight&&o.parent===background&&!o.userData.overview
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
-  if(o.frustumCulled&&!o.isInstancedMesh&&!frustum.intersectsObject(o))return
+  const lifted=atlas.elevation&&!aircraft.has(o)
+  if(o.frustumCulled&&!o.isInstancedMesh){
+    sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld)
+    if(lifted)sphere.radius+=27
+    if(!frustum.intersectsSphere(sphere))return
+  }
   if(points.length<pos.count*5+15)points=new Float64Array(pos.count*5+15)
   for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
     if(o.isInstancedMesh){
       o.getMatrixAt(instance,matrix)
       meshWorld.multiplyMatrices(o.matrixWorld,matrix)
       sphere.copy(g.boundingSphere).applyMatrix4(meshWorld)
+      if(lifted){
+        sphere.center.y+=heightAt(sphere.center.x,sphere.center.z)
+        sphere.radius+=Math.min(25,sphere.radius*.075)
+      }
       if(!frustum.intersectsSphere(sphere)||sphere.center.distanceTo(cam.position)>Math.min((highFlight?3700:1100)+sphere.radius,Math.max(222,sphere.radius*H*4)))continue
       if(o.instanceColor)o.getColorAt(instance,tone)
       else tone.copy(mat.color||new T.Color())
@@ -230,7 +245,12 @@ function display(o){
     }
     mvp.multiplyMatrices(projection,meshWorld)
     for(let j=0;j<pos.count;j++){
-      trans.set(pos.getX(j),pos.getY(j),pos.getZ(j),1).applyMatrix4(mvp)
+      trans.set(pos.getX(j),pos.getY(j),pos.getZ(j),1)
+      if(lifted){
+        trans.applyMatrix4(meshWorld)
+        trans.y+=heightAt(trans.x,trans.z)
+        trans.applyMatrix4(projection)
+      }else trans.applyMatrix4(mvp)
       const z=1/trans.w,k=j*5
       points[k]=(trans.x*z+1)*W/2;points[k+1]=(1-trans.y*z)*H/2;points[k+2]=z
       if(tex&&uv){
@@ -333,12 +353,14 @@ for(const [n,{item,id}] of selected.entries()){
   buses?.focus(item.bus,0)
   buses?.update(Number(process.env.BUS_TIME||0),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
-  cam.position.set(state.x,state.y,state.z)
+  const elevation=heightAt(state.x,state.z)
+  cam.position.set(state.x,elevation+state.y,state.z)
   if(plane){
     plane.pivot.visible=item.seconds!==undefined
     if(plane.pivot.visible){
       if(hit(state,solids)||hit(state,walls))throw Error('Aircraft collision at '+item.seconds)
       plane.display(item.seconds,state,false)
+      plane.pivot.position.y+=elevation
       cam.rotation.set(item.tilt,-state.yaw-item.look,0,'YXZ')
       cam.position.add(new T.Vector3(0,3.72,20).applyQuaternion(cam.quaternion))
     }
