@@ -141,14 +141,6 @@ export function streets(group:T.Group,b:Batch){
     b.oval(x,1.78*size,z,.18,.21,.19,pick(['#a67152','#d29a70','#bc7953']))
     b.oval(x,1.9*size,z,.19,.114,.19,pick(['#46312b','#242328','#85604c']))
   }
-  const logo=paint(128,128,c=>{
-    c.fillStyle='#ffe026';c.beginPath();c.arc(64,64,62,0,2*pi);c.fill()
-    c.fillStyle='#252736';c.textAlign='center';c.font='bold 39px Arial';c.fillText('Subte',64,78)
-  })
-  for(const s of [-1,1]) {
-    b.column(s*65,2.8,-32,0.12,5.6,'#40404a')
-    panel(group,logo,s*65,5.6,-32,3.2,3.2,0)
-  }
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.
