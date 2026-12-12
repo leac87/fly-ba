@@ -5,7 +5,7 @@ colour statistics locally, never images. The game uses a discrete artist palette
 from geo import cache,output,json,gzip
 from pathlib import Path
 from io import BytesIO
-import time,urllib.request,urllib.error
+import time,urllib.request,urllib.error,urllib.parse
 import numpy as np
 from PIL import Image
 
@@ -66,7 +66,7 @@ def run():
         time.sleep(max(0,next_request-time.monotonic()))
         next_request=time.monotonic()+.86
         try:
-            with urllib.request.urlopen('https://fotos.usig.buenosaires.gob.ar/getFoto?smp='+smp+'&i=0&w=288&h=256',timeout=12) as res:
+            with urllib.request.urlopen('https://fotos.usig.buenosaires.gob.ar/getFoto?smp='+urllib.parse.quote(smp,safe='')+'&i=0&w=288&h=256',timeout=12) as res:
                 blob=res.read(512*1024)
             values=classify(blob) if blob.startswith((b'\xff\xd8',b'\x89PNG')) else []
         except urllib.error.HTTPError as err:
