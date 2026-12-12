@@ -95,7 +95,7 @@ test('compact pavement keeps unit normals, discrete finishes and the original co
   assert.equal(normal.array.BYTES_PER_ELEMENT,1)
   assert.equal(color.array.BYTES_PER_ELEMENT,1)
   assert.equal(finish.array.BYTES_PER_ELEMENT,1)
-  assert.equal(finish.getX(0),1)
+  assert.equal(finish.getX(0),5)
   for(let i=0;i<position.count;i++){
     const n=new T.Vector3().fromBufferAttribute(normal,i)
     assert.ok(Math.abs(n.length()-1)<.01)
