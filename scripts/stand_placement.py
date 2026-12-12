@@ -9,7 +9,10 @@ import numpy as np
 
 data=json.load(gzip.open(output/'index.bin'))
 bands=json.loads((cache/'road-bands.json').read_text())
-roads=sh.STRtree([rect(x,z,a,l+.06,w) for x,z,a,l,w in bands])
+# Ground.ts extends strips by 85 cm at each junction. Streets.ts draws
+# the two separate service roads on 9 de Julio outside the GIS layer.
+bands.extend([(side*60,0,math.pi/2,2300,12) for side in [-1,1]])
+roads=sh.STRtree([rect(x,z,a,l+1.7,w+.18) for x,z,a,l,w in bands])
 routes=json.load(gzip.open(output/'colectivos.bin'))
 paths=sh.STRtree([sh.LineString(np.array(p).reshape(-1,2)/10) for r in routes for p,d in r[-1]])
 stands=json.loads(Path('scripts/stand-pins.json').read_text())
@@ -60,6 +63,12 @@ def conflict(g):
     if objects.query(g,predicate='intersects').size:return 'street furniture'
     return ''
 
+def coverage(near,shape):
+    # Inset probes tolerate narrow kerb seams in adjacent survey strips.
+    coords=np.array(shape.exterior.coords[:-1])
+    pts=sh.points(.94*coords+.06*coords.mean(axis=0))
+    return len({int(i) for _,walk,_ in near for i in walk.query(pts,predicate='intersects')[0]})
+
 def relocate(idx,row,near):
     k,u,v,t,*_=row
     x,z,theta=u/4,v/4,t*.001
@@ -95,6 +104,7 @@ def relocate(idx,row,near):
         if any(walls.query(shape,predicate='dwithin',distance=.27).size for walls,_,_ in near):continue
         if any(trees.query(shape,predicate='dwithin',distance=.16).size for _,_,trees in near):continue
         if not any(walk.query(p,predicate='intersects').size for _,walk,_ in near):cost+=6
+        cost+=(4-coverage(near,shape))*2.7
         if sights.query(shape,predicate='dwithin',distance=.25).size:cost+=10
         if cost<best:
             best=cost
@@ -109,12 +119,13 @@ for i,r in enumerate(stands):
     g=old[i]
     reason=conflict(g)
     near=around(u/4,v/4)
-    if not reason and any(trees.query(g,predicate='intersects').size for _,_,trees in near):reason='tree'
+    if not reason and coverage(near,g)<3:reason='curb'
+    if not reason and any(trees.query(g,predicate='dwithin',distance=.23).size for _,_,trees in near):reason='tree'
     if not reason and sights.query(g,predicate='intersects').size:reason='sight'
     dest=relocate(i,r,near) if reason else None
     if reason:stats[reason,'moved' if dest else 'unchanged']+=1
     results.append(dest or r)
 print(stats,flush=True)
+print('Supported corners',Counter(coverage(around(u/4,v/4),bounds(k,u/4,v/4,a*.001)) for k,u,v,a,*_ in results))
 print('Remaining',Counter(conflict(bounds(k,u/4,v/4,a*.001)) for k,u,v,a,*_ in results))
 (cache/'stall-positions.json').write_text(json.dumps(results,separators=(',',':')))
-
