@@ -101,13 +101,26 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
 
   for(const {g,b} of groups.values())b.mount(g)
   const matrix=new T.Matrix4(),rotation=new T.Euler(0,0,0,'YXZ')
-  return (time:number,state:State)=>{
+  let service:number|undefined,offset=0
+  function focus(target:[number,number]|undefined,time:number){
+    service=target?.[0]
+    const selected=services.find(s=>s.r.relation===service)
+    if(!target||!selected)return
+    const {cycle}=selected,d=target[1]
+    const leg=cycle.legs.find(p=>Math.abs(p.to-d)<.01)
+    // Bring the leading car into view just before the scheduled stop. At
+    // a terminus, show the outgoing train leaving the buffer stops.
+    const at=leg?leg.start+leg.run-10.12:Math.sqrt(2*Math.max(0,d-32)/.85)
+    offset=at-time
+  }
+  function update(time:number,state:State){
     const reach=2210+Math.min(state.y*3,4500)
+    stations(state,reach)
     for(const group of groups.values())group.g.visible=Math.hypot(state.x-group.x,state.z-group.z)<reach
     for(const {train,cycle,count,index,r,start} of services){
       let drawn=0
       for(let n=0;n<count;n++){
-        const t=time+cycle.duration*((n+.347+index*.177)/count)
+        const t=service===r.relation?time+offset+cycle.duration*n/count:time+cycle.duration*((n+.347+index*.177)/count)
         const distance=cycle.position(t)
         if(distance<start)continue
         const lead=railPoint(r,distance)
@@ -124,5 +137,6 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
       train.count=drawn;train.visible=drawn>0;train.instanceMatrix.needsUpdate=true
     }
   }
+  return Object.assign(update,{focus})
 }
 
