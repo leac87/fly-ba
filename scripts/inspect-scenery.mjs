@@ -1,10 +1,10 @@
 // Offline diagnostic views of the actual instanced geometry. Software rasterizer,
-// no browser, shadows, animated traffic, scan shader or post-processing.
+// no browser, shadows, local traffic, shader effects or post-processing.
 import {createServer} from 'vite'
 import * as T from 'three'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {createCanvas,ImageData} from '@napi-rs/canvas'
+import {createCanvas,ImageData,loadImage} from '@napi-rs/canvas'
 // The atlas uses large sign sheets. Keep thumbnail sheets small even if the
 // underlying art is 4K. The in-game texture resolution is unaffected.
 const scale=Number(process.env.TEXTURE_SCALE||.19)
@@ -35,6 +35,7 @@ const {belgrano}=await moduleFor('belgrano')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
+const {relief}=await moduleFor('scans')
 const {airport}=await moduleFor('airport')
 const {airplane}=await moduleFor('plane')
 const {pilot,takeoffPoint}=await moduleFor('runway')
@@ -45,6 +46,24 @@ const {stadiums}=await moduleFor('arena')
 await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
+// Survey surfaces carry their own baked colour. Decode each WebP once,
+// then choose the same three depth-grid resolutions as the live renderer.
+const surveys=unpack('heritage')
+const reliefMaterials=new Map()
+async function drawSurvey(item){
+  const d=Math.hypot(item.x-cam.position.x,item.z-cam.position.z,item.h*.5-cam.position.y)
+  if(d>cam.far+item.w||!frustum.intersectsSphere(sphere.set(new T.Vector3(item.x,item.h*.5,item.z),Math.hypot(item.w,item.h)*.61)))return
+  if(!reliefMaterials.has(item)){
+    const photo=await loadImage(Buffer.from(item.map,'base64'))
+    const tex=createCanvas(photo.width,photo.height)
+    tex.getContext('2d').drawImage(photo,0,0)
+    reliefMaterials.set(item,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.42,side:T.DoubleSide}))
+  }
+  const mesh=relief(item,reliefMaterials.get(item),d<154?1:d<460?3:7)
+  mesh.updateMatrixWorld()
+  display(mesh)
+  mesh.geometry.dispose()
+}
 const atlas=unpack('index')
 atlas.motor=unpack('motor')
 atlas.fringe=unpack('fringe')
@@ -205,7 +224,7 @@ function display(o){
         if(tex&&uv){
           const U=(points[ia+3]*m+points[ib+3]*n+points[ic+3]*r)/z,V=(points[ia+4]*m+points[ib+4]*n+points[ic+4]*r)/z
           const i=(Math.min(tex.w-1,Math.max(0,Math.floor(U*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(V*tex.h))))*4
-          if(tex.rgba[i+3]<85)continue
+          if(tex.rgba[i+3]<(mat.alphaTest?mat.alphaTest*255:85))continue
           pixels[k]=tex.rgba[i]*R;pixels[k+1]=tex.rgba[i+1]*G;pixels[k+2]=tex.rgba[i+2]*BL
         }else{
           pixels[k]=R*255;pixels[k+1]=G*255;pixels[k+2]=BL*255
@@ -255,6 +274,7 @@ for(const [n,{item,id}] of selected.entries()){
   for(const scene of [near,common,floor]){
     scene.updateMatrixWorld(true);scene.traverseVisible(display)
   }
+  for(const item of surveys)await drawSurvey(item)
   near.clear()
   if(n%6===5)globalThis.gc?.()
   const left=(n%4)*width,top=Math.floor(n%24/4)*(height+25)
