@@ -7,13 +7,14 @@ export type MotorData={
   water:number[][]
   links:number[][]
   skip:number[]
+  covers:number[]
   minor:number[]
   piers:[number,number][]
   boards:[number,number,number,string][]
   gates:[number,number][]
   crossings:[number,number,number,number][]
 }
-export type RoadPoint={x:number;z:number;y:number;d:number;nx:number;nz:number}
+export type RoadPoint={x:number;z:number;y:number;d:number;nx:number;nz:number;junction?:boolean}
 export type Link={
   osm:number;id:number;name:string;flags:number;lanes:number;width:number;speed:number
   p:RoadPoint[];length:number;before:number;after:number;branch:number
@@ -68,6 +69,7 @@ export function bakeLinks(data:MotorData){
     const prev=roads[r.before]?.p,next=roads[r.after]?.p
     for(let j=0;j<n;j++){
       const a=p[j-1]||prev?.[prev.length-2],b=p[j],c=p[j+1]||next?.[1]
+      if(j>0&&j<n-1&&(starts.has(key(b))||ends.has(key(b))))b.junction=true
       const u=a?axis(a,b):axis(b,c),v=c?axis(b,c):u
       const den=Math.max(1.2,1+u.x*v.x+u.z*v.z)
       b.nx=-(u.z+v.z)/den;b.nz=(u.x+v.x)/den
