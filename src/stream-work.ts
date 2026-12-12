@@ -18,6 +18,9 @@ export function flightPriority(s:State,distance:(id:string,x:number,z:number)=>n
 
 // Extra separation between entry and exit keeps a gentle climb, descent
 // or throttle adjustment from repeatedly rebuilding the same blocks.
-export function aerialView(s:State,active:boolean){
-  return s.speed>(active?64:74)||s.speed>(active?37:46)&&s.y>(active?27:35)||s.y>(active?104:122)
+export function aerialView(s:State,active:boolean,mobile=false){
+  // Above the lower roofs the screen can't resolve shop interiors. Keep
+  // the same measured shells, collisions and rooftop equipment in flight.
+  return mobile&&s.speed>=15&&s.y>(active?16:24)||
+    s.speed>(active?64:74)||s.speed>(active?37:46)&&s.y>(active?27:35)||s.y>(active?104:122)
 }
