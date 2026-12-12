@@ -52,7 +52,7 @@ kbd:last-of-type{margin-right:4px}
 #toast{top:17%;background:#0b2238ce;padding:9px 17px;border-radius:26px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;white-space:nowrap}
 #toast.visible{opacity:1}
 #shade,#load{background:#09203161;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center}
-#shade[hidden],#touch,.touchGuide{display:none}
+#shade[hidden],#touch,.touchGuide,#startHint,#guideAgain{display:none}
 #shade section{text-align:center;background:#11283aef;border:var(--line);border-radius:26px;padding:28px 38px 22px;width:min(90%,395px);max-height:94%;overflow:auto;box-shadow:0 16px 120px #05142552}
 h1{font:italic 900 36px/1.1 Barlow,sans-serif;letter-spacing:-.8px;margin:6px auto 10px}
 #message,.touchGuide{font-size:14px;color:#cbdae4;font-weight:500}
@@ -95,17 +95,6 @@ button:active{transform:scale(.95)}
   .value small{font-size:11px}
   .label svg{width:15px;height:15px}
 }
-@media(pointer:coarse){
-  .keys,.primary kbd,.guide{display:none}
-  .touchGuide{display:block}
-  body[data-state=playing] #touch{display:flex;justify-content:space-between;align-items:center;position:absolute;left:var(--pad);right:var(--pad);bottom:var(--pad)}
-  body[data-state=playing] .radar{bottom:calc(var(--pad) + 144px);width:106px}
-  body[data-state=playing] .instruments{bottom:calc(var(--pad) + 144px)}
-  #stick{width:124px;height:124px;border-radius:50%;background:#0c223960;pointer-events:auto;border:1.5px solid #ffffff99;display:grid;place-items:center}
-  #stick div{width:52px;height:52px;border-radius:50%;background:#ffce38d4;border:2px solid #ffe595}
-  .throttle{display:grid;gap:10px}
-  .throttle .circle{width:56px;height:56px;font-size:26px}
-}
 @media(max-width:690px){
   .heading{top:70px}
   #tape{width:218px}
@@ -146,10 +135,6 @@ footer a{color:inherit}
 }
 @media(max-width:690px){.location{font-size:11px}.heading{top:87px}}
 @media(max-height:535px){.heading{top:0}}
-@media(pointer:coarse) and (max-height:535px){
- body[data-state=playing] .radar{width:78px;bottom:155px}
- body[data-state=playing] #remaining{display:none}
-}
 @media(min-width:701px) and (max-width:940px) and (min-height:735px) and (pointer:fine){
   .keys{display:flex;font-size:12px;gap:11px;transform:translateX(-30px)}
   .keys kbd{min-width:21px;height:22px;font-size:11px}
