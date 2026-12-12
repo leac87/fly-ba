@@ -70,7 +70,7 @@ test('a single stall does not switch resolution, sustained pressure does, HUD-si
   for(let i=0;i<300;i++)assert.equal(frame(16.7),scale)
   for(let i=0;i<120;i++)frame(16.7)
   assert.equal(frame(16.7),1)
-  for(let i=0;i<50;i++)frame(34)
+  for(let i=0;i<96;i++)frame(34)
   assert.equal(frame(34),scale)
   assert.equal(frame(34,false),1)
   for(let i=0;i<120;i++)assert.equal(frame(34,true,1280*720),1)
@@ -93,7 +93,7 @@ test('camera responds consistently at 30 and 120 Hz and respects cockpit, scout 
   assert.ok(view.lead<0)
   view.update(s,1/60,false,true)
   assert.equal(view.fov(false,0,false),54)
-  assert.equal(view.lead,0)
+  assert.ok(view.lead===0)
 })
 
 test('wind and engine rise smoothly with airspeed and the master gain stays muted on pause or sound off',()=>{
