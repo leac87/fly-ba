@@ -136,12 +136,16 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     const p=r.path
     // Two Mitre branches share the trunk through Belgrano R.
     const start=r.relation===2790166?9348:0
-    const type=trains[r.line]||'#295488'
-    if(!coaches.has(type))coaches.set(type,carriages(type))
-    const train=new T.InstancedMesh(coaches.get(type)!,shade,48)
-    train.frustumCulled=false;train.receiveShadow=true
-    train.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    city.add(train)
+    function stock(cab:boolean){
+      const key=r.line+(cab?'/front':'/car')
+      if(!coaches.has(key))coaches.set(key,carriages(r,cab))
+      const mesh=new T.InstancedMesh(coaches.get(key)!,shade,cab?16:48)
+      mesh.frustumCulled=false;mesh.receiveShadow=true
+      mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      city.add(mesh)
+      return mesh
+    }
+    const train=stock(false),front=stock(true)
     const cycle=trainCycle(r)
     const count=Math.max(1,Math.ceil(p.at(-4)!/2960))
     return {train,cycle,count,index,r,start}
