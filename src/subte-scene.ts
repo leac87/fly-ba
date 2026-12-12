@@ -43,7 +43,7 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
       box(side*1.095,2.979,0,.132,.513,1.845,ink)
       board(side*1.167,2.979,0,1.827,.503,side*half,'station')
     }
-    box(0,.323,0,2.224,.195,2.002,steel)
+    box(0,.149,0,2.224,.543,2.002,steel)
     box(0,.258,1.169,1.59,.062,.35,silver)
     box(.813,1.316,1.118,.163,.382,.05,steel)
     box(.813,1.355,1.15,.095,.083,.021,yellow)
@@ -97,6 +97,7 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
     for(const h of [.421,1.334,3.71])box(-3.12,h,v,.22,.091,.236,steel)
   }
   // Tactile approach paving and stair nosings.
+  box(-3.543,.087,0,.783,.321,1.977,'#a79984')
   box(-3.565,.252,0,.39,.038,1.657,'#d7ae58')
   for(const u of [-3.693,-3.564,-3.436])for(let j=-7;j<=7;j++)
     box(u,.278,j*.102,.046,.015,.046,'#edd28d')
@@ -122,6 +123,8 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
   }
   if(mechanical){
     const v=mixed?.39:0,w=mixed?.694:1.191
+    box(-2.756,.215,v,.542,.091,w,'#848e8b')
+    box(-2.543,.267,v,.097,.016,w,'#e5b342')
     box(0,top-rise*count*.5-.38,v,length,.449,w+.224,ink,handrail)
     for(const side of [-1,1]){
       const off=v+side*(w*.5+.036)
