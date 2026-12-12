@@ -21,7 +21,7 @@ const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={},seated=new Set()
 const descriptive=[]
-let tables=0
+let tables=0,joinedReturns=0
 const counters={},barrios=new Set(),branches=new Set(),selected=[]
 function countShop(kind,id,x,z,w){
   const barrio=districtAt(atlas,x,z)?.[0]
@@ -42,6 +42,16 @@ for(const [i,j] of atlas.tiles){
     trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
   }
   const {signs}=layoutFrontages(batch,rows,atlas,[],key,[],undefined,countShop)
+  // The 21,141 survey trade candidates include the side of the same
+  // corner cafe. Check the named window and address in place of its duplicate.
+  for(const r of rows){
+    if(r[10]!=='48-132-001'||r[7]!==1345||r[6]>=0||!(r[12]&1))continue
+    const near=s=>Math.hypot(s.x-r[0]/4,s.z-r[1]/4)<2.25
+    if(!signs.some(s=>s.site===12215&&s.name==='Tienda de Café')||
+       !signs.some(s=>near(s)&&s.name==='2101')||
+       signs.some(s=>near(s)&&s.surveyBay!==undefined))throw Error('Check the corner of Directorio and Camacuá')
+    joinedReturns++
+  }
   const actual=new Map()
   for(const s of signs){
     if(s.surveyBay!==undefined){
@@ -126,7 +136,7 @@ if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
   if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43376||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43376||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))

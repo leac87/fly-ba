@@ -372,6 +372,10 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       course(0,3.902,wide,.369,gray,.342,.731)
       for(let i=0;i<7;i++)course(0,4.48+i*.517,wide,.025,'#b29e88',.206,.037)
       const n=face===1?3:1
+      if(face<0){
+        course(1.805,1.917,.398,.222,iron,.352,.11)
+        tag(1.805,1.917,.417,.383,.206,String(door),'#233443','#faf7e8')
+      }
       for(let j=0;j<n;j++){
         const u=w*((j+.5)/n-.5)
         pane(u,4.649,1.405,2.463,bronze,'postigos',true)
