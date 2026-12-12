@@ -106,6 +106,10 @@ function promenade(kit:StructureKit,near:boolean,data:Garden,h:number,code:strin
   }
   if(near)for(const [wall,p] of data.rails)eachSpan(p,(x,z,a,w)=>{
     const {block:b,post}=face(kit,x,z,a)
+    // The new ride railing replaces the inner pen in Barrancas.
+    // Palermo Viejo has two coincident outlines on its south side.
+    if(code==='L39'&&p[0]===-23541&&p[1]===-20245||
+       code==='L48'&&p[0]===-15471&&p[1]===-7321)return
     if(code==='L29'&&wall&&walls.some(q=>q[0]===p[0]&&q[1]===p[1]))return
     if(wall){b(0,1.233,0,w,2.05,.27,'#ad9f91');b(0,2.304,0,w,.151,.357,cream);return}
     for(const y of [.43,1.56])b(0,y,0,w,.071,.053,iron)
@@ -157,7 +161,9 @@ export function basin(kit:StructureKit,x:number,z:number,r:number,near:boolean,h
 }
 function playArea(kit:StructureKit,p:Garden['play'][number],near:boolean){
   const [x,z,a,w,d,outline]=p
-  const {block:b,post}=face(kit,x,z,a)
+  // The concave play lot in Plaza Pueyrredón wraps around a carousel.
+  // Its centroid lies outside the play surface. Use the western lobe.
+  const {block:b,post}=x===-7669.3&&z===2314.9?face(kit,-7685.25,2316.4,a):face(kit,x,z,a)
   if(!near){
     if(outline.length)kit.cap(outline,.32,'#c79f71')
     else b(0,.246,0,w,.148,d,'#cd9b67')
