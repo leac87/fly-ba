@@ -144,9 +144,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     height=item.lookout||item.schoolTour||item.shopTour||item.train?1.75:preferredHeight
     alternate=undefined
     if(item.lookout?.startsWith('U')){
-      const down=item.view&&item.view[3]<-.1
-      const other=list.search(item.lookout+(down?'':' escalera'))[0]
-      if(other&&other.view&&!!down!==(other.view[3]<-.1)){
+      const down=(item.view?.[3]??0)<-.1
+      const other=list.search(item.lookout+(down?'':'S'))[0]
+      if(other?.view&&down!==(other.view[3]<-.1)){
         alternate=other
         stairs.textContent=down?'Street view':'Stairs'
       }

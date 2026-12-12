@@ -49,6 +49,8 @@ test('the Subte directory distinguishes stations, stair approaches, elevators an
   assert.equal(search('U068')[0].label,'A · Acoyte · Boca 2')
   assert.match(search('U068')[0].note,/San Pedrito/)
   assert.ok(search('U68 escalera')[0].view[3]<-.5)
+  assert.deepEqual(search('U068S'),search('U68 escalera'))
+  assert.deepEqual(search('U070S'),[])
   assert.ok(search('U070')[0].note.includes('Ascensor'))
   assert.ok(search('Ascensores').every(t=>t.view[3]>-.1))
 })

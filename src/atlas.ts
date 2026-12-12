@@ -505,9 +505,10 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
-    const gate=q.match(/^u0*(\d{1,3})(?: (escalera|stairs))?$/)
+    const gate=q.match(/^u0*(\d{1,3})(s| escalera| stairs)?$/)
     if(gate){
       const record=subway.find(g=>g.p.key===+gate[1])
+      if(gate[2]&&record?.p.lift)return []
       if(record)return [gate[2]?record.steps:record.item]
     }
     const stopLine=q.match(/^subte(?: linea)?(?: ([abcdeh]))?$/)
