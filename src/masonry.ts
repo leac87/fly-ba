@@ -152,7 +152,7 @@ export function dockside(kit:StructureKit,near:boolean){
   const {block:b,opening,railing}=face(kit,1358.9,493.3,-87.48*pi/180,.992)
   const brick='#a4583f',terra='#ba7458'
   if(!near){
-    for(let j=-6;j<=6;j++)b(j*7.18,7.9,0,.51,15.8,.68,brick)
+    for(let j=-6;j<=6;j++)b(j*7.1+1.775,7.9,0,.45,15.8,.54,brick)
     b(0,15.69,-.43,94,.53,1.57,'#915540')
     return
   }
