@@ -54,8 +54,8 @@ export class Batch {
   crown(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0){
     this.add(canopy,x,y,z,w,h,d,color,r)
   }
-  oval(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0,mat?:T.Material){
-    this.add(ball,x,y,z,w,h,d,color,r,0,0,mat,false)
+  oval(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0,mat?:T.Material,rx=0,rz=0){
+    this.add(ball,x,y,z,w,h,d,color,r,rx,rz,mat,false)
   }
   column(x:number,y:number,z:number,r:number,h:number,color:T.ColorRepresentation,rx=0,rz=0) {
     this.add(cylinder,x,y,z,r,h,r,color,0,rx,rz)
