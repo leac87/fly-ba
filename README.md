@@ -8,6 +8,8 @@ Press **F** or select **Explore** to change location. Search for a barrio, stree
 
 The four tabs in Explore offer [200 selected destinations](LANDMARKS.md) in groups of 50. Search for the site name, a club name such as **River Plate**, or a shortcut such as **B05**. Street launches for the first 20 stadiums start on the playing surface. The individual seats, lighting rigs and gates appear at close range. The seating arrangements, colors, lettering and stand dimensions are interpretations. They do not reproduce official seating charts.
 
+The historic collection combines the city’s measured footprints and roof levels with modeled fronts, window bays, ironwork, doors, dormers and towers. Construction details are interpretations. The 14-column [Facultad de Derecho](https://www.derecho.uba.ar/derechoaldia/notas/el-camino-a-la-actual-sede/%2B6435), [Biblioteca Nacional](https://www.bn.gov.ar/biblioteca/acerca/patrimonio-arquitectonico), [Gran Rex](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/cine-teatro-gran-rex), [Palacio de Aguas Corrientes](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/palacio-de-aguas-corrientes) and [Banco de Londres](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/banco-hipotecario-sa-ex-banco-de-londres) use architectural descriptions as references.
+
 Racecourses and sports complexes use mapped alignments, including 25 grandstand and bleacher footprints at the Autódromo. Its layout depicts the source map and may differ from the [2026 reconstruction](https://buenosaires.gob.ar/gcaba_historico/noticias/avanza-la-transformacion-del-autodromo-galvez-nuevas-tribunas-accesos-y). Court divisions and arena finishes are interpretations. The historic [Luna Park](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/luna-park) and the [perforated metal exterior at Movistar Arena](https://www.clarin.com/arq/diseno-parametrico-movistar-arena_0_q29b-PrBG.html) informed the arena designs.
 
 The tower collection uses individual footprints, heights and façade designs. Some heights and upper setbacks use modeled estimates. The designs draw on references for [YPF’s winter garden](https://puertomadero.com/nuevo-sitio/torre-ypf/), [the four BBVA rooftop logos](https://www.bbva.com/es/argentina-primer-pais-en-renovar-la-marca-bbva-en-todas-sus-oficinas/) and [SAFICO’s crown](https://buenosaires.gob.ar/areas/cultura/cpphc/archivos/libros/temas_15.pdf#page=108). Stadium references include [River’s renovations](https://www.riverplate.com/docs/socios/memoria-2022-2023.pdf#page=45) and [Boca’s galleries](https://www.bocajuniors.com.ar/obras).
@@ -121,6 +123,7 @@ python scripts/tenant_review.py
 python scripts/architecture.py
 python scripts/catalog.py
 python scripts/envelopes.py
+python scripts/classics.py
 python scripts/sportways.py
 python scripts/grounds.py
 python scripts/approaches.py
@@ -141,6 +144,6 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - `i_j.bin` covers a sector with 384 m sides. Each file contains four arrays. The last array stores sidewalk polygons in decimetres. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color.
-- `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
+- `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/classics.json` stores exposed walls and roof heights for the historic collection. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
 - The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
 
