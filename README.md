@@ -171,6 +171,12 @@ See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
+[See twelve houses and apartment entrances](Casas-views.png) and [compare four of the blocks from above](Casas-aerial-views.png). Press **F**, enter **Suárez 61** in La Boca, **Humboldt 665** in Villa Crespo, **Alberti 151** in Balvanera or **Saladillo 1673** in Mataderos. Choose **Surveyed parcel**, then **Street** or **Rooftops**. **H** opens the historical parcel viewer at street level where records are available. The pictures here show the game geometry in the software renderer. Live lighting, glass reflections, shadows and traffic differ.
+
+In the 48 barrios, the game draws 215,899 pedestrian entrances from 254,242 housing frontage records across 215,864 parcel codes. It also identifies 36,200 side walls and 2,133 garage-only returns. Windows, grilles or fences continue around the corner so that the same door and garage count do not repeat on every side. The alignment check lifts 10,595 fronts to a broader outer wall on the same parcel. It leaves the survey address for search unchanged. The counts measure placement, and some entrances may still be obscured.
+
+The [heritage dataset](https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica) and municipal catalogue identify 10,395 housing fronts with catalogue matches. Another 109,476 match parcels flagged for review under [Ley 3056](https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188). These are historical design cues. They do not establish current legal status, age or appearance. A [municipal case study](https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2) informed the simulated stone, ironwork and carved trim. Red tones in the 2017 aerial survey suggest tiled details for 21,589 fronts. These hints overlap the other groups. About 142,000 upper wall segments match a nearby residential frontage by direction, depth and extent. Unmatched walls use the building’s usual finish.
+
 There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,619 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. See [Escuelas por barrio](#escuelas-por-barrio) for additional school searches.
@@ -205,6 +211,7 @@ pnpm run audit:signs
 pnpm test
 pnpm run audit:views
 pnpm run audit:curbs
+pnpm run audit:homes
 pnpm run audit:schools
 pnpm run audit:archives
 pnpm build
@@ -217,7 +224,7 @@ For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs
 
 ## Street details
 
-The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,484 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,087 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
@@ -291,6 +298,9 @@ node --experimental-strip-types scripts/stand-streets.mjs
 python scripts/stand_placement.py
 node --experimental-strip-types scripts/stand-apply.mjs --apply
 node scripts/school-views.mjs --apply
+python scripts/home_profiles.py
+python scripts/home_alignment.py
+python scripts/home_returns.py
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 node scripts/distant-exclude.mjs
@@ -338,6 +348,7 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
 - `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
+- `index.bin` also stores optional residential hints. Each `homeHints` string has one base-36 digit per original frontage in a sector. Bits 0–1 select no match, historical review or a catalogue entry. Bit 2 records predominant red in nine aerial samples inside the street edge. Bits 3–4 distinguish the usual entry, a side wall, a garage-only side or another entry sharing the garage. `homeLifts` stores sorted pairs of row index and outward centimetres. Recompute all three housing scripts after modifying frontage order, using the same aerial cache, survey rings and catalogue as the wall build. The profiles script can read `.geo/areas-de-proteccion-historica.geojson` from disk or use the GeoJSON link in the [dataset metadata](https://data.buenosaires.gob.ar/api/3/action/package_show?id=areas-proteccion-historica) saved to `.geo/areas-proteccion-historica.json`.
 - `walls.bin` follows the order of building sections in each sector. One byte stores use and floor count, followed by two bits of exposure per edge. Unknown classifications keep the procedural fallback.
 - `horizon.bin` supplies three bytes per low-rise sample for angle and dimensions. Its second stream stores a peak, top, base, two palette indexes, corner count and relative quarter-metre coordinates as little-endian signed 16-bit values. Descending peak order keeps upper tiers and bases together across distance cuts.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color. The optional `surface-cck.bin` and `surface-legislatura.bin` store a sharper WebP and one unsigned byte of offset per high-resolution vertex. Add the page offset in centimetres to each value. `python scripts/relief.py --detail` rebuilds those pages. `src/aep.json` stores the airport’s local frame, terminal and hangar outlines, replaced city survey sections, mapped airfield paths and apron polygons.
