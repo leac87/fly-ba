@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {Batch,random,stone} from './shapes'
+import {overview} from './overview'
 import {Walls} from './facades'
 import {Surfaces} from './city'
 import {frontages} from './fronts'
@@ -139,6 +140,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
 
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
+  const roofscape=overview(parent,data)
   const valid=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=new Map<string,T.InstancedMesh>()
@@ -146,17 +148,21 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const palette=facades.map(c=>new T.Color(c))
   for(const [i,j,layer] of far){
     const mesh=new T.InstancedMesh(cube,stone,layer.length/7)
+    let towers=0,mid=0
     for(let n=0;n<layer.length;n+=7){
       const h=layer[n]/4
+      if(h>=28)towers++
+      if(h>=13)mid++
       transform.makeScale(layer[n+3],h,layer[n+4]).setPosition(layer[n+1],h/2,layer[n+2])
       mesh.setMatrixAt(n/7,transform)
       mesh.setColorAt(n/7,palette[layer[n+5]])
     }
+    mesh.userData={towers,mid,all:layer.length/7}
     mesh.boundingSphere=new T.Sphere(new T.Vector3((i+.5)*SIZE,46,(j+.5)*SIZE),350)
     mesh.visible=false
     parent.add(mesh);backdrop.set(key(i,j),mesh)
   }
-  let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHigh=false
+  let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0
   function request(id:string){
     let task=loading.get(id)
     if(!task){task=unpack<Tile>(id);loading.set(id,task)}
@@ -188,8 +194,9 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   let want:string[]=[]
   const failed=new Map<string,number>()
   function refresh(s:State){
-    lastX=s.x;lastZ=s.z;lastHigh=s.y>650
-    const range=lastHigh?410:665
+    lastX=s.x;lastZ=s.z;lastHeight=s.y
+    roofscape(s)
+    const range=s.y>845?-200:s.y>550?410:665
     const farRange=2600+Math.min(10000,s.y*5.1)
     for(const [id,o] of loaded){
       const d=distance(id,s.x,s.z)
@@ -199,7 +206,11 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
         dispose(o.trim);o.trim=undefined;changed=true
       }
     }
-    for(const [id,m] of backdrop)m.visible=!loaded.has(id)&&distance(id,s.x,s.z)<farRange
+    for(const [id,m] of backdrop){
+      const d=distance(id,s.x,s.z)
+      m.count=s.y>1100||d>2900?m.userData.towers:s.y>535||d>1350?m.userData.mid:m.userData.all
+      m.visible=m.count>0&&!loaded.has(id)&&d<farRange
+    }
     want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
       .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
@@ -216,7 +227,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     dirty=true
   }
   function update(s:State){
-    if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>44||lastHigh!==(s.y>650))refresh(s)
+    if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>44||Math.abs(s.y-lastHeight)>64)refresh(s)
     let built=false
     for(const id of want){
       const obj=loaded.get(id)
