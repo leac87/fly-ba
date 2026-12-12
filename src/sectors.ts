@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {censusTree} from './botany'
 import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
@@ -15,7 +16,6 @@ import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} fro
 import {hit,type Solid,type State} from './flight'
 
 const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
-const hues=['#89a550','#a87ac8','#5c8d4b','#91a84f','#568453']
 const facades=['#ded4bd','#ecd3b8','#dcd7c9','#cbbcaa','#d6ccc3','#dfac88','#d6d7cf','#b7c6cd','#81a3b6','#93aab8','#6096ad','#ece2cd','#cd9176','#decba2','#d8d6c8','#e2dbce','#bca892']
 function dispose(g:T.Group){
   g.removeFromParent()
@@ -124,17 +124,7 @@ function geometry(tile:Tile,atlas:Atlas,seed:number){
   }
   if(rooftops.indices.length)rooftops.mount(g)
   walls.mount(g)
-  for(const [u,v,h,type] of tile[2]){
-    const x=u/2,z=v/2
-    if(Math.abs(x)<74&&Math.abs(z)<1170||x>723&&x<942&&z>510&&z<619)continue
-    const height=h*.85+.9,r=Math.min(5.95,1+height*.253)
-    b.box(x,height*.33,z,.29+height*.018,height*.65,.28+height*.018,'#79614c')
-    const tint=new T.Color(hues[type]).multiplyScalar(.73+rng()*.42)
-    if(type===4){
-      b.column(x,height*.5,z,.29,height,'#755b45')
-      for(let j=0;j<5;j++)b.crown(x+Math.sin(j*1.26)*1.32,height,z+Math.cos(j*1.26)*1.32,.71,.62,2.64,tint,j*1.26)
-    }else b.crown(x,height*.73,z,r,r*1.05,r,tint,rng()*6)
-  }
+  for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
   b.mount(g)
   return {g,solids}
 }
@@ -175,16 +165,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
       if(rng()<.25)b.column(x-.8,h+2.5,z,.069,5.88,'#777475')
     }
   }
-  for(const [u,v,h,type] of tile[2]){
-    const x=u/2,z=v/2
-    if(type===4||Math.abs(x)<74&&Math.abs(z)<1170||x>723&&x<942&&z>510&&z<619)continue
-    const height=h*.85+.9,r=Math.min(5.95,1+height*.253)
-    for(let i=0;i<3;i++){
-      const a=i*2.1+rng()*.59
-      b.crown(x+Math.sin(a)*r*.59,height*.73+(rng()-.44)*.75*r,z+Math.cos(a)*r*.59,r*.69,r*.72,r*.71,
-        new T.Color(hues[type]).multiplyScalar(.77+rng()*.44),a)
-    }
-  }
+  for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[])
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
