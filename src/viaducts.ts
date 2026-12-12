@@ -187,11 +187,25 @@ export function viaducts(group:T.Group,atlas:Atlas){
   // these out of the draw list from the interior of the city.
   const roofs=['#ac7356','#987760','#b2b5ae','#87949b','#9b978c','#c3bdb0','#d3cfbc']
   const wall=['#c8baaa','#c9c3b8','#ba9883','#9c9c94','#dfd8c9']
-  for(const [cx,cz,width,depth,angle,h4] of atlas.fringe?.buildings||[]){
+  const housing=new Set(atlas.fringe?.housing)
+  for(const [idx,[cx,cz,width,depth,angle,h4]] of (atlas.fringe?.buildings||[]).entries()){
     const x=cx*.5,z=cz*.5,w=width*.5,d=depth*.5,h=h4*.25,a=angle*.001
     const {b}=region(x,z)
     const k=Math.abs(cx*23+cz*43),warehouse=w*d>623&&h<16
     const top=roofs[warehouse?2+k%4:k%roofs.length]
+    if(housing.has(idx)){
+      // Break the colour and height of large inferred residential roofs
+      // into short street frontages. Leave mapped warehouses intact.
+      const nx=Math.max(1,Math.min(6,Math.round(w/16))),nz=Math.max(1,Math.min(6,Math.round(d/16)))
+      const c=Math.cos(a),s=Math.sin(a)
+      for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+        if(i*j>0&&i<nx-1&&j<nz-1)continue
+        const u=w*((i+.5)/nx-.5),v=d*((j+.5)/nz-.5),seed=k+i*71+j*19+i*j
+        const high=Math.min(h,3.38+(seed%11)*.18+(seed%3===1?2.81:0))
+        b.box(x+u*c+v*s,high*.5-.178,z-u*s+v*c,w/nx-.09,high+.442,d/nz-.09,roofs[seed%roofs.length],a)
+      }
+      continue
+    }
     b.box(x,h*.5-.176,z,w,h+.46,d,wall[k%wall.length],a)
     b.box(x,h+.14,z,w+.22,.28,d+.22,top,a)
     if(warehouse){
@@ -200,6 +214,12 @@ export function viaducts(group:T.Group,atlas:Atlas){
       b.box(x,h+.995,z,w*.32,1.83,d*.46,granite,a)
       for(let y=3.71;y<h-.48;y+=3.18)b.box(x,y,z,w+.08,1.186,d+.08,'#61717d',a)
     }
+  }
+  const green=['#789448','#697d42','#54794d','#899b57','#627e41']
+  for(const [u,v,h] of atlas.fringe?.trees||[]){
+    const x=u*.5,z=v*.5,{b}=region(x,z),r=h*.308
+    b.box(x,h*.32,z,.236,h*.68,.231,'#745b47')
+    b.crown(x,h*.714,z,r,r*1.12,r,green[Math.abs(u+v)%green.length],x)
   }
   for(const [id,{deck,b}] of batches){
     const [i,j]=id.split('_').map(Number)
