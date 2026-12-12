@@ -11,7 +11,6 @@ export function archiveKey(f:Front){
 // view. After turning away, choose the visible wall under the sight line.
 export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number,data?:Atlas){
   let front:Front|undefined,best=Infinity
-  let shop:Front|undefined
   const market=focus!==undefined&&data?.places[focus]&&marketTenant(data.places[focus])
   const ax=Math.sin(s.yaw),az=-Math.cos(s.yaw)
   function consider(rows:Front[]){
@@ -20,7 +19,6 @@ export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number,data
       // parcels by the original address lookup. Never return these walls.
       if(f[6]>=0&&data?.port&&data.places[f[6]]&&floatingMuseum(data.places[f[6]]))continue
       const chosen=f[6]===focus
-      if(chosen&&market)shop=f
       if(!f[10]&&!chosen)continue
       const x=f[0]/4-s.x,z=f[1]/4-s.z
       const depth=ax*x+az*z
@@ -37,5 +35,11 @@ export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number,data
   // Interior tenants all launch at the public entrance on Corrientes.
   // Keep the chosen tenant while its parcel is in view. Turning to face
   // a different parcel restores normal wall selection.
-  return {consider,selected:()=>shop&&shop[10]&&shop[10]===front?.[10]?shop:front}
+  function selected(){
+    if(!market||focus===undefined||front?.[10]!=='13-060-000')return front
+    const entrance:Front=[...front]
+    entrance[6]=focus
+    return entrance
+  }
+  return {consider,selected}
 }
