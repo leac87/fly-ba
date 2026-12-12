@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
-import {directory,contains,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
+import {shopStyle,signFace,emblem,blades} from '../src/shops.ts'
+import {createCanvas} from '@napi-rs/canvas'
+import {directory,contains,simplify,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
 import {railStops,railPoint,trainCycle} from '../src/track.ts'
 import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
@@ -170,6 +172,45 @@ test('neighbourhood and number searches distinguish nearby outlets',()=>{
     assert.equal(data.places[j][5],2)
     assert.equal(data.places[k][5],3)
     assert.equal(data.redirects[j],undefined)
+  }
+})
+test('directory plaques use shop numbers on the same block and omit conflicting numbers',()=>{
+  const shop=areas.search('Av. Santa Fe 4180')[0]
+  assert.equal(shop.label,'Farmacity')
+  assert.equal(data.posted[shop.site],4180)
+  assert.equal(shop.note,'Avenida Santa Fe 4180')
+  const door=unpack(sector(shop.x,shop.z))[1].find(r=>r[6]===shop.site)
+  assert.equal(door[5],4156)
+  assert.equal(data.names[door[7]],'AV. SANTA FE')
+  assert.equal(Object.keys(data.hints).length,17772)
+  assert.ok(Object.values(data.posted).filter(n=>n>0).length>=4900)
+  for(const [site,n] of Object.entries(data.posted)){
+    if(n)assert.ok(data.places[site][4].endsWith(' '+n))
+  }
+  const belts=areas.search('Havanna Belgrano')
+  assert.equal(belts.find(p=>/Juramento 2374/.test(p.note))?.note,'Juramento 2374 · Map location')
+  assert.ok(!belts[0].note.includes('Map location'))
+})
+test('retail signs can be drawn at every supported width',()=>{
+  const labels=new Map()
+  for(const [i,p] of data.places.entries()){
+    if(p.length<10||data.redirects[i]!==undefined)continue
+    const style=shopStyle(simplify(p[3]))
+    if(style)labels.set(style.id,p[3])
+  }
+  assert.equal(labels.size,25)
+  const c=createCanvas(768,64).getContext('2d')
+  for(const [id,name] of labels){
+    for(const width of [112,277,761]){
+      c.clearRect(0,0,768,64)
+      signFace(c,id,width,name)
+      assert.ok(c.getImageData(0,0,width,64).data.some(v=>v>128),name)
+    }
+  }
+  for(const id of blades){
+    c.clearRect(0,0,768,64)
+    emblem(c,id,32,32)
+    assert.ok(c.getImageData(0,0,64,64).data.some(v=>v>128),id)
   }
 })
 test('panorama links use geographic north and the game coordinate frame',()=>{
