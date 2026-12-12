@@ -38,6 +38,7 @@ export function tradeTrim(kind:Finish,w:number,top:number,bay:number,entry:numbe
   const span=Math.min(w-.14,bay*1.31)
   if(kind==='hotel'){
     const canopy=Math.min(w,4.62)
+    top=Math.max(2.19,top-.176)
     b(0,top+.041,1.14,canopy,.231,2.05,base)
     b(0,top+.1,2.186,canopy+.046,.042,.052,gold)
     b(0,top-.067,2.184,canopy+.048,.046,.061,gold)
