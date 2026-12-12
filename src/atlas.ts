@@ -63,7 +63,8 @@ export interface Destination{x:number;z:number;label:string;note:string;yaw?:num
 export function atSite(data:Atlas,id:number):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
-  const note=address||kind.replaceAll('_',' ')
+  const base=address||kind.replaceAll('_',' ')
+  const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:title(name.split(' / ')[0]),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
