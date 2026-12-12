@@ -31,7 +31,7 @@ export function vaultObstacle(){
 
 const stone='#cfb798',bone='#e2cfb1',ash='#b89e7d',shadow='#806f5d',iron='#494952',pewter='#938e81'
 const glass='#354556',base='#504e45',dark='#212732',gold='#ccb178',pi=Math.PI
-export type Arcade={x:number;z:number;a:number;r:number;y:number;center:boolean;index:number;side:number}
+export type Arcade={x:number;z:number;a:number;r:number;y:number;center:boolean;index:number;side:number;wing?:boolean;corner?:boolean}
 export function arcades(){
   const bays:Arcade[]=[]
   for(let i=0;i<5;i++){
@@ -44,15 +44,23 @@ export function arcades(){
     bays.push({x,z,a:angle+side*pi/2+(side>0?-.09174:0),r:stride*.5*(side>0?1.0042:1),
       y:spring,center:false,index:i-1,side})
   }
+  // Smaller round-headed windows in the two flat-roofed returns,
+  // then the diagonal door at each end of the main frontage.
+  for(let i=0;i<5;i++)bays.push({x:-2752.88+3.05*(i+.5),z:-121.25-11.6*(i+.5),
+    a:-1.82791,r:6,y:11.59,center:false,index:i,side:-1,wing:true})
+  for(let i=0;i<2;i++)bays.push({x:-2634.32+3.94*(i+.5),z:-127.52-11.13*(i+.5),
+    a:1.22405,r:5.91,y:11.59,center:false,index:i,side:1,wing:true})
+  bays.push({x:-2751.14,z:-114.32,a:-.813,r:5.52,y:11.59,center:false,index:0,side:-1,wing:true,corner:true},
+    {x:-2640.12,z:-114.47,a:.643,r:5.52,y:11.59,center:false,index:0,side:1,wing:true,corner:true})
   return bays
 }
 
 function arcade(kit:StructureKit,bay:Arcade,near:boolean){
-  const {x,z,a,r,y,center,index,side}=bay
+  const {x,z,a,r,y,center,index,side,wing,corner}=bay
   const {block:b}=face(kit,x,z,a)
-  const R=center?6.21:r*.63,opening=R*2,top=center?11.85:7.65
-  const plinth=center?4.18:3.75,canopy=center?5.46:4.05
-  const metal=center?'#464751':'#515156',datum=canopy+3.83
+  const R=center?6.21:r*.63,opening=R*2,top=center?11.85:wing?4.44:7.65
+  const plinth=center?4.18:wing?3.12:3.75,canopy=center?5.46:wing?3.65:4.05
+  const metal=center?'#464751':'#515156',datum=canopy+(wing?2.42:3.83)
   // Arches share the front plane with the jambs. The central frame has
   // a deeper reveal than the four side windows.
   const ring=(inner:number,outer:number,v:number,d:number,tone:string,n:number)=>{
@@ -62,11 +70,20 @@ function arcade(kit:StructureKit,bay:Arcade,near:boolean){
       b(radius*Math.cos(t),y+radius*Math.sin(t),v,2*outer*Math.tan(pi/(2*n))+.013,outer-inner,d,tone,0,0,t-pi/2)
     }
   }
-  const cols=center?14:12
+  const cols=center?14:wing?8:12
+  if(wing){
+    if(!near){
+      b(0,13.97,-.44,2*r,6.21,.918,stone)
+      b(0,16.85,.268,2*r,.295,.833,ash)
+      b(0,16.09,.209,2*r,.17,.582,bone)
+    }else{
+      for(let k=-9;k<=9;k++)b(k*r/10,16.49,.237,r/15,.565,.36,bone)
+    }
+  }
   if(!near){
     // The limestone tympanum and glazing use overlapping radial wedges
     // to avoid showing a rectangular top through the fanned window.
-    b(0,y/2,-.14,r*2+.014,y,.39,stone)
+    b(0,y/2,corner?-1.6:-.14,r*2+.014,y,corner?3.31:.39,stone)
     b(0,plinth/2,.08,r*2,plinth,.28,base)
     b(0,(canopy+y)*.5,.086,opening,y-canopy,.139,glass)
     b(0,canopy/2,.245,opening,canopy,.128,dark)
@@ -132,8 +149,10 @@ function arcade(kit:StructureKit,bay:Arcade,near:boolean){
     b(m,y+.24,.47,w+.05,.162,.63,bone)
     for(let j=0;j<3;j++){
       const u=m+(j-1)*w*.312
-      b(u,y+.384,.671,.377,.242,.505,iron,0,-.28)
-      b(u,y+.462,.865,.32,.131,.068,'#d6c7a2',0,-.28)
+      if(!wing){
+        b(u,y+.384,.671,.377,.242,.505,iron,0,-.28)
+        b(u,y+.462,.865,.32,.131,.068,'#d6c7a2',0,-.28)
+      }
     }
     for(let j=0;j<17;j++){
       const h=(y-plinth-1.72)/17
@@ -147,7 +166,26 @@ function arcade(kit:StructureKit,bay:Arcade,near:boolean){
     }
   }
   // Brushed stainless frames and deep, shadowed shop interiors.
-  const doors=center||side!==0&&index===0,height=doors?3.22:canopy-.34
+  if(wing&&side===-1&&!corner){
+    const lane=index===0||index===2
+    b(0,1.78,.398,opening,3.56,.093,lane?dark:'#514c49')
+    if(lane){
+      b(0,3.16,.523,opening,.78,.226,iron)
+      for(const e of [-1,1]){
+        b(e*3.28,1.425,.53,.32,2.85,.26,base)
+        b(e*2.84,.11,.71,.24,.22,.95,'#ffae30')
+      }
+      if(index===2){
+        b(2.52,1.31,.512,.82,2.11,.104,'#a52b24')
+        for(let k=0;k<5;k++)b(2.52,2.096-k*.31,.591,.716,.246,.059,k%2?gold:bone)
+      }
+    }else{
+      for(let k=0;k<31;k++)b(0,.11+.11*k,.492,opening,.058,.093,'#928572',0,.242)
+      for(let j=-3;j<=3;j++)b(j*opening/6,1.731,.565,.096,3.46,.113,pewter)
+    }
+    return
+  }
+  const doors=center||corner||side!==0&&index===0,height=doors?3.22:canopy-.34
   b(0,height/2,.335,opening,height,.041,'#28333a')
   const units=doors?6:4
   for(let j=0;j<units;j++){
@@ -164,7 +202,7 @@ function arcade(kit:StructureKit,bay:Arcade,near:boolean){
       b(u,.558,.421,w*.82,.145,.12,'#918167')
     }
   }
-  for(let j=0;j<=3;j++)b((j/3-.5)*opening,canopy*.5,.529,.173,canopy,.197,bone)
+  for(let j=0;j<=3;j++)if(doors||j===0||j===3)b((j/3-.5)*opening,canopy*.5,.529,.173,canopy,.197,bone)
   if(doors){
     b(0,(canopy+height)/2,.327,opening,canopy-height,.146,'#958873')
     for(const h of [height+.08,canopy-.63,canopy-.23])b(0,h,.432,opening,.128,.167,bone)

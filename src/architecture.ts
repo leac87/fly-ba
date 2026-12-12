@@ -42,6 +42,7 @@ function cladding(kit:StructureKit,index:number,near:boolean){
   const screen=type==='screen'
   for(const [x,z,r,len,bottom,top] of edges){
     const {block:b,opening,shaft,railing,arch}=face(kit,x,z,r)
+    if(id==='A41'&&(top===17||top===17.25))continue
     const h=top-bottom
     const ground=bottom<2&&h>8?4.33:0
     const low=bottom+ground
