@@ -99,7 +99,40 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+// Reproducible views from the scenery guide. Store the camera, not a
+// synthetic address or another landmark in the measured directory.
+const viewpoints:[number,number,number,number,number,string][]=[
+  [-2531,-1757,-0.52,0.163,6,"Santa Fe 3200"],
+  [-1649,-1586,1.98,-0.05,9,"Pueyrredón 1800"],
+  [-692.5,-1558.5,0.44,-0.14,12,"Callao 1700"],
+  [-4369.5,1524.5,-2.79,-0.117,10,"La Plata 400"],
+  [-6509,-4744,-1.218,0.084,11,"Cabildo 1900"],
+  [-257,599,-1.755,0.178,7,"Av. de Mayo 1240"],
+  [304,1540,-1.72,0.135,5,"Independencia 800"],
+  [-4298.5,-361,-2.07,0.27,7.5,"Corrientes 4500"],
+  [193,-132.5,-1.99,0.22,5,"Lavalle 900"],
+  [700,2594,-1.86,0.088,7,"Caseros 500"],
+  [-419.5,-1650,-1.245,0.23,5,"Alvear 1700"],
+  [-10410,-792,-0.28,0.22,4,"Cuenca 3100"],
+  [-6850,-4980,0.34,-0.772,82,"Belgrano"],
+  [-4287,-362,2.4,-0.645,55,"Almagro"],
+  [-754,-1494,-0.62,-0.785,68,"Recoleta"],
+  [-9804,1005,-0.11,-0.755,54,"Villa Santa Rita"],
+  [1,-420,-3.14,-0.47,235,"Obelisco y 9 de Julio"],
+  [1910,3100,-0.812,-0.461,326,"La Bombonera"],
+  [-6390,-6280,0.75,-0.566,480,"El Monumental"],
+  [2200,1200,-0.741,-0.56,700,"Diques de Puerto Madero"],
+  [1220,-2100,-2.635,-0.599,970,"Retiro y el puerto"],
+  [-7000,1700,-1.57,-0.934,1400,"Flores al oeste"],
+  [-12700,-700,1.36,-0.741,2150,"Desde Villa Devoto"],
+  [-5720,7650,0.384,-0.597,3100,"Sur de Buenos Aires"]
+]
+export const lookouts=viewpoints.map(([x,z,yaw,pitch,eye,label],i)=>{
+  const id='V'+String(i+1).padStart(2,'0')
+  const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note:id+' · '+eye+' m'}
+  return {id,item}
+})
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -341,6 +374,13 @@ export function directory(data:Atlas,doors:Doors={}){
       const id=data.redirects[+pin[1]]??+pin[1]
       const p=data.places[id]
       if(p&&activeListing(p))return [atSite(data,id)]
+    }
+    const view=q.match(/^v(\d\d?)$/)
+    if(view&&lookouts[Number(view[1])-1])return [lookouts[Number(view[1])-1].item]
+    if(/^(?:miradores|lookouts|vistas|viewpoints|panoramas)( |$)/.test(q)){
+      const term=q.split(' ').slice(1).join(' ')
+      const views=lookouts.map(v=>v.item).filter(p=>simplify(p.label+' '+(districtAt(data,p.x,p.z)?.[0]||'')).includes(term))
+      if(views.length)return views
     }
     const results:[number,Destination][]=[]
     // Keep names like Ocho Esquinas intact when interpreting "esquina"
