@@ -67,3 +67,40 @@ test('splitting dense blocks preserves each transform, foundation, tint and shad
   }
   assert.equal(ids.size,10000)
 })
+
+test('distant signs keep their placement and hidden buses still participate in traffic',async()=>{
+  const {createServer}=await import('vite')
+  const {createCanvas}=await import('@napi-rs/canvas')
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const previous=globalThis.document
+  try{
+    const {colectivos}=await server.ssrLoadModule('/src/colectivos.ts')
+    const {signPages}=await server.ssrLoadModule('/src/fronts.ts')
+    globalThis.document={createElement:()=>createCanvas(1,1)}
+    const signs=Array.from({length:35},(_,i)=>({name:'Test',theme:'#222',ink:'#eee',x:i*10,y:3,z:4,a:.5,width:6,h:1}))
+    function signsAt(scale){
+      const g=new T.Group()
+      const textures=[...signPages(g,signs,undefined,scale)]
+      return {
+        area:textures.reduce((s,map)=>s+map.image.width*map.image.height,0),
+        points:g.children.flatMap(m=>[...m.geometry.attributes.position.array])
+      }
+    }
+    const near=signsAt(1),far=signsAt(.25)
+    assert.equal(near.points.length,35*12)
+    assert.deepEqual(far.points,near.points)
+    assert.ok(far.area<=near.area/16)
+    const city=new T.Group()
+    const bus=colectivos(city,[[123,59,'Centro','green',0,[[[-4000,0,4000,0],[]]]]])
+    const eye={...initial(),x:0,z:0}
+    const hidden=bus.update(8,eye,()=>false)
+    assert.ok(hidden.length)
+    assert.ok(city.children.every(o=>!o.visible))
+    assert.deepEqual(bus.update(8,eye,()=>true),hidden)
+    assert.ok(city.children.some(o=>o.visible&&o.count))
+  }finally{
+    if(previous===undefined)delete globalThis.document
+    else globalThis.document=previous
+    await server.close()
+  }
+})
