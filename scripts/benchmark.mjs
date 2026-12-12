@@ -78,7 +78,11 @@ function measure({frames,step,profile,warm,shots}){
             const instances=o.count??1
             draws.push({frame:n,id:o.id,group:o.parent?.id,name:o.name||o.parent?.name,geometry:g.type,material:m.type,instances,triangles:Math.floor(count*instances/3),radius:Math.round((o.boundingSphere??g.boundingSphere)?.radius??0)})
           }
-          return draw.apply(this,arguments)
+          const before=performance.now()
+          const result=draw.apply(this,arguments)
+          const ms=performance.now()-before
+          if(ms>4)uploads.push({n,key:'draw',ms:+ms.toFixed(2),id:o.id,name:o.name,geo:g.type,mat:m.type,w:m.map?.image?.width,h:m.map?.image?.height})
+          return result
         }
       }
     },
