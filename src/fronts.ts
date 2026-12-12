@@ -443,6 +443,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           }else{
             const entry=k===doorIndex
             let display=glazing(inventory,entry,count)
+            if(display==='deli'&&/fiambr|queser|charcut|delicatessen|cheese/.test(tag))display='fiambres'
             if(display==='clothes'){
               const styles:Finish[]=['dress','tailor','denim','rail']
               display=styles[(seed+Math.floor(k*.75))%styles.length]
@@ -593,4 +594,3 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
   }
   return {signs,displays}
 }
-
