@@ -68,7 +68,7 @@ export function fitStore(p:Fittings,w:number,h:number,bay:number,entry:number,b:
 // The Vicente López shop has two gray retractable awnings and an ochre
 // panel on the terrace railing. Keep the centre clear for the café door.
 export function recoletaCafe(w:number,b:Block){
-  b(0,2.08,.188,w,4.17,.318,'#e1d3ba')
+  b(0,3.514,.188,w,1.591,.318,'#e1d3ba')
   for(const s of [-1,1]){
     const u=s*w*.251
     b(u,2.82,1.055,w*.475,.12,1.696,'#858384',.132)

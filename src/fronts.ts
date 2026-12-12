@@ -36,6 +36,8 @@ import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
+import {discSigns,localProfile} from './local-shops'
+import {fitStore,recoletaCafe} from './local-fronts'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {shopJoinery} from './shop-joinery'
@@ -173,7 +175,7 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
           c.beginPath();c.moveTo(-10,12);c.lineTo(10,-8);c.lineWidth=4;c.stroke()
           c.beginPath();c.moveTo(-3,-11);c.lineTo(13,-11);c.lineTo(13,5);c.fill();c.restore()
         }else if(s.blade){
-          if(s.blade==='chemist')c.clearRect(0,0,world,64)
+          if(s.blade==='chemist'||discSigns.has(s.blade))c.clearRect(0,0,world,64)
           emblem(c,s.blade,world*.5,32)
         }else if(s.cafe){
           lettering(c,world,s.cafe)
@@ -483,7 +485,9 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     }
     if(!h4&&!place)continue
     // Reserve open railings for set-back schools and other campuses.
-    const gate=!h4&&(school||merchandise(tag,place?.[2])!=='fitness'&&/park|stadium|club|cementerio|cancha|field|grounds|jardin|sports centre/.test(tag))
+    const brand=name&&!school?shopStyle(simplify(name),place?.[2]):undefined
+    const local=localProfile(brand?.id)
+    const gate=!h4&&!local&&(school||merchandise(tag,place?.[2])!=='fitness'&&/park|stadium|club|cementerio|cancha|field|grounds|jardin|sports centre/.test(tag))
     if(gate){
       for(const side of [-1,1])block(side*(w/2-.14),1.5,0,.23,3,.26,paint)
       block(0,.47,0,w,.68,.16,paint)
@@ -491,8 +495,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       for(let j=.16;j<w;j+=.31)block(j-w/2,1.6,0,.043,2,.07,dark)
     }
     if(shop){
-      const brand=name&&!school?shopStyle(simplify(name),place?.[2]):undefined
-      const inventory=merchandise(tag,verified===undefined?place?.[2]:undefined)
+      const inventory=local?.finish??merchandise(tag,verified===undefined?place?.[2]:undefined)
+      const terraceSign=site===22612&&brand?.id==='chungo'
       const variant=Math.abs(x4*29+z4*127)
       const seed=Math.imul(Math.floor(x4*31)+Math.floor(z4*13),2654435761)>>>0
       const use=place?.[2]
@@ -537,7 +541,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           }else{
             const entry=k===doorIndex
             let display=glazing(inventory,entry,count)
-            if(display==='deli'&&/fiambr|queser|charcut|delicatessen|cheese/.test(tag))display='fiambres'
+            if(display==='deli'&&(local||/fiambr|queser|charcut|delicatessen|cheese/.test(tag)))display='fiambres'
             if(display==='clothes'){
               const styles:Finish[]=['dress','tailor','denim','rail']
               display=styles[(seed+Math.floor(k*.75))%styles.length]
@@ -581,7 +585,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       const tile=counter&&brand?.id==='dia'
       const sy=tile&&site===2133&&w>6.3?3.102:glassH+(!school&&inventory==='hotel'?.692:.51)
       const hasTrade=!place&&card&&verified!==undefined&&(verified&1)!==0&&w>=2.39&&glassH>=1.86
-      if(!tile&&(name||hasTrade||school)){
+      if(terraceSign)recoletaCafe(w,block)
+      else if(!tile&&(name||hasTrade||school)){
         block(0,sy,.39,signWidth+.05,.97,.31,base)
         block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
         block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
@@ -599,7 +604,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       if(posted>0&&w>3.4)sign(w/2-.325,1.91,school?.703:.531,.463,.24,String(posted),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
-        sign(0,sy,.56,tile?1.061:signWidth-.08,tile?1.009:.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
+        if(terraceSign)sign(-w*.19,1.128,2.35,2.08,.732,label,base,ink)
+        else sign(0,sy,.56,tile?1.061:signWidth-.08,tile?1.009:.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
         if(!school&&!gate)signs[signs.length-1].shopBay=[w,doorX]
         if(brand)signs[signs.length-1].brand=brand.id
         else if(!school){
@@ -612,10 +618,10 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
         signs[signs.length-1].surveyBay=verified!>>>16
       }
       // A projecting, double-sided sign remains legible down the block.
-      const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
+      const blade=brand?.id==='dr'?'chemist':brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
       if(!school&&!gate&&w>3.36&&blades.has(blade)&&![1887,1898,2133,2142,2746].includes(site)){
-        const u=(w-1)*.5,depth=1.138,y=sy+.157
-        const round=blade==='chemist',bw=.877
+        const u=(w-1)*.5*(brand?.id==='dr'||site===9969?-1:1),depth=1.138,y=sy+.157
+        const round=blade==='chemist'||discSigns.has(blade),bw=.877
         block(u,y+.274,.654,.058,.052,.789,dark)
         block(u,y-.264,.654,.058,.052,.789,dark)
         if(!round)block(u,y,depth,.126,bw,bw,base)
@@ -624,7 +630,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           signs.push({foundation,x:x+shift*dx-depth*dz,y,z:z+shift*dz+depth*dx,a:a+side*Math.PI/2,width:bw,h:bw,name,theme:base,ink,blade})
         }
       }
-      if(brand&&!gate&&!counter&&w>=4){
+      if(local&&!counter&&!gate&&!terraceSign)fitStore(local,w,glassH,bay,doorX,block)
+      else if(brand&&!gate&&!counter&&!terraceSign&&w>=4){
         for(const side of [-1,1])block(side*(w-.173)/2,h/2,.317,.148,h-.18,.36,base)
         const stripe=brand.id==='farmacity'?'#b7c62f':brand.id==='carrefour'&&/express/i.test(name)?'#62a53b':base
         for(const offset of [0,.141])block(0,1.087+offset,.39,w-.245,offset?.04:.098,.025,stripe)
