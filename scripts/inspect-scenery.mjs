@@ -137,6 +137,7 @@ if(highFlight){
     tex.getContext('2d').drawImage(photo,0,0)
     const mesh=new T.Mesh(plane,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.32}))
     mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.82,z)
+    mesh.userData.overview=true
     background.add(mesh)
   }
 }
@@ -151,11 +152,12 @@ function streetScene(x,z,height){
     const [i,j]=id.split('_').map(Number),d=distance(id)
     if(d>(highFlight?(height>845?-1:height>550?410:Number(process.env.RANGE||665)):level>2?332:stateRange))continue
     active.add(id)
+    if(highFlight&&loaded.has(id)&&loaded.get(id).trim!==(height<460&&d<230))loaded.delete(id)
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
       if(!highFlight||height<460&&d<230)geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
-      loaded.set(id,{...geo,trees:[...tile[2],...tile[4]||[]]})
+      loaded.set(id,{...geo,trim:height<460&&d<230,trees:[...tile[2],...tile[4]||[]]})
     }
     const o=loaded.get(id)
     near.add(o.g);walls.push(...o.solids);trees.push(...o.trees)
@@ -173,6 +175,7 @@ const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
 const cam=new T.PerspectiveCamera(54,W/H,.09,highFlight?28000:2000),frustum=new T.Frustum()
+const distantWindow=new T.Color(.091,.152,.206)
 const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
 const textures=new WeakMap()
@@ -193,6 +196,7 @@ function display(o){
   if(!o.isMesh||!o.geometry.getAttribute('position'))return
   const g=o.geometry,mat=o.material,pos=g.attributes.position,uv=g.attributes.uv,colors=g.attributes.color,idx=g.index?.array
   const tex=g.attributes.finish?null:texture(mat.map)
+  const distantShader=highFlight&&o.parent===background&&!o.userData.overview
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
   if(o.frustumCulled&&!o.isInstancedMesh&&!frustum.intersectsObject(o))return
@@ -256,6 +260,11 @@ function display(o){
       let gain=mat.isMeshBasicMaterial?1:.59+.545*Math.max(0,normal.dot(light))+.153*normal.y
       tint.copy(tone)
       if(colors&&mat.vertexColors)tint.multiply(new T.Color().fromBufferAttribute(colors,A))
+      // Approximate the integrated window colour of the distant shader.
+      if(distantShader){
+        if(normal.y>.5)gain*=.87
+        else tint.lerp(distantWindow,.25125)
+      }
       tint.multiplyScalar(gain).convertLinearToSRGB()
       const R=tint.r,G=tint.g,BL=tint.b
       for(let Y=low;Y<=high;Y++)for(let X=lo;X<=hi;X++){
@@ -272,6 +281,10 @@ function display(o){
           const texV=mat.map.wrapT===T.RepeatWrapping?V-Math.floor(V):V
           const i=(Math.min(tex.w-1,Math.max(0,Math.floor(texU*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(texV*tex.h))))*4
           if(tex.rgba[i+3]<(mat.alphaTest?mat.alphaTest*255:85))continue
+          if(o.userData.overview){
+            const slant=Math.hypot(1,(2*X-W)/H*.5095,(2*Y/H-1)*.5095)/z
+            if(slant<652.5)continue
+          }
           pixels[k]=tex.rgba[i]*R;pixels[k+1]=tex.rgba[i+1]*G;pixels[k+2]=tex.rgba[i+2]*BL
         }else{
           pixels[k]=R*255;pixels[k+1]=G*255;pixels[k+2]=BL*255
@@ -319,7 +332,7 @@ for(const [n,{item,id}] of selected.entries()){
   zbuffer.fill(0)
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){
     const k=(y*W+x)*4,g=y/H-.5-Math.tan(cam.rotation.x)
-    pixels[k]=g>0?164:177+105*g;pixels[k+1]=g>0?168:214+86*g;pixels[k+2]=g>0?148:243;pixels[k+3]=255
+    pixels[k]=highFlight?197:g>0?164:177+105*g;pixels[k+1]=highFlight?220:g>0?168:214+86*g;pixels[k+2]=highFlight?236:g>0?148:243;pixels[k+3]=255
   }
   for(const scene of [near,common,floor,background]){
     scene.updateMatrixWorld(true);scene.traverseVisible(display)
