@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createCanvas} from '@napi-rs/canvas'
-import {directory,districtAt} from '../src/atlas.ts'
+import {directory,districtAt,simplify} from '../src/atlas.ts'
 import {atlasPoint} from '../src/navigation.ts'
 import {shopCard,paintCard} from '../src/trade-signs.ts'
 import {shopScenes,shoppingWindow} from '../src/retail-windows.ts'
@@ -90,6 +90,7 @@ test('trade artwork uses authentic category names and draws at storefront and na
     const card=shopCard(key,width===92?1234:7)
     if(!card)continue
     groups.add(card.group)
+    assert.notEqual(merchandise(simplify(key)),'lounge',key)
     c.clearRect(0,0,390,64)
     paintCard(c,width,card,'#333333','#ffffff')
     assert.ok(c.getImageData(0,0,width,64).data.some(v=>v>32),key)
@@ -107,7 +108,8 @@ test('artisan windows, produce, baked goods and cheese counters have distinct di
     assert.ok(frame.every((v,i)=>i%4!==3||v===255),kind)
     hashes.add(frame.reduce((h,b)=>Math.imul(h,31)+b|0,0))
   }
-  assert.equal(hashes.size,38)
+  assert.equal(hashes.size,46)
+  assert.equal(merchandise('pizzeria'),'coffee')
   assert.equal(merchandise('antiguedades'),'antiques')
   assert.equal(merchandise('agencia de viajes y turismo'),'travel')
   assert.equal(merchandise('escuela de danzas'),'dance')
