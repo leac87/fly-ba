@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
 import {Batch,random} from './shapes'
@@ -100,7 +101,7 @@ function geometry(tile:Tile,atlas:Atlas,seed:number){
       low=Math.min(low,z);high=Math.max(high,z);left=Math.min(left,x);right=Math.max(right,x)
     }
     const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
-    if(skipBuilding(x,z,atlas))continue
+    if(replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
@@ -220,16 +221,18 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const palette=facades.map(c=>new T.Color(c))
   for(const [i,j,layer] of far){
     const mesh=new T.InstancedMesh(cube,distantMaterial,layer.length/7)
-    let towers=0,mid=0
+    let towers=0,mid=0,count=0
     for(let n=0;n<layer.length;n+=7){
       const h=layer[n]/4
+      if(replacedSkyline(layer[n+1],layer[n+2]))continue
       if(h>=28)towers++
       if(h>=13)mid++
       transform.makeScale(layer[n+3],h,layer[n+4]).setPosition(layer[n+1],h/2,layer[n+2])
-      mesh.setMatrixAt(n/7,transform)
-      mesh.setColorAt(n/7,palette[layer[n+5]])
+      mesh.setMatrixAt(count,transform)
+      mesh.setColorAt(count++,palette[layer[n+5]])
     }
-    mesh.userData={towers,mid,all:layer.length/7}
+    mesh.count=count
+    mesh.userData={towers,mid,all:count}
     mesh.boundingSphere=new T.Sphere(new T.Vector3((i+.5)*SIZE,46,(j+.5)*SIZE),350)
     mesh.visible=false
     parent.add(mesh);backdrop.set(key(i,j),mesh)
