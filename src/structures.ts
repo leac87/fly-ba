@@ -29,7 +29,28 @@ function build(spec:Structure,solids:Solid[],near:boolean){
       tops.polygon(path,y,tone)
     },
     logo(text,x,y,z,w,h,a,ink){
-      const tex=paint(768,192,c=>{
+      const arena=text==='movistar arena'
+      const tex=paint(arena?2048:768,arena?216:192,c=>{
+        if(arena){
+          c.fillStyle=ink
+          c.beginPath()
+          c.moveTo(46,165)
+          c.bezierCurveTo(-9,83,79,-31,126,66)
+          c.bezierCurveTo(151,116,162,113,191,64)
+          c.bezierCurveTo(241,-26,294,60,247,162)
+          c.bezierCurveTo(222,216,201,186,210,156)
+          c.bezierCurveTo(233,78,201,127,174,160)
+          c.bezierCurveTo(136,209,100,130,92,109)
+          c.bezierCurveTo(83,91,71,107,83,152)
+          c.bezierCurveTo(90,181,63,192,46,165)
+          c.fill()
+          c.font='600 192px Arial, sans-serif'
+          c.fillText('movistar',310,171,931)
+          const advance=c.measureText('movistar').width
+          c.font='400 192px Arial, sans-serif'
+          c.fillText('arena',354+Math.min(931,advance),171,663)
+          return
+        }
         c.textAlign='center'
         c.font='900 192px Arial, sans-serif'
         c.fillStyle=ink
