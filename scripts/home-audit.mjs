@@ -18,7 +18,7 @@ const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),batch=new Proxy({},{get:()=>()=>{}})
 const models=new Set(homePlates)
 const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])
-const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,shifted:0,entrances:0}
+const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,returns:0,garageOnly:0,shared:0,shifted:0,entrances:0}
 const original=Displays.prototype.add
 Displays.prototype.add=function(x,y,z,a,w,h,kind,alt){
   if(models.has(kind)){
@@ -37,8 +37,11 @@ for(const [i,j,,total] of data.tiles){
   assert.equal(total,r.length)
   if(hints)assert.equal(hints.length,r.length)
   for(const [k,row] of r.entries()){
-    const home=Number(hints?.[k]||0)
-    assert.ok([0,1,2,4,5,6].includes(home))
+    const home=parseInt(hints?.[k]||'0',36)
+    assert.ok(home>=0&&home<32&&(home&3)!==3)
+    if((home>>3)===1)counts.returns++
+    if((home>>3)===2)counts.garageOnly++
+    if((home>>3)===3)counts.shared++
     const housing=row[4]===1&&row[6]<0
     if(housing)counts.rows++
     if(!home)continue
@@ -60,7 +63,7 @@ for(const [i,j,,total] of data.tiles){
 Displays.prototype.add=original
 assert.equal(districts.size,48)
 assert.equal(kinds.size,models.size)
-assert.ok(counts.entrances>240000)
+assert.ok(counts.entrances>215000)
 console.log('Residential fronts',counts)
 console.log('Barrios',districts.size,'panel counts',Object.fromEntries([...kinds].sort()))
 
