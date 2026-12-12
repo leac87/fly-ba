@@ -170,6 +170,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render,warm:stream.warm,collision:stream.collision}
+  return {solids,render,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront}
 }
 
