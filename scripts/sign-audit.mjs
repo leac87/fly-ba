@@ -12,6 +12,7 @@ const trees={}
 const {simplify,districtAt}=await load('atlas')
 const {terraces}=await load('terraces')
 const {shopTag,merchandise}=await load('shops')
+const {localProfile}=await load('local-shops')
 await server.close()
 const data=process.env.FLY_OUTPUT||'public/metro'
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(data+'/'+name+'.bin')))
@@ -100,7 +101,7 @@ for(const [i,j] of atlas.tiles){
     if(s.brand){add(metrics,'brand-specific');t[2]++}
     if(source===1){add(metrics,'school');t[3]++}
     if(source>=5){add(metrics,'retail matches');t[4]++}
-    const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
+    const finish=localProfile(s.brand)?.finish??merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
     if(!s.school&&s.h===.91)add(generic,finish)
     out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district,s.shopBay])
   }
@@ -144,6 +145,17 @@ for(const id of [5578,20241,20245,20250,20252,35562,38830,42929]){
 if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43367||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
+  // A directory name alone is insufficient. Include only fitted main
+  // panels with their own lettering, excluding interior units and aliases.
+  const byArea={}
+  for(const row of out){
+    if(!row[11])continue
+    const district=districtAt(atlas,row[1],row[2])?.[0]||row[13]
+    ;(byArea[district]??=[]).push(row[0])
+  }
+  const areas=Object.keys(byArea).sort((a,b)=>a.localeCompare(b,'es'))
+  const catalog=Object.fromEntries(areas.map(k=>[k,byArea[k].sort((a,b)=>a-b)]))
+  writeFileSync('src/marquesinas.json',JSON.stringify(catalog)+'\n')
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
   const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
@@ -157,6 +169,10 @@ if(process.argv.includes('--write')){
     ...all.map(row),row(['**Total**',sum]),
     '',
     'The directory retains 34 old search codes for 33 stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
+    '',
+    '## Marquesinas',
+    '',
+    'Search **Marquesinas** in Explore for a selection of street views. Add a barrio, business or street to find the rest, for example **Marquesinas Caballito** or **Marquesinas Daniel**. The index includes only mounted signs and covers '+areas.length+' barrios.',
     '',
     '## Shop windows',
     '',
