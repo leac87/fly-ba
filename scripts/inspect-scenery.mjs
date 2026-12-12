@@ -26,7 +26,7 @@ const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
 const {closeViews}=await moduleFor('close-views')
 const accessCheck=!!process.env.CHECK_ENTRANCES
-const {entrances,lookouts,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
+const {entrances,lookouts,roofViews,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit,initial}=await moduleFor('flight')
@@ -113,6 +113,7 @@ const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).fi
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 const corners=streetCorners(atlas)
 selected.push(...closeViews.filter(({id})=>ids.includes('DETAILS')||ids.includes(id)))
+selected.push(...roofViews.filter(({id,street})=>ids.includes(id)||ids.includes(street?'VEREDAS':'TEJADOS')))
 if(tour&&corners.tour.length!==48)throw Error('Missing corner launch')
 for(const p of tour?corners.tour.map(t=>t.p):corners.all){
   const id=cornerId(p)
