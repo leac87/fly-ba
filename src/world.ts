@@ -5,6 +5,7 @@ import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {railways} from './railways'
 import {terrain} from './ground'
+import {structures} from './structures'
 import {stadiums} from './arena'
 import {venues,prepareVenues} from './venues'
 import {sectors} from './sectors'
@@ -102,6 +103,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
+  const buildings=structures(city,solids)
   heritage(city,batch,solids)
   belgrano(city,solids)
   surveyMeshes(city,reliefs)
@@ -130,6 +132,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
     if(stream.update(s))refresh=true
     if(sport(s))refresh=true
+    if(buildings(s,snap))refresh=true
     const detail=scout&&s.y<54
     if(closeUp!==detail){
       closeUp=detail
