@@ -2,6 +2,7 @@ import {cast,allegory,wreath} from './bronzes.ts'
 import {face} from './masonry.ts'
 import {local,lantern} from './park-kit.ts'
 import type {StructureKit} from './towers.ts'
+import inventory from './gardens.json' with {type:'json'}
 import {sites} from './sites.ts'
 
 const pi=Math.PI,tau=2*pi
@@ -18,18 +19,55 @@ function marble(kit:StructureKit):StructureKit{
     oval:(x,y,z,w,h,d,c,...r)=>kit.oval(x,y,z,w,h,d,shade(c),...r)}
 }
 
+// Retain the actual lobed outline of the lower basin. The surveyed western
+// edge forms a curved weir separating it from the upper sculpture terrace.
+const lower=inventory.L46.water[0]
+const basin=Array.from({length:lower.length/2},(_,i)=>[lower[2*i]/4,lower[2*i+1]/4])
+const weir=[...basin.slice(26),basin[0]]
+function congressPools(kit:StructureKit,near:boolean,x:number,z:number){
+  const upper=[...weir,[x-9.26,z-12.19],[x-9.26,z+11.29]]
+  if(!near){
+    kit.cap(lower,.741,azure)
+    kit.cap(upper.flatMap(([u,v])=>[u*4,v*4]),1.082,'#529ba5')
+  }
+  for(let i=0;i<basin.length;i++){
+    const [u,v]=basin[i],[p,q]=basin[(i+1)%basin.length]
+    const length=Math.hypot(p-u,q-v),r=-Math.atan2(q-v,p-u)
+    const {block}=face(kit,(u+p)*.5,(v+q)*.5,r)
+    if(!near)block(0,.794,0,length+.13,.957,.786,stone)
+    else{
+      const n=Math.ceil(length/1.103),step=length/n
+      for(let j=0;j<n;j++)block((j+.5)*step-length*.5,1.267,0,step-.012,.166,.892,cream)
+      for(const e of [-1,1]){
+        block(0,.958,e*.392,length+.084,.077,.113,ash)
+        block(0,.522,e*.386,length+.154,.162,.296,cream)
+      }
+      if(i>=26)for(let j=0;j<5;j++)block(0,1.187-.102*j,-.291-j*.084,length+.066,.11,.197,j===4?foam:stream)
+    }
+  }
+  for(const e of [-1,1]){
+    const v=e===1?11.13:-12.219
+    if(!near)kit.box(x-.246,1.022,z+v,16.339,1.229,.916,stone)
+    else for(let j=0;j<14;j++)kit.box(x+7.366-j*1.169,1.644,z+v,1.154,.179,1.074,cream)
+  }
+}
+
 export function fountainJets(id:string,x:number,z:number):Jet[]{
   const list:Jet[]=[]
   if(id==='L12'){
-    for(let i=-19;i<=19;i++){
-      const a=pi*i/27
-      const c=Math.cos(a),s=Math.sin(a)
-      list.push([x+8+24.914*c,1.068,z+19.58*s,x+8+21.14*c,.766,z+16.07*s,.771+.681*Math.cos(a)**2])
+    for(let i=0;i<26;i++){
+      const [u,v]=basin[i],[tx,tz]=basin[i+1]
+      const n=Math.max(1,Math.round(Math.hypot(tx-u,tz-v)/2.629))
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,px=u+t*(tx-u),pz=v+t*(tz-v)
+        const dx=x+24-px,dz=z-.684-pz,d=Math.hypot(dx,dz)
+        list.push([px+.726*dx/d,1.13,pz+.726*dz/d,px+4.118*dx/d,.766,pz+4.118*dz/d,1.025+.139*Math.cos(i)])
+      }
     }
     for(const e of [-1,1]){
       for(let i=-3;i<=3;i++){
         const f=i*.157
-        list.push([x+1.878,1.212,z+e*(5.367+f),x+8.244,.746,z+e*(5.38+f*2.6),1.843-.16*Math.abs(i)])
+        list.push([x+1.878,1.36,z+e*(5.367+f),x+6.434,1.095,z+e*(5.38+f*2.6),1.843-.16*Math.abs(i)])
       }
     }
   }else{
@@ -182,6 +220,10 @@ function cartaMagna(kit:StructureKit,near:boolean,x:number,z:number){
     const corner=local(x,z,r,5.89,5.89)
     if(!near){
       kit.solids.push({x:corner[0],z:corner[1],w:3.713,d:3.264,h:5.27,rotation:r+pi/4})
+      for(const [u,h,v] of [[-1.832,3.12,4.191],[1.162,4.52,3.68],[.626,6.98,2.967],[-.138,15.904,1.708]]){
+        block(u,h-.966,v,1.951,1.945,1.706,white)
+        block(u,h-.158,v,2.234,.309,1.901,cream)
+      }
       for(let k=0;k<4;k++)block(5.87,1.029+.248*k,5.87,4.183-k*.358,.277,4.301-k*.372,stone,pi/4)
     }
     allegory(kit,near,...corner,r+.736,1.828,1.766,j+2,true)
@@ -236,7 +278,7 @@ function condor(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:numbe
 }
 function congress(kit:StructureKit,near:boolean,x:number,z:number){
   const {block:b}=face(kit,x,z,pi/2)
-  pool(kit,'L12',near,x+8,z,25.669,20.3)
+  congressPools(kit,near,x,z)
   if(!near){
     kit.solids.push({x:x-13,z,w:6.84,d:6.97,h:15.43,rotation:0},
       {x:x-12,z,w:13.32,d:19.77,h:5.637,rotation:0})
