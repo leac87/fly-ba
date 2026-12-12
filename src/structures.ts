@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Surfaces} from './city'
 import {Batch,paint,panel} from './shapes'
 import {dockside,legislature,postal} from './masonry'
+import {architecture,classic} from './architecture'
 import {sports,club} from './clubs'
 import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
@@ -16,6 +17,8 @@ function build(spec:Structure,solids:Solid[],near:boolean){
     solids,
     box:(...args)=>b.box(...args),
     column:(...args)=>b.column(...args),
+    spire:(...args)=>b.spire(...args),
+    oval:(...args)=>b.oval(...args),
     foliage:(...args)=>b.crown(...args),
     cap(p,y,tone){
       const path:T.Vector2[]=[]
@@ -50,6 +53,7 @@ function release(group:T.Group){
 }
 export function structures(parent:T.Group,solids:Solid[]){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
+  architecture.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near)}))
   sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{
