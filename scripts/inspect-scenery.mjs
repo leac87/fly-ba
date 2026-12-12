@@ -22,7 +22,7 @@ const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
 const {directory}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
-const {atlasPoint,clearStreet}=await moduleFor('navigation')
+const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
 const {structures}=await moduleFor('structures')
 const {geometry,details}=await moduleFor('sectors')
@@ -59,7 +59,7 @@ const floor=new T.Group()
 const streets=terrain(floor,atlas)
 const loaded=new Map()
 function streetScene(x,z){
-  const near=new T.Group(),walls=[]
+  const near=new T.Group(),walls=[],trees=[]
   for(const [i,j] of atlas.tiles){
     const id=i+'_'+j,d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
     if(d>(level>2?332:172))continue
@@ -67,13 +67,13 @@ function streetScene(x,z){
       const tile=unpack(id)
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed)
       geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
-      loaded.set(id,geo)
+      loaded.set(id,{...geo,trees:[...tile[2],...tile[4]||[]]})
     }
     const o=loaded.get(id)
-    near.add(o.g);walls.push(...o.solids)
+    near.add(o.g);walls.push(...o.solids);trees.push(...o.trees)
   }
   for(const key of loaded.keys())if(loaded.size>7)loaded.delete(key)
-  return {near,walls}
+  return {near,walls,trees}
 }
 const W=Number(process.env.VIEW_W||300),H=Math.round(W*.6)
 const files='.geo/views'
@@ -194,9 +194,9 @@ function display(o){
 let page=1
 for(const [n,{item,id}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
-  const {near,walls}=streetScene(state.x,state.z)
+  const {near,walls,trees}=streetScene(state.x,state.z)
   const [fromX,fromZ]=[state.x,state.z]
-  if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)))
+  if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)||trunkInView(p,trees)))
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
@@ -220,6 +220,7 @@ for(const [n,{item,id}] of selected.entries()){
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+H,W,25)
   ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+5,top+H+17,W-10)
   const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
+  if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
   if(n%24===23||n===selected.length-1){
     writeFileSync(files+'/'+(process.env.GROUP||'sites')+'-'+level+'-'+page+'.png',canvas.toBuffer('image/png'))
