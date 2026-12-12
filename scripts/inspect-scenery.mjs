@@ -226,7 +226,8 @@ const width=Number(process.env.VIEW_W||(tour?412:300)),height=Math.round(width*.
 const W=width*samples,H=height*samples
 const files='.geo/views'
 mkdirSync(files,{recursive:true})
-const canvas=createCanvas(width*4,(height+25)*(process.env.FIT_ENTRANCES?6:Math.min(6,Math.ceil(selected.length/4)))),ctx=canvas.getContext('2d')
+const pageSize=ids.includes('DETAILS')?20:24
+const canvas=createCanvas(width*4,(height+25)*(process.env.FIT_ENTRANCES?6:Math.min(pageSize/4,Math.ceil(selected.length/4)))),ctx=canvas.getContext('2d')
 const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
@@ -434,7 +435,7 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
   // Corner stops are in different barrios. Do not retain unrelated
   // districts or their large CPU texture copies between renders.
   if(tour||n%6===5)globalThis.gc?.()
-  const left=(n%4)*width,top=Math.floor(n%24/4)*(height+25)
+  const left=(n%4)*width,top=Math.floor(n%pageSize/4)*(height+25)
   source.putImageData(new ImageData(pixels,W,H),0,0)
   ctx.drawImage(view,left,top,width,height)
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
@@ -506,7 +507,7 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
   }
   if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
-  if(n%24===23||n===selected.length-1){
+  if(n%pageSize===pageSize-1||n===selected.length-1){
     writeFileSync(files+'/'+(process.env.GROUP||(tour?'Esquinas':'sites'))+'-'+level+'-'+page+'.png',canvas.toBuffer('image/png'))
     ctx.clearRect(0,0,canvas.width,canvas.height)
     page++

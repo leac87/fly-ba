@@ -1,3 +1,4 @@
+import {closeViews,detailRoute} from './close-views'
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
 import {lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
@@ -180,8 +181,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     }
     const walk=items[0]?.shopTour,tour=walk||items[0]?.schoolTour
     const corners=items[0]?.cornerTour
+    const details=!category&&items.length===closeViews.length&&items[0]?.lookout==='D01'
     const group=walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
-    heading(corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    heading(details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     function routeButton(name:string,detail:string){
@@ -199,7 +201,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(route)
     }
     items.forEach((p,i)=>{
-        if(!category&&!query&&i===0)routeButton('Buenos Aires en detalle','D01–D32 · Buildings, streets and parks')
+      if(!category&&!query&&i===0)routeButton(detailRoute,'D01–'+closeViews.at(-1)!.id+' · Buildings, streets and parks')
+      if(details&&p.lookout==='D33')heading('Vistas elevadas')
       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
@@ -238,7 +241,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
-      if(tour&&p.site===choice.site||corners&&p.lookout===choice.lookout)button.classList.add('current')
+      if(tour&&p.site===choice.site||(corners||details)&&p.lookout===choice.lookout)button.classList.add('current')
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
     })
@@ -316,9 +319,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
-    category='';search.value=choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    const detail=choice.lookout?.startsWith('D')
+    category='';search.value=detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     listResults()
-    if(choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(detail||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()

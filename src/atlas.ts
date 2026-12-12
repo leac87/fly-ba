@@ -1,6 +1,6 @@
 import {streetCorners,atCorner} from './corners.ts'
 import storeIndex from './store-index.json' with {type:'json'}
-import {closeViews} from './close-views.ts'
+import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
@@ -556,7 +556,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const barrioCorners=new Map<string,typeof cornerList.all>()
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
-    {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:-1.57,view:closeViews[1].item.view},
+    {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:-1.57,view:detailView('D02').view},
     {x:1485,z:546,label:'Puente de la Mujer',note:'Puerto Madero',yaw:1.57},
     {x:833,z:561,label:'Plaza de Mayo',note:'Casa Rosada',yaw:1.57},
   ]
@@ -564,7 +564,7 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
-    if(q==='buenos aires en detalle'||q==='en detalle')return closeViews.map(v=>v.item)
+    if(q===simplify(detailRoute)||q==='en detalle')return closeViews.map(v=>v.item)
     const shot=closeViews.find(v=>v.id.toLowerCase()===q)
     if(shot)return [shot.item]
     const pair=q.match(/^e(\d{1,5})$/)
@@ -665,7 +665,9 @@ export function directory(data:Atlas,doors:Doors={}){
       if(views.length)return views
     }
     const results:[number,Destination][]=[]
-    if(q.length>=4)for(const {item,terms} of closeViews){
+    const featuredViews=detailAliases(q)
+    if(q.length>=4||featuredViews.length)for(const {item,terms,id} of closeViews){
+      if(featuredViews.includes(id)){results.push([-9.9,item]);continue}
       const label=simplify(item.label)
       const featured=label===q||terms.some(t=>simplify(t)===q&&/\d{3,}|flor de t|uade|providencia|mop/.test(q))
       const rank=featured&&!q.includes(' y ')?-9.8:label.startsWith(q)?-6.2:2

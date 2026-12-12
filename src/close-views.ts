@@ -56,3 +56,15 @@ export function detailView(id:string){
   if(!result)throw Error('Missing detail view '+id)
   return result
 }
+
+// The atlas passes a query stripped of punctuation, accents and street prefixes.
+export function detailAliases(q:string):string[]{
+  if(/^(?:salesforce(?: juana manso 999)?|juana manso 999) (?:detras|atras|contrafrente|rear|back|behind|dique 3)$/.test(q))return ['D03']
+  if(/^(?:salesforce|juana manso 999) (?:frente|front)$/.test(q))return ['D02']
+  if(/^(?:edificio )?mop(?: sobre 9 de julio)?$/.test(q))return ['D16','D17']
+  if(/^(?:monumentos (?:por |de )?)?figueroa alcorta$/.test(q))return ['D27','D28','D29']
+  if(/^(?:facultad de )?ciencias economicas(?: en cordoba y junin)?$/.test(q))return ['D15']
+  if(/^(?:iglesia (?:de |grande )?(?:plaza )?constitucion|constitucion iglesia)$/.test(q))return ['D30']
+  if(q==='flor de tays'||q==='flor de thays')return ['D24']
+  return []
+}
