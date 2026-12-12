@@ -16,6 +16,20 @@ export function interiorLocation(place:Place){
   if(/Abasto Planta Alta/i.test(address)||upperFloor(address)&&/Recoleta Mall|Patio Bul+rich/i.test(address))return 'Shopping centre'
 }
 
+// Both inputs use the directory's normalised street spelling. A parcel can
+// represent many doors, especially at a corner. Never post its number if the
+// upper-floor listing describes another street or the opposite sidewalk.
+export function lobbyNumber(address:string,street:string,parcel:number){
+  if(!street||!parcel)return 0
+  const normal=(s:string)=>s.replace(/\bsta\b/g,'santa').replace(/\bdelano\b/g,'d')
+  const prefix=normal(street)+' ',line=normal(address)
+  if(!line.startsWith(prefix))return 0
+  const m=line.slice(prefix.length).match(/^(\d{1,5})\b(?!\s*piso\b)/)
+  if(!m)return 0
+  const n=+m[1]
+  return n>0&&n<25000&&Math.abs(n-parcel)<=55&&n%2===parcel%2?n:0
+}
+
 type Block=(u:number,y:number,v:number,width:number,height:number,d:number,tint:string)=>void
 type Window=(u:number,y:number,v:number,width:number,height:number,kind:Finish,alt?:boolean)=>void
 export function multiUnitEntrance(w:number,h:number,door:number,unbacked:boolean,seed:number,block:Block,face:Window){

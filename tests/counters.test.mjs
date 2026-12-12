@@ -8,7 +8,15 @@ import {prints,drawPrint} from '../src/counter-art.ts'
 import {directory,sector,simplify,districtAt} from '../src/atlas.ts'
 import stores from '../src/store-index.json' with {type:'json'}
 import {shopStyle} from '../src/shops.ts'
-import {upperFloor,interiorLocation} from '../src/upper-units.ts'
+import {upperFloor,interiorLocation,lobbyNumber} from '../src/upper-units.ts'
+
+test('a lobby number must agree with the listed street and the side of the block',()=>{
+  for(const [address,street,parcel,expected] of [
+    ['Av. Nazca 388 6º Piso','AV. NAZCA',394,388],['Av. Sta. Fe 1780 2º piso','AV. SANTA FE',1784,1780],
+    ['Av. Callao 1121 1° piso','AV. CALLAO',1031,0],['Ceretti 2515 piso 2','AV. ROOSEVELT',5621,0],
+    ['Av. Nazca 389 6º piso','AV. NAZCA',394,0],['Av. Nazca 4 piso','AV. NAZCA',12,0]
+  ])assert.equal(lobbyNumber(simplify(address),simplify(street),parcel),expected,address)
+})
 
 test('only clear upstairs addresses get floor plaques, internal venues do not face the street',()=>{
   for(const [address,expected] of [
