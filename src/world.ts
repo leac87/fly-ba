@@ -3,6 +3,7 @@ import {heritage} from './heritage'
 import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
+import {railways} from './railways'
 import {terrain} from './ground'
 import {venues,prepareVenues} from './venues'
 import {sectors} from './sectors'
@@ -104,6 +105,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
+  const railwayTraffic=railways(city,data.rail||[])
   const stream=sectors(city,data,far,roads)
   batch.mount(city)
   const plane=airplane()
@@ -145,6 +147,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     animateCity(time)
     flags(time)
     vehicles(time,s)
+    railwayTraffic(time,s)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
     pitch=snap?s.pitch:approach(pitch,s.pitch,6.3,dt)
     roll=snap?0:approach(roll,s.bank,5.6,dt)
