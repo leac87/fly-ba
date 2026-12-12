@@ -1,3 +1,4 @@
+import outdoor from './gardens.json' with {type:'json'}
 import airfields from './approaches.json' with {type:'json'}
 import rows from './catalog.json' with {type:'json'}
 import {simplify,type Destination} from './atlas.ts'
@@ -8,6 +9,18 @@ export type Landmark={id:string,x:number,z:number,label:string,alias?:string,rin
 export const sites=rows as Landmark[]
 export const collections:Record<string,string>={A:'Architecture',B:'Towers & offices',S:'Sports',L:'Landmarks'}
 export const grounds=sites.filter(s=>s.id>='S01'&&s.id<='S20')
+const viewpoints:Record<string,Destination['view']>={
+  L01:[0,-51,Math.PI,.483],L02:[-996,-2475,-.708,.294],L03:[-2574,-3859,.018,.276],
+  L04:[743,-1192,.644,.491],L05:[1390,535,1.684,.195],L06:[2122,3895,3.071,.325],
+  L07:[1547,4034,-1.311,.131],L08:[797,562.5,1.546,.117],L09:[851,560.8,-1.565,.408],
+  L10:[923,580,-.121,.187],L11:[-2934,-3333,1.226,.364],L12:[-846,615,-1.631,.188],
+  L13:[2181,1581,1.312,.169],L14:[481,-939,-1.141,.191],L15:[-647,-2045,-.305,.256],
+  L16:[-843,-1884,-1.183,.151],L17:[-6714,-2154,-2.371,.101],
+  L18:[-2391,-3328,2.114,.16],L19:[-3261,-2473,.748,.158],L20:[-3132,-3911,-.415,.124],
+  L22:[-5043,29,1.378,.018],L34:[-6689,7183,2.813,.464],
+  L36:[-3476,-2691,-2.815,.144],L39:[-6015,-5144,.181,.069],L41:[799,1916,.311,.037],
+  L45:[-2427,547,1.432,.119],L46:[-813,625,-1.465,.092]
+}
 export function destinations(picks:Destination[]){
   return sites.map(site=>{
     const {x,z,id,label,alias}=site
@@ -30,6 +43,8 @@ export function destinations(picks:Destination[]){
     if(id==='A48')item.view=[-375,-1601,.709,.411]
     if(id==='A49')item.view=[-578,-1784,.742,.408]
     if(id==='B09')item.view=[1599.7,645.9,1.615,.27]
+    const park=outdoor[id as keyof typeof outdoor] as {view?:number[]}|undefined
+    item.view=viewpoints[id]??park?.view as Destination['view']??item.view
     item.yaw??=approach.yaw
     if(id>='S01'&&id<='S20'){
       const angle=site.courts![0][3]
