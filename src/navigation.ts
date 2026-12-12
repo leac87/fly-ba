@@ -5,6 +5,8 @@ import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
 const sideViews:Record<string,[number,number,number]>={
   '-49065/6150':[7.8,3.2,.155],
+  '-36862/-16617':[10.7,1.67,.137],
+  '-44920/26757':[8.9,-1.12,.145],
   '-24443/-21815':[3.8,.93,.35],
   '-27385/-19391':[6,-2.4,.155],
 }
