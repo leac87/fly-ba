@@ -23,6 +23,7 @@ import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
+import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -82,7 +83,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 export function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -129,6 +130,8 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
           lettering(c,world,s.cafe)
         }else if(s.brand){
           signFace(c,s.brand,world,s.name)
+        }else if(s.card){
+          paintCard(c,world,s.card,s.theme,s.ink,s.site!==undefined&&s.site>=0?s.name:undefined)
         }else if(s.icon){
           printTransit(c,s,world)
         }else if(s.street){
@@ -263,7 +266,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
   const indoor=new Map<string,Front[]>()
   for(const r of rows){
     const i=r[6],p=atlas.places[i]
-    if(!p||p[5]===1||p[2]==='fuel'||!activeListing(p)||atlas.redirects[i]!==undefined||r[3]>30)continue
+    if(!p||p[5]===1||p[5]>=5||p[2]==='fuel'||!activeListing(p)||atlas.redirects[i]!==undefined||r[3]>30)continue
     const key=r[0]+' '+r[1]+' '+r[2]
     if(!indoor.has(key))indoor.set(key,[])
     indoor.get(key)!.push(r)
@@ -290,7 +293,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of layoutRows(rows,atlas)){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified] of layoutRows(rows,atlas)){
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
     const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4
@@ -314,7 +317,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
-    const tag=simplify(shopTag(name,place?.[2]||'',kindName))
+    const tag=simplify(verified!==undefined?kindName:shopTag(name,place?.[2]||'',kindName))
     const shop=!!place||kind>=7||kind===4
     const paint=palette[Math.floor(rng()*palette.length)]
     function block(u:number,y:number,v:number,width:number,height:number,d:number,color:string,rx=0,rz=0){
@@ -408,10 +411,12 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(shop){
       const brand=name&&!school?shopStyle(simplify(name),place?.[2]):undefined
-      const inventory=merchandise(tag,place?.[2])
-      const variant=Math.abs(x4*29+z4*127)
+      const inventory=merchandise(tag,verified===undefined?place?.[2]:undefined)
+      const variant=Math.round(Math.abs(x4*29+z4*127))
+      const seed=Math.imul(Math.floor(x4*31)+Math.floor(z4*13),2654435761)>>>0
+      const card=verified===undefined?undefined:shopCard(kindName,seed)
       const color=themes.find(([re])=>re.test(tag))
-      const trade=tradeColors(inventory,variant)
+      const trade=card&&shopPalette(card)||tradeColors(inventory,variant)
       const ink=brand?.ink||trade?.[1]||color?.[2]||'#fff7dc'
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
@@ -463,17 +468,36 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       const jambs=school&&campus&&w>=3.4?2*Math.min(w*.076,.73)+.17:.09
       const signWidth=Math.max(.64,Math.min(w-jambs,cap))
       const sy=glassH+(!school&&inventory==='hotel'?.692:.51)
-      block(0,sy,.39,signWidth+.05,.97,.31,base)
-      block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
-      block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
-      const posted=atlas.posted?.[site]??door
+      const hasTrade=!place&&card&&verified!==undefined&&(verified&1)!==0&&w>=2.39&&glassH>=1.86
+      if(name||hasTrade||school){
+        block(0,sy,.39,signWidth+.05,.97,.31,base)
+        block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
+        block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
+      }else{
+        // A shallow transom and louvred roller housing instead of a large
+        // featureless advertising panel where no name has been established.
+        const mullions=Math.max(2,Math.round(w/(seed%3===0?.61:1.42)))
+        block(0,sy,.215,w,.976,.149,seed%2?'#424b51':'#69706c')
+        for(let j=0;j<=mullions;j++)block(w*(j/mullions-.5),sy,.312,.057,.91,.083,base)
+        block(0,sy+.296,.36,w,.347,.292,paint)
+        for(let j=0;j<3;j++)block(0,sy+.173+j*.098,.511,w,.026,.052,'#5a5651')
+        block(0,sy-.392,.33,w,.168,.217,base)
+      }
+      const posted=verified!==undefined?(verified&65535)>>>1:atlas.posted?.[site]??door
       if(posted>0&&w>3.4)sign(w/2-.325,1.91,school?.703:.531,.463,.24,String(posted),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
         if(!school&&!gate)signs[signs.length-1].shopBay=[w,doorX]
         if(brand)signs[signs.length-1].brand=brand.id
-        else if(!school)signs[signs.length-1].trade=inventory
+        else if(!school){
+          signs[signs.length-1].trade=inventory
+          if(card)signs[signs.length-1].card=card
+        }
+      }else if(hasTrade&&card){
+        sign(0,sy,.56,signWidth-.08,.91,card.line,base,ink)
+        signs[signs.length-1].card=card
+        signs[signs.length-1].surveyBay=verified!>>>16
       }
       // A projecting, double-sided sign remains legible down the block.
       const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
