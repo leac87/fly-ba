@@ -217,6 +217,7 @@ export function highwayDetails(b:Batch,atlas:Atlas,cell:string,signs:Sign[]){
         box(u,-q.y*.5-.63,0,.124,q.y-1.553,1.035,pale)
         box(u,-2.117,0,.593,.413,1.8,alloy)
       }
+      continue
     }
     if(kind==='light'){
       const u=w*.5-.059
