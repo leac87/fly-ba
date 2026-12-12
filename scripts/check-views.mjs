@@ -1,7 +1,7 @@
 // Audit entrance sightlines against the actual building meshes, including
 // sections whose centroids are in a neighbouring sector.
-import {readFileSync} from 'node:fs'
-import {gunzipSync} from 'node:zlib'
+import {readFileSync,writeFileSync} from 'node:fs'
+import {gunzipSync,gzipSync} from 'node:zlib'
 import {atSite,contains} from '../src/atlas.ts'
 import {streetView} from '../src/navigation.ts'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync('public/metro/'+id+'.bin')))
@@ -27,7 +27,10 @@ function nearby(i,j){
   cache.set(key,out)
   return out
 }
-let n=0,inside=0,hidden=0,badSchools=0
+const fix=process.argv.includes('--apply')
+const save=(key,payload)=>writeFileSync('public/metro/'+key+'.bin',gzipSync(JSON.stringify(payload),{level:9}))
+const relocated=new Set()
+let n=0,inside=0,hidden=0,badSchools=0,shortened=0
 for(const [i,j] of data.tiles){
   const ids=byCell.get(i+'_'+j)
   if(!ids)continue
@@ -43,7 +46,50 @@ for(const [i,j] of data.tiles){
     const {x:u,z:v}=dest
     const shapes=polys.filter(([a,b,c,d])=>a<u+25&&b>u-25&&c<v+25&&d>v-25)
     const blocked=(x,z)=>shapes.some(([a,b,c,d,p])=>x>=a&&x<=b&&z>=c&&z<=d&&contains(p,3,x*2,z*2))
-    const {x,z}=streetView(dest,data)
+    const site=data.places[id]
+    // Walk from the sign outwards. Leave 50 cm in front of the far wall
+    // when a narrow alley rules out the normal vantage point.
+    const clear=(a,b,angle,limit)=>{
+      const dx=Math.sin(angle*.001),dz=Math.cos(angle*.001)
+      for(let t=.59;t<=limit+.48;t+=.15){
+        if(blocked(a/4+t*dx,b/4+t*dz))return Math.max(0,Math.floor((t-.5)*10)/10)
+      }
+      return limit
+    }
+    if(fix){
+      let ideal=Math.min(13,Math.max(6,site[9]/4*.85))
+      let best=clear(site[6],site[7],site[8],ideal)
+      if(best<3.4){
+        let cost=Infinity,position
+        // A gate on a cadastral boundary can be buried in a newer survey
+        // outline. Seat it on the closest outward wall of the same block.
+        for(const [,,,,p] of shapes)for(let k=3,j=p.length-2;k<p.length;j=k,k+=2){
+          const dx=p[k]-p[j],dz=p[k+1]-p[j+1],len=Math.hypot(dx,dz)
+          if(len<10||p[0]<9)continue
+          const angle=Math.round(Math.atan2(-dz,dx)*1000)
+          const aligned=Math.cos((angle-site[8])*.001)
+          if(aligned<.52)continue
+          const width=Math.min(site[9],Math.floor(len)),gap=width/2
+          const t=Math.max(gap,Math.min(len-gap,((site[6]-p[j])*dx+(site[7]-p[j+1])*dz)/len))
+          const a=Math.round(p[j]+t*dx/len),b=Math.round(p[j+1]+t*dz/len)
+          const offset=Math.hypot(a-site[6],b-site[7])/4
+          const penalty=offset+(1-aligned)*9+(site[9]-width)*.075
+          if(offset>12||penalty>=cost)continue
+          const dist=Math.min(13,Math.max(6,width/4*.85))
+          const sight=clear(a,b,angle,dist)
+          if(sight<3.5||penalty+(dist-sight)*.26>=cost)continue
+          cost=penalty+(dist-sight)*.26
+          position=[a,b,angle,width,sight,dist]
+        }
+        if(position){
+          site.splice(6,4,...position.slice(0,4))
+          relocated.add(id)
+          best=position[4];ideal=position[5]
+        }
+      }
+      if(best<ideal&&best>=2){site[10]=Math.round(best*10);shortened++}
+    }
+    const {x,z}=streetView(atSite(data,id),data)
     n++
     if(blocked(x,z))inside++
     for(let t=1;t>=.05;t-=.037){
@@ -61,4 +107,18 @@ for(const [i,j] of data.tiles){
     seen.add(id)
   }
 }
-console.log({n,inside,hidden,badSchools})
+if(fix){
+  for(const [i,j] of data.tiles){
+    const key=i+'_'+j
+    const batch=unpack(key)
+    let changed=false
+    for(const row of batch[1]){
+      if(!relocated.has(row[6]))continue
+      row.splice(0,4,...data.places[row[6]].slice(6,10))
+      changed=true
+    }
+    if(changed)save(key,batch)
+  }
+  save('index',data)
+}
+console.log({n,inside,hidden,badSchools,shortened,relocated:relocated.size})
