@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import * as T from 'three'
+import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {atlasPoint} from '../src/navigation.ts'
 import {grounds} from '../src/sites.ts'
 import {districtAt,directory,lookouts,decode,key} from '../src/atlas.ts'
@@ -100,6 +101,20 @@ test('fit mechanical equipment inside a concave roof even if the centre falls in
   assert.ok(seat.x>=seat.r&&seat.z>=seat.r&&seat.x+seat.r<=24&&seat.z+seat.r<=24)
   const narrow=roofSeat([7,3,0,0,0,40,4,40,4,0],1,10)
   assert.ok(narrow.r<1.52)
+})
+
+test('the distant roof overlay leaves all 20 dedicated stadium and court centres clear',async()=>{
+  const surface=createCanvas(7,7).getContext('2d')
+  for(const {x,z,id} of grounds){
+    const i=Math.floor(x/3072),j=Math.floor(z/3072)
+    const file=new URL('overview/'+key(i,j)+'.webp',folder)
+    const image=await loadImage(readFileSync(file))
+    const u=Math.floor((x-i*3072)/3),v=Math.floor((z-j*3072)/3)
+    surface.clearRect(0,0,7,7)
+    surface.drawImage(image,u-3,v-3,7,7,0,0,7,7)
+    const pixels=surface.getImageData(0,0,7,7).data
+    for(let k=3;k<pixels.length;k+=4)assert.ok(pixels[k]<128,id+' centre covered')
+  }
 })
 
 test('every skyline tier has outward-facing walls, an upward cap and valid range cuts',()=>{
