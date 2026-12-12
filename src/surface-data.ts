@@ -11,7 +11,9 @@ export function surfaceData(position:number[],color:number[],uv:number[],indices
   g.computeVertexNormals()
   g.computeBoundingSphere()
   const {center,radius}=g.boundingSphere!
-  const normals=g.getAttribute('normal').array as Float32Array
+  const unit=g.getAttribute('normal').array
+  const normals=new Int8Array(unit.length)
+  for(let i=0;i<unit.length;i++)normals[i]=Math.round(unit[i]*127)
   return {p,c,t,index,normals,x:center.x,y:center.y,z:center.z,radius}
 }
 export type SurfaceData=ReturnType<typeof surfaceData>
@@ -21,7 +23,7 @@ export function surfaceGeometry(data:SurfaceData){
   g.setAttribute('position',new T.BufferAttribute(data.p,3))
   g.setAttribute('color',new T.BufferAttribute(data.c,3))
   g.setAttribute('uv',new T.BufferAttribute(data.t,2))
-  g.setAttribute('normal',new T.BufferAttribute(data.normals,3))
+  g.setAttribute('normal',new T.BufferAttribute(data.normals,3,true))
   g.setIndex(new T.BufferAttribute(data.index,1))
   g.boundingSphere=new T.Sphere(new T.Vector3(data.x,data.y,data.z),data.radius)
   return g

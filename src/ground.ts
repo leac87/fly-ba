@@ -189,7 +189,7 @@ export function terrain(group:T.Group,data:Atlas){
   const sheets=new Map<number,Sheet>()
   const streets=new Map<string,Segment[]>()
   const sheet=(x:number,z:number)=>{
-    const id=Math.floor(x/1536)*100+Math.floor(z/1536)
+    const id=Math.floor(x/768)*100+Math.floor(z/768)
     if(!sheets.has(id))sheets.set(id,new Sheet())
     return sheets.get(id)!
   }

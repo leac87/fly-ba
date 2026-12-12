@@ -426,6 +426,10 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 // From above the roofline preserve parapets, rooftop equipment, and
 // balcony silhouettes. Leave shop canvases, railings, window interiors,
 // branches and parked-car trim to the independently streamed close model.
+// Cap the long sides and top. End faces adjoin the next parapet
+// segment and the underside is inside the roof.
+const coping=new T.BoxGeometry()
+coping.setIndex(Array.from(coping.index!.array).filter((_,i)=>i>=12&&i<18||i>=24))
 function* flightDetails(solids:Solid[],seed:number){
   const b=new Batch(),g=new T.Group(),rng=random(seed)
   let n=0
@@ -442,7 +446,7 @@ function* flightDetails(solids:Solid[],seed:number){
       if(dx*dx+dz*dz<22)continue
       const length=Math.hypot(dx,dz),a=Math.atan2(-dz,dx)
       const u=(p[i]+p[j])*.25,v=(p[i+1]+p[j+1])*.25
-      b.box(u,h+.125,v,length+.09,.331,.26,'#dfd7c7',a)
+      b.add(coping,u,h+.125,v,length+.09,.331,.26,'#dfd7c7',a)
       if(h<10||kind!==use.apartments||exposure(elevation,(i-2)/2)<edge.street)continue
       const levels=floors(h,elevation)
       for(let k=2;k<levels;k++)b.box(u,h*k/levels,v,length,.26,1.37,'#d9cfbd',a)
@@ -551,16 +555,18 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       decoration?.job.return();decoration=undefined
     }
     roofscape(s,preload)
-    const range=s.y>845?-200:s.y>550?410:665
+    // The prediction corridor already reaches another ~380 m forward
+    // at maximum speed. Avoid uploading the same distance behind us.
+    const range=s.y>845?-200:s.y>550?410:airborne?462:665
     const priority=flightPriority(s,distance)
     const farRange=2600+Math.min(10000,s.y*5.1)
     // Do not render streets and background blocks hidden in distant fog.
     for(const {x,z,g} of chunks)g.visible=Math.hypot(x-s.x,z-s.z)<farRange+1160
     for(const [id,o] of loaded){
       const d=distance(id,s.x,s.z)
-      if(d>range+160&&priority(id)>range+160){
+      if(priority(id)>range+(airborne?100:160)){
         dispose(o.g);loaded.delete(id);changed=true
-      }else if(d>345||s.y>540){
+      }else if(d>(airborne?295:345)||s.y>540){
         if(o.trim){dispose(o.trim.g);o.trim=undefined;changed=true}
         if(o.air){dispose(o.air);o.air=undefined;changed=true}
       }
@@ -580,7 +586,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     want=order.sort((a,b)=>a.score-b.score).map(entry=>entry.id)
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
     if(building&&!want.includes(building.id)){building.job.return();building=undefined}
-    if(decoration&&(!want.includes(decoration.id)||s.y>540||distance(decoration.id,s.x,s.z)>345)){
+    if(decoration&&(!want.includes(decoration.id)||s.y>540||distance(decoration.id,s.x,s.z)>(airborne?295:345))){
       decoration.job.return();decoration=undefined
     }
     dirty=false
@@ -617,7 +623,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
           // continually upload and evict street-resolution pages.
           const release=obj.trim?.full&&(s.y>60||d>215)
           if(airborne){
-            if(!obj.air&&d<315)decoration={id,job:furnish(obj)}
+            if(!obj.air&&d<245)decoration={id,job:furnish(obj)}
           }else if(!obj.trim&&d<252||full&&!obj.trim?.full||release)decoration={id,job:trim(id,obj,full)}
         }
         continue

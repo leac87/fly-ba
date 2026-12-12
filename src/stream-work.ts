@@ -19,5 +19,5 @@ export function flightPriority(s:State,distance:(id:string,x:number,z:number)=>n
 // Extra separation between entry and exit keeps a gentle climb, descent
 // or throttle adjustment from repeatedly rebuilding the same blocks.
 export function aerialView(s:State,active:boolean){
-  return s.speed>(active?64:74)||s.speed>(active?36:42)&&s.y>(active?37:47)||s.y>(active?104:122)
+  return s.speed>(active?64:74)||s.speed>(active?37:46)&&s.y>(active?27:35)||s.y>(active?104:122)
 }
