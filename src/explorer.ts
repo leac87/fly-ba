@@ -234,7 +234,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.lookout||p.bus||p.airport||p.park||p.note==='Surveyed parcel'||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.note==='Surveyed parcel'&&sub.textContent!==p.note)sub.textContent+=' · '+p.note
+      if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
       else if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
       else if(query&&p.site!==undefined){
