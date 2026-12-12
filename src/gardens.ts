@@ -1,4 +1,5 @@
 import inventory from './gardens.json' with {type:'json'}
+import {eachSpan,lantern,local} from './park-kit.ts'
 import {face} from './masonry.ts'
 import type {StructureKit} from './towers.ts'
 import {sites} from './sites.ts'
@@ -19,18 +20,6 @@ export const greenPlaces=sites.slice(150).filter(s=>s.id==='L08'||s.id>'L15'&&s.
   const data=inventory[s.id as keyof typeof inventory] as unknown as Garden
   return {...s,data,previous:data.previous,reach:s.id==='L32'?545:s.id==='L39'||s.id==='L47'?319:Math.min(685,Math.max(...s.box!.slice(3))*.54)}
 })
-export function local(x:number,z:number,a:number,u:number,v:number):[number,number]{
-  return [x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v]
-}
-export function eachSpan(p:number[],callback:(x:number,z:number,a:number,w:number,k:number)=>void,loop=false){
-  for(let k=loop?0:2;k<p.length;k+=2){
-    const j=k?k-2:p.length-2
-    const dx=(p[k]-p[j])/4,dz=(p[k+1]-p[j+1])/4
-    const length=Math.hypot(dx,dz)
-    if(length<.12)continue
-    callback((p[k]+p[j])/8,(p[k+1]+p[j+1])/8,Math.atan2(-dz,dx),length,k/2)
-  }
-}
 function seating(kit:StructureKit,x:number,z:number,a:number,h:number,table:boolean){
   const {block:b}=face(kit,x,z,a)
   for(const side of [-1,1]){
@@ -53,17 +42,6 @@ function seating(kit:StructureKit,x:number,z:number,a:number,h:number,table:bool
     for(let j=0;j<4;j++)b(0,h+.62+j*.112,-.192-j*.017,1.935,.09,.065,cedar,0,-.138)
     for(const e of [-1,1])for(let j=0;j<4;j++)b(e*.724,h+.62+j*.112,-.153-j*.017,.026,.026,.025,slate)
   }
-}
-export function lantern(kit:StructureKit,x:number,z:number,h:number,base=.33){
-  const {column,oval}=kit
-  column(x,h/2+base,z,.068,h,iron)
-  column(x,base+.38,z,.164,.762,iron)
-  for(const v of [.126,.79,.886,h-.26,h-.151])column(x,v+base,z,v<1?.18:.145,.079,iron)
-  column(x,h+.026+base,z,.214,.168,iron)
-  oval(x,h+.387+base,z,.298,.338,.298,'#fff3cb')
-  column(x,h+.697+base,z,.269,.068,iron)
-  kit.spire(x,h+.835+base,z,.26,.267,iron)
-  column(x,h+.997+base,z,.041,.19,brass)
 }
 function picnic(kit:StructureKit,data:Garden,near:boolean,h:number){
   if(!near)return
