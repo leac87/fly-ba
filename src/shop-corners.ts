@@ -79,7 +79,6 @@ export function danielCorner(b:Batch,signs:Sign[],panes:Displays,x:number,z:numb
       const u=(i+.5-n*.5)*step
       const door=!j&&i===0
       glass(u,1.38,.316,step-.042,2.332,door?'entry':'gelato',i%2===0)
-      glass(u,3.582,.318,step-.06,1.415,'cafeteria',i%2===1)
       if(door){
         block(u,1.401,.351,.04,2.35,.068,slate)
         for(const s of [-1,1])block(u+s*.105,1.226,.419,.046,.591,.082,'#b6a284')
@@ -96,6 +95,7 @@ export function danielCorner(b:Batch,signs:Sign[],panes:Displays,x:number,z:numb
     }
     const top=plate(0,4.771,.328,span-.541,1.219,'Daniel','#d2ccbc','#252122')
     top.brand='charcasGlass'
+    plate(0,3.531,.322,span-.541,1.288,'Daniel','#ad9e82',plaster).brand='clerestory'
     for(let i=0;i<=n;i++)block((i-n*.5)*step,2.814,.364,.056,5.102,.099,gunmetal)
     block(0,2.731,.369,span,.36,.263,slate)
     block(0,4.175,.374,span,.05,.064,gunmetal)

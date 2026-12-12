@@ -112,6 +112,23 @@ export function roundShop(c:Ctx,id:string,x:number,y:number){
 }
 
 export function localPanel(c:Ctx,id:string,width:number,site?:number){
+  if(id==='clerestory'){
+    const {box,dot}=paint(c)
+    // Only the ceiling and reflected buildings are visible above the
+    // transom. A second complete showroom here would read as a mezzanine.
+    const sky=c.createLinearGradient(0,0,0,64)
+    sky.addColorStop(0,'#756e60');sky.addColorStop(.56,'#bdab8a');sky.addColorStop(1,'#877965')
+    c.fillStyle=sky;c.fillRect(0,0,width,64)
+    for(let i=0;i<7;i++)box(width*.64+i*8,25+i%3*5,5,45,i%2?'#d7c2ae':'#a34646')
+    for(let i=0;i<width;i+=54){
+      box(i,0,51,64,i%4?'#27384742':'#48576340')
+      for(let k=0;k<5;k++)box(i,k*13,51,2.5,'#41352b21')
+      dot(i+17,43,1.46,'#fff2c5')
+    }
+    c.save();c.transform(1,0,-.49,1,0,0)
+    for(let x=43;x<width+33;x+=121)box(x,0,32,64,'#fff6d51f')
+    c.restore();return true
+  }
   if(id==='pan'){
     const {word}=paint(c)
     ;['pan','del','nuestro'].forEach((s,i)=>word(s,width/2,17+i*15,18,width-9,white,script,'italic'))
