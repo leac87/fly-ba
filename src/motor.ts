@@ -8,6 +8,7 @@ export type MotorData={
   links:number[][]
   skip:number[]
   covers:number[]
+  local:[number,number,number][]
   minor:number[]
   piers:[number,number][]
   boards:[number,number,number,string][]
