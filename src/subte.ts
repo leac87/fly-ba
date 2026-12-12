@@ -1,3 +1,4 @@
+import {Excavation} from './excavation.ts'
 import cameras from './subte-views.json' with {type:'json'}
 import raw from './subte-access.json' with {type:'json'}
 import type {Atlas,Civic} from './atlas.ts'
@@ -21,7 +22,7 @@ export const lineColors:Record<string,string>={A:'#149cca',B:'#e22f39',C:'#165c9
 // custom stonework, café awnings and street furniture in the game model.
 // Each correction is in metres, parallel to the curb and toward the street.
 const fit:Record<number,[number,number]>={
-  95:[0,1.4],186:[0,.88],180:[0,.96],377:[0,1.53],306:[0,.86],317:[0,.92],
+  144:[0,2.56],309:[0,2.03],95:[0,1.4],186:[0,.88],180:[0,.96],377:[0,1.53],306:[0,.86],317:[0,.92],
   201:[1.32,.07],199:[.91,.05]
 }
 export function access(row:Civic){
@@ -31,8 +32,8 @@ export function access(row:Civic){
   if(!record)return
   const [key,number,flags,to,face,way,address,defaultX,defaultZ]=record
   const id='U'+String(key).padStart(3,'0')
-  // Both inferred openings otherwise face into an adjacent shelter or lift.
-  const side=key===144||key===156?-face:face
+  // These inferred openings otherwise face the Cabildo, a shelter or a lift.
+  const side=key===30||key===144||key===156?-face:face
   const lift=kind===1,mechanical=!!(flags&2)&&!lift,mixed=mechanical&&!!(flags&1)
   const a=theta*.001,angle=a+(side<0?Math.PI:0)
   const [du,dv]=fit[key]??[0,0],dx=Math.cos(a),dz=-Math.sin(a)
@@ -90,6 +91,17 @@ function keepClear(atlas:Atlas){
 export function subteClearance(data:Atlas){
   if(!views.has(data))views.set(data,keepClear(data))
   return views.get(data)!
+}
+// Custom pavement, pedestrian islands and plaza plots also need the holes,
+ // independently of the road network's motorway cuts.
+const subway=new WeakMap<Atlas,Excavation>()
+export function stairCuts(data:Atlas){
+  if(!subway.has(data)){
+    const cuts=new Excavation([])
+    for(const p of portals(data))if(!p.lift)cuts.add(mouth(p))
+    subway.set(data,cuts)
+  }
+  return subway.get(data)!
 }
 export const subteWidth=1.715,subteLength=6.14
 export function mouth(p:Access){
