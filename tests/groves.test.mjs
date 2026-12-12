@@ -55,12 +55,12 @@ test('all measured layers follow census counts and park diameters never become p
 
 test('the wide park tree preserves its radius and a projected road tree retains its raised bed',()=>{
   const trunk=32768|(1<<13)|(18<<8)|94
-  const tree=[8,3,22,0,0,trunk]
+  const tree=[208,3,22,0,0,trunk]
   assert.equal(diameter(trunk),350)
   assert.equal(trunkRadius(22,0,trunk),1.75)
-  assert.ok(trunkInView({x:2.42,z:1.5,yaw:-Math.PI/2},[tree]))
+  assert.ok(trunkInView({x:102.42,z:1.5,yaw:-Math.PI/2},[tree]))
   const beds=[]
-  fitTreeBeds([[0,0,84,0,84,31,0,31]],[tree,[3,3,6,0,0,(2<<13)|(5<<8)|25]],bed=>beds.push(bed))
+  fitTreeBeds([[1000,0,1084,0,1084,31,1000,31]],[tree,[203,3,6,0,0,(2<<13)|(5<<8)|25]],bed=>beds.push(bed))
   assert.deepEqual(beds.map(b=>b.level),[2])
   assert.ok(crownSize(20,2,.5).width>crownSize(20,21,.5).width*2)
 })
