@@ -277,7 +277,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     if(group.length<2||Math.max(...group.map(r=>r[3]))>group.length*9.48)continue
     for(const row of group)shared.set(row[6],group)
   }
-  sidewalk(b,signs,atlas.civic[cell]||[])
+  sidewalk(b,signs,atlas.civic[cell]||[],displays)
   highwayDetails(b,atlas,cell,signs)
   for(const r of roads){
     if(!r.post||sector(...r.post)!==cell)continue
