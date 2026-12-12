@@ -378,7 +378,12 @@ export function terrain(group:T.Group,data:Atlas){
   for(const surface of [base,...sheets.values()]){
     motor.excavate.apply(surface)
     if(data.elevation)refineGrade(surface,data.elevation,surface===base)
-    group.add(surface.mesh(mat))
+    const mesh=surface.mesh(mat)
+    if(surface!==base){
+      mesh.geometry.computeBoundingSphere()
+      mesh.userData.pavement=true
+    }
+    group.add(mesh)
     // Don't retain the CPU-side triangle lists while processing other tiles.
     surface.points=[];surface.faces=[];surface.uv=[];surface.finish=[];surface.colors=[]
   }
