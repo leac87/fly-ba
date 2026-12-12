@@ -4,6 +4,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import {shopStyle,signFace,emblem,blades,shopTag,merchandise} from '../src/shops.ts'
+import {roadProfile,travelOffset} from '../src/roadProfile.ts'
 import {createCanvas} from '@napi-rs/canvas'
 import {directory,contains,simplify,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
 import {railStops,railPoint,trainCycle} from '../src/track.ts'
@@ -57,15 +58,23 @@ test('real street numbers, Argentina-style intersection queries and range fallba
   assert.equal(areas.search('Av Corrientes 992')[0].x,73.5)
 })
 test('every indexed sector decodes with valid heights, orientation, sign and tree fields',()=>{
-  let buildings=0,signs=0,trees=0,wrong=0,houses=0,garage=0
+  let buildings=0,signs=0,trees=0,wrong=0,houses=0,garage=0,pavements=0
   const covered=new Set(),schools=new Set()
   const sites=new Set()
   const cells=new Set()
-  for(const [i,j,nb,nf,nt] of data.tiles){
+  for(const [i,j,nb,nf,nt,np] of data.tiles){
     const key=i+'_'+j
     assert.ok(!cells.has(key))
     cells.add(key)
-    const [parts,rows,growth]=unpack(key)
+    const [parts,rows,growth,walks]=unpack(key)
+    assert.equal(np,walks.length)
+    pavements+=walks.length
+    for(const p of walks){
+      assert.ok(p.length>=6&&p.length%2===0)
+      const a=[],b=[]
+      for(let u=0;u<p.length;u+=2){a.push(p[u]);b.push(p[u+1])}
+      assert.equal(sector((Math.max(...a)+Math.min(...a))/20,(Math.max(...b)+Math.min(...b))/20),key)
+    }
     assert.deepEqual([parts.length,rows.length,growth.length],[nb,nf,nt])
     assert.ok(existsSync(new URL('overview/'+Math.floor(i/8)+'_'+Math.floor(j/8)+'.webp',source)))
     buildings+=nb;trees+=nt
@@ -96,6 +105,7 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
       if(p[5]===1)schools.add(index)
     }
   }
+  assert.equal(pavements,323460)
   assert.ok(buildings>=1226000)
   assert.ok(houses>=250000&&garage>=145000)
   assert.ok(trees>=400000)
@@ -107,6 +117,32 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
     assert.ok(cells.has(i+'_'+j))
     for(let k=7;k<p.length;k+=7)assert.ok(p[k]<=p[k-7])
   }
+})
+test('curb widths, lane assignments and surfacing align with road segments',()=>{
+  assert.equal(data.roads.length,data.profiles.length)
+  let sides=0,both=0,stone=0,concrete=0
+  for(const [i,[id,type,low,,dir,,...points]] of data.roads.entries()){
+    const profile=data.profiles[i]
+    assert.equal(profile.length,(points.length-2)*2)
+    for(let k=0;k<profile.length;k+=4){
+      const r=roadProfile(type,profile,k)
+      assert.ok(r.width>2&&r.width<=33&&r.lanes>=1)
+      if(profile[k]||profile[k+1])sides++
+      if(profile[k]&&profile[k+1])both++
+      if(r.surface===2)stone++
+      if(r.surface===3)concrete++
+      for(const side of [-1,1])for(const bus of [false,true]){
+        const off=travelOffset(r,dir,side,bus,false)
+        assert.ok(Math.abs(off-r.center)<r.width/2)
+      }
+      if(data.names[id]==='AYACUCHO'&&low===1601){
+        assert.equal(r.width,8.2)
+        assert.ok(Math.abs(r.center+.1)<.01)
+      }
+      if(data.names[id]==='DEFENSA'&&low===1601)assert.equal(r.surface,2)
+    }
+  }
+  assert.deepEqual([sides,both,stone,concrete],[31015,23993,2571,6882])
 })
 test('an exact school search leads to its entrance, with a movable camera and altitude floor',()=>{
   const target=areas.search('Colegio Nacional de Buenos Aires')[0]
