@@ -1,0 +1,60 @@
+import {type Atlas,type Destination} from './atlas.ts'
+import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
+
+export interface Launch {state:State;scout:boolean;destination:Destination}
+
+// Place the eye on the street side of the surveyed entrance. Elsewhere use
+// the closest public street, avoiding a start inside a closed building.
+export function streetView(target:Destination,data:Atlas){
+  const site=target.site===undefined?undefined:data.places[target.site]
+  if(site&&site.length>=10){
+    const a=site[8]*.001
+    const d=Math.min(13,Math.max(6,site[9]/4*.85))
+    return {x:site[6]/4+Math.sin(a)*d,z:site[7]/4+Math.cos(a)*d,yaw:-a,pitch:Math.atan2(1.08,d)}
+  }
+  let best=Infinity
+  let result={x:target.x,z:target.z,yaw:target.yaw||0,pitch:.024}
+  for(const [id,type,,,,,...p] of data.roads){
+    if(type>2)continue
+    for(let j=2;j<p.length;j+=2){
+      const u=p[j-2]/2,v=p[j-1]/2,dx=p[j]/2-u,dz=p[j+1]/2-v
+      const length=dx*dx+dz*dz
+      if(!length)continue
+      const t=clamp(((target.x-u)*dx+(target.z-v)*dz)/length,0,1)
+      const x=u+t*dx,z=v+t*dz,d=Math.hypot(x-target.x,z-target.z)
+      if(d<best){
+        best=d
+        result={x,z,yaw:target.road===id||d<4?Math.atan2(dx,-dz):Math.atan2(target.x-x,z-target.z),pitch:d>21?.1:.024}
+      }
+    }
+  }
+  return result
+}
+
+export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
+  const state=initial()
+  const scout=height<2
+  if(scout)Object.assign(state,streetView(target,data),{y:1.75,speed:0,bank:0})
+  else{
+    const yaw=target.yaw??(Math.atan2(-target.x,-target.z)||Math.PI)
+    const distance=height>1000?height*.82:height>400?height*1.15:height*1.76
+    state.x=target.x-Math.sin(yaw)*distance
+    state.z=target.z+Math.cos(yaw)*distance
+    state.y=height;state.yaw=yaw;state.pitch=0;state.bank=0
+    state.speed=height>=700?50:29
+  }
+  return {state,scout,destination:target}
+}
+
+export function explore(s:State,dt:number,turn:number,forward:number,side:number,elevation:number,tilt:number,fast:boolean){
+  s.yaw+=turn*dt*1.69
+  s.pitch=clamp(s.pitch+tilt*dt*1.22,-1.54,1.41)
+  const speed=Math.min(75,3.75+s.y*.105)*(fast?3:1)
+  const step=dt*speed/Math.max(1,Math.hypot(forward,side))
+  s.x+=step*(Math.sin(s.yaw)*forward+Math.cos(s.yaw)*side)
+  s.z+=step*(-Math.cos(s.yaw)*forward+Math.sin(s.yaw)*side)
+  s.y=clamp(s.y+elevation*dt*Math.min(320,6+s.y*.73)*(fast?3:1),1.75,HEIGHT_LIMIT)
+  s.speed=Math.min(1,Math.hypot(forward,side))*speed
+  s.time+=dt
+}
+
