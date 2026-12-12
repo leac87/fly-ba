@@ -1,0 +1,41 @@
+import {atSite,type Atlas} from './atlas.ts'
+import {streetView} from './navigation.ts'
+
+type View={x:number;z:number;dx:number;dz:number;reach:number}
+type Occupied=(x:number,z:number,car:boolean)=>boolean
+const caches=new WeakMap<Atlas,Occupied>()
+
+// Protect only the first few metres in front of a pedestrian camera.
+// Index by launch position, including street views from adjacent sectors.
+// These are exclusions for generated parked cars and lamps, never traffic.
+export function curbViews(data:Atlas):Occupied{
+  const cached=caches.get(data)
+  if(cached)return cached
+  const grid=new Map<number,View[]>()
+  const hash=(i:number,j:number)=>4096*i+j
+  for(let id=0;id<data.places.length;id++){
+    if(data.places[id].length<10||data.redirects?.[id]!==undefined)continue
+    const door=atSite(data,id)
+    const {x,z,yaw}=streetView(door,data)
+    const key=hash(Math.floor(x/12),Math.floor(z/12))
+    if(!grid.has(key))grid.set(key,[])
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.min(8.5,Math.hypot(door.x-x,door.z-z))})
+  }
+  const check:Occupied=(x,z,car)=>{
+    const u=Math.floor(x/12),v=Math.floor(z/12)
+    for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++){
+      const cell=grid.get(hash(i,j))
+      if(!cell)continue
+      for(const view of cell){
+        const a=x-view.x,b=z-view.z
+        if(a*a+b*b<(car?3.37:.76)**2)return true
+        const along=a*view.dx+b*view.dz
+        if(along<=0||along>Math.min(view.reach,car?4.6:8.5))continue
+        if(Math.abs(a*view.dz-b*view.dx)<(car?2.56:.235+along*.034))return true
+      }
+    }
+    return false
+  }
+  caches.set(data,check)
+  return check
+}
