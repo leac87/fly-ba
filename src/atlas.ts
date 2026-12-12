@@ -22,6 +22,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  walls?:Record<string,string>
   buses?:import('./bus-service').Service[]
   busways?:number[][]
   plazas?:Record<string,[string,number,number,number,...number[]][]>
