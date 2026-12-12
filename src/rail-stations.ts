@@ -157,6 +157,8 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
   const r=random(deck.way)
   const cover=deck.cover.length?deck.cover:modern?[.125,.875]:[.313,.678]
   function covered(t:number){
+    if(name==='Belgrano C')return true
+    if(name==='Lisandro de la Torre')return t>.255&&t<.492||t>.56&&t<.78
     if(high&&route.line==='Mitre')return t>.108&&t<.916
     if(shed&&(route.line!=='Roca'||t<.565))return false
     for(let i=0;i<cover.length;i+=2)if(t>=cover[i]&&t<=cover[i+1])return true
@@ -174,7 +176,12 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
     const depth=high?1.333:floor-.134
     box(0,-depth*.5-.057,0,w,depth,l+.119,high?'#9b9b90':'#887967')
     box(0,-.086,0,w+.103,.168,l+.104,i%4===0?'#bcb4a5':'#c4bbae')
-    for(let j=0;j<4;j++)close.box(0,.003,(j/4-.5)*l,w,.008,.023,'#8c8982')
+    if(name==='Belgrano C'){
+      box(side*(w*.5-.073),height*.486,0,.08,height*.96,l+.12,'#7899a7')
+      box(side*(w*.5-.073),2.532,0,.098,.619,l+.14,'#91aeb7')
+      for(let k=0;k<6;k++)close.box(side*(w*.5-.073),height*.493,(k/6-.5)*l,.144,height*.97,.05,pale)
+      close.box(side*(w*.5-.073),1.856,0,.148,.085,l+.12,cream)
+    }
     for(const k of deck.island?[-1,1]:[side]){
       box(-k*(w*.5-.072),-.018,0,.226,.086,l+.11,cream)
       box(-k*(w*.5-.407),.014,0,.31,.031,l+.11,'#edbe3d')
@@ -275,6 +282,117 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
   }
 }
 
+
+// Elevators and flights of stairs on surveyed footprints. Leave an open
+// ground floor so the streets and walkways under the viaduct stay visible.
+function access(stop:Stop,b:Batch,near:Batch,sign:T.Material){
+  const {route,loc,name}=stop
+  const floor=loc.y+deckHeight(route)
+  const entries=stop.decks[0]?.access||[]
+  for(const row of entries){
+    const [x,z,u,v]=row.map(n=>n*.1)
+    if(row.length===2){
+      const {box,at}=frame(b,x,0,z,loc.yaw)
+      const H=floor+3.2
+      box(0,H/2,0,2.126,H,2.27,'#658493')
+      for(const i of [-1,1])for(const j of [-1,1])box(i*1.09,H*.5,j*1.13,.164,H,.182,steel)
+      for(let y=1.5;y<H;y+=1.5)box(0,y,0,2.335,.122,2.427,pale)
+      for(const y of [0,floor]){
+        for(const k of [-1,1])box(0,y+1.31,k*1.194,1.87,2.595,.136,'#a9afae')
+        for(const k of [-1,1])box(0,y+1.31,k*1.275,.044,2.595,.044,steel)
+      }
+      box(0,H,0,2.68,.226,2.735,'#929c9d')
+      for(const k of [-1,1]){
+        const [X,Z]=at(k*1.221,0)
+        near.add(plate,X,floor-1.076,Z,3.464,.703,1,'#fff',loc.yaw+k*pi/2,0,0,sign,false)
+      }
+      continue
+    }
+    const L=Math.hypot(x-u,z-v)
+    if(L<9||L>35)continue
+    const a=Math.atan2(u-x,v-z)
+    const {box}=frame(b,(x+u)*.5,0,(z+v)*.5,a)
+    const pitch=-Math.atan2(floor-.11,L),run=Math.hypot(L,floor-.11)
+    box(0,floor*.5-.042,0,1.886,.342,run,'#aaa89d',0,pitch)
+    const count=Math.ceil(floor/.181)
+    for(let i=0;i<count;i++){
+      const t=(i+.5)/count
+      box(0,.185+(floor-.185)*t,(t-.5)*L,1.761,floor/count+.138,L/count+.015,'#c2bcad')
+    }
+    for(const k of [-1,1]){
+      box(k*.98,floor*.5+.556,0,.105,1.119,run,'#8599a0',0,pitch)
+      box(k*.98,floor*.5+1.179,0,.133,.077,run,steel,0,pitch)
+      for(let i=0;i<=10;i++)box(k*.98,.584+floor*i*.1,L*(i*.1-.5),.093,1.25,.087,steel)
+    }
+  }
+  if(loc.y<2)return
+  // Transverse entrance screens under the deck, with a blue station fascia.
+  const spans:Record<string,number[]>={'Lisandro de la Torre':[-59],'Belgrano C':[-78,78],
+    'Villa Crespo':[-71,74],Palermo:[-53],'La Paternal':[43],'3 de Febrero':[65],
+    'Ministro Carranza':[33],'Doctor Antonio Sáenz':[-49]}
+  for(const t of spans[name]||[]){
+    const x=loc.x+loc.dx*t,z=loc.z+loc.dz*t
+    const {box,at}=frame(b,x,0,z,loc.yaw)
+    const top=Math.min(5.13,floor-2.26),wide=name==='Palermo'?14.14:10.78
+    for(const dir of [-1,1]){
+      const offset=dir*(name==='Palermo'?8.55:6.61)
+      box(offset,top*.5,0,.416,top,wide,'#b8b4a9')
+      box(offset,top-.584,0,.811,1.309,wide+.192,'#406376')
+      for(let j=-3;j<=3;j++){
+        const s=wide*j/7
+        box(offset+dir*.244,(top-1.28)*.5,s,.118,top-1.36,wide/7-.088,'#3d535c')
+        box(offset+dir*.336,1.207,s,.124,.131,wide/7-.019,pale)
+        box(offset+dir*.338,(top-1.28)*.5,s,.095,top-1.36,.042,pale)
+      }
+      box(offset+dir*.69,top+.144,0,2.151,.225,wide+.41,'#949f9e')
+      const [X,Z]=at(offset+dir*.418,0)
+      b.add(plate,X,top-.585,Z,5.39,1.101,1,'#fff',loc.yaw+dir*pi/2,0,0,sign,false)
+    }
+  }
+}
+
+function pavingMaterial(){
+  const map=paint(512,512,c=>{
+    const r=random(39841)
+    c.fillStyle='#938e83';c.fillRect(0,0,512,512)
+    for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+      const x=i*64,y=j*64
+      c.fillStyle=['#bbb6aa','#b8b2a6','#bfb9ac','#bcb7ae','#bcb5a8'][Math.floor(r()*5)]
+      c.fillRect(x+1,y+1,63,63)
+      c.fillStyle='#d9d3c4';c.fillRect(x+1,y+1,63,1.1)
+      c.fillStyle='#aaa591';c.fillRect(x+62,y,1.3,64)
+    }
+    for(let i=0;i<15400;i++){
+      c.fillStyle=i%2?'#736e641c':'#ffffff18'
+      c.fillRect(r()*512,r()*512,1+r()*2,1+r()*2)
+    }
+  })
+  map.wrapT=map.wrapS=T.RepeatWrapping
+  return new T.MeshLambertMaterial({map})
+}
+function paving(stop:Stop,g:T.Group,material:T.Material){
+  const pos:number[]=[],idx:number[]=[],uv:number[]=[]
+  const y=stop.loc.y+deckHeight(stop.route)+.006
+  for(const deck of stop.decks){
+    const n=deck.path.length/3-1,d=deckLength(deck)/n
+    for(let i=0;i<=n;i++){
+      const p=deckPoint(deck,i/n),j=pos.length/3
+      for(const k of [-1,1]){
+        const u=k*p.w*.5
+        pos.push(p.x+p.c*u,y,p.z-p.s*u)
+        uv.push(u/3.88,i*d/3.88)
+      }
+      if(i<n)idx.push(j,j+2,j+1,j+2,j+3,j+1)
+    }
+  }
+  const geom=new T.BufferGeometry()
+  geom.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  geom.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geom.setIndex(idx);geom.computeVertexNormals()
+  const mesh=new T.Mesh(geom,material)
+  mesh.receiveShadow=true;g.add(mesh)
+}
+
 export function stationScenes(city:T.Group,routes:Railway[]){
   const dial=paint(192,192,c=>{
     c.fillStyle=steel;c.beginPath();c.arc(96,96,96,0,2*pi);c.fill()
@@ -286,6 +404,7 @@ export function stationScenes(city:T.Group,routes:Railway[]){
     c.fillStyle='#99382e';c.fillRect(-2,-79,4,101)
   })
   const clock=new T.MeshBasicMaterial({map:dial,alphaTest:.5})
+  const surface=pavingMaterial()
   const stops=railStops(routes).map(stop=>{
     const g=new T.Group(),close=new T.Group(),b=new Batch(),near=new Batch()
     g.add(close);city.add(g)
@@ -293,6 +412,8 @@ export function stationScenes(city:T.Group,routes:Railway[]){
     const art=stationArt(stop)
     const sign=new T.MeshBasicMaterial({map:art.map}),chart=new T.MeshLambertMaterial({map:art.chart})
     stop.decks.forEach((p,i)=>platform(stop,p,i,b,near,shed,sign,chart,clock))
+    access(stop,b,near,sign)
+    paving(stop,close,surface)
     b.mount(g);near.mount(close,false)
     return {g,close,...stop.loc}
   })
