@@ -24,7 +24,7 @@ function paint(region){
   const canvas=createCanvas(1024,1024),c=canvas.getContext('2d')
   const stride=3072
   c.scale(1/3,1/3);c.translate(-i*stride,-j*stride)
-  const lots=[],trees=[],paint=new Map(),profiles=new Map()
+  const lots=[],trees=[],paint=new Map(),profiles=new Map(),courts=new Map()
   for(let x=i*8-1;x<=i*8+8;x++)for(let z=j*8-1;z<=j*8+8;z++){
     const k=x+'_'+z
     if(!grid.has(k))continue
@@ -53,7 +53,9 @@ function paint(region){
       const row=buildings[n],code=codes[n]
       lots.push(row)
       if(code)paint.set(row,roofPaint[code&31])
-      if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
+      const holes=atlas.lightwells?.[k]?.[n]
+      if(holes)courts.set(row,holes)
+      else if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
     }
     for(const row of leaves)trees.push(row)
     for(const row of supplement)trees.push(row)
@@ -62,6 +64,12 @@ function paint(region){
     c.beginPath()
     for(let k=3;k<row.length;k+=2)c.lineTo(row[k]/4+dx,row[k+1]/4+dz)
     c.closePath()
+    const holes=courts.get(row)
+    if(holes)for(const p of holes){
+      c.moveTo(p[0]/4+dx,p[1]/4+dz)
+      for(let k=2;k<p.length;k+=2)c.lineTo(p[k]/4+dx,p[k+1]/4+dz)
+      c.closePath()
+    }
   }
   c.fillStyle='#22333f60'
   for(const row of lots){

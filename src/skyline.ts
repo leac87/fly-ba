@@ -2,6 +2,7 @@ import * as T from 'three'
 import {decode,key,SIZE,type Atlas,type Skyline} from './atlas.ts'
 import {airportSky} from './aep-frame.ts'
 import {replacedSkyline} from './towers.ts'
+import {cutouts} from './cutouts.ts'
 
 export const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
 export const facades=['#ded4bd','#ecd3b8','#dcd7c9','#cbbcaa','#d6ccc3','#dfac88','#d6d7cf','#b7c6cd','#81a3b6','#93aab8','#6096ad','#ece2cd','#cd9176','#decba2','#d8d6c8','#e2dbce','#bca892']
@@ -35,7 +36,7 @@ function skylineMaterial(stepped:boolean){
 
 // Heights and coordinates are quarter metres relative to this sector.
 // Bind the compact integer attributes directly and scale the whole mesh.
-export function extrusion(data:string){
+export function extrusion(data:string,courts?:Record<number,number[][]>){
   const rows=new Int16Array(decode(data).buffer)
   const pos:number[]=[],uv:number[]=[],colors:number[]=[],normal:number[]=[],idx:number[]=[]
   let peaks=0,high=0
@@ -46,6 +47,7 @@ export function extrusion(data:string){
     uv.push(u,v)
   }
   for(let n=0;n<rows.length;){
+    const raw=courts?.[n]
     const peak=rows[n],h=rows[n+1],base=rows[n+2],style=rows[n+3],roof=rows[n+4],count=rows[n+5]
     if(count<3||n+6+count*2>rows.length||h<=base)throw Error('Invalid skyline ring')
     n+=6
@@ -55,11 +57,13 @@ export function extrusion(data:string){
       outline.push(new T.Vector2(x,z))
       point(x,h,z,0,1,0,0,0,roofColors[roof])
     }
-    for(const [a,b,c] of T.ShapeUtils.triangulateShape(outline,[]))idx.push(cap+a,cap+c,cap+b)
+    const holes=raw?cutouts(raw,1):[]
+    for(const ring of holes)for(const p of ring)point(p.x,h,p.y,0,1,0,0,0,roofColors[roof])
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(outline,holes))idx.push(cap+a,cap+c,cap+b)
     const levels=Math.max(1,Math.round((h-base)/12.5))
     const tint=palette[style]
-    for(let i=0,j=outline.length-1;i<outline.length;j=i++){
-      const {x,y:z}=outline[j],{x:u,y:v}=outline[i]
+    for(let r=-1;r<holes.length;r++)for(let i=0,ring=r<0?outline:holes[r],j=ring.length-1;i<ring.length;j=i++){
+      const {x,y:z}=ring[j],{x:u,y:v}=ring[i]
       const length=Math.hypot(u-x,v-z)
       if(length<.01)continue
       const nx=(z-v)/length,nz=(u-x)/length,k=pos.length/3

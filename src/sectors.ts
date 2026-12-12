@@ -272,9 +272,7 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       if(gable)rooftops.hip(gable,h+(foundation??0),roof)
     }
     else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2],holes)
-    for(let r=-1;r<(holes?.length??0);r++){
-      const ring=r<0?path:holes![r]
-      for(let i=0;i<ring.length;i++){
+    for(let r=-1;r<(holes?.length??0);r++)for(let i=0,ring=r<0?path:holes![r];i<ring.length;i++){
       const a=ring[i],e=ring[(i+1)%ring.length],len=a.distanceTo(e)
       if(len<.08)continue
       if(!wing&&(style===16||len<1.15||h<2.7)){
@@ -301,7 +299,6 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
         for(let f=0;f<levels;f+=cap){
           const rows=Math.min(cap,levels-f)
           walls.wall(ax,az,bx,bz,h*rows/levels,surface,r<0?(wing?1:tint):tint*.82,f*h/levels,n,rows,wing?.colour)
-        }
         }
       }
     }
