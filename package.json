@@ -32,3 +32,4 @@
     "vite": "^7.2.0"
   }
 }
+    "audit:air": "node scripts/audit-air.mjs",
