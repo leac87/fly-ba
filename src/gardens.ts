@@ -522,6 +522,7 @@ function statuary(kit:StructureKit,p:number[],near:boolean){
 export function garden(i:number,kit:StructureKit,near:boolean){
   const {data,id}=greenPlaces[i]
   const height=id==='L08'?.463:.321
+  if(id==='L08'&&!near)kit.cap(greenPlaces[i].ring!,.359,'#d3bbb0')
   promenade(kit,near,data,height,id)
   picnic(kit,data,near,height)
   for(const [x,z,r] of data.fountains)basin(kit,x,z,r,near,height)
