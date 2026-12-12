@@ -14,14 +14,18 @@ export function districtRange(y:number,mobile=false){
 }
 
 export function districtMaterial(mobile=false){
-  const reach={value:0},climb={value:1}
+  const reach={value:0},climb={value:1},eye={value:new T.Vector2()}
   const mat=new T.MeshLambertMaterial({vertexColors:true,flatShading:true})
-  mat.customProgramCacheKey=()=>'district-survey'
-  mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{airReach:reach,airClimb:climb})
+  const depth=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking})
+  // Roof caps are open below. Front and back faces must cast on the next
+  // roof, and the shadow pass must use the same height as the beauty pass.
+  mat.shadowSide=T.DoubleSide
+  const deform:T.Material['onBeforeCompile']=shader=>{
+    Object.assign(shader.uniforms,{airReach:reach,airClimb:climb,airEye:eye})
     shader.vertexShader=`
       attribute float airSpan;
       uniform float airReach,airClimb;
+      uniform vec2 airEye;
       varying vec4 blockPoint;
     `+shader.vertexShader.replace('#include <begin_vertex>',`
       #include <begin_vertex>
@@ -31,12 +35,21 @@ export function districtMaterial(mobile=false){
       float roof=1.-smoothstep(9.,15.,h);
       // Match the persistent skyline at the outer edge. Ease small houses
       // into the painted roofs individually instead of dropping whole tiles.
-      float dist=length(world.xz-cameraPosition.xz);
+      float dist=length(world.xz-airEye);
       float band=1.-smoothstep(airReach*.66,airReach,dist);
       float shrink=max(plant,roof)*(1.-band*airClimb);
       transformed.y-=16.*(h+.36)*shrink;
       blockPoint=vec4(world,plant);
     `)
+  }
+  depth.customProgramCacheKey=()=>'district-depth'
+  depth.onBeforeCompile=deform
+  mat.customProgramCacheKey=()=>'district-survey'
+  mat.onBeforeCompile=function(shader,renderer){
+    deform.call(this,shader,renderer)
+    // Flat shading uses screen derivatives. Bias the shadow lookup up, as
+    // there is no per-vertex normal attribute in these compact buffers.
+    shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','vec3 objectNormal=vec3(0.,1.,0.);')
     shader.fragmentShader='varying vec4 blockPoint;\n'+shader.fragmentShader.replace('#include <normal_fragment_maps>',`
       #include <normal_fragment_maps>
       vec3 face=inverseTransformDirection(normal,viewMatrix);
@@ -50,7 +63,7 @@ export function districtMaterial(mobile=false){
       }
     `)
   }
-  return {mat,update(y:number){
+  return {mat,depth,eye:eye.value,update(y:number){
     reach.value=districtRange(y,mobile)
     const ceiling=mobile?1780:2520
     climb.value=1-T.MathUtils.smoothstep(y,ceiling*.72,ceiling)
@@ -77,7 +90,8 @@ export type ReadAir=(id:string)=>Promise<AirBlock|undefined>|undefined
 
 export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id:string)=>void,
     omit:OmitVolume,mobile:boolean,read?:ReadAir){
-  const {mat,update}=districtMaterial(mobile)
+  const {mat,depth,eye,update}=districtMaterial(mobile)
+  let changed=false
   const active=new Map<string,T.Mesh>()
   const loading=new Set<string>(),failed=new Map<string,number>()
   const ready=new Map<string,AirBlock|Tile>()
@@ -86,6 +100,7 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
   let task:{id:string;job:ReturnType<typeof airBlock>}|undefined
   function refresh(s:State,distance:(id:string)=>number,near:{has(id:string):boolean},priority:(id:string)=>number){
     foreground=near
+    eye.set(s.x,s.z)
     const radius=update(s.y),scored:{id:string;score:number}[]=[]
     if(radius>0){
       for(let i=Math.floor((s.x-radius)/SIZE);i<=Math.floor((s.x+radius)/SIZE);i++){
@@ -131,6 +146,9 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
     const m=districtMesh(id,block,mat)
     active.set(id,m)
     m.visible=!foreground.has(id)
+    m.castShadow=m.receiveShadow=true
+    m.customDepthMaterial=depth
+    if(m.visible)changed=true
     parent.add(m)
     hide(id)
   }
@@ -163,5 +181,11 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
       }
     }
   }
-  return {refresh,step,hideNear,has:(id:string)=>active.has(id)}
+  function shadows(s:State){
+    eye.set(s.x,s.z)
+    const result=changed
+    changed=false
+    return result
+  }
+  return {refresh,step,hideNear,shadows,has:(id:string)=>active.has(id)}
 }
