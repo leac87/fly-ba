@@ -46,7 +46,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('now-last<30','false')
       .replace('time>2&&!document.hasFocus()', 'false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
-      .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
+      .replace(/(?:const horn=)?render\(s,time,dt,mode,/,'window.bench.tick("flight");$&')
     }
     if(id.endsWith('/src/world.ts'))return code
       .replace(/const resolution=quality\.sample\(.+\)/,line=>process.env.LOCK_RES==='1'?'const resolution=1':line)
