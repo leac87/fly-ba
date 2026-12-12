@@ -35,6 +35,7 @@ import {roofPaint,roofShape} from './roof-profile'
 import {patios} from './patios'
 import {frontageSteps,signPages,type Sign} from './fronts'
 import {aerialView,complete,flightPriority} from './stream-work'
+import {mobileGraphics} from './flight-resolution'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,decode,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
@@ -594,14 +595,14 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const failed=new Map<string,number>()
   function refresh(s:State,preload=false){
     lastX=s.x;lastZ=s.z;lastHeight=s.y;lastYaw=s.yaw;lastSpeed=s.speed
-    if(airborne!==aerialView(s,airborne)){
+    if(airborne!==aerialView(s,airborne,mobileGraphics)){
       airborne=!airborne
       decoration?.job.return();decoration=undefined
     }
     roofscape(s,preload)
     // The prediction corridor already reaches another ~380 m forward
     // at maximum speed. Avoid uploading the same distance behind us.
-    const range=s.y>845?-200:s.y>550?410:airborne?462:665
+    const range=s.y>845?-200:s.y>550?410:mobileGraphics?390:airborne?462:665
     const priority=flightPriority(s,distance)
     const farRange=2600+Math.min(10000,s.y*5.1)
     // Do not render streets and background blocks hidden in distant fog.
@@ -656,7 +657,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   }
   function update(s:State){
     if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>38||Math.abs(s.y-lastHeight)>48||
-        Math.abs(s.speed-lastSpeed)>18||s.speed>42&&Math.abs(s.yaw-lastYaw)>.3||airborne!==aerialView(s,airborne))refresh(s)
+        Math.abs(s.speed-lastSpeed)>18||s.speed>42&&Math.abs(s.yaw-lastYaw)>.3||airborne!==aerialView(s,airborne,mobileGraphics))refresh(s)
     const deadline=performance.now()+(airborne?1.3:2)
     for(const id of want){
       const obj=loaded.get(id)
