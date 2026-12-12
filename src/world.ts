@@ -155,7 +155,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }
     fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
     animateCity(time)
-    airfield(time,s)
+    airfield(time,s,scout)
     flags(time)
     vehicles(time,s)
     flow(time,s)
