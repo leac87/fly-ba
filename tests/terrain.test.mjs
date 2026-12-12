@@ -102,3 +102,70 @@ test('the runway and railway decks retain a level surface',()=>{
   assert.equal(n,102)
 })
 
+test('terrain rendering keeps previous facade hooks and raises the visible and shadow positions once',()=>{
+  const city=new T.Group(),shape=new T.BoxGeometry()
+  const mat=new T.MeshLambertMaterial()
+  mat.customProgramCacheKey=()=>'patterned'
+  mat.onBeforeCompile=shader=>{shader.uniforms.facing={value:1}}
+  const block=new T.InstancedMesh(shape,mat,1)
+  block.castShadow=true
+  city.add(block)
+  const apply=topography(ground)
+  apply(city)
+  const radius=block.boundingSphere.radius
+  apply(city)
+  assert.equal(block.boundingSphere.radius,radius)
+  assert.equal(mat.customProgramCacheKey(),'patterned-caba-terrain')
+  for(const [material,id] of [[mat,'lambert'],[block.customDepthMaterial,'depth']]){
+    const shader={...T.ShaderLib[id],uniforms:{}}
+    material.onBeforeCompile(shader,{})
+    const source=shader.vertexShader
+    assert.equal(source.split('float baElevation =').length,2)
+    assert.ok(source.includes('mvPosition += viewMatrix[1] * baElevation;'))
+    assert.ok(source.indexOf('instanceMatrix * mvPosition')<source.indexOf('float baElevation'))
+    if(id==='lambert'){
+      assert.equal(shader.uniforms.facing.value,1)
+      assert.ok(source.includes('worldPosition.y += baElevation'))
+    }
+    const tex=shader.uniforms.baField.value
+    assert.equal(tex.magFilter,T.LinearFilter)
+    assert.equal(tex.image.width,ground.nx)
+    const {x,y,z,w}=shader.uniforms.baGrid.value
+    close((ground.x0-x)*z*ground.nx,.5)
+    close((ground.z0-y)*w*ground.nz,.5)
+    for(let i=0;i<ground.units.length;i+=533)close(T.DataUtils.fromHalfFloat(tex.image.data[i]),ground.units[i]/64)
+  }
+  const batch=new Batch()
+  batch.foundation=17
+  batch.box(0,1.5,0,12,3,4,'#fff')
+  batch.mount(city)
+  const anchored=city.children.at(-1)
+  apply(city)
+  assert.equal(anchored.instanceMatrix.array[13],18.5)
+  assert.equal(anchored.userData.founded,true)
+  assert.equal(anchored.customDepthMaterial,undefined)
+})
+
+test('graded paving follows the Corrientes descent without losing its UVs or winding',()=>{
+  const sheet={points:[820,.129,-28,820,.129,-18,1020,.129,-18,1020,.129,-28],
+    faces:[0,1,2,0,2,3],colors:Array(12).fill(.5),finish:[3,3,3,3],uv:[0,0,0,1,1,1,1,0]}
+  refineGrade(sheet,ground)
+  assert.ok(sheet.faces.length>6&&sheet.faces.length<5000)
+  let area=0
+  const p=sheet.points
+  for(let i=0;i<sheet.finish.length;i++){
+    assert.equal(sheet.finish[i],3)
+    close(sheet.uv[i*2],(p[i*3]-820)/200)
+    close(sheet.uv[i*2+1],(p[i*3+2]+28)/10)
+  }
+  for(let i=0;i<sheet.faces.length;i+=3){
+    const [a,b,c]=sheet.faces.slice(i,i+3).map(v=>3*v)
+    const signed=((p[b+2]-p[a+2])*(p[c]-p[a])-(p[b]-p[a])*(p[c+2]-p[a+2]))/2
+    assert.ok(signed>0)
+    area+=signed
+    const mid=ground.height((p[a]+p[b]+p[c])/3,(p[a+2]+p[b+2]+p[c+2])/3)
+    close(mid,[a,b,c].reduce((t,j)=>t+ground.height(p[j],p[j+2])/3,0),.035)
+  }
+  close(area,2000)
+})
+
