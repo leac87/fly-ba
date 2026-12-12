@@ -1,3 +1,4 @@
+import {aerialView} from './stream-work'
 import * as T from 'three'
 import {Batch,paint,panel} from './shapes'
 import {grounds} from './sites'
@@ -63,13 +64,15 @@ export function stadiums(parent:T.Group,solids:Solid[]){
     parent.add(group)
     return {site,group,simple,detail:null as T.Group|null}
   })
+  let airborne=false
   return (s:State)=>{
+    airborne=aerialView(s,airborne)
     let changed=false
     groundsInScene.forEach((record,i)=>{
       const {site,detail,simple,group}=record
       const distance=Math.hypot(s.x-site.x,s.z-site.z,s.y)
       group.visible=distance<5200
-      if(!detail&&distance<450){
+      if(!airborne&&!detail&&distance<450){
         record.detail=model(i,solids,true).group
         parent.add(record.detail)
         simple.visible=false;changed=true

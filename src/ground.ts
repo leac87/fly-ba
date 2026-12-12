@@ -198,8 +198,15 @@ export function terrain(group:T.Group,data:Atlas){
   // Local tiles allow the open cuts to continue through the backing surface
   // while keeping the covered portions of the tunnels intact.
   const base=new Sheet()
+  const backing=new Map<number,Sheet>()
   function floor(x:number,z:number,w:number,d:number){
-    base.polygon([x,z,x+w,z,x+w,z+d,x,z+d],-.45,'#687176',1,0)
+    let part=base
+    if(w===384&&d===384){
+      const key=Math.floor(x/2304)*100+Math.floor(z/2304)
+      if(!backing.has(key))backing.set(key,new Sheet())
+      part=backing.get(key)!
+    }
+    part.polygon([x,z,x+w,z,x+w,z+d,x,z+d],-.45,'#687176',1,0)
   }
   const minX=-16128,maxX=4992,minZ=-10368,maxZ=12672
   floor(-36000,-31000,62000,31000+minZ)
@@ -374,11 +381,13 @@ export function terrain(group:T.Group,data:Atlas){
   }
   spans.mount(group)
   const mat=pavementMaterial??=paving()
-  for(const surface of [base,...sheets.values()]){
+  const foundations=new Set([base,...backing.values()])
+  for(const surface of [...foundations,...sheets.values()]){
+    const floor=foundations.has(surface)
     motor.excavate.apply(surface)
-    if(data.elevation)refineGrade(surface,data.elevation,surface===base)
+    if(data.elevation)refineGrade(surface,data.elevation,floor)
     const mesh=surface.mesh(mat)
-    mesh.renderOrder=surface===base?11:10
+    mesh.renderOrder=floor?11:10
     mesh.matrixAutoUpdate=false
     if(surface!==base){
       mesh.geometry.computeBoundingSphere()

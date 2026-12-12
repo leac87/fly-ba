@@ -7,7 +7,7 @@ import type {State} from './flight'
 export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void){
   const span=SIZE*8
   const regions=new Set(atlas.tiles.map(([x,z])=>key(Math.floor(x/8),Math.floor(z/8))))
-  const plane=new T.PlaneGeometry(span,span,96,96)
+  const plane=new T.PlaneGeometry(span,span,48,48)
   const loader=new T.TextureLoader()
   const records=Array.from(regions,id=>{
     const [i,j]=id.split('_').map(Number)
@@ -36,11 +36,14 @@ export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void
     return mesh
   }
   return (s:State,preload=false)=>{
+    // At low altitude measured roads and building geometry cover the
+    // neighborhood. The photographic overlay fills gaps in distant LODs
+    // on climbs. Use a transition band to avoid unloading at the boundary.
     const radius=Math.min(17400,2600+s.y*4.8)
     for(const item of records){
       const d=Math.hypot(Math.max(0,Math.abs(s.x-item.x)-span*.5),Math.max(0,Math.abs(s.z-item.z)-span*.5))
-      if(d<radius+(preload?800:0)&&!item.mesh)item.mesh=show(item.id,item.x,item.z,preload)
-      else if(d>radius+900&&item.mesh){
+      if(s.y>205&&d<radius+(preload?800:0)&&!item.mesh)item.mesh=show(item.id,item.x,item.z,preload)
+      else if((s.y<150||d>radius+900)&&item.mesh){
         item.mesh.removeFromParent()
         item.mesh.material.map?.dispose()
         item.mesh.material.dispose()
