@@ -7,7 +7,7 @@ import {Walls} from './facades'
 import {Surfaces} from './city'
 import {frontages} from './fronts'
 import {hasCustomFront} from './corrientes'
-import {roadDetails,type Segment} from './ground'
+import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
 import {hit,type Solid,type State} from './flight'
 
@@ -178,6 +178,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
         new T.Color(hues[type]).multiplyScalar(.77+rng()*.44),a)
     }
   }
+  raisedSidewalks(g,tile[3]||[])
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
   b.mount(g)
