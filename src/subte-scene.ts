@@ -68,6 +68,18 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
   box(2.96,-3.052,0,.58,.129,1.73,'#5d605e')
   box(2.95,-.022,0,.43,.362,1.734,ink)
   box(2.703,-.179,0,.079,.094,1.489,'#ffedbd')
+  // Lit tile return on the half-landing. The line band meets both walls.
+  box(3.033,-1.541,0,.02,2.885,1.68,'#797b77')
+  for(let j=1;j<=12;j++){
+    const c=j===1?tint:j<=6?'#bdbbb0':j<11?'#928f86':'#656463'
+    box(3.014,.13-.244*j,0,.025,.229,1.668,c)
+  }
+  for(let k=-1;k<=1;k++)box(2.997,-1.515,k*.456,.012,2.911,.012,'#86857e')
+  box(2.979,-.787,0,.052,.449,1.606,ink)
+  board(2.947,-.787,0,1.591,.424,-half,'station')
+  box(2.956,-.532,0,.105,.053,1.61,'#fff8da')
+  box(2.886,-2.08,0,.071,.068,1.553,silver)
+  for(const v of [-.665,.665])box(2.943,-2.108,v,.106,.108,.038,steel)
   for(const side of [-1,1]){
     const v=.917*side
     box(0,-1.555,v,6.27,3.62,.137,'#9f998d')
