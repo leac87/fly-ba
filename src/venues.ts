@@ -13,6 +13,7 @@ export const highlights:Destination[]=[
   {x:695,z:841,label:'Colegio Nacional de Buenos Aires',note:'Bolívar 263',yaw:-pi/2,view:[705.6,840.5,-pi/2,.116]},
   {x:-12308,z:-499.75,label:'Villa Devoto School',note:'Pedro Morán 4441',yaw:-.591},
   {x:-5921,z:-6786,label:'Estadio Monumental',note:'River Plate',yaw:.75},
+  {x:1358.9,z:493.3,label:'Dique 3 · Alicia Moreau de Justo',note:'Puerto Madero',yaw:1.53,view:[1336.8,494.3,1.526,.271]},
   {x:1372,z:3611,label:'La Bombonera',note:'Boca Juniors',yaw:-.86},
   {x:-2573,z:-3915,label:'Planetario Galileo Galilei',note:'Palermo'},
   {x:-1017,z:-2499,label:'Floralis Genérica',note:'Recoleta'},
