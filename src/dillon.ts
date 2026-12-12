@@ -131,3 +131,71 @@ export function dillon(b:Batch,atlas:Atlas,solids:Solid[]){
   for(let i=-7;i<=7;i++)arc(cx+i*.69,15.91-Math.abs(i)*.28,front-.32,.297,.124,0,Math.PI,sand,7)
   b.foundation=undefined
 }
+
+export function dillonStreet(b:Batch,atlas:Atlas,signs:Sign[]){
+  const box=frame(b)
+  const foundation=atlas.elevation?.height(-6905.375,873.5)
+  b.foundation=foundation
+  function board(u:number,y:number,v:number,w:number,h:number,name:string,theme:string,ink:string,school=false){
+    signs.push({x:X(u,v),y,z:Z(u,v),foundation,a,width:w,h,name,theme,ink,school,site:school?942:undefined})
+  }
+  for(const [u,v] of [[2.48,-6.021],[50.93,-10.32]]){
+    for(let j=0;j<6;j++){
+      const x=u+(j-2.5)*.957
+      for(let k=0;k<5;k++){
+        box(x,2.35+k*.56,v+.266,.805,.496,.058,'#573322')
+        box(x,2.35+k*.56,v+.301,.691,.392,.052,'#855334')
+      }
+      box(x+.329,3.238,v+.351,.058,.328,.082,brass)
+    }
+    for(const side of [-1,1]){
+      const x=u+side*(u<10?5.26:4.82)
+      box(x,4.602,v+.263,.368,.676,.405,iron)
+      box(x,4.612,v+.473,.232,.434,.056,'#ded5b1')
+      box(x,4.979,v+.274,.492,.102,.499,iron)
+      for(let k=0;k<5;k++)
+        box(u+side*(3.126+k*.326),2.34-.321*k,v+1.22+k*.803,.057,.94,.074,iron)
+      box(u+side*3.78,2.212,v+2.83,.089,.093,3.748,iron,0,.381)
+    }
+    for(let i=-1;i<=1;i++)box(u+i*.343,.327,v+4.521,.206,.056,.263,'#d6a344')
+  }
+  board(53.03,3.17,-9.92,1.655,.573,'Instituto Monseñor Dillon','#533828','#e8d7ae',true)
+  b.foundation=undefined
+  for(const [l,r] of [[-39,1.15],[3.81,49.46],[52.4,103.4]]){
+    const n=Math.ceil((r-l)/3.23),step=(r-l)/n
+    for(let j=0;j<n;j++){
+      const u=l+(j+.5)*step
+      box(u,.558,0,step+.023,.775,.404,sand)
+      box(u,.565,.204,step-.36,.456,.051,stone)
+      box(u,.949,0,step+.049,.091,.471,milk)
+      box(u-step*.5,1.884,0,.11,2.021,.135,iron)
+      for(let k=0;k<16;k++)box(u+((k+.5)/16-.5)*step,1.89,0,.036,1.873,.043,iron)
+      for(const y of [1.12,2.45,2.61])box(u,y,0,step+.021,.047,.067,iron)
+    }
+  }
+  for(const [u,number] of [[2.48,921],[50.93,863]]){
+    box(u,.517,0,2.707,.61,.136,iron)
+    for(let j=-7;j<=7;j++)box(u+j*.18,1.86,0,.044,2.178-.053*Math.abs(j),.092,iron)
+    for(const side of [-1,1]){
+      box(u+side*1.38,1.73,0,.149,3.053,.161,iron)
+      box(u+side*.69,2.842,0,1.48,.074,.106,iron,-.28*side)
+    }
+    box(u,1.922,.042,2.82,.077,.081,iron)
+    signs.push({x:X(u+.967,.105),y:1.808,z:Z(u+.967,.105),a,width:.524,h:.224,
+      name:String(number),theme:'#f0ebde',ink:'#26282b'})
+    box(u,.207,-3.14,7.24,.158,6.38,'#ada59b')
+  }
+  for(const [l,r] of [[-34,-3.72],[8.81,44.58],[57.32,96]]){
+    box((l+r)/2,.167,-5.41,r-l,.172,10.33,'#718c45')
+    for(let x=l+1;x<r-1;x+=2.91)b.crown(X(x,-2.66),.672,Z(x,-2.66),1.68,.56,.767,'#4c6a3c',a)
+  }
+  for(const u of [-31,-21,-10.72,11,21.8,35,43.41,59,66.3,74.6,88.7,97]){
+    const h=7.4+1.26*Math.cos(u)
+    b.column(X(u,3.11),h*.406,Z(u,3.11),.299,h*.812,'#605045')
+    for(const side of [-1,1]){
+      box(u+side*.7,h*.64,3.11,.317,3.157,.294,'#655249',-side*.521)
+      b.crown(X(u+side*1.753,3.11),h,Z(u+side*1.753,3.11),3.28,3.331,3.16,side<0?'#527339':'#698441',u)
+    }
+    b.crown(X(u,2),h+2.68,Z(u,2),4.02,3.411,3.427,'#76964a',u*.36)
+  }
+}

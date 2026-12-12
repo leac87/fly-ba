@@ -25,6 +25,7 @@ import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
 import {schoolBuilding,type Letter} from './school-building'
 import {schoolStreet} from './school-streets'
+import {dillonStreet} from './dillon'
 import {reference} from './education'
 import {dwelling} from './residential'
 import {curbAccess} from './curb-access'
@@ -345,6 +346,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
+    if(site===942){dillonStreet(b,atlas,signs);continue}
     // Secondary school façades used to acquire generic retail display
     // windows. Keep registered tenants and independent ground-floor uses.
     if(site<0&&h4&&atlas.schoolProperties?.[smp]!==undefined&&

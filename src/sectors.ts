@@ -30,6 +30,7 @@ import {cutouts,innerTrim} from './cutouts'
 import {basins,courtPlants,poolSides} from './basins'
 import {natatorioInterior} from './aquatic-centre'
 import {maderoSheet,summerGardens} from './summer'
+import {dillon,dillonWing} from './dillon'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
@@ -255,7 +256,8 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     }
     const x=(left+right)/2,z=(low+high)/2,measured=p[0]/4,w=right-left,d=high-low
     const house=studyVolume(study,p)
-    const hall=rocaHall(x,z,measured),h=hall?17.2:house?.eave??measured
+    const school=cell==='-18_2'&&dillonWing(p[3],p[4])
+    const hall=rocaHall(x,z,measured),h=hall?17.2:school?12:house?.eave??measured
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
     if(replacedSection(p,x,z,h,atlas))continue
@@ -267,13 +269,14 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const hip=!holes&&code>=32&&survey&&!historic&&!hall?roofShape(p,survey[1][index-1]):undefined
     outline[1]=style
     const foundation=atlas.elevation?.height(x,z)
-    if(house)outline[0]=2*h
-    const solid:Solid={x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip}
+    if(house||school)outline[0]=2*h
+    const solid:Solid={x,z,w,d,h:house||school?h:measured,rotation:0,outline,elevation,foundation,roof:hip}
     if(raw)solid.courts=raw.map(r=>[0,0,...r.map(v=>v*.5)])
     solids.push(solid)
     walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
-    const wing=elevation?.school===undefined?undefined:wingFinish(atlas,elevation.school,h)
+    const wing=school?{style:29,levels:2,colour:new T.Color('#ece6d5')}:
+      elevation?.school===undefined?undefined:wingFinish(atlas,elevation.school,h)
     const levels=wing?.levels??floors(h,elevation),kind=elevation?.kind??0
     if(hall)hasHall=true
     else if(hip){
@@ -373,6 +376,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   poolSides(b,atlas,cell)
   if(cell==='-16_18')natatorioInterior(b)
   summerGardens(b,cell,solids)
+  if(cell==='-18_2')dillon(b,atlas,solids)
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
@@ -396,6 +400,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   for(const o of solids){
     if(++index%12===0)yield
     const {h,x,z,w,d,outline:p}=o
+    if(p&&name==='-18_2'&&dillonWing(p[2]*2,p[3]*2))continue
     if(o.roof){
       b.foundation=o.foundation
       tileTrim(b,o.roof,h)
@@ -492,6 +497,7 @@ function* flightDetails(solids:Solid[],seed:number){
   for(const o of solids){
     if(++n%24===0)yield
     const {outline:p,h,x,z,w,d,elevation}=o
+    if(p&&h===12&&dillonWing(p[2]*2,p[3]*2))continue
     if(!p||h<3.9||w*d<34||o.roof)continue
     b.foundation=o.foundation
     const kind=elevation?.kind??0
