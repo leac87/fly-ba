@@ -13,7 +13,9 @@ export type Front=[number,number,number,number,number,number,number,number,numbe
 export type Civic=[number,number,number,number,string,string]
 export type Tile=[number[][],Front[],number[][]]
 export type Skyline=[number,number,number[]][]
+export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  schools:Record<number,Campus>
   rail:Railway[]
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
@@ -80,11 +82,20 @@ export function title(str:string){
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
 export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;view?:[number,number,number,number]}
-export function schoolNames(name:string){
+export function primaryHeading(school?:Campus){
+  if(!school?.[1])return ''
+  const [,,number,district]=school
+  return (number?'ESCUELA Nº '+number:'ESCUELA PRIMARIA')+(district?'  ·  D.E. '+district:'')
+}
+export function schoolNames(name:string,school?:Campus){
   const names=name.split(' / ')
   function score(s:string){
     return /^(PROGRAMA |CURSOS |CENTRO EDUCATIVO DE NIVEL|CENTRO ACTIVIDADES)/i.test(s)?2:
       /^(COLEGIO|INSTITUTO|ESC\.|ESCUELA|LICEO|JARD[IÍ]N)/i.test(s)?0:1
+  }
+  if(school?.[1]){
+    names.splice(school[5],1)
+    return [school[1],...names.sort((a,b)=>score(a)-score(b))]
   }
   return names.sort((a,b)=>score(a)-score(b))
 }
@@ -93,7 +104,7 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const [x,z,kind,name,address,,ax,az,heading]=p
   const base=address||kind.replaceAll('_',' ')
   const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
-  const names=p[5]===1?schoolNames(name):[name.split(' / ')[0]]
+  const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
@@ -169,7 +180,13 @@ export function stationStops(data:Atlas){
 export function directory(data:Atlas,doors:Doors={}){
   const trainStations=railStops(data.rail||[]).map(p=>p.item)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
-  const sites=data.places.map(p=>simplify(p[3]+' '+p[4]))
+  const sites=data.places.map((p,i)=>{
+    const school=data.schools?.[i]
+    return simplify(p[3]+' '+p[4]+(school?' '+school[1]+' '+school[4]:''))
+  })
+  // Searching "Havanna Caballito" should find shops in the barrio even
+  // when its name is missing from the source address.
+  const districts=data.districts.map(d=>({d,name:simplify(d[0])})).sort((a,b)=>b.name.length-a.name.length)
   const names=data.names.map(simplify)
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
@@ -187,8 +204,17 @@ export function directory(data:Atlas,doors:Doors={}){
       if(k.includes(q))results.push([k===q?-10:-3,item])
     }
     const words=q.split(' ')
+    const primary=q.match(/^(?:esc|escuela)(?: primaria)?(?: n| no| nro| numero)?\s*0*(\d{1,2})(?:\s*(?:d e|de|distrito escolar|distrito)?\s*0*(\d{1,2}))?$/)
+    if(primary){
+      for(const [key,school] of Object.entries(data.schools||{})){
+        if(!school[2]||school[2]!==+primary[1]||primary[2]&&+primary[2]!==school[3])continue
+        const item=atSite(data,+key)
+        item.label='Escuela Nº '+school[2]+' D.E. '+school[3]+' · '+item.label
+        results.push([-12,item])
+      }
+    }
     for(const {item,text} of stations){
-      if(!words.every(w=>text.includes(w)))continue
+      if(!words.every(w=>w.length===1?text.split(' ').includes(w):text.includes(w)))continue
       const name=simplify(item.label),stop=name.replace(/^(subte|metrobus|estacion) /,'')
       const weight=name===q?-8:stop===q?-4.8:/^(subte|metrobus|estacion|tren)\b/.test(q)?-3:1
       results.push([weight+text.length/500,item])
@@ -218,12 +244,18 @@ export function directory(data:Atlas,doors:Doors={}){
         if(unique.size>=15)break
       }
     }
+    const area=districts.find(({name})=>q.endsWith(' '+name)||q.startsWith(name+' '))
+    const local=area?(q.endsWith(' '+area.name)?q.slice(0,-area.name.length-1):q.slice(area.name.length+1)):''
+    const parts=local.split(' ')
+    const used=new Set(results.map(([,d])=>d.site))
     for(let i=0;i<sites.length;i++){
-      const s=sites[i]
-      if(!words.every(w=>s.includes(w)))continue
-      const p=data.places[i]
-      const item=atSite(data,i,q)
-      const weight=s===q||simplify(item.label)===q?-4:s.startsWith(q)?0:s.includes(q)?1:3
+      const s=sites[i],p=data.places[i]
+      if(used.has(i))continue
+      const inArea=area&&parts.every(w=>s.includes(w))&&contains(area.d,3,p[6]===undefined?p[0]:p[6]/4,p[7]===undefined?p[1]:p[7]/4)
+      if(!inArea&&!words.every(w=>s.includes(w)))continue
+      const item=atSite(data,i,inArea?local:q)
+      const name=simplify(item.label)
+      const weight=s===q||name===q?-4:inArea&&name===local?-3:inArea&&s.startsWith(local)?-1:s.startsWith(q)?0:s.includes(q)?1:3
       results.push([weight+Math.min(.99,s.length/250),item])
       if(results.length>1400&&q.length<3)break
     }
