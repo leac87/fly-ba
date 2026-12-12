@@ -45,7 +45,7 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
     const roof=code&31?paint:terrace[row[2]]
     const cap=span.length,raw=wells?.[n],holes=raw?cutouts(raw,1):[]
     const path:T.Vector2[]=[]
-    height=Math.min(255,Math.round(2*h))
+    height=Math.min(127,Math.max(1,Math.round(2*h)))
     for(let k=3;k<row.length;k+=2)path.push(new T.Vector2(row[k],row[k+1]))
     if(!raw&&code>=32&&survey){
       const hip=roofShape(row,survey[1][n])
@@ -86,7 +86,7 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
       const x=Math.round(a*2),z=Math.round(b*2),r=Math.min(6,1+h*.28)*4
       const base=atlas.elevation?.height(x*.25,z*.25)??0
       const tint=leaves[type]??leaves[0],k=span.length
-      height=0
+      height=128+Math.min(127,Math.round(2*h))
       vertex(x,base+h,z,tint)
       vertex(x,base+h*.25,z,tint,.32)
       for(let n=0;n<5;n++){
