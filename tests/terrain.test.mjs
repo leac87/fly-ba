@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
-import {ElevationGrid} from '../src/terrain.ts'
+import {ElevationGrid,foundationDepth} from '../src/terrain.ts'
 import {topography} from '../src/topography.ts'
 import {refineGrade} from '../src/grade.ts'
 import {Batch} from '../src/shapes.ts'
@@ -167,5 +167,25 @@ test('graded paving follows the Corrientes descent without losing its UVs or win
     close(mid,[a,b,c].reduce((t,j)=>t+ground.height(p[j],p[j+2])/3,0),.035)
   }
   close(area,2000)
+})
+
+test('the foundations span the drop to the lowest corners of every survey footprint',()=>{
+  let count=0
+  for(const [i,j] of data.tiles){
+    for(const p of unpack(i+'_'+j)[0]){
+      let left=Infinity,right=-Infinity,top=Infinity,bottom=-Infinity,low=Infinity,high=-Infinity
+      for(let k=3;k<p.length;k+=2){
+        const x=p[k]*.25,z=p[k+1]*.25,h=ground.height(x,z)
+        left=Math.min(left,x);right=Math.max(right,x)
+        top=Math.min(top,z);bottom=Math.max(bottom,z)
+        low=Math.min(low,h);high=Math.max(high,h)
+      }
+      const base=ground.height((left+right)*.5,(top+bottom)*.5)
+      assert.ok(base-foundationDepth(right-left,bottom-top)<low)
+      assert.ok(base+p[0]*.25>high+.24)
+      count++
+    }
+  }
+  assert.ok(count>1200000)
 })
 
