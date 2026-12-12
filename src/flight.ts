@@ -50,7 +50,7 @@ export function hit(s:State, solids:Solid[]):Crash | null {
   return null
 }
 
-export function fly(s:State, input:Controls, dt:number, returning:boolean) {
+export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
   // Coordinated turns with a little rudder assist, especially at low speed.
   const home = Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2)
   const turn = returning ? clamp(angleDelta(s.yaw,home)*2,-1,1) : input.turn
@@ -60,10 +60,14 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean) {
   s.pitch = approach(s.pitch, targetPitch, 3.2,dt)
   s.speed = clamp(s.speed + input.gas*dt*11 - Math.sin(s.pitch)*dt*2.6, 15, 55)
   s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*0.36) * dt
+  const x=s.x,z=s.z
   const dist = dt*s.speed
   s.x += Math.sin(s.yaw)*Math.cos(s.pitch)*dist
   s.z -= Math.cos(s.yaw)*Math.cos(s.pitch)*dist
   s.y += Math.sin(s.pitch)*dist
+  // Free flight holds a level path over rising and falling ground.
+  // Instruments, obstacles and runway operations use local clearance.
+  if(ground)s.y+=ground.height(x,z)-ground.height(s.x,s.z)
   if (s.y > HEIGHT_LIMIT) {
     s.y = HEIGHT_LIMIT
     s.pitch = Math.min(s.pitch,0)
