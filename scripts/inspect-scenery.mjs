@@ -128,7 +128,7 @@ B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
 const buses=selected.some(p=>p.item.bus)?colectivos(floor,atlas.buses):null
-const rail=process.env.RAIL_TIME||ids.some(id=>/^T(?:RAINS|\d+)$/.test(id))?railways(floor,atlas.rail,atlas.trackside):null
+const rail=process.env.RAIL_TIME||ids.some(id=>/^T(?:RAINS|\d+)$/.test(id))?railways(floor,atlas.rail,atlas.trackside,streets):null
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
 const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
