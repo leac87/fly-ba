@@ -92,6 +92,14 @@ const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
+if(process.env.ADDRESSES){
+  const search=directory(atlas,unpack('doors')).search
+  for(const [id,address] of Object.entries(JSON.parse(process.env.ADDRESSES))){
+    const item=search(address).find(t=>t.note==='Surveyed parcel')
+    if(!item)throw Error('No surveyed parcel for '+address)
+    selected.push({id,item})
+  }
+}
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
 }
