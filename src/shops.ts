@@ -1,0 +1,194 @@
+// Shop names come from the directory. Draw small original signs in the
+// shared vector atlas so even dense commercial streets use a single batch.
+type Ctx=CanvasRenderingContext2D
+const cream='#fffaf0'
+const styles:Record<string,[string,string]>={
+  farmacity:['#fffef4','#f46436'],carrefour:['#002e6b','#f2f8f6'],dia:['#d51e25',cream],
+  coto:['#d8202f',cream],disco:['#d1202a',cream],loteria:['#126da2',cream],
+  havanna:['#f1bc36','#4b281d'],bonafide:['#462520','#f7ded1'],cafe:['#422a24',cream],
+  mostaza:['#252225',cream],army:['#473631',cream],res:['#c4222b',cream],
+  galicia:['#ee6928','#fff'],santander:['#df2025','#fff'],bbva:['#073364','#fff'],
+  ciudad:['#0098c9',cream],nacion:['#12677b','#fff'],correo:['#ffce24','#003972'],
+  open:['#862439','#fff6e7'],grido:['#f3faf9','#1c5192'],freddo:['#211f22',cream],
+  kentucky:['#262023','#f34b46'],starbucks:['#133829',cream],subway:['#007543',cream],
+  ypf:['#1157a0','#fff']
+}
+const matches:Record<string,string>={
+  'farmacity':'farmacity','carrefour express':'carrefour','carrefour market':'carrefour','carrefour':'carrefour',
+  'dia':'dia','dia market':'dia','dia argentina':'dia','supermercados dia':'dia','coto':'coto',
+  'disco':'disco','loteria de la ciudad':'loteria','havanna':'havanna','cafe martinez':'cafe',
+  'bonafide':'bonafide','mostaza':'mostaza','army':'army','res':'res','santander':'santander',
+  'santander rio':'santander','banco santander':'santander','galicia':'galicia','banco galicia':'galicia',
+  'bbva':'bbva','bbva argentina':'bbva','bbva frances':'bbva','banco ciudad':'ciudad','banco nacion':'nacion',
+  'correo argentino':'correo','open 25':'open','open 25 hs':'open','grido':'grido','freddo':'freddo',
+  'kentucky':'kentucky','starbucks':'starbucks','subway':'subway','ypf':'ypf'
+}
+export function shopStyle(key:string){
+  if(!Object.hasOwn(matches,key))return
+  const id=matches[key], [base,ink]=styles[id]
+  return {id,base,ink}
+}
+function disc(c:Ctx,x:number,y:number,r:number,fill:string){
+  c.fillStyle=fill;c.beginPath();c.arc(x,y,r,0,Math.PI*2);c.fill()
+}
+function poly(c:Ctx,color:string,...p:number[]){
+  c.beginPath();c.moveTo(p[0],p[1])
+  for(let i=2;i<p.length;i+=2)c.lineTo(p[i],p[i+1])
+  c.closePath();c.fillStyle=color;c.fill()
+}
+function text(c:Ctx,value:string,x:number,y:number,size:number,max:number,color:string,font='Arial',weight='bold'){
+  c.fillStyle=color;c.textAlign='center';c.textBaseline='middle'
+  c.font=weight+' '+size+'px '+font
+  c.fillText(value,x,y,Math.max(1,max))
+}
+function drawCross(c:Ctx,x:number,y:number,s:number,color:string){
+  c.fillStyle=color
+  c.fillRect(x-s/2,y-s/6,s,s/3)
+  c.fillRect(x-s/6,y-s/2,s/3,s)
+}
+export function emblem(c:Ctx,id:string,x:number,y:number){
+  c.save();c.translate(x,y)
+  const ink=styles[id]?.[1]||'#ffffff'
+  switch(id){
+    case 'farmacity':
+      disc(c,0,0,24,'#b7c62f')
+      drawCross(c,0,0,29,'#ffffff')
+      break
+    case 'chemist':
+      drawCross(c,0,0,55,'#0d4931')
+      drawCross(c,0,0,49,'#16c168')
+      drawCross(c,0,0,42,'#e9ffef')
+      drawCross(c,0,0,34,'#16be69')
+      break
+    case 'carrefour':
+      c.fillStyle='#fff';c.beginPath();c.roundRect(-31,-23,62,46,11);c.fill()
+      poly(c,'#e42b34',-27,0,-5,-19,-10,0,-5,19)
+      poly(c,'#154f9f',27,0,4,-19,-3,-18,-1,0,-3,18,4,19)
+      disc(c,5,0,6,'#fff')
+      break
+    case 'dia':
+      poly(c,ink,-26,-15,-11,-23,24,-23,24,23,-11,23,-26,10)
+      disc(c,-18,-4,2.7,'#c8242d')
+      text(c,'%',4,2,36,33,'#cc1924','Arial','900')
+      break
+    case 'loteria':
+      for(let j=0;j<8;j++){
+        c.rotate(Math.PI/4)
+        poly(c,j%2?'#effafb':'#63c9f4',-4,7,-8,22,0,27,8,22,4,7)
+      }
+      disc(c,0,0,6.6,'#ffcc28')
+      break
+    case 'santander':
+      c.fillStyle='#fff';c.beginPath();c.ellipse(0,9,25,10,0,0,7);c.fill()
+      for(let i=-1;i<=1;i++){
+        c.save();c.translate(8*i,Math.abs(i)*8)
+        c.beginPath();c.moveTo(0,-26);c.bezierCurveTo(-17,-7,5,-6,1,11);c.bezierCurveTo(16,-5,-5,-12,0,-26);c.fill();c.restore()
+      }
+      break
+    case 'galicia':
+      for(let i=-1;i<=1;i++){
+        c.save();c.translate(i*14,0)
+        poly(c,'#fff',-8,-17,-2,-21,7,-7,7,15,2,21,-8,6)
+        c.restore()
+      }
+      break
+    case 'nacion':
+      poly(c,ink,-25,-9,0,-23,25,-9)
+      for(let x=-17;x<22;x+=8.5)c.fillRect(x-2.2,-6,4.4,20)
+      c.fillRect(-24,16,48,4)
+      break
+    case 'cafe':case 'bonafide':case 'havanna':
+      disc(c,0,0,25,ink);disc(c,0,0,23,styles[id][0]);disc(c,0,0,20,ink)
+      text(c,id==='cafe'?'M':id==='bonafide'?'B':'H',0,2,33,31,styles[id][0],'Georgia','italic bold')
+      break
+    case 'open':
+      disc(c,0,0,25,'#fff8e9');disc(c,0,0,23,'#cc2334')
+      text(c,'25',0,2,35,41,'#fff')
+      break
+    case 'coto':case 'bbva':case 'ypf':
+      text(c,id.toUpperCase(),0,1,24,56,'#fff','Arial','900')
+      break
+  }
+  c.restore()
+}
+
+export const blades=new Set(['chemist','farmacity','carrefour','dia','loteria','nacion','coto','bbva','santander','galicia','havanna','cafe','bonafide','open','ypf'])
+export function signFace(c:Ctx,id:string,width:number,name:string){
+  const [base,ink]=styles[id]
+  const center=width/2
+  c.save()
+  c.translate(center,0)
+  const span=Math.min(width-14,351)
+  const word=(s:string,size:number,limit=275,font='Arial',weight='bold',color=ink)=>text(c,s,0,34,size,Math.min(limit,span),color,font,weight)
+  const logo=(s:string,size:number,limit:number,font='Arial',weight='bold')=>{
+    const w=Math.min(limit,span-63)
+    emblem(c,id,-w*.5-3,32)
+    text(c,s,31,34,size,w,ink,font,weight)
+  }
+  c.shadowColor='#13101942';c.shadowOffsetY=1.4
+  switch(id){
+    case 'farmacity':logo('farmacity',48,227,'Arial','900');break
+    case 'carrefour':{
+      const express=/express/i.test(name),market=/market/i.test(name)
+      const band=express?'#60a53b':market?'#d63643':base
+      if(express||market){
+        const w=Math.min(span,296)
+        c.fillStyle=band;c.fillRect(26,0,center,64)
+        poly(c,band,6,64,27,0,32,64)
+        emblem(c,id,-w*.5+33,32)
+        text(c,'Carrefour',-w*.25+37,34,29,w*.5-64,ink,'Georgia')
+        text(c,express?'express':'market',w*.25+11,34,35,w*.5-33,ink,'Arial','italic bold')
+      }else logo('Carrefour',43,226,'Georgia')
+      break
+    }
+    case 'dia':logo('DIA',55,104,'Arial','900');break
+    case 'coto':
+      c.fillStyle=cream
+      for(const d of [-1,1])for(const y of [20,30,40])c.fillRect(d===1?91:-center,y,Math.max(0,center-91),4)
+      word('COTO',53,159,'Arial','900');break
+    case 'disco':word('DISCO',47,182,'Arial','italic bold');break
+    case 'loteria':
+      emblem(c,id,-Math.min(98,span/2-28),32)
+      text(c,'LOTERÍA',31,24,32,Math.min(158,span-69),ink,'Arial','900')
+      text(c,'DE LA CIUDAD',31,46,17,Math.min(152,span-69),ink)
+      break
+    case 'havanna':
+      for(const y of [6,56]){c.fillStyle='#70411d';c.fillRect(-center,y,width,1.5)}
+      word('HAVANNA',43,284,'Georgia')
+      break
+    case 'cafe':
+      logo('Café Martínez',40,251,'Georgia','italic bold')
+      break
+    case 'bonafide':word('Bonafide',53,237,'Georgia','italic bold');break
+    case 'mostaza':case 'army':
+      c.fillStyle='#8c847b36'
+      for(let x=-center;x<center;x+=4.6)c.fillRect(x,0,1.2,64)
+      c.fillStyle='#d5d3cc';c.fillRect(-center,4,width,2);c.fillRect(-center,58,width,2)
+      word(id.toUpperCase(),50,297,'Georgia');break
+    case 'res':word('RES',55,130,'Arial','900');break
+    case 'santander':logo('Santander',43,199,'Georgia');break
+    case 'galicia':logo('Galicia',45,146);break
+    case 'bbva':word('BBVA',53,173,'Arial','900');break
+    case 'nacion':logo('Banco Nación',41,286,'Georgia','normal');break
+    case 'ciudad':word('Banco Ciudad',43,281);break
+    case 'correo':word('Correo Argentino',39,302,'Arial','italic bold');break
+    case 'open':{
+      const w=Math.min(121,(span-65)*.61)
+      text(c,'OPEN',-47,34,40,w,ink,'Arial','900')
+      emblem(c,id,w*.5-14,32);text(c,'HS!',w*.5+35,35,26,40,ink)
+      break
+    }
+    case 'grido':
+      c.fillStyle='#1666af';c.beginPath();c.ellipse(0,32,Math.min(97,span*.47),28,-.05,0,2*Math.PI);c.fill()
+      c.rotate(-.037);word('Grido',46,149,'Arial','italic bold','#ffffff');break
+    case 'freddo':word('Freddo',51,201,'Georgia','normal');break
+    case 'kentucky':word('Kentucky',49,251,'Georgia','italic bold');break
+    case 'starbucks':word('STARBUCKS',42,296,'Arial','900');break
+    case 'subway':
+      text(c,'SUB',-Math.min(span*.24,58),34,49,Math.min(111,span*.46),'#ffcd26','Arial','italic bold')
+      text(c,'WAY',Math.min(span*.245,61),34,49,Math.min(121,span*.49),ink,'Arial','italic bold')
+      break
+    case 'ypf':word('YPF',55,131,'Arial','900');break
+  }
+  c.restore()
+}
