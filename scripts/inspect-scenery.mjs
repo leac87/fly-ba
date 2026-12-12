@@ -326,7 +326,6 @@ function display(o){
     }
     for(let j=0;j<Math.min(idx?.length??pos.count,g.drawRange.count);j+=3){
       const A=idx?idx[j]:j,D=idx?idx[j+1]:j+1,E=idx?idx[j+2]:j+2
-      const tex=finish&&finish.getX(A)!==11?null:layer
       const ia=A*5,ib=D*5,ic=E*5
       const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
       // Clip triangles straddling the eye, especially road surfaces. Keep
@@ -348,6 +347,7 @@ function display(o){
       }
     }
     function triangle(A,D,E,ia,ib,ic){
+      const tex=finish&&finish.getX(A)!==11?null:layer
       const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
       const x=points[ia],y=points[ia+1],u=points[ib],v=points[ib+1],s=points[ic],t=points[ic+1]
       const lo=Math.max(0,Math.ceil(Math.min(x,u,s))),hi=Math.min(W-1,Math.floor(Math.max(x,u,s)))
