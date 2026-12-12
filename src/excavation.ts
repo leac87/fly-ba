@@ -54,16 +54,16 @@ export class Excavation{
     }
   }
   add(loop:Point[]){
-        const x=loop.map(p=>p[0]),z=loop.map(p=>p[1])
-        const h={loop,left:Math.min(...x),right:Math.max(...x),top:Math.min(...z),bottom:Math.max(...z)}
-        this.left=Math.min(this.left,h.left);this.right=Math.max(this.right,h.right)
-        this.top=Math.min(this.top,h.top);this.bottom=Math.max(this.bottom,h.bottom)
-        this.count++
-        for(let i=Math.floor(h.left/span);i<=Math.floor(h.right/span);i++)for(let j=Math.floor(h.top/span);j<=Math.floor(h.bottom/span);j++){
-          const key=i*2048+j
-          if(!this.grid.has(key))this.grid.set(key,[])
-          this.grid.get(key)!.push(h)
-        }
+    const x=loop.map(p=>p[0]),z=loop.map(p=>p[1])
+    const h={loop,left:Math.min(...x),right:Math.max(...x),top:Math.min(...z),bottom:Math.max(...z)}
+    this.left=Math.min(this.left,h.left);this.right=Math.max(this.right,h.right)
+    this.top=Math.min(this.top,h.top);this.bottom=Math.max(this.bottom,h.bottom)
+    this.count++
+    for(let i=Math.floor(h.left/span);i<=Math.floor(h.right/span);i++)for(let j=Math.floor(h.top/span);j<=Math.floor(h.bottom/span);j++){
+      const key=i*2048+j
+      if(!this.grid.has(key))this.grid.set(key,[])
+      this.grid.get(key)!.push(h)
+    }
   }
   apply(s:Surface){
     if(!this.count)return
