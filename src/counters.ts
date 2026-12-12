@@ -102,3 +102,95 @@ function entryDoor(s:Shop,x:number,accent:string){
   }
   b(x,.244,.408,door,.045,.388,'#a8a397')
 }
+
+function pharmacyBay(s:Shop,x:number,index:number,accent:string){
+  const {site,brand,block:b,top,bay,print,window,seed}=s
+  const city=brand==='farmacity',featured=site===1898||site===1887
+  const span=bay-.138,h=top-.393
+  const broad=city&&(index===0||index===1&&featured)||!brand&&(seed+index)%5===2
+  if(broad){
+    const type:Print=site===1898||site===1887?'solar':(index+seed)%2?'piel':'belleza'
+    print(x,h*.5+.152,.276,span,h-.073,type)
+    for(const k of [-1,1])b(x+k*(span-.072)/2,h*.5+.167,.322,.056,h,.089,white)
+  }else{
+    if((index+seed)%2===1)print(x,h*.5+.145,.26,span,h,'perfumeria')
+    else window(x,h*.5+.145,.26,span,h,'chemist',!!(seed&8))
+    const side=x<0?1:-1
+    const u=x+side*span*.214,v=1.318+((seed>>>8)%3)*.082
+    const w=Math.min(.764,span*.412),height=Math.min(w*1.21,top-.94)
+    const kind:Print=brand?index%2?'belleza':'piel':index%2?'recetas':'turnos'
+    b(u,v,.298,w+.046,height+.039,.061,white)
+    print(u,v,.337,w,height,kind)
+    b(x,.896,.292,span,.063,.041,accent)
+    if(city)b(x,.787,.292,span,.035,.041,accent)
+  }
+  b(x,h+.108,.352,bay,.094,.106,white)
+  b(x,.32,.319,bay-.08,.165,.139,brand?white:accent)
+}
+
+function groceryBay(s:Shop,x:number,index:number,accent:string){
+  const {block:b,window,print,brand,site,seed,bay,top}=s
+  const dark=site===2142||site===28001||site===2746
+  const frame=dark?'#403c38':brand==='carrefour'?'#889893':shade
+  const span=bay-.135,r=(seed>>>9)+index*5
+  const mural=brand!=='dia'&&!dark&&r%5===0
+  if(mural)print(x,top*.5+.125,.273,span,top-.211,r%2?'frutas':'pan')
+  else{
+    window(x,top*.5+.135,.257,span,top-.155,'market',r%2===1)
+    const posted=brand||r%4!==1
+    if(posted){
+      const w=Math.min(span*.8,site===2142?.845:1.421),h=Math.min(1.524,top-1.052,w*1.444)
+      const u=x+(r%2?1:-1)*Math.min((span-w)*.27,.166),y=1.433
+      const art:Print=site===2142||r%3===0?'volante':r%3===1?brand==='dia'?'ofertas':'especiales':'compras'
+      for(const d of [-.36,.36]){
+        const length=top-y-h*.5
+        b(u+w*d,top-length*.5,.326,.014,length,.012,steel)
+      }
+      b(u,y,.311,w+.044,h+.044,.041,white)
+      print(u,y,.345,w,h,art)
+      for(const side of [-1,1])b(u,y+side*h*.5,.364,w+.059,.025,.047,frame)
+    }
+    if(r%2===0)b(x,.579,.28,span,.075,.029,accent)
+  }
+  b(x,.385,.311,span,.34,.19,frame)
+  b(x,.554,.353,span,.056,.162,steel)
+}
+
+function kioskBay(s:Shop,x:number,index:number,accent:string){
+  const {seed,site,brand,block:b,print,bay,top,entry,count}=s
+  const left=index<entry,drink=(seed%2===0?left:!left)||site===8799&&index>1
+  const frame=brand==='jevi'?'#2f53a4':brand==='open'?'#68212e':shade
+  const high=top-.173,span=bay-.115
+  if(drink){
+    const n=span>1.79?2:1
+    for(let i=0;i<n;i++){
+      const u=x+span*((i+.5)/n-.5),v=span/n
+      const blue=(seed+index+i)%2===0
+      b(u,.175+high*.5,.308,v-.025,high,.212,blue?'#244686':'#962530')
+      print(u,.179+high*.5,.424,v-.135,high-.113,blue?'heladera':'gaseosas')
+      b(u+.08,1.135,.46,.035,.577,.069,steel)
+    }
+    if((site===8799||seed%4===0)&&count>2){
+      const d=Math.min(span-.089,1.368)
+      b(x,.611,.687,d,.781,.528,white)
+      print(x,.623,.966,d-.081,.658,'helados')
+      b(x,1.019,.697,d+.044,.078,.6,'#55a3bb')
+      b(x,1.06,.715,d-.083,.023,.405,'#84adb9')
+      b(x,1.074,.699,.028,.034,.472,steel)
+    }
+    return
+  }
+  print(x,high*.5+.181,.254,span,high,index%2?'snacks':'chocolates')
+  const width=span-.044
+  b(x,.697,.441,width,.944,.441,frame)
+  print(x,.676,.672,width-.056,.741,seed%2?'mostrador':'golosinas')
+  b(x,1.146,.559,span,.08,.481,steel)
+  const n=Math.max(3,Math.round(width/.326))
+  for(let j=0;j<n;j++){
+    const u=x+width*((j+.5)/n-.5)
+    b(u,1.273,.472,width/n-.041,.21,.223,[accent,'#bc442d','#24478b','#ce9b36'][(seed+j)%4])
+    b(u,1.286,.589,width/n*.624,.058,.025,cream)
+  }
+  for(const side of [-1,1])b(x+side*(span-.091)*.5,1.683,.476,.051,1.11,.081,frame)
+  b(x,2.213,.473,span,.075,.097,frame)
+}
