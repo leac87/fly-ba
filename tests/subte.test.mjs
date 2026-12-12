@@ -56,7 +56,7 @@ test('the Subte directory distinguishes stations, stair approaches, elevators an
 })
 
 test('all portal meshes agree with the register and their moving treads stay paired with their edges',async()=>{
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   try{
     const {entrance,escalators}=await server.ssrLoadModule('/src/subte-scene.ts')
     for(const {p} of views){
