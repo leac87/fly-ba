@@ -11,6 +11,7 @@ import {parcelPicker} from './parcel-view'
 import {stations,canopyVolume} from './forecourts'
 import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
+import {inPark,treeProfiles,treeFamily} from './tree-forms'
 import {replacedVolume} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
@@ -141,8 +142,12 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   const {nearPost}=streetCorners(atlas)
   const transit=subteClearance(atlas)
   const trees:number[][]=[]
-  for(const tree of tile[2]){
-    const [u,v,h,type]=tree
+  const measurements=treeProfiles(atlas.groves?.[cell],tile[2].length)
+  for(const [n,tree] of tile[2].entries()){
+    const [u,v,h,original]=tree
+    const profile=measurements?.[n]??0
+    const family=treeFamily(original,profile)
+    const type=family===1?1:family===20||family===4?4:original
     if(blocked(u,v))continue
     const id=u+'/'+v
     if(seen.has(id))continue
@@ -157,7 +162,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       const dx=f[0]/4-x,dz=f[1]/4-z,d=dx*dx+dz*dz
       if(d<cost&&d<210){cost=d;nearest=f}
     }
-    if(nearest){
+    if(nearest&&!inPark(profile)){
       const [ax,az,r,w,,,site]=nearest
       const nx=Math.sin(r*.001),nz=Math.cos(r*.001)
       const depth=(x-ax/4)*nx+(z-az/4)*nz
@@ -220,7 +225,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
-    trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0])
+    trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0,profile])
   }
   // Distinct trees sharing an address were skipped by the coordinate pass
   // above. Reuse each one's own surveyed species group and height, placing
@@ -231,7 +236,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     const x=row[i+1]/10,z=row[i+2]/10
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
     const trim=nearPost(x,z,canopy,true)||h<9
-    trees.push([x*2,z*2,h,type,trim?1:0])
+    trees.push([x*2,z*2,h,type,trim?1:0,measurements?.[row[i]]??0])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76)&&!blocked(u,v))
   const field=atlas.fields?.crowns[cell]
@@ -403,7 +408,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
     roadDetails(b,roads.slice(i,i+24),cell,undefined,undefined,'paint')
     yield
   }
-  for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,false,!!trim)
+  for(const [u,v,h,type,trim,profile] of tile[2])censusTree(b,u,v,h,type,false,!!trim,profile)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
   return {g,solids}
@@ -482,7 +487,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     if(w*d>68&&h>=4.2)roofEquipment(o.roof||o.terrace?undefined:b,p,h,x,z,kind,rng,false,o.courts)
   }
   b.foundation=undefined
-  for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
+  for(const [u,v,h,type,trim,profile] of tile[2])censusTree(b,u,v,h,type,true,!!trim,profile)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   yield
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation,tile[2],atlas.corners?.inlets?.[name])
