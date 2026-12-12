@@ -1,3 +1,4 @@
+import {house,type Context} from './houses'
 import type {Finish} from './displays'
 
 type Box=(u:number,y:number,v:number,w:number,h:number,d:number,tint:string,rx?:number)=>void
@@ -6,7 +7,8 @@ type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,the
 
 // Survey flags pack single or multifamily use, private garage count and floors.
 // Unmatched lots keep an iron gate, leaving the building setback visible.
-export function dwelling(w:number,h:number,kind:number,door:number,flags:number,setback:boolean,paint:string,corner:number,rng:()=>number,block:Box,face:FinishPanel,sign:Tag){
+export function dwelling(w:number,h:number,kind:number,door:number,flags:number,setback:boolean,paint:string,corner:number,rng:()=>number,block:Box,face:FinishPanel,sign:Tag,site:Context){
+  if(kind===1)return house(w,door,flags,paint,corner,rng,block,face,sign,site)
   const iron=['#31322e','#414647','#283a39','#323433','#3f3935'][Math.floor(rng()*5)]
   const family=(flags&2)!==0,levels=flags>>5,garages=flags>>2&7
   const commercial=kind===2||kind===3||kind===5
