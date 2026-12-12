@@ -344,7 +344,8 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     yield
   }
   parkFurniture(b,atlas.plazas?.[name])
-  b.mount(g)
+  yield
+  b.mount(g,true,true,96)
   return {g,signs}
 }
 

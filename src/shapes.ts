@@ -32,6 +32,16 @@ export const bright=new T.MeshBasicMaterial()
 const builtStone=new T.MeshLambertMaterial()
 const builtBright=new T.MeshBasicMaterial()
 const temp=new T.Object3D()
+const colors=new Map<string,T.Color>()
+function tint(color:T.ColorRepresentation){
+  if(typeof color!=='string')return typeof color==='number'?new T.Color(color):color
+  let value=colors.get(color)
+  if(!value){
+    value=new T.Color(color)
+    colors.set(color,value)
+  }
+  return value
+}
 type Pack={ matrices:number[], colors:number[], casting:boolean }
 
 // Draw thousands of repeated details with one call for each shape and material.
@@ -75,8 +85,8 @@ export class Batch {
     temp.scale.set(w,h,d)
     temp.updateMatrix()
     pack.matrices.push(...temp.matrix.elements)
-    const tint=new T.Color(color)
-    pack.colors.push(tint.r,tint.g,tint.b)
+    const c=tint(color)
+    pack.colors.push(c.r,c.g,c.b)
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,ry=0,rx=0,rz=0){
     // Narrow curb beds, medians and long station edges need intermediate
@@ -116,7 +126,7 @@ export class Batch {
   spire(x:number,y:number,z:number,r:number,h:number,color:T.ColorRepresentation){
     this.add(cone,x,y,z,r,h,r,color)
   }
-  mount(parent:T.Object3D,shadow=true,receive=true){
+  mount(parent:T.Object3D,shadow=true,receive=true,cellSize=0){
     const p=this.paving
     if(p.faces.length&&this.cuts){
       this.cuts.apply(p,.56)
@@ -134,7 +144,12 @@ export class Batch {
       }
       this.paving={points:[],faces:[],colors:[],uv:[],finish:[]}
     }
-    this.packs.forEach((materials,geom)=>materials.forEach(({matrices,colors,casting},mat)=>{
+    this.packs.forEach((materials,geom)=>materials.forEach((pack,mat)=>{
+      const {matrices,colors,casting}=pack
+      if(cellSize&&colors.length>=3*650){
+        mountCells(parent,geom,mat,pack,cellSize,shadow&&casting,receive)
+        return
+      }
       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
       if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
       mesh.instanceMatrix.array.set(matrices)
@@ -144,6 +159,34 @@ export class Batch {
       parent.add(mesh)
     }))
     this.packs.clear()
+  }
+}
+
+// A city-wide batch has one huge bounding sphere. Partition the dense
+// static ones so the camera and the sun can reject whole blocks. Keep
+// rare shapes (e.g. the various balcony rails) in a single draw.
+function mountCells(parent:T.Object3D,geom:T.BufferGeometry,mat:T.Material,pack:Pack,size:number,shadow:boolean,receive:boolean){
+  const {matrices:m,colors:c}=pack
+  const cells=new Map<number,number[]>()
+  for(let i=0;i<c.length/3;i++){
+    const k=Math.floor(m[i*16+12]/size)*65536+Math.floor(m[i*16+14]/size)
+    const cell=cells.get(k)
+    if(cell)cell.push(i)
+    else cells.set(k,[i])
+  }
+  for(const cell of cells.values()){
+    const mesh=new T.InstancedMesh(geom,mat,cell.length)
+    const a=mesh.instanceMatrix.array,rgb=new Float32Array(cell.length*3)
+    for(let j=0;j<cell.length;j++){
+      const i=cell[j]
+      for(let k=0;k<16;k++)a[j*16+k]=m[i*16+k]
+      for(let k=0;k<3;k++)rgb[j*3+k]=c[i*3+k]
+    }
+    mesh.instanceColor=new T.InstancedBufferAttribute(rgb,3)
+    if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
+    mesh.castShadow=shadow
+    mesh.receiveShadow=receive
+    parent.add(mesh)
   }
 }
 
