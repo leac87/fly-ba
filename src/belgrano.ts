@@ -83,7 +83,7 @@ export function belgrano(parent:T.Group,solids:Solid[]){
   mural.label('Dexter',10.61,.74,15.74,4.5,'#294856','#ea4a48','italic 900 85px Arial')
 
   // Open 25 and the blue wall over the kiosk.
-  for(const [x,z,a,w] of [[-19.82,-9.83,pi/4,5.87],[-17.23,-16.88,pi/2,9.91],[-29.85,-7.7,0,16.48]]){
+  for(const [x,z,a,w] of [[-19.38,-9.45,pi/4,6.79],[-17.05,-16.88,pi/2,10.64],[-29.85,-7.7,0,16.48]]){
     const {shop,box,label}=section(x,z,a,w)
     shop('#694244',Math.round(w/1.53))
     box(0,6.43,-.15,w+.1,5.27,.7,blue)
