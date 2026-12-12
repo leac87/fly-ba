@@ -126,6 +126,24 @@ export function railways(city:T.Group,routes:Railway[]){
       c.font='bold 78px Arial';c.fillText(name,384,96,721)
       c.fillStyle='#70c8ed';c.fillRect(0,132,768,24)
     })
+    // A second name board on the fascia is visible from below the viaduct.
+    if(loc.y>2){
+      const palermo=name==='Palermo'&&route.line==='San Martín'
+      const lateral=palermo?14:2.27,along=palermo?8:0
+      const x=loc.x-side*loc.dz*lateral-along*loc.dx,z=loc.z+side*loc.dx*lateral-along*loc.dz
+      const y=palermo?4.88:loc.y-.592
+      if(palermo){
+        b.box(x+1.87*loc.dz,3.05,z-1.87*loc.dx,14.05,5.876,3.58,concrete,angle)
+        b.box(x,4.205,z,14.81,.269,1.949,metal,angle)
+        for(let i=-3;i<=3;i++){
+          b.box(x+loc.dx*i*1.71,2.122,z+loc.dz*i*1.71,1.562,3.611,.152,'#304150',angle)
+          b.box(x+loc.dx*i*1.71,1.236,z+loc.dz*i*1.71,1.61,.165,.312,rim,angle)
+        }
+      }
+      b.box(x,y,z,5.706,1.175,.193,rail,angle)
+      const plate=panel(g,sign,x+Math.sin(angle)*.111,y,z+Math.cos(angle)*.111,5.67,1.117,angle,0,true)
+      plate.material.transparent=false
+    }
     // Segmented platform follows curved station tracks.
     const spans=Math.ceil(length/11),size=length/spans
     for(let j=0;j<spans;j++){
@@ -143,7 +161,16 @@ export function railways(city:T.Group,routes:Railway[]){
         b.box(x,y+3.538,z,4.374,.263,size+.265,'#758486',p.yaw,p.slope)
         b.box(x,y+3.289,z,4.426,.204,.139,metal,p.yaw)
         b.box(x+side*p.dz*1.249,y+1.674,z-side*p.dx*1.249,.157,3.366,.178,rail,p.yaw)
-        if(j%2===0)b.box(x,y+.45,z,.553,.155,2.512,'#795a47',p.yaw)
+        if(j%2===0){
+          b.box(x,y+.45,z,.553,.155,2.512,'#795a47',p.yaw)
+          for(const k of [-.92,.92])b.box(x+p.dx*k,y+.236,z+p.dz*k,.399,.438,.151,metal,p.yaw)
+        }
+        if(p.y<2&&j%4===1){
+          const bx=x+.181*side*p.dz,bz=z-.181*side*p.dx
+          b.box(bx,y+1.63,bz,.266,2.25,2.252,rail,p.yaw)
+          b.box(bx-side*p.dz*.142,y+1.67,bz+side*p.dx*.142,.044,1.79,2.041,'#d0d6ca',p.yaw)
+          for(let k=-4;k<=4;k++)b.box(bx-side*p.dz*.176,y+1.67+k*.148,bz+side*p.dx*.176,.027,.053,1.746,k===4?'#1e5e84':'#909ea6',p.yaw)
+        }
       }
     }
     for(const h of [0,-.35,.35]){
