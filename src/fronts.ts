@@ -107,8 +107,12 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
           c.strokeStyle=s.ink;c.lineWidth=1.56;c.strokeRect(5,5,world-10,54)
           const mid=center-s.exit*18,xx=center+s.exit*(center-28)
           c.font='bold '+(s.subtitle?21:28)+'px Arial'
-          c.fillText(s.name,mid,s.subtitle?22:33,world-66)
-          if(s.subtitle)c.fillText(s.subtitle,mid,44,world-64)
+          const line=(value:string,h:number)=>{
+            const ratio=Math.min(1,(world-62)/Math.max(1,c.measureText(value).width))
+            c.save();c.translate(mid,h);c.scale(ratio,1);c.fillText(value,0,0);c.restore()
+          }
+          line(s.name,s.subtitle?22:33)
+          if(s.subtitle)line(s.subtitle,44)
           c.save();c.translate(xx,32);c.scale(s.exit,1)
           c.beginPath();c.moveTo(-10,12);c.lineTo(10,-8);c.lineWidth=4;c.stroke()
           c.beginPath();c.moveTo(-3,-11);c.lineTo(13,-11);c.lineTo(13,5);c.fill();c.restore()
