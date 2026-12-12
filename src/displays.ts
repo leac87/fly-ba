@@ -1,10 +1,11 @@
+import {saloon} from './cafes'
 import * as T from 'three'
 import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|WindowStyle
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter']
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded']
 const rows=Math.ceil(types.length*2/8)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
@@ -20,7 +21,8 @@ function displays(){
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
       c.save();c.translate(i%8*size,Math.floor(i/8)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(kind==='stone'||kind==='brick'||kind==='tiles'){
+      if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
+      else if(kind==='stone'||kind==='brick'||kind==='tiles'){
         const brick=kind==='brick',tile=kind==='tiles'
         const colors=brick?(i>=types.length?['#a86952','#a36751','#985941','#945442']:['#8d4932','#99593f','#9e614b','#a55f46']):
           tile?['#aba69c','#b4aea4','#bfb6aa','#c9beb5']:['#a5856e','#a5846f','#bc9f85','#b49984','#9a7f6a']
