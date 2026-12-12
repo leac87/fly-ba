@@ -209,6 +209,10 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     // Revert to the surveyed point if fitting a tree to a frontage put it
     // through a sign. Suppress a trunk only when both positions collide.
     if(bank){x=bank[2]*.5;z=bank[3]*.5}
+    // The address-based projection would put these two trees in the
+    // covered café. Use the kerb openings at either end of the terrace.
+    if(cell===boedoCell&&u===-6595&&v===3916){x=-3299.15;z=1964.15}
+    if(cell===boedoCell&&u===-6596&&v===3887){x=-3300.16;z=1944.22}
     if(nearPost(x,z,.52)){
       if(bank||nearPost(u/2,v/2,.52)||stalls.length)continue
       x=u/2;z=v/2

@@ -63,7 +63,7 @@ export function boedoShell(b:Batch,solids:Solid[],data:Atlas){
         box(side*3.956,4.36,.271,.82,4.82,.412,'#bdbdb6')
         for(const y of [4.06,5.34,6.62])box(side*3.958,y,.482,.817,.024,.031,chrome)
       }
-      box(0,3.606,.382,7.59,.927,.269,'#8d9092')
+      box(0,3.699,.382,7.59,1.051,.269,'#8d9092')
       box(0,3.13,.49,7.62,.117,.382,iron)
       box(0,6.702,.48,7.66,.135,.81,stone)
       obstruction(0,-.32,w,1.66,5.48,8)
@@ -97,6 +97,7 @@ export function boedoShell(b:Batch,solids:Solid[],data:Atlas){
       obstruction(0,.153,w,.6,8.5,9.27)
     }else{
       box(0,2.62,.068,w,5.11,.327,'#aa9f8b')
+      for(const u of [-4.112,4.112])box(u,4,-.812,.224,2.573,1.78,'#b6ad9d')
       box(0,3.422,.245,8.42,1.24,.095,'#292932')
       for(let i=-17;i<=17;i++){
         box(i*.232,3.47,.308,.208,.81,.103,'#a3aba0')
@@ -127,6 +128,7 @@ export function boedoPrint(c:CanvasRenderingContext2D,w:number,kind:string){
       text('CAFÉ',mid+k,11+1.65*k,'bold 15px Georgia',k?'#131419':'#ede5d6',w-28)
     }
   }else if(kind==='pigmento'){
+    c.translate(mid,0);c.scale(1.32,1.16);c.translate(-mid,-4.1)
     for(const [x,y,r,color] of [[-73,17,5,'#edb634'],[-81,31,7,'#0081ad'],[-67,31,8,'#bf2947']] as const){
       c.fillStyle=color;c.beginPath();c.arc(mid+x,y,r,0,Math.PI*2);c.fill()
     }
@@ -165,7 +167,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
     const tint=perfume?ivory:cafe?black:'#322f32'
     box(0,1.727,.246,w,3.116,.178,tint)
     if(cafe){
-      sign(-.21,3.617,.537,3.672,.914,'Café Martínez','#8b8e8f','martinez',true)
+      sign(-.21,3.78,.537,3.672,.914,'Café Martínez','#8b8e8f','martinez',true)
       window(-.09,1.674,.36,6.26,2.766,'coffee')
       for(let i=-3;i<=3;i++)box(i*1.053-.09,1.661,.414,.059,2.761,.093,wood)
       for(const y of [.408,2.59,2.891])box(-.1,y,.427,6.391,.078,.101,black)
@@ -185,7 +187,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       // The canopy runs parallel to the kerb. Keep a walking lane between
       // the café doors and the tables, open at both ends.
       const center=.28
-      box(center,2.889,3.675,7.912,.093,2.453,coffee,.163)
+      box(center,2.786,3.675,7.912,.093,2.453,coffee,.126)
       box(center,2.59,4.88,7.96,.253,.084,black)
       box(center,2.563,5.425,7.866,.069,1.048,'#a19b8b',.073)
       for(const u of [-3.62,.28,4.175]){
@@ -226,7 +228,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       box(-.083,3.09,.981,8.08,.067,.727,ivory)
       for(let j=0;j<5;j++){
         const u=-3.257+j*1.445
-        window(u,1.639,.377,1.411,2.637,j===2?'aisle':'chemist',j%2===0)
+        window(u,1.639,.377,1.411,2.637,j===2?'pharmacy-aisle':'chemist',j%2===0)
         box(u-.712,1.647,.46,.051,2.744,.158,'#cbc8c2')
       }
       box(-.37,.317,.462,7.219,.187,.18,stone)
@@ -252,7 +254,9 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
           box(u,y-.091,.535,1.881,.033,.18,chrome)
           for(const d of [-.61,-.22,.2,.602]){
             const color=[ivory,'#89644e',black,'#ae7e63'][(j+k+(d>0?1:0))%4]
-            oval(u+d,y,.526,.158,.067,.081,color)
+            oval(u+d+.023,y-.017,.526,.149,.049,.081,color)
+            box(u+d-.076,y+.011,.526,.132,.096,.128,color)
+            box(u+d+.011,y+.02,.526,.094,.012,.139,ivory,0,-.31)
             box(u+d,y-.052,.543,.307,.031,.147,ivory)
           }
         }

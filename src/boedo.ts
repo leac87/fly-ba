@@ -39,7 +39,7 @@ export function boedoFronts(data:Atlas,rows:Front[]){
 export function boedoView(id:number,x:number,z:number):[number,number,number,number]|undefined{
   const shop=boedoRow.find(s=>s.id===id)
   if(!shop||Math.hypot(x-shop.x,z-shop.z)>1)return
-  const [u,d,pitch]=id===14486?[-6.52,9.4,.183]:id===20540?[-.1,10.9,.221]:[-1.2,8.5,.134]
+  const [u,d,pitch]=id===14486?[-2.15,12.05,.162]:id===20540?[-.1,10.9,.221]:[-1.2,8.5,.134]
   const eye=boedoOrigin(shop,u,d)
   return [eye.x,eye.z,Math.atan2(x-eye.x,eye.z-z),pitch]
 }
