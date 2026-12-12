@@ -311,17 +311,15 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         const y=v.street?.y??0
         const detour=landing?.avoid(v,x,y,z,a,v.street?.speed??v.speed)
         if(detour){x=detour.x;z=detour.z;a=detour.angle}
-        if(!inView(x,y+1,z,3.4)){
-          if(v.street)v.street.waiting=false
-          continue
-        }
+        const visible=inView(x,y+1,z,3.4)
+        const blocked=detour?.hold||visible&&giveWay(x,z,a,buses)
+        if(v.street)v.street.waiting=blocked
+        else if(blocked)v.offset-=dt*v.speed
+        if(!visible)continue
         // Only clear the eye itself when walking. The chase camera sits
         // behind the aircraft and can still see the car underneath it.
         if(scout&&s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
         if(scout&&s.y<4&&buses[0]?.priority===-1&&buses[0].open&&Math.hypot(x-s.x,z-s.z)<10.5)continue
-        const blocked=giveWay(x,z,a,buses)
-        if(v.street)v.street.waiting=blocked
-        else if(blocked)v.offset-=dt*v.speed
         transform.makeRotationY(a).setPosition(x,y,z)
         const fleet=((x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far).paint
         fleet.setColorAt(fleet.count,v.color)
