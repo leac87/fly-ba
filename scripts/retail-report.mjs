@@ -42,7 +42,7 @@ const report=[
   '',
   'The remaining 41 matches use municipal directories for [pharmacies](https://data.buenosaires.gob.ar/dataset/farmacias) (16), [restaurants](https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos) (12) and [cultural spaces](https://data.buenosaires.gob.ar/dataset/espacios-culturales) (13). Their selection uses the same street, number and trade checks.',
   '',
-  'Of 21,141 survey entries eligible for a descriptive sign, one belongs to the side of Tienda de Café at Directorio 2101. The game keeps the address there and the business sign on the corner. On 21,140 other fronts a trade such as **Mercería** or **Verdulería** describes the activity alone. The game draws the pictograms, lettering and merchandise. See [the sign audit](STOREFRONTS.md) for counts and [data credits](public/attribution.txt) for source information.',
+  'Of 21,141 survey entries eligible for a descriptive sign, two share a storefront with a named café. One belongs to Tienda de Café at Directorio 2101 and the other to Café Martínez on Avenida Boedo. On 21,139 other fronts a trade such as **Mercería** or **Verdulería** describes the activity alone. The game draws the pictograms, lettering and merchandise. See [the sign audit](STOREFRONTS.md) for counts and [data credits](public/attribution.txt) for source information.',
   '',
   'The previews are software renders of game geometry. Lighting, moving vehicles, sky and trees can differ in the live WebGL game.',
   ''
