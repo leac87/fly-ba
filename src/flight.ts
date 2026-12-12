@@ -1,3 +1,5 @@
+import {heightOnRoof,type RoofShape} from './roof-profile.ts'
+
 // Metres, seconds and radians. -Z follows the avenue, 2.86° west of true north.
 export const DEG = Math.PI / 180
 export const BLOCK = 124
@@ -19,7 +21,7 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
@@ -39,11 +41,14 @@ export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').Grou
   const altitude=ground?s.y+ground.height(s.x,s.z):s.y
   for (const b of solids) {
     const y=ground&&b.foundation!==undefined?altitude-b.foundation:s.y
-    if (y > b.h+0.9 || b.minY!==undefined&&y<b.minY-0.9) continue
+    if (y > b.h+0.9+(b.roof?.rise??0) || b.minY!==undefined&&y<b.minY-0.9) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){
-      if(Math.abs(dx)<=b.w/2+1 && Math.abs(dz)<=b.d/2+1 && inside(s.x,s.z,b.outline))return 'Building'
+      if(Math.abs(dx)<=b.w/2+1 && Math.abs(dz)<=b.d/2+1 && inside(s.x,s.z,b.outline)){
+        if(b.roof&&y>b.h+.9+heightOnRoof(b.roof,s.x,s.z))continue
+        return 'Building'
+      }
       continue
     }
     const c = Math.cos(b.rotation), a = Math.sin(b.rotation)
