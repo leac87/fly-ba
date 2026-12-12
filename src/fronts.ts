@@ -2,6 +2,7 @@ import * as T from 'three'
 import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
+import {highwayDetails} from './viaducts'
 import {stationSign} from './forecourts'
 import {publicDoor} from './public-doors'
 import {officeEntrance} from './towers'
@@ -75,7 +76,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -102,7 +103,16 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.blade){
+        if(s.exit){
+          c.strokeStyle=s.ink;c.lineWidth=1.56;c.strokeRect(5,5,world-10,54)
+          const mid=center-s.exit*18,xx=center+s.exit*(center-28)
+          c.font='bold '+(s.subtitle?21:28)+'px Arial'
+          c.fillText(s.name,mid,s.subtitle?22:33,world-66)
+          if(s.subtitle)c.fillText(s.subtitle,mid,44,world-64)
+          c.save();c.translate(xx,32);c.scale(s.exit,1)
+          c.beginPath();c.moveTo(-10,12);c.lineTo(10,-8);c.lineWidth=4;c.stroke()
+          c.beginPath();c.moveTo(-3,-11);c.lineTo(13,-11);c.lineTo(13,5);c.fill();c.restore()
+        }else if(s.blade){
           if(s.blade==='chemist')c.clearRect(0,0,world,64)
           emblem(c,s.blade,world*.5,32)
         }else if(s.brand){
@@ -200,6 +210,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     for(const row of group)shared.set(row[6],group)
   }
   sidewalk(b,signs,atlas.civic[cell]||[])
+  highwayDetails(b,atlas,cell,signs)
   for(const r of roads){
     if(!r.post||sector(...r.post)!==cell)continue
     const [x,z]=r.post
