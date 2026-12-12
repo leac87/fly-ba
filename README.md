@@ -52,7 +52,7 @@ The tower collection uses individual footprints, heights and façade designs. So
 
 Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Explore at street level**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street**.
 
-[Preview twelve entrances](School-views.png) or open the [guide to 53 schools](SCHOOLS.md) for the 48 stops and five more locations. Look for the steps and medallions of Presidente Roca on Libertad, the brick wings of Otto Krause on Paseo Colón and the painted street wall of Martín Fierro on Arregui. I used [historical municipal photographs](https://servicios.usig.buenosaires.gob.ar/) dated 1996–2010 for 52 of the designs and an [exterior photograph of Otto Krause](https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/) for the other one. The sources show selected portions of each property. The present-day entrance and paint can differ.
+[Preview twelve entrances](School-views.png) or open the [guide to 53 schools](SCHOOLS.md) for the 48 stops and five more locations. Look for the steps and medallions of Presidente Roca on Libertad, the brick wings of Otto Krause on Paseo Colón and the painted street wall of Martín Fierro on Arregui. The designs draw on [historical municipal photographs](https://servicios.usig.buenosaires.gob.ar/) dated 1996–2010 for 52 of the designs and an [exterior photograph of Otto Krause](https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/) for the other one. The sources show selected portions of each property. The present-day entrance and paint can differ.
 
 Of the 1,814 campus profiles, 1,330 match a surveyed building edge. The others use an estimated entrance. The renderer uses 1,811 fitted street views alongside three existing custom locations. For 571 further entrances, a broad color family comes from an archived parcel image. The estimation can pick up neighboring walls, sky or shadows. Where the evidence is sparse, the game uses an illustrated gate or shared entrance. The registry provides names, district numbers and programs. A group of programs can share a building. Merging 52 duplicate signs preserved the old search names and P numbers.
 
@@ -185,6 +185,7 @@ pnpm run audit:signs
 pnpm test
 pnpm run audit:views
 pnpm run audit:curbs
+pnpm run audit:schools
 pnpm build
 pnpm preview
 ```
@@ -271,6 +272,7 @@ node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs
 pnpm run audit:views
 pnpm run audit:curbs
+pnpm run audit:schools
 pnpm test
 pnpm build
 ```
