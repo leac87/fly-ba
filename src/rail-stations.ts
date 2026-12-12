@@ -201,12 +201,12 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
         close.box(k*(span*.5-.12),height+Math.sin(angle)*span*k*.25-.202,0,.251,.073,l+.17,steel)
         for(let j=1;j<4;j++)close.box(k*j*span/8,height+Math.tan(angle)*(j-2)*span*k/8+.082,0,.043,.071,l+.16,pale)
       }
-      box(u,height*.49,0,.161,height,.178,color)
-      close.box(u,.172,0,.293,.341,.316,steel)
+      if(!nearEntry(t))box(u,height*.49,0,.161,height,.178,color)
+      if(!nearEntry(t))close.box(u,.172,0,.293,.341,.316,steel)
       box(0,height-.284,0,span,.199,.153,color)
       for(const k of [-1,1]){
         const end=k*(span*.5-.22)
-        brace(u,height*.66,u+(end-u)*.77,height-.25,0,.103,color)
+        if(!nearEntry(t))brace(u,height*.66,u+(end-u)*.77,height-.25,0,.103,color)
         close.box(k*span*.23,height-.417,0,.211,.081,2.04,'#fcf7d7')
       }
       if(!covered(t-1/n)||!covered(t+1/n)){
