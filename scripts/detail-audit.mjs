@@ -2,6 +2,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {sites,grounds,collections} from '../src/sites.ts'
 import {club,sports} from '../src/clubs.ts'
+import {ironwork,portales} from '../src/ironwork.ts'
 import {architecture,classic} from '../src/architecture.ts'
 import {tower,offices} from '../src/towers.ts'
 import {stadium} from '../src/stadium.ts'
@@ -43,7 +44,7 @@ export function stadiumCounts(){
 }
 function measure(list,draw){
   return list.map(({id,previous},i)=>{
-    let n=id==='B09'?previous:0
+    let n=['B09','A18','A19'].includes(id)?previous:0
     const add=(...values)=>{
       assert.ok(values.every(v=>typeof v!=='number'||Number.isFinite(v)),id)
       n++
@@ -58,7 +59,7 @@ function measure(list,draw){
     return {id,previous,total:n,distant,solids:kit.solids}
   })
 }
-export const historicCounts=()=>measure(architecture,classic)
+export const historicCounts=()=>[...measure(architecture,classic),...measure(portales,ironwork)]
 export const towerCounts=()=>measure(offices,tower)
 export const clubCounts=()=>measure(sports,club)
 export function report(){
@@ -67,7 +68,7 @@ export function report(){
   const ids={casa:'A01',congreso:'A02',colon:'A03',catedral:'A04',cabildo:'A05',cck:'A08',legislatura:'A13',dique:'Dique 3'}
   const lines=['# Buenos Aires flight collection','',
     'The four groups reflect a selection for variety, local significance and recognizability. The numbers are map shortcuts. They do not indicate a public ranking. Open Explore and search for an ID or name.','',
-    'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower and sports hall baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. An empty comparison means no prior model was measured.','']
+    'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower and sports hall baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. The architecture baseline includes the survey volumes selected for detailing and the pre-existing custom geometry at Barolo, Kavanagh and Colegio Nacional. Those three rows count only new elements in the close view, so their ratios are lower bounds. A18 and A19 compare the retained custom storefronts plus new ornament with the original storefronts. An empty comparison means no prior model was measured.','']
   lines.push('## Surveyed façades','','Counts are grid cells for depth in close view, including masks and interpolated gaps. These measure mesh resolution, not independent survey returns or accuracy. The first five elevations previously sampled 3.5 points per metre.','',
     '| Site | Previous cells | Current cells | Ratio |','|---|---:|---:|---:|')
   for(const {id,w,h,cols,rows} of laser){
