@@ -157,7 +157,7 @@ async function run(){
     else change('playing')
   }
   const obstacle=localHit(solids)
-  function blocked(point:typeof s){return !!(obstacle(point)||collision(point))}
+  function blocked(point:typeof s){return !!(obstacle(point,scout)||collision(point,scout))}
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
     s.runway=undefined

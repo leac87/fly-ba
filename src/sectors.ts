@@ -752,7 +752,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     const needsShadow=district.shadows(s)||changed;changed=false
     return needsShadow
   }
-  function collision(s:State){
+  function collision(s:State,walking=false){
     if(s.y>267)return null
     const id=sector(s.x,s.z)
     // Bridge spans and the opposite bank can straddle the tile manifest.
@@ -762,11 +762,11 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       const k=key(x,z)
       if(loaded.has(k))continue
       const edge=edges.get(k)
-      if(edge&&hit(s,edge.solids))return 'Building' as const
+      if(edge&&hit(s,edge.solids,undefined,walking))return 'Building' as const
     }
     for(const [name,entry] of loaded){
       if(id!==name&&distance(name,s.x,s.z)>120)continue
-      const crash=entry.check(s)
+      const crash=entry.check(s,walking)
       if(crash)return crash
     }
     return null

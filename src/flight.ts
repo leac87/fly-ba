@@ -42,14 +42,15 @@ function inside(x:number,z:number,path:number[]) {
   }
   return odd
 }
-export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').GroundLevel):Crash | null {
+export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').GroundLevel,walking=false):Crash | null {
   if (s.y < 1.5) return 'Street'
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
   if (s.y < OBELISK+0.9 && Math.max(Math.abs(s.x), Math.abs(s.z)) < radius + 1.6) return 'Obelisco'
   const altitude=ground?s.y+ground.height(s.x,s.z):s.y
   for (const b of solids) {
     const y=ground&&b.foundation!==undefined?altitude-b.foundation:s.y
-    if (y > b.h+0.9+(b.roof?.rise??0) || b.minY!==undefined&&y<b.minY-0.9) continue
+    // A pedestrian can pass under low awnings that would catch the plane.
+    if (y > b.h+0.9+(b.roof?.rise??0) || b.minY!==undefined&&y<b.minY-(walking?.19:.9)) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){
@@ -72,7 +73,7 @@ export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').Grou
 export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLevel){
   const near:Solid[]=[]
   let x=Infinity,z=Infinity,count=-1
-  return (s:State)=>{
+  return (s:State,walking=false)=>{
     if(count!==solids.length||Math.abs(s.x-x)+Math.abs(s.z-z)>40){
       x=s.x;z=s.z;count=solids.length
       near.length=0
@@ -80,7 +81,7 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
         if(Math.abs(x-b.x)+Math.abs(z-b.z)<=b.w+b.d+4+40)near.push(b)
       }
     }
-    return hit(s,near,ground)
+    return hit(s,near,ground,walking)
   }
 }
 
