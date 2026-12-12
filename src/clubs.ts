@@ -154,11 +154,11 @@ function racing(kit:StructureKit,site:typeof sports[number],near:boolean){
       b(0,h*.48,d*.48,w,h*.94,.65,horse?'#cab495':cement)
       if(horse||polo){
         b(0,h,0,w+.65,.63,d+.76,paper,0,.087)
-        b(0,h-.646,-d*.497,w+.94,.73,.48,horse?'#477b64':'#35607c')
+        b(0,h+d*.043-.276,-d*.497,w+.94,.73,.48,horse?'#477b64':'#35607c')
         for(let j=0;j<w;j+=4.32){
           const u=j-w/2+.84
           b(u,h-.382,0,.118,.472,d+.38,steel,0,.087)
-          if(j%17.28<.1)b(u,h-1.91,d*.254,.156,4.06,d*.017,steel,0,-.852)
+          if(Math.round(j/4.32)%4===0)b(u,h-1.91,d*.254,.156,4.06,d*.017,steel,0,-.852)
         }
         for(let j=0;j<=w;j+=9)b(j-w/2,h*.51,d*.438,.63,h,.78,steel)
       }
@@ -269,7 +269,7 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
         mark(e*W,0,.145,D*2);mark(0,e*D,W*2,.145)
       }
       if(!tennis&&!polo)mark(0,0,2*W,.14)
-      if(tennis)line(0,1.472,0,W*2+.54,.077,.062,'#edefdc')
+      if(tennis)for(const e of [-1,1])line(e*(W+.27)*.5,1.471,0,W+.29,.077,.062,'#edefdc',0,0,e*.021)
       if(!polo&&W>18){
         for(const e of [-1,1])mark(0,e*D*.66,W*1.1,.178)
       }
@@ -278,10 +278,10 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
       // Cord net with a centre strap and a shallow dip under its own weight.
       for(let j=-22;j<=22;j++){
         const u=(W+.26)*j/22
-        line(u,.929,0,.018,1.018,.021,ink)
+        line(u,.895+.011*Math.abs(u),0,.018,.952+.021*Math.abs(u),.021,ink)
       }
       for(let j=0;j<9;j++)line(0,.492+.11*j,0,W*2+.51,.016,.017,ink)
-      line(0,.936,0,.065,1.039,.046,paper)
+      line(0,.893,0,.065,.958,.046,paper)
       for(const e of [-1,1]){
         mark(e*W*.75,0,.089,2*D);mark(0,e*D*.54,W*1.5,.097)
         line(e*(W+.32),1.01,0,.093,1.26,.112,steel)
