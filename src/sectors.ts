@@ -14,6 +14,8 @@ import {overview} from './overview'
 import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {Walls} from './facades'
+import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
+import {balconies,roofEquipment} from './upper-floors'
 import {Surfaces} from './city'
 import {frontages} from './fronts'
 import {hasCustomFront} from './corrientes'
@@ -104,7 +106,9 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const rng=random(seed)
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
+  const plans=elevations(atlas.walls?.[cell])
   for(const p of tile[0]){
+    const elevation=plans.read(p)
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
     const outline=[p[0]/2,p[1]]
     const path:T.Vector2[]=[]
@@ -122,23 +126,34 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
-    solids.push({x,z,w,d,h,rotation:0,outline})
+    solids.push({x,z,w,d,h,rotation:0,outline,elevation})
     rooftops.polygon(path,h,roof)
-    const floors=Math.ceil(h/51)
+    const levels=floors(h,elevation),kind=elevation?.kind??0
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
-      if(style===16||len<1.15||h<2.8){
+      if(style===16||len<1.15||h<2.7){
         b.box((a.x+e.x)/2,h/2,(a.y+e.y)/2,len,h,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
-      }else{
-        const spans=Math.ceil(len/39)
-        for(let j=0;j<spans;j++){
-          const ax=a.x+(e.x-a.x)*j/spans,az=a.y+(e.y-a.y)*j/spans
-          for(let f=0;f<floors;f++)walls.wall(ax,az,ax+(e.x-a.x)/spans,az+(e.y-a.y)/spans,h/floors,style,tint,f*h/floors)
+        continue
+      }
+      const role=exposure(elevation,i)
+      const surface=finish(style,role,kind,h,style*17+style%3)
+      const cap=surface>=16?8:16,cols=surface>=16?8:12
+      const span=bays(len,surface)
+      // Split at whole windows and slab lines. Adjacent sections keep the
+      // same floor pitch, even above the first repeat of the wall texture.
+      for(let j=0;j<span;j+=cols){
+        const n=Math.min(cols,span-j),u=j/span,v=(j+n)/span
+        const ax=a.x+(e.x-a.x)*u,az=a.y+(e.y-a.y)*u
+        const bx=a.x+(e.x-a.x)*v,bz=a.y+(e.y-a.y)*v
+        for(let f=0;f<levels;f+=cap){
+          const rows=Math.min(cap,levels-f)
+          walls.wall(ax,az,bx,bz,h*rows/levels,surface,tint,f*h/levels,n,rows)
         }
       }
     }
   }
+  plans.check()
   parkFurniture(b,atlas.plazas?.[cell],rooftops)
   if(rooftops.indices.length)rooftops.mount(g)
   walls.mount(g)
@@ -154,35 +169,37 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
     if(!p||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
-    const style=p[1],trim=style>=8&&style<=10?'#b1cedb':'#e7dac7'
-    for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
+    const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
+    const trim=kind===use.listed?'#e0d0b3':style>=8&&style<=10&&kind!==use.apartments?'#b1cedb':'#e7dac7'
+    for(let j=2;j<p.length;j+=2){
+      const i=j+2<p.length?j+2:2
       const dx=(p[i]-p[j])/2,dz=(p[i+1]-p[j+1])/2
       const len=Math.hypot(dx,dz)
-      if(len<4.5)continue
+      if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
-      b.box(u,h+.13,v,len+.18,.38,.32,trim,angle)
-      if(h>8){
+      const role=exposure(o.elevation,(j-2)/2)
+      if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
+      if(role===edge.boundary||style===16)continue
+      if(role>=edge.street&&kind&&h>=5.16){
+        const surface=finish(style,role,kind,h,style*17+style%3)
+        balconies(b,u,v,angle,len,h,levels,kind,role,surface,trim)
+      }else if(h>8&&len>=4.5){
         b.box(u,3.85,v,len,.28,.74,trim,angle)
         if(style<4||style===13)b.box(u,h-.82,v,len,.21,.56,trim,angle)
-        if([4,5,6,12,14].includes(style)&&len>6){
-          const floors=Math.round(h/3.32)
-          for(let l=2;l<floors;l++){
-            b.box(u,l*h/floors,v,len,.22,1.39,trim,angle)
-            b.box(u-dz/len*.59,l*h/floors+.83,v+dx/len*.59,len,.115,.13,'#6f7575',angle)
+        if(role!==edge.open&&[4,5,6,12,14].includes(style)&&len>6){
+          for(let l=2;l<levels;l++){
+            b.box(u,l*h/levels,v,len,.22,1.39,trim,angle)
+            b.box(u-dz/len*.59,l*h/levels+.83,v+dx/len*.59,len,.115,.13,'#6f7575',angle)
           }
         }
-        if(rng()<.38){
+        if(rng()<.24&&len>4.8){
           const y=4+rng()*(h-5)
           b.box(u,y,v,1.21,.67,.99,'#c8c7bc',angle)
           b.box(u-.51*dz/len,y,v+.51*dx/len,.69,.48,.08,'#656764',angle)
         }
       }
     }
-    if(w*d>99&&h>=5&&rng()<.65&&Math.abs(w/d)<4){
-      b.box(x,h+.56,z,Math.min(6.7,w*.39),1.16,Math.min(6,d*.41),'#c0aa96')
-      if(rng()<.54)b.column(x,h+1.87,z,.94,1.51,rng()<.5?'#4e646c':'#a9a499')
-      if(rng()<.25)b.column(x-.8,h+2.5,z,.069,5.88,'#777475')
-    }
+    if(w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
   }
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
