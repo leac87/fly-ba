@@ -93,6 +93,54 @@ def metres(text):
 def quant(pts):
     return [round(c*2) for xy in pts for c in xy]
 
+def context(areas,buildings,parks,roads,widths,water,clip):
+    rng=np.random.default_rng(1207)
+    def shape(p):
+        return sh.Polygon([(x*.5,z*.5) for x,z in zip(p[::2],p[1::2])])
+    # Some satellite footprints span an entire residential manzana. Mark
+    # these to break up the roof colour without subdividing surveyed lots.
+    urban=sh.STRtree([shape(p) for k,*p in areas if k==0])
+    sheds=sh.STRtree([shape(p) for k,*p in areas if k==3])
+    centers=sh.points([[x*.5,z*.5] for x,z,*_ in buildings])
+    housing=set(urban.query(centers,predicate='intersects')[0])
+    housing.difference_update(sheds.query(centers,predicate='intersects')[0])
+    groups=[i for i in sorted(housing) if buildings[i][-1]==0 and buildings[i][2]*buildings[i][3]>2480]
+    candidates=[]
+    for park in parks:
+        x,z,u,v=park.bounds
+        n=min(1800,int((u-x)*(v-z)/355))
+        if n<1:continue
+        pts=rng.uniform([x,z],[u,v],(n,2))
+        use=sh.contains_xy(park,pts[:,0],pts[:,1])
+        candidates.extend(pts[use])
+    for line,w in zip(roads,widths):
+        if w<2.45 or w>5.8:continue
+        for d in np.arange(rng.uniform(11,49),line.length-9,48):
+            p=line.interpolate(d);q=line.interpolate(d+1)
+            off=(w*1.22+1.28)*rng.choice([-1,1])
+            candidates.append((p.x-off*(q.y-p.y),p.y+off*(q.x-p.x)))
+    polys=[]
+    for x,z,w,d,a,h,k in buildings:
+        c=math.cos(a*.001);s=math.sin(a*.001)
+        polys.append(sh.Polygon([(x*.5+u*c+v*s,z*.5-u*s+v*c) for u in [-w*.25,w*.25]
+                        for v in ([-d*.25,d*.25] if u<0 else [d*.25,-d*.25])]))
+    # Clearance from walls, roads, river and previously placed crowns.
+    pt=sh.points(candidates)
+    rejected=set(sh.STRtree(polys+water).query(pt,predicate='dwithin',distance=.97)[0])
+    ix,jx=sh.STRtree(roads).query(pt,predicate='dwithin',distance=14)
+    ds=sh.distance(pt[ix],np.array(roads)[jx])
+    rejected.update(ix[ds<np.array(widths)[jx]*1.14+.74])
+    rejected.update(np.where(~sh.contains(clip,pt))[0])
+    seen=set();trees=[]
+    for i,(x,z) in enumerate(candidates):
+        if i in rejected:continue
+        k=(int(x/5.7),int(z/5.7))
+        if k in seen:continue
+        seen.add(k)
+        trees.append([round(x*2),round(z*2),int(rng.integers(5,13))])
+    print('Residential groups',len(groups),'illustrative crowns',len(trees))
+    return trees,[int(i) for i in groups]
+
 def prepare():
     clip=extent()
     areas=[];paths=[]
@@ -127,7 +175,7 @@ def prepare():
         if poly.area<96:continue
         for p in sh.get_parts(poly.buffer(0).intersection(clip)):
             if p.geom_type!='Polygon' or p.area<52:continue
-            if code in (1,2) and t.get('leisure')!='pitch':groves.append(p)
+            if code==1 and t.get('leisure')!='pitch':groves.append(p)
             # Split regions with holes to avoid painting across the city.
             parts=sh.constrained_delaunay_triangles(p).geoms if p.interiors else [p]
             for g in parts:
@@ -167,6 +215,7 @@ def prepare():
                           round(angle*1000),round(min(160,h)*4),int(idx<len(surveyed))])
     print('Mapped and inferred',Counter(b[-1] for b in buildings),'source heights',heights)
     print('Roads and rails',len(paths),'zones',Counter(p[0] for p in areas))
-    packed(output/'fringe.bin',dict(buildings=buildings,paths=paths,areas=areas))
+    trees,housing=context(areas,buildings,groves,roads,bands,water,clip)
+    packed(output/'fringe.bin',dict(buildings=buildings,paths=paths,areas=areas,trees=trees,housing=housing))
 if __name__=='__main__':prepare()
 
