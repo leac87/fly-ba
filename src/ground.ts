@@ -379,7 +379,7 @@ export function terrain(group:T.Group,data:Atlas){
       }
     }
   }
-  spans.mount(group)
+  spans.mount(group,true,true,960,320)
   const mat=pavementMaterial??=paving()
   const foundations=new Set([base,...backing.values()])
   for(const surface of [...foundations,...sheets.values()]){

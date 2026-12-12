@@ -137,7 +137,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const motion=escalators(city,data)
   const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
   const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock)
-  batch.mount(city,true,true,288)
+  batch.mount(city,true,true,288,1500)
   const plane=airplane()
   scene.add(city,plane.pivot)
   scene.matrixAutoUpdate=city.matrixAutoUpdate=false
