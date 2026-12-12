@@ -48,11 +48,11 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
   }
   function flag(u:number,level:number,d:number){
     block(u,level+.832,d+.556,.048,2.01,.048,'#ded9c7',.59)
-    const right=u>0?-1:1
-    for(let j=0;j<7;j++){
-      const x=u+right*(.096+j*.183),z=d+1.112+.106*Math.sin(j*1.418),y=level+1.525-.031*j
-      for(const k of [-1,0,1])block(x,y+.274*k,z,.192,.276,.051,k?'#76bad9':'#fff9e3')
-      if(j===3)face(x,y,z+.036,.156,.164,'coat')
+    const right=u>0?-1:1,fall=.012+.007*(id%4)
+    for(let j=0;j<11;j++){
+      const x=u+right*(.056+j*.117),z=d+1.112+.049*Math.sin(j*.91+id*.7),y=level+1.504-fall*j
+      for(const k of [-1,0,1])block(x,y+.246*k,z,.125,.249,.052,k?'#76bad9':'#fff9e3',0,-right*fall*8.5)
+      if(j===5)for(const a of [0,.785])block(x,y,z+.039,.104,.104,.026,'#ddaa38',0,a)
     }
     pillar(u,level+1.712,d+1.124,.054,.13,brass)
   }
@@ -137,7 +137,7 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
     plaques(2.579+Math.max(.47,Math.min(.89,labelW/5.95))*.5,.594,labelW,'enamel')
     doorNumber(-portal*.5-.18,.657)
     sharedNames((portal+w)*.25,.667,(w-portal)*.44)
-    if(w>3.72&&gate)flag(-portal*.45,3.213,.282)
+    if(w>3.72&&gate&&campus[0]==='state'&&id%3===0)flag(-portal*.45,3.213,.282)
     return
   }
   // The Libertad colonnade has its own central volume. Its two wings
@@ -395,11 +395,11 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
   }
   const letters:Letter=old?'relief':mural?'ceramic':type==='brick'||type==='panel'?'paint':'enamel'
   const nameW=Math.min(w-.177,Math.max(portal+.775,Math.min(8.486,Math.max(label.length,heading.length)*.209)))
-  const y=top+Math.max(.497,Math.min(.648,nameW/10))
+  const y=Math.max(fence?3.21:0,top+Math.max(.497,Math.min(.648,nameW/10)))
   const z=id===126?1.261:old?.857:.753
   if(id!==562)plaques(y,z,nameW,letters)
   if(id===562){
-    block(0,5.441,.609,portal+.883,6.41,.258,'#573a4a')
+    block(0,5.962,.609,portal+.883,5.368,.258,'#573a4a')
     plaques(5.676,.794,portal+.497,'enamel')
   }
   if(old&&h>6.29&&w>6.1){
@@ -421,12 +421,12 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
     }
   }
   if(w>4.66){
-    if(w>6&&id!==613&&id!==126){
-      const x=-portal*.5-.742
-      const high=Math.min(h-.454,top+.128)
-      face(x,high,.857,.581,.713,'coat')
+    const pos=Math.max(nameW/2+.426,portal*.5+.74)
+    if(w>2*pos+.69&&id!==613&&id!==126&&campus[0]==='state'&&id%3!==2){
+      face(-pos,Math.min(h-.454,y),.857,.526,.63,'coat')
     }
-    if(w>5.27&&h>4.39&&id!==126)flag(-Math.min(w*.365,portal*.5+1.226),Math.min(h-.437,y+.7),.639)
+    if(w>5.27&&h>4.39&&id!==126&&campus[0]==='state'&&(id%3===1||type==='krause'||type==='commerce'))
+      flag((id%2?1:-1)*Math.min(w*.365,portal*.5+1.226),Math.min(h-.437,y+.7),.639)
   }
   const sideW=Math.min(2.56,(w-portal)*.336)
   sharedNames(portal*.5+.372+sideW*.5,fence?1.294:.86,sideW)
