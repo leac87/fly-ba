@@ -92,6 +92,7 @@ function makeAtlas() {
 // Share wall geometry across an entire neighborhood. Give each wall its own bay count.
 let facadeMaterial:T.MeshLambertMaterial|undefined
 export class Walls {
+  foundation?:number
   private positions:number[]=[]
   private colors:number[]=[]
   private indices:number[]=[]
@@ -102,16 +103,24 @@ export class Walls {
     const u=(style%4)/4+pad,v=1-Math.floor(style/4)/7-pad
     const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(7*rows)+pad*2
     const base=this.positions.length/3
-    this.positions.push(ax,baseY+h,az,ax,baseY,az,bx,baseY,bz,bx,baseY+h,bz)
+    const floor=baseY+(this.foundation??0)
+    this.positions.push(ax,floor+h,az,ax,floor,az,bx,floor,bz,bx,floor+h,bz)
+    // Extend just the masonry below the sill. Keep every window level.
+    if(this.foundation!==undefined&&!baseY){
+      this.positions.push(ax,floor-2.5,az,bx,floor-2.5,bz)
+      this.indices.push(base+1,base+4,base+2,base+2,base+4,base+5)
+    }
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
     const endU=u+Math.min(cols,bays??Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/(4*cols)+pad*2
     this.uvs.push(u,v,u,endV,endU,endV,endU,v)
+    if(this.foundation!==undefined&&!baseY)this.uvs.push(u,endV,endU,endV)
     for(const bright of [1,baseY?1:0.53,baseY?1:0.53,1]) {
       const value=tint*bright
       this.colors.push(value,value,value)
     }
+    if(this.foundation!==undefined&&!baseY)for(let i=0;i<6;i++)this.colors.push(tint*.53)
   }
-  mount(group:T.Group) {
+  mount(group:T.Group,founded=false) {
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(this.positions,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(this.uvs,2))
@@ -135,6 +144,7 @@ export class Walls {
     const mesh=new T.Mesh(geo,mat)
     mesh.castShadow=mesh.receiveShadow=true
     mesh.userData.unique=true
+    mesh.userData.founded=founded
     group.add(mesh)
   }
 }
