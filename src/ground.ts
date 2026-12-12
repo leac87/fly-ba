@@ -284,6 +284,7 @@ export function terrain(group:T.Group,data:Atlas){
       junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:profile.width/2})
     }
   }
+  const spans=new Batch(),covers=new Set(data.motor?.covers)
   const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   const posted=new Set<string>()
   for(const [ri,[id,type,low,high,dir,cycle,...p]] of data.roads.entries()){
@@ -302,6 +303,18 @@ export function terrain(group:T.Group,data:Atlas){
       const raised=type===3||type===4
       const h=raised?.72:.129
       const color=surface===2?'#807973':surface===3?'#93908c':surface===4||type===0?'#b1a08a':raised?'#646570':'#5c636a'
+      if(covers.has(ri)){
+        // Cross-street decks must survive the open-trench cut below them.
+        const cx=(ax+bx)/2,cz=(az+bz)/2,angle=Math.atan2(dx,dz)
+        spans.box(cx,-.324,cz,w+3.55,.809,length+.69,'#9c9b92',angle)
+        spans.box(cx,.108,cz,w+.14,.057,length+.55,color,angle)
+        for(const side of [-1,1]){
+          const u=side*(w*.5+.79),k=side*(w*.5+1.54)
+          spans.box(cx-u*dz,.149,cz+u*dx,1.574,.17,length+.47,'#b5ad9d',angle)
+          spans.box(cx-k*dz,.644,cz+k*dx,.225,.96,length+.14,'#bdb9ad',angle)
+          spans.box(cx-k*dz,1.167,cz+k*dx,.183,.13,length+.14,'#777d79',angle)
+        }
+      }
       const material=surface===2?3:surface===3?4:surface===4?5:type===0?1:0
       s.strip(ax-dx*.85,az-dz*.85,bx+dx*.85,bz+dz*.85,w+.18,h+type*.001,color,material)
       if((type===2&&!dir&&w>8)||raised)s.strip(ax,az,bx,bz,.16,h+.018,'#e0c582')
@@ -331,6 +344,7 @@ export function terrain(group:T.Group,data:Atlas){
       }
     }
   }
+  spans.mount(group)
   const mat=pavementMaterial??=paving()
   for(const surface of [base,...sheets.values()]){
     motor.excavate.apply(surface)
