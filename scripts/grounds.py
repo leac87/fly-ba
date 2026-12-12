@@ -13,7 +13,7 @@ def compile_sports():
         id=s['id']
         ring=s['ring']
         area=shape(ring,4)
-        obj=dict(stands=[],rails=[],paths=[],suppress=[],roof=[],previous=0)
+        obj=dict(stands=[],rails=[],paths=[],suppress=[],roof=[],previous=0,access=[],grass=[],stable=[])
         if id in ['S21','S22','S23','S35','S36','S38']:
             _,matches=parts(s)
             keep=[(p,r) for p,r in matches if area.intersection(p).area/p.area>.56]
@@ -29,6 +29,11 @@ def compile_sports():
         traces=[]
         for key,t,p in ways[id]:
             g=line(p)
+            if id in ('S24','S25','S26','S27','S33','S37','S49'):
+                if t.get('highway')=='service':obj['access'].append(p)
+                if t.get('landuse')=='grass' and g.is_ring:obj['grass'].append(p[:-2])
+                if t.get('building')=='stable' and g.is_ring and len(p)>7:
+                    obj['stable'].append(p[:-2])
             if id=='S25' and key in (377020370,121154007):
                 traces.append(g)
                 obj['paths'].append(['race',p])
@@ -45,6 +50,7 @@ def compile_sports():
             outer,inner=sorted([sh.Polygon(g.coords) for g in traces],key=lambda e:-e.area)
             middle=outer.buffer(-10.9).simplify(.81)
             obj['paths']=[['turf',[round(v*4) for point in middle.exterior.coords for v in point]]]
+            obj['paths'].append(['outer',[round(v*4) for pt in outer.buffer(18).simplify(.91).exterior.coords for v in pt]])
             obj['rails']=[[round(v*4) for point in g.exterior.coords for v in point] for g in (inner,outer)]
         if id=='S24':
             traces=[sh.Point(s['x'],s['z'])]
