@@ -2,8 +2,9 @@ import {surfaceData,surfaceGeometry,type SurfaceData} from './surface-data'
 import * as T from 'three'
 import {paint,random} from './shapes'
 import {upperArt} from './upper-art'
+import {classroomAtlas} from './school-wings'
 
-// The first sixteen finishes use 12 bays × 16 levels. The final twelve
+// The first sixteen finishes use 12 bays × 16 levels. The final sixteen
 // give the street façades extra texture space with 8 bays × 8 levels.
 const masonry = [
   '#fff1cd','#f7d6b5','#f7f2df','#eedbc7',
@@ -15,7 +16,7 @@ const glass=['#32526b','#48687d','#63899b','#92acb3','#344b63','#728ca0','#a5b2b
 
 function makeAtlas() {
   const rng=random(72)
-  return paint(2048,3584,c=>{
+  return paint(2048,4096,c=>{
     function rect(x:number,y:number,w:number,h:number,color:string){
       c.fillStyle=color
       c.fillRect(x,y,w,h)
@@ -87,6 +88,7 @@ function makeAtlas() {
       c.restore()
     })
     upperArt(c,rng)
+    classroomAtlas(c)
   })
 }
 
@@ -99,11 +101,11 @@ export class Walls {
   private colors:number[]=[]
   private indices:number[]=[]
   private uvs:number[]=[]
-  wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number,baseY=0,bays?:number,levels?:number) {
+  wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number,baseY=0,bays?:number,levels?:number,paint?:T.Color) {
     const rows=style>=16?8:16,cols=style>=16?8:12
     const pad=.00054
-    const u=(style%4)/4+pad,v=1-Math.floor(style/4)/7-pad
-    const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(7*rows)+pad*2
+    const u=(style%4)/4+pad,v=1-Math.floor(style/4)/8-pad
+    const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(8*rows)+pad*2
     const base=this.positions.length/3
     const floor=baseY+(this.foundation??0)
     this.positions.push(ax,floor+h,az,ax,floor,az,bx,floor,bz,bx,floor+h,bz)
@@ -118,9 +120,14 @@ export class Walls {
     if(this.foundation!==undefined&&!baseY)this.uvs.push(u,endV,endU,endV)
     for(const bright of [1,baseY?1:0.53,baseY?1:0.53,1]) {
       const value=tint*bright
-      this.colors.push(value,value,value)
+      if(paint)this.colors.push(value*paint.r,value*paint.g,value*paint.b)
+      else this.colors.push(value,value,value)
     }
-    if(this.foundation!==undefined&&!baseY)for(let i=0;i<6;i++)this.colors.push(tint*.53)
+    if(this.foundation!==undefined&&!baseY)for(let i=0;i<2;i++){
+      const v=tint*.53
+      if(paint)this.colors.push(v*paint.r,v*paint.g,v*paint.b)
+      else this.colors.push(v,v,v)
+    }
   }
   pack(){
     return surfaceData(this.positions,this.colors,this.uvs,this.indices)
@@ -134,7 +141,7 @@ export class Walls {
         '#include <begin_vertex>\n sight = position-cameraPosition;')
       shader.fragmentShader='varying vec3 sight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         #include <map_fragment>
-        if(vMapUv.y<.714286 && vMapUv.y>.571429 && vMapUv.x<.75){
+        if(vMapUv.y<.75 && vMapUv.y>.625 && vMapUv.x<.75){
           vec3 v=normalize(sight);
           float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
           float shine=pow(1.-facing,2.)*.25+smoothstep(-.12,.54,v.y)*.38;

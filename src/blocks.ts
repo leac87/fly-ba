@@ -27,13 +27,13 @@ export function blockReader(atlas:Atlas){
       pending.get(id)?.(withBuildings(tile,shell))
       pending.delete(id)
     }
-    const {grounds,trackside,elevation,motor}=atlas
-    worker.postMessage({init:{grounds,trackside:trackside&&{skip:trackside.skip},elevation,motor:!!motor}})
+    const {grounds,trackside,elevation,motor,schools,schoolFacades}=atlas
+    worker.postMessage({init:{grounds,trackside:trackside&&{skip:trackside.skip},elevation,motor:!!motor,schools,schoolFacades}})
   }catch(e){fallback(String(e))}
   return (id:string)=>{
     if(!worker)return unpack<Tile>(id)
     const layer:Partial<Atlas>={}
-    for(const key of ['walls','homeLifts','homeHints','rooftops'] as const){
+    for(const key of ['walls','homeLifts','homeHints','rooftops','schoolWings'] as const){
       const value=atlas[key]?.[id]
       Object.assign(layer,{[key]:value===undefined?undefined:{[id]:value}})
     }

@@ -53,6 +53,8 @@ export interface Atlas{
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
   schoolViews?:Record<number,[number,number,number,number]>
   schoolFacades?:Record<number,SchoolPlan>
+  // Alternating footprint index and school id in the same survey cell.
+  schoolWings?:Record<string,number[]>
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
