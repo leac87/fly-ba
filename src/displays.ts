@@ -1,3 +1,4 @@
+import {foodWindow} from './food-windows'
 import {shopScenes,shoppingWindow,type ShopScene} from './retail-windows'
 import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
 import {saloon} from './cafes'
@@ -6,8 +7,8 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes]
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle']
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=11,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
@@ -24,7 +25,8 @@ function displays(){
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
       c.save();c.translate(i%cols*size,Math.floor(i/cols)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
+      if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
+      else if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
       else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
       else if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
       else if(kind==='stone'||kind==='brick'||kind==='tiles'){
@@ -58,7 +60,7 @@ function displays(){
         box(0,0,320,4,'#29293480')
         if(!wood)for(let x=62;x<310;x+=75)box(x,306,32,2,'#262829ad')
       }else{
-        const cafe=kind==='coffee',market=['books','market','chemist','grocer','bread'].includes(kind)
+        const cafe=kind==='coffee',market=['books','market','chemist'].includes(kind)
         const dark=kind==='lobby'||kind==='lounge'||kind==='window'
         const light=kind==='chemist'||kind==='clothes'
         const glow=c.createLinearGradient(0,0,15,320)
@@ -73,22 +75,14 @@ function displays(){
         }
         if(i%types.length>=20&&i%types.length<20+windowTypes.length)specialWindow(c,kind as WindowStyle,rng,i>=types.length)
         if(market||cafe){
-          const rows=cafe?3:kind==='grocer'?4:5
+          const rows=cafe?3:5
           for(let row=0;row<rows;row++){
             const y=84+row*42
             for(let left=4;left<317;){
               const book=kind==='books',h=(book?27:17)+rng()*(book?12:19)
-              const w=book?4+rng()*7:kind==='bread'?31:10+rng()*8
+              const w=book?4+rng()*7:10+rng()*8
               const tint=kind==='chemist'?pick(['#eff1eb','#ccccb9','#a5b4b5']):pick(stock)
-              if(kind==='bread'){
-                for(let k=0;k<3;k++){
-                  const x=left+6+10*k
-                  oval(x,y-14,5.4,16,pick(['#de994e','#eda858','#cb8847']),.15)
-                  for(let d=0;d<3;d++)oval(x,y-9-d*6,2.6,1,'#f6ce92',.4)
-                }
-              }else if(kind==='grocer'){
-                for(const off of [0,7.5,15])oval(left+off,y-5-rng()*9,6,6,pick(['#a73627','#c44929','#729349','#ebae4a','#648537']))
-              }else if(cafe){
+              if(cafe){
                 box(left,y-h*.72,w-3,h*.72,pick(['#672f22','#323424','#4a3f29','#664c34']))
                 box(left+w*.22,y-h,w*.34,h*.4,'#30271a')
                 box(left,y-h*.54,w-3,h*.26,tint)
@@ -189,13 +183,15 @@ function displays(){
           box(40,278,240,40,'#322e28')
           for(let x=45;x<279;x+=4)box(x,279,1,38,'#adaca22f')
         }
-        if(kind==='aisle'){
+        if(kind==='aisle'||kind==='pharmacy-aisle'||kind==='tool-aisle'){
           // One-point perspective with a tiled floor and staggered shelves.
-          const warm=i<types.length
+          const pharmacy=kind==='pharmacy-aisle',tools=kind==='tool-aisle'
+          const items=pharmacy?['#f5efd8','#bcc9ca','#e3eee5','#c7e1de','#8dc7be']:tools?['#a94b37','#225478','#daa126','#648387','#5b6162']:stock
+          const warm=i<types.length&&!pharmacy
           box(0,0,320,320,warm?'#725849':'#757c7c')
           box(97,83,126,119,warm?'#443126':'#37444a')
           for(let y=103;y<188;y+=20){
-            for(let x=97;x<220;x+=7)box(x,y-8,6,15,pick(stock))
+            for(let x=97;x<220;x+=7)box(x,y-8,6,15,pick(items))
             box(96,y+7,129,3,'#b59b77')
           }
           for(let y=0;y<8;y++){
@@ -214,8 +210,12 @@ function displays(){
               box(x,y,9.2,h,'#392f2a')
               for(let r=0;r<5;r++){
                 const top=y+h*r*.189
-                box(x+.3,top+5,7.2,h*.151,pick(stock))
-                box(x,top+h*.187,9,3+t*3,'#b19873')
+                box(x+.3,top+5,7.2,h*.151,pick(items))
+                if(pharmacy||tools){
+                  box(x+.3,top+h*.11,7.2,h*.086,pick(items))
+                  box(x+.3,top+h*.099,7.2,h*.017,pharmacy?'#478fa1':'#dad5bd')
+                }
+                box(x,top+h*.187,9,3+t*3,pharmacy?'#abc1bc':'#b19873')
                 box(x+.33,top+h*.187,6,1,'#fff8df')
               }
             }
@@ -395,4 +395,3 @@ export class Displays{
     group.add(m)
   }
 }
-
