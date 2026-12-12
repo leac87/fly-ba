@@ -1,3 +1,4 @@
+import curbs from './colectivo-views.json' with {type:'json'}
 import {railStops,type Railway} from './track.ts'
 
 // Positions in the world are metres from the Obelisco. Survey polygons use
@@ -93,6 +94,12 @@ export function title(str:string){
 export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
+type Curb=[number,number,string,string,number,number,number,number,number,number,number]
+export const busViews=(curbs as Curb[]).map(([id,line,to,barrio,part,stop,x,z,u,v,yaw])=>{
+  const item:Destination={x,z,label:'Línea '+line+' · '+to,note:'Colectivo · '+barrio,yaw,
+    bus:[id,part,stop],view:[u,v,yaw,-.015]}
+  return {id:'BUS'+id,item,line,barrio:simplify(barrio),end:simplify(to)}
+})
 const highwayStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
   ['Puente Alsina','Ezequiel Demonty · Nueva Pompeya','Puente Valentín Alsina Puente Ezequiel Demonty',-3523.7,6025,-2.99,-3504,5902,-2.975,0.182,1.88],
   ['Puente Nicolás Avellaneda','La Boca · Dock Sud','Puente Nuevo Nicolás Avellaneda',2175,3917,2.37,2113.5,3856.5,2.395,0.132,28.48],
@@ -272,6 +279,11 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
+    const line=q.match(/^(colectivos?|bus|bondi|linea)\s*(\d{1,3})?\s*(.*)$/)
+    if(line&&data.buses&&(line[2]||line[1]!=='linea'&&q.includes(' '))){
+      const matches=busViews.filter(v=>(!line[2]||+line[2]===v.line)&&(!line[3]||v.barrio.includes(line[3])||v.end.includes(line[3])))
+      if(matches.length)return matches.map(v=>v.item)
+    }
     for(const {id,item} of airportViews){
       if(id.toLowerCase()===q)return [item]
       if(q.length>=4&&simplify(item.label).includes(q))results.push([-7,item])
