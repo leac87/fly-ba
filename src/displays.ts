@@ -17,7 +17,12 @@ const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lou
 const cols=14,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
 let fixedMaterial:T.MeshLambertMaterial|undefined
+// Both foundation modes need their own terrain shader, but use the same
+// artwork. Keep just one canvas and one GPU texture for each atlas.
+let windowAtlas:T.Texture|undefined
+let printAtlas:T.Texture|undefined
 function displays(){
+  if(windowAtlas)return glassMaterial(windowAtlas)
   const size=288
   if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
   const tex=paint(size*cols,size*rows,c=>{
@@ -350,12 +355,14 @@ function displays(){
       c.restore()
     }
   })
+  windowAtlas=tex
   return glassMaterial(tex)
 }
 let printMaterial:T.MeshLambertMaterial|undefined
 let fixedPrintMaterial:T.MeshLambertMaterial|undefined
 const across=5,down=Math.ceil(prints.length/across)
 function counterWindows(){
+  if(printAtlas)return glassMaterial(printAtlas)
   const width=256
   const map=paint(width*across,width*down,c=>{
     for(const [i,kind] of prints.entries()){
@@ -366,6 +373,7 @@ function counterWindows(){
       c.restore()
     }
   })
+  printAtlas=map
   return glassMaterial(map)
 }
 function glassMaterial(tex:T.Texture){
