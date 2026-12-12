@@ -301,4 +301,5 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
     block(-w*.41,1.305,1.022,.305,.072,.041,wood)
     block(-w*.41,1.09,1.022,.247,.168,.041,stone)
   }
+  return (door+.5)*bay-w/2
 }
