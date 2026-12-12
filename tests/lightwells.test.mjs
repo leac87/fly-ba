@@ -9,7 +9,7 @@ import {basins,basinShape} from '../src/basins.ts'
 import {hit} from '../src/flight.ts'
 import {Batch} from '../src/shapes.ts'
 import {natatorio} from '../src/aquatic-centre.ts'
-import {directory,poolViews,sector} from '../src/atlas.ts'
+import {contains,directory,poolViews,lakeViews,sector} from '../src/atlas.ts'
 import {extrusion} from '../src/skyline.ts'
 
 const load=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')))
@@ -121,4 +121,34 @@ test('Olympic pool hall has a solid ceiling and clear spectator and deck views',
     assert.equal(find.search(id)[0].lookout,id)
     assert.equal(hit({x:item.x,z:item.z,y:item.eye},solids),null)
   }
+})
+test('lake islands remove water coverage and keep inferred tree trunks on land',()=>{
+  const dry=[]
+  for(const [id,holes] of Object.entries(atlas.islands)){
+    const area=atlas.areas[id]
+    assert.equal(area[0],'water')
+    const path=area.slice(3).map(v=>v*2)
+    const outer=cutouts([path],1)[0]
+    if(ShapeUtils.area(outer)>0){
+      path.length=0
+      for(const p of outer.reverse())path.push(p.x,p.y)
+    }
+    verify(path,holes,'lake '+id)
+    dry.push(...holes)
+  }
+  assert.equal(dry.length,42)
+  const trees=Object.values(atlas.islandTrees).flat()
+  assert.ok(trees.length>600)
+  for(const [x,z] of trees)assert.ok(dry.some(p=>contains(p,0,x,z)))
+  const find=directory(atlas)
+  assert.equal(find.search('lagos').length,6)
+  for(const {id,item} of lakeViews)assert.deepEqual(find.search(id),[item])
+})
+test('the Seguí chapel and school have separate street views, with shared school aliases',()=>{
+  const find=directory(atlas)
+  const [school]=find.search('P942'),[chapel]=find.search('Capilla Dillon')
+  assert.ok(Math.abs(Math.hypot(school.x-chapel.x,school.z-chapel.z)-48.45)<.1)
+  for(const key of ['P25122','P36680','Instituto Monseñor Dillon'])
+    assert.equal(find.search(key)[0].site,942)
+  assert.equal(contains(atlas.areas[2163],3,school.x,school.z),false)
 })
