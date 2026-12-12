@@ -1,6 +1,6 @@
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {lookouts,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -145,6 +145,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
     const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...views,...list.barrios]
+    const trainsOnly=!category&&items.length===40&&items.every(p=>p.train)
+    if(trainsOnly)items.push(...terminalViews.map(p=>p.item))
     points=category||query?items:suggested
     filters.forEach(btn=>btn.setAttribute('aria-pressed',String(category===btn.dataset.collection)))
     results.replaceChildren()
@@ -170,6 +172,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(route)
     }
     items.forEach((p,i)=>{
+      if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
       if(!category&&!query&&i===5&&data.retailStart!==undefined)
