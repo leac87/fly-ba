@@ -228,6 +228,8 @@ export function postal(kit:StructureKit,near:boolean){
   if(!near){
     for(const y of [9.32,10,21.65,34.89,39.79])b(-1,y,0,110.6,.36,1.19,facade)
     b(-4,43.88,-.21,21.87,.77,1.88,cream)
+    // Continuous frieze across the low-confidence edge of the scan.
+    b(-4,41.73,-.044,21.16,3.87,.548,facade)
     b(-1,44.74,-6.1,108,8.87,5.78,'#69767a')
     b(-1,49.35,-5.84,108,.43,6.97,steelBlue)
     b(-4,51.77,-7,19,5.1,8.91,'#89999c')
@@ -264,6 +266,23 @@ export function postal(kit:StructureKit,near:boolean){
     b(u,48.1,-2.96,2.32,.254,.41,facade)
     if(!center)railing(u,39.99,.13,4.9,'#837f73')
   }
+  for(const [y,h,v] of [[40.189,.174,.733],[40.49,.364,.511],[40.742,.121,.616],[42.83,.094,.371],[43.27,.35,.717],[43.567,.174,.829]])
+    b(-4,y,v*.5,21.59,h,v+.399,cream)
+  for(let j=-17;j<=17;j++){
+    b(-4+j*.602,43.008,.572,.29,.245,.568,stone)
+    b(-4+j*.602,43.139,.631,.337,.087,.628,cream)
+  }
+  for(let j=-3;j<=3;j++){
+    const x=-4+j*2.886
+    b(x,41.771,.257,2.696,1.591,.167,stone)
+    b(x,41.771,.333,2.511,1.412,.122,facade)
+    for(let k=0;k<16;k++){
+      const a=k*.392699
+      b(x+.377*Math.cos(a),41.773+.377*Math.sin(a),.484,.163,.159,.16,cream,0,0,a)
+      b(x+.192*Math.cos(a),41.773+.192*Math.sin(a),.472,.174,.062,.096,ash,0,0,a)
+    }
+    b(x,41.771,.557,.248,.248,.164,cream,0,0,.785)
+  }
   shaft(4.31,21.93,.36,.669,18.11,facade)
   colonnade(b,4.31,21.93,.36,.669,18.11)
   for(let i=-52;i<51;i++)b(i,34.59,.44,.34,.42,.53,cream)
@@ -271,7 +290,7 @@ export function postal(kit:StructureKit,near:boolean){
 const steelBlue='#a5b0b1'
 
 export function legislature(kit:StructureKit,near:boolean){
-  const {block:b,opening,arch,shaft,railing}=face(kit,638.96,677.56,44.9*pi/180,3.43)
+  const {block:b,opening,arch,shaft,post}=face(kit,638.96,677.56,44.9*pi/180,3.43)
   const center=-16.64,marble='#d4bd9b'
   if(!near){
     for(const h of [7.88,23.68,27.13,32])b(-18,h,-.37,63.67,.52,1.43,stone)
@@ -281,15 +300,41 @@ export function legislature(kit:StructureKit,near:boolean){
     for(const level of [38,45,52,68,71,76.73])b(center,level,-13,11.44,.76,11.14,cream)
     return
   }
+  function balcony(u:number,y:number,v:number,w:number){
+    b(u,y+1.067,v,w+.124,.137,.373,cream)
+    b(u,y+.957,v,w,.094,.298,ash)
+    b(u,y+.069,v,w,.128,.338,marble)
+    const n=Math.ceil(w/.33)
+    for(let i=0;i<n;i++){
+      const x=u+w*((i+.5)/n-.5)
+      if(i===0||i===n-1)b(x,y+.529,v,.312,.939,.298,stone)
+      else{
+        post(x,y+.53,v,.064,.857,stone)
+        for(const [h,r,s] of [[.216,.124,.149],[.371,.11,.163],[.491,.091,.126],[.837,.109,.118]])post(x,y+h,v,r,s,cream)
+      }
+    }
+  }
   for(let j=-5;j<=4;j++){
     const u=center+j*5.93
     if(j===0){
       opening(u,.54,.17,4.23,5.57,marble,.26,true,dark)
       civicEntry(b,u,.54,.17,4.23,5.57,false)
       b(u,7.4,.62,8.71,.58,2.78,stone)
-      railing(u,7.73,1.91,8.57)
+      balcony(u,7.73,1.91,8.57)
       opening(u,8.54,.15,4.38,7.94,cream,2.19)
       arch(u,16.47,.428,2.73,.51,marble)
+      const patina='#556861'
+      for(let i=0;i<36;i++){
+        const t=2*pi*i/36,x=Math.sin(t),y=Math.cos(t)
+        b(u+x*1.127,20.92+y*1.274,.592,.284,.267,.372,stone,0,0,-t)
+        b(u+x*.919,20.92+y*1.061,.792,.216,.124,.241,patina,0,0,-t)
+        b(u+x*.47,20.92+y*.535,.641,.192,1.21,.12,iron,0,0,-t)
+        if(i%2===0)b(u+x*.511,20.926+y*.563,.747,.057,.414,.044,patina,0,0,-t)
+      }
+      for(const e of [-1,1])for(let k=0;k<14;k++){
+        const t=k*.137
+        b(u+e*(1.029+.412*Math.sin(t)),20.929-1.649*Math.cos(t),.707,.184,.473,.241,patina,0,0,e*(.969-t*.699))
+      }
       carvedBay(b,u,8.54,.15,4.38,7.94,2.19,cream)
       for(const e of [-1,1]){
         shaft(u+e*4.56,8.15,.61,.73,15.02,stone)
@@ -307,7 +352,7 @@ export function legislature(kit:StructureKit,near:boolean){
         colonnade(b,u-2.79,8.28,.25,.62,14.83)
       }
       b(u,8.14,.53,3.42,.28,1.67,stone)
-      railing(u,8.29,1.32,3.36,'#564937')
+      balcony(u,8.29,1.32,3.36)
     }
   }
   for(let j=0;j<53;j++)b(-49.5+j*1.164,26.89,.174,.44,.47,.664,plaster)
