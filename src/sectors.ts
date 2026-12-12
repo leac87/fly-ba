@@ -351,7 +351,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number;check:ReturnType<typeof localHit>}
-export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
+export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void){
   const roofscape=overview(parent,data)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const valid=new Set(survey)
@@ -385,7 +385,19 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   function* trim(id:string,obj:Loaded,full:boolean){
     const detail=obj.trim??(yield* detailSteps(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed))
     const labels=new T.Group()
-    yield* signPages(labels,detail.signs,data.elevation,full?1:.25)
+    // Upload pages in separate slices. On cancellation none of the
+    // detached labels will be reached by the normal sector cleanup.
+    let ready=false
+    try{
+      for(const map of signPages(labels,detail.signs,data.elevation,full?1:.25)){
+        yield
+        prepare(map)
+        yield
+      }
+      ready=true
+    }finally{
+      if(!ready)dispose(labels)
+    }
     if(obj.trim)dispose(obj.trim.labels)
     else{
       obj.g.add(detail.g)
@@ -407,6 +419,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   // Builders stay detached until complete. Abandon unfinished work if a
   // map jump, reset or climb takes the pilot out of range.
   let active:{id:string;detail:boolean;job:Generator<void,void>}|undefined
+  function cancel(){
+    active?.job.return()
+    active=undefined
+  }
   const work=new Map<string,Tile>()
   let want:string[]=[]
   const failed=new Map<string,number>()
@@ -429,11 +445,11 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
       .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
-    if(active&&(!want.includes(active.id)||active.detail&&(s.y>540||distance(active.id,s.x,s.z)>324)))active=undefined
+    if(active&&(!want.includes(active.id)||active.detail&&(s.y>540||distance(active.id,s.x,s.z)>324)))cancel()
     dirty=false
   }
   async function warm(s:State){
-    active=undefined
+    cancel()
     refresh(s)
     const nearby=want.filter(id=>distance(id,s.x,s.z)<275)
     const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:work.get(id)??request(id)))

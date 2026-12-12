@@ -255,7 +255,7 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
     m.userData.unique=m.userData.signs=true
     m.userData.founded=!!ground
     parent.add(m)
-    yield
+    yield tex
   }
 }
 
