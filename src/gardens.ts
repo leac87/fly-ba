@@ -1,6 +1,7 @@
 import inventory from './gardens.json' with {type:'json'}
 import {eachSpan,lantern,local} from './park-kit.ts'
 import {parkArt,walls} from './park-art.ts'
+import {plazaDorrego} from './dorrego.ts'
 import {face} from './masonry.ts'
 import type {StructureKit} from './towers.ts'
 import {sites} from './sites.ts'
@@ -19,7 +20,7 @@ type Garden={
 const pi=Math.PI,tau=2*pi,ivory='#f3ebd6',brass='#ba9444',iron='#39413d',cedar='#995f35',red='#c84231',slate='#666762',leaf='#537843',granite='#aea69c',blue='#437b94',wood='#b18055',water='#5fadb8',cream='#e1d1b5'
 export const greenPlaces=sites.slice(150).filter(s=>s.id==='L08'||s.id>'L15'&&s.id!=='L34').map(s=>{
   const data=inventory[s.id as keyof typeof inventory] as unknown as Garden
-  return {...s,data,previous:data.previous,reach:s.id==='L32'?545:s.id==='L39'||s.id==='L47'?319:Math.min(685,Math.max(...s.box!.slice(3))*.54)}
+  return {...s,data,previous:s.id==='L41'?1527:data.previous,reach:s.id==='L32'?545:s.id==='L39'||s.id==='L47'?319:Math.min(685,Math.max(...s.box!.slice(3))*.54)}
 })
 function seating(kit:StructureKit,x:number,z:number,a:number,h:number,table:boolean){
   const {block:b}=face(kit,x,z,a)
@@ -451,38 +452,6 @@ function pergola(kit:StructureKit,x:number,z:number,a:number,w:number,near:boole
       const [px,pz]=local(x,z,a,u,2.08*Math.sin(i*1.231+j))
       kit.foliage(px,3.968,pz,.636,.267,.754,i%3?leaf:'#708b43')
     }
-  }
-}
-function plazaDorrego(kit:StructureKit,near:boolean){
-  const {block:b}=face(kit,804,1899,.064)
-  if(!near)b(0,.23,0,38,.188,50,'#ae8875')
-  for(let j=-3;j<=3;j++)for(const i of [-2,-1,1,2]){
-    if((i+j)%5===0)continue
-    const [x,z]=local(804,1899,.064,i*6.82,j*6.26)
-    const c=(i+j)%3===0?'#a42924':(i+j)%3===1?cream:'#dcc092'
-    if(!near){
-      kit.spire(x,2.923,z,2.281,1.038,c)
-      kit.column(x,1.432,z,.042,2.829,cedar)
-      kit.column(x,.997,z,.625,.08,cedar)
-      kit.column(x,.666,z,.081,.637,iron)
-    }else{
-      for(let k=0;k<12;k++){
-        const {block:t}=face(kit,x,z,k*pi/6)
-        t(0,2.927,1.081,.043,.067,2.412,wood,0,.231)
-        t(0,2.38,2.171,1.188,.187,.063,c)
-      }
-      for(let k=0;k<4;k++){
-        const {block:t}=face(kit,x,z,k*pi/2+.175)
-        t(0,.793,.867,.443,.062,.49,cedar)
-        for(const e of [-1,1])for(const f of [-1,1])t(e*.193,.561,.872+f*.189,.058,.482,.049,iron)
-        for(let l=0;l<3;l++)t(0,.937+l*.142,1.087,.446,.074,.047,wood)
-        for(const e of [-1,1])t(e*.19,1.037,1.087,.054,.589,.047,iron)
-      }
-    }
-  }
-  if(near)for(let i=-7;i<=7;i++){
-    b(0,.334,3.15*i,36,.014,.069,'#90705a')
-    b(i*2.49,.334,0,.069,.017,48,'#937361')
   }
 }
 function statuary(kit:StructureKit,p:number[],near:boolean){
