@@ -22,7 +22,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
-const {directory,atSite,roadViews,airportViews,busViews}=await moduleFor('atlas')
+const {directory,atSite,roadViews,airportViews,carouselViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
@@ -32,6 +32,7 @@ const {Batch}=await moduleFor('shapes')
 const {plaza}=await moduleFor('plaza')
 const {landmarksAndScreens}=await moduleFor('city')
 const {belgrano}=await moduleFor('belgrano')
+const {calesitas}=await moduleFor('calesitas')
 const {colectivos}=await moduleFor('colectivos')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
@@ -85,7 +86,7 @@ const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
+const selected=[...places.concat(roadViews,carouselViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
@@ -100,6 +101,7 @@ const B=new Batch(),common=new T.Group(),solids=[]
 const plane=process.env.DEPARTURES?airplane():null
 if(plane)common.add(plane.pivot)
 const airfield=airport(common,solids)
+const parks=calesitas(common,solids)
 const update=structures(common,solids),sport=stadiums(common,solids)
 plaza(common,B)
 landmarksAndScreens(common,B,solids)
@@ -264,6 +266,7 @@ for(const [n,{item,id}] of selected.entries()){
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
+  parks(Number(process.env.RIDE_TIME||0),state)
   airfield(Number(process.env.TRAFFIC||0),state,item.seconds===undefined)
   flow?.(Number(process.env.TRAFFIC),state)
   buses?.focus(item.bus,0)
