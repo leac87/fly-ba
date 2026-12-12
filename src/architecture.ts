@@ -455,11 +455,149 @@ function proa(kit:StructureKit,near:boolean){
       for(const v of [-.17,.17])for(const k of [-.183,.183])b(u+e*.89+v,9.86,k+.31,.051,.49,.049,lead)
     }
   }
+  // Glass enclosure and the return of the terrace on either side.
+  for(const e of [-1,1]){
+    const [px,pz]=point(x,z,a,e*9.21,-5.85)
+    const rail=face(kit,px,pz,a+e*pi/2)
+    rail.railing(0,9.61,1.87,13.8,cement)
+    for(let j=-4;j<=4;j++){
+      const u=j*1.098
+      rail.block(u,11.7,.064,.962,3.71,.047,j%2?'#586f75':'#486373')
+      for(const f of [-1,1]){
+        rail.block(u+f*.48,11.71,.108,.052,3.742,.092,cream)
+        rail.block(u,11.71+f*1.223,.118,.98,.061,.097,cream)
+      }
+    }
+    for(let j=0;j<29;j++){
+      const u=(j-14)*.64
+      b(u,13.61,-5.844+e*5.376,.147,.22,1.06,ivory)
+      b(u,13.4,-5.844+e*5.247,.059,.077,.991,lead,0,-e*.38)
+    }
+  }
   kit.logo('PROA',...labelLocation(x,z,a,0,8.961,1.51),4,.798,a,'#212526')
 }
 function labelLocation(x:number,z:number,a:number,u:number,y:number,v:number):[number,number,number]{
   const [cx,cz]=point(x,z,a,u,v)
   return [cx,y,cz]
+}
+
+const slate='#354045'
+
+function stage(kit:StructureKit,id:string,near:boolean){
+  const glass=id==='A22'||id==='A24'
+  const [x,z,a,width]=id==='A22'?[242.5,-22.13,.018,37.2]:volumes[id as 'A23'|'A24'|'A25'].front
+  const {block:b,opening,shaft,arch,railing}=face(kit,x,z,a)
+  const style:Record<string,[string,number,string,string]>={
+    A22:['GRAN REX',19.6,'#cabb9f','#e9d6bc'],
+    A23:['TEATRO NACIONAL CERVANTES',20.7,'#bd8548','#eedcbb'],
+    A24:['TEATRO SAN MARTÍN',31.69,'#97988d','#cecfbf'],
+    A25:['AVENIDA',16.8,'#e4d5b4','#fff0d8']
+  }
+  const [label,h,tone,trim]=style[id],w=width
+  const portico=id==='A23'
+  const bays=portico?7:id==='A25'?5:13
+  if(!near){
+    b(0,h/2,-.92,w,h,3.56,tone)
+    b(0,h-.32,1,w+.63,.65,.81,trim)
+    b(0,2.32,.933,w-.95,4.59,.241,'#23333c')
+    const [cx,cz]=point(x,z,a,0,-.92)
+    kit.solids.push({x:cx,z:cz,w,d:3.56,h,rotation:a})
+    if(glass){
+      b(0,(h+3.22)*.5,.99,w-3,h-6.07,.504,'#39505c')
+      b(0,4.41,2.31,w+.05,.48,3.415,slate)
+      for(let i=-6;i<=6;i++)b(i*(w-3)/13,(h+3.22)*.5,1.25,.161,h-6.07,.172,trim)
+    }else{
+      for(let i=0;i<bays;i++)b((i+.5-bays/2)*w/bays,10,.961,2.49,8,.331,'#42494b')
+      if(portico)hipped(kit,...point(x,z,a,0,-5.7),a,w,12.8,h,3.74,false,'#975741')
+    }
+    return
+  }
+  if(glass){
+    const rex=id==='A22',pitch=(w-3)/26
+    for(let i=-6;i<=6;i++){
+      opening(i*2*pitch,.18,1.192,pitch*1.81,3.86,slate,0,true)
+      for(let k=0;k<5;k++)b(i*2*pitch+pitch*(k-2)*.36,4.211,3.74,.121,.067,.154,paint)
+    }
+    for(let k=0;k<=26;k++)b((k-13)*pitch,(h+3.22)*.5,1.324,.087,h-6.07,.096,ivory)
+    const rows=rex?6:14
+    for(let j=0;j<=rows;j++){
+      const yy=4.686+(h-6.13)*j/rows
+      b(0,yy,1.364,w-3,j%2?.095:.192,.231,trim)
+      if(!rex&&j%2===0)b(0,yy+.197,1.422,w-3,.29,.52,cement)
+    }
+    b(0,4.848,3.952,w,.924,.312,'#22272b')
+    if(rex){
+      b(0,5.854,3.694,15.6,2.72,.361,'#212329')
+      kit.logo(label,...labelLocation(x,z,a,0,5.872,3.912),14.1,2.33,a,'#ed4230')
+    }else kit.logo(label,...labelLocation(x,z,a,0,4.88,4.126),15,.8,a,ivory)
+    return
+  }
+  if(portico)hipped(kit,...point(x,z,a,0,-5.7),a,w,12.8,h,3.74,true,'#975741')
+  const pitch=w/bays
+  for(let i=0;i<bays;i++){
+    const u=pitch*(i+.5-bays/2)
+    opening(u,.31,1.158,2.61,3.058,trim,1.304,true)
+    for(const e of [-1,1]){
+      shaft(u+e*1.82,.29,1.56,.229,4.53,trim)
+      shaft(u+e*1.68,6.28,1.65,.153,4.38,trim)
+      b(u+e*1.82,11.38,1.422,.27,.82,.462,trim)
+    }
+    opening(u,6.62,1.162,2.27,3.119,trim,.69)
+    b(u,6.42,1.82,3.92,.293,1.76,trim)
+    railing(u,6.566,2.627,3.82)
+    arch(u,10.222,1.262,1.55,.163,trim)
+    if(portico){
+      opening(u,12.44,1.161,1.79,2.8,trim)
+      for(let j=-1;j<=1;j++)opening(u+1.377*j,17.24,1.023,.91,1.66,trim,.41)
+      for(let j=-4;j<=4;j++)b(u+j*.49,16.51,1.531,.271,.53,.381,trim)
+    }else opening(u,12.431,1.164,1.838,2.35,trim,.783)
+    b(u,h+.213,1.018,.411,.91,.445,trim)
+  }
+  if(portico){
+    b(0,5.553,1.642,w,.867,1.2,trim)
+    kit.logo(label,...labelLocation(x,z,a,0,5.563,2.257),15.88,.728,a,brick)
+  }else{
+    b(0,4.477,2.582,w,.457,3.128,dark)
+    b(0,4.925,4.141,w,.918,.238,'#752f2a')
+    kit.logo(label,...labelLocation(x,z,a,0,4.936,4.289),6.44,.804,a,ivory)
+  }
+}
+function portico(kit:StructureKit,near:boolean,law:boolean){
+  const [x,z,a,w,h,num,steps]=law?[-845.625,-2363.625,-.55483,76,21,14,20]:[-936.52,-2224.13,-.416,24.51,17.25,6,12]
+  const {block:b,post,opening}=face(kit,x,z,a,law?4.48:1.83)
+  const stone=law?'#bdb1a2':'#dc9790'
+  const y0=steps*.15
+  if(!near){
+    b(0,h*.5,-3.413,w,h,5.38,stone)
+    b(0,y0/2,2.87,w,y0,7.83,stone)
+    b(0,h-1.588,2.59,w,3.172,7.45,stone)
+    for(const y of [h-3.26,h-.625,h-.12])b(0,y,2.76,w+.58,.344,7.88,law?'#d0c8bb':'#eda39a')
+  }
+  for(let i=0;i<num;i++){
+    const u=(i+.5-num*.5)*(w-1.6)/num
+    const H=h-3.35-y0,R=law?1.058:.677
+    if(!near){
+      post(u,y0+H*.5,4.253,R,H,stone)
+      post(u,y0+H-.73,4.253,R*1.12,.5,stone)
+      b(u,y0+H-.133,4.253,R*2.58,.523,R*2.58,stone)
+    }else{
+      for(let j=0;j<24;j++){
+        const t=j*pi/12
+        post(u+(R-.043)*Math.sin(t),y0+H*.465,4.253+(R-.043)*Math.cos(t),.075,H*.931,law?'#a99e8f':'#c98980')
+      }
+      for(let j=0;j<5;j++)post(u,y0+H-1.41+j*.094,4.253,R+.081,.061,cream)
+    }
+  }
+  if(near){
+    for(let i=-1;i<=1;i++)opening(i*(law?10.46:6.61),y0+.04,-.541,law?4.52:3.61,law?7.48:5.92,stone,0,true,'#443632')
+    for(let k=0;k<steps;k++){
+      const height=(k+1)*.15
+      b(0,height*.5,6.959+(steps-k)*.43,w,height,.479,cement)
+      b(0,height,6.959+(steps-k)*.43,w,.054,.503,cream)
+    }
+    for(let k=0;k<w-.54;k+=.66)b(k-w/2+.447,h-.994,6.369,.273,.427,.427,stone)
+    kit.logo(law?'FACULTAD DE DERECHO':'MUSEO NACIONAL DE BELLAS ARTES',...labelLocation(x,z,a,0,h-2.004,(law?4.48:1.83)+6.361),law?25.12:18.31,law?1.282:.96,a,law?'#655948':'#642e2b')
+  }
 }
 
 export function classic(i:number,kit:StructureKit,near:boolean){
@@ -471,6 +609,8 @@ export function classic(i:number,kit:StructureKit,near:boolean){
     case 'A34':return fortabat(kit,site,near)
   }
   cladding(kit,i,near)
+  if(site.id>='A22'&&site.id<='A25')stage(kit,site.id,near)
+  if(site.id==='A27'||site.id==='A31')portico(kit,near,site.id==='A27')
   if(site.id==='A07')retiro(kit,near)
   if(site.id==='A38')proa(kit,near)
 }
