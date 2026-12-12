@@ -55,7 +55,7 @@ def survey():
         bins[f'{i}_{j}'][coords]=[p for area,p in shapes if area<0]
     return bins
 
-def distant(cell, source, cuts, raw):
+def distant(cell, source, cuts, raw, low):
     # Match to a simplified tier only where the source has a surveyed
     # void at that height. Keep shorter structures in the opening intact.
     i,j=map(int,cell.split('_'))
@@ -82,15 +82,36 @@ def distant(cell, source, cuts, raw):
                         result.setdefault(t,[]).append([v-1536*(i if k%2==0 else j) for k,v in enumerate(ring)])
                         shell=shell.difference(polygon(ring))
         t+=6+n*2
-    return result
+    # At medium range the sub-25 m layer normally uses oriented boxes.
+    # Replace a matching instance with its actual perforated footprint.
+    lookup={}
+    for idx,rings in cuts.items():
+        h,s,r,*p=raw[idx]
+        if h>=100:continue
+        x=round((min(p[::2])+max(p[::2]))/8)
+        z=round((min(p[1::2])+max(p[1::2]))/8)
+        lookup[h,x,z,s,r]=(p,rings)
+    remove=[];extra=[]
+    def local(p):
+        return [v-1536*(i if k%2==0 else j) for k,v in enumerate(p)]
+    for t in range(0,len(low),7):
+        h,x,z,w,d,s,r=low[t:t+7]
+        match=lookup.pop((h,x,z,s,r),None)
+        if not match:continue
+        p,rings=match
+        result[len(rows)+len(extra)]=[local(ring) for ring in rings]
+        remove.append(t)
+        extra.extend([h,h,0,s,r,len(p)//2,*local(p)])
+    return result,remove,extra
 
 def build():
     bins=survey()
     stats=collections.Counter()
-    wells={}; skyline={}
+    wells={}; skyline={};courts={}
     atlas=json.load(gzip.open(output/'index.bin'))
     roofs=json.load(gzip.open(output/'rooftops.bin'))
     horizon=json.load(gzip.open(output/'horizon.bin'))
+    low={f'{i}_{j}':row for i,j,row in json.load(gzip.open(output/'sky.bin'))}
     omit=json.loads((cache/'distant-exclude.json').read_bytes())
     for cell,plans in sorted(bins.items()):
         path=output/(cell+'.bin')
@@ -119,11 +140,14 @@ def build():
         if not cuts:continue
         wells[cell]=cuts
         if cell in horizon:
-            tiers=distant(cell,horizon[cell],cuts,parts)
+            tiers,skip,extra=distant(cell,horizon[cell],cuts,parts,low[cell])
+            if skip:
+                courts[cell]=[skip,extra]
+                stats['low']+=len(skip)
             if tiers:
                 skyline[cell]=tiers
                 stats['sky']+=sum(map(len,tiers.values()))
-    atlas.update(lightwells=wells,skyCourts=skyline)
+    atlas.update(lightwells=wells,skyCourts=skyline,courtRows=courts)
     print(len(wells),'sectors',stats)
     return atlas
 

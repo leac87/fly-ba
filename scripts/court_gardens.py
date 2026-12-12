@@ -85,7 +85,20 @@ def pools():
             stats['outside']+=1
         shape=max(sh.get_parts(sh.set_precision(area,.25)),key=lambda q:q.area)
         if shape.geom_type!='Polygon' or shape.interiors:raise ValueError(f'Bad basin at {i}')
-        plans[i]=[h,u,v,*outline(shape)]
+        coords=outline(shape)
+        if i==671:
+            # Smooth the western arc at the two intermediate survey bends.
+            points=list(shape.exterior.coords[:-1])
+            arc=[]
+            for j,p in enumerate(points):
+                if p[0]>=1650:
+                    arc.append(p)
+                    continue
+                a,b=points[j-1],points[(j+1)%len(points)]
+                for t in (0,.25,.5,.75,1):
+                    arc.append(tuple(p[k]+.47*((1-t)**2*(a[k]-p[k])+t*t*(b[k]-p[k])) for k in (0,1)))
+            coords=outline(sh.set_precision(sh.Polygon(arc),.25))
+        plans[i]=[h,u,v,*coords]
     atlas['basins']=plans
     return water
 
@@ -128,7 +141,9 @@ def gardens(water):
                     stats['m2']+=round(p.area,1)
                     for lawn in sh.get_parts(green):
                         if lawn.area<10:continue
-                        shape=sh.set_precision(lawn.buffer(-.4).buffer(.4).simplify(.68),.25)
+                        # A two-metre aerial pixel is evidence of planting,
+                        # not a square corner on the edge of a garden.
+                        shape=sh.set_precision(lawn.buffer(-.8).buffer(.78).simplify(.32),.25)
                         for q in sh.get_parts(shape):
                             if q.area<9:continue
                             result[k].append([3,*outline(q)])
