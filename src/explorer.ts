@@ -120,7 +120,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
-    el('chosenInfo').textContent=item.bus?item.note+' · Select Street to see the bus':
+    el('chosenInfo').textContent=item.park||/^C\d\d ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street to see the bus':
       [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
       x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:.52
@@ -131,8 +131,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function listResults(){
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
-    points=category?matches:query?matches:suggested
     const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...list.barrios]
+    points=category||query?items:suggested
     filters.forEach(btn=>btn.setAttribute('aria-pressed',String(category===btn.dataset.collection)))
     results.replaceChildren()
     function heading(text:string){
@@ -153,7 +153,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.bus||p.airport||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
@@ -164,6 +164,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(button)
     })
     results.scrollTop=0
+    paint()
     paint()
   }
   filters.forEach(btn=>btn.onclick=()=>{
