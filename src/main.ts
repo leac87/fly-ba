@@ -50,9 +50,9 @@ async function run(){
   data.buses=buses
   data.motor=motor
   data.fringe=fringe
-  prepareMap(data)
-  el('load').lastChild!.textContent='Building your surroundings…'
+  el('load').lastChild!.textContent='Building Buenos Aires…'
   await new Promise(requestAnimationFrame)
+  prepareMap(data)
   const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
   // The terrain, skyline and navigational map are now built. Release the
   // input polygons, while keeping the live road and address indexes.
@@ -63,6 +63,7 @@ async function run(){
   if(fringe){fringe.paths.length=0;fringe.areas.length=0}
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   const entry=detailLink(location.hash)
+  el('load').lastChild!.textContent='Preparing scenery…'
   if(!entry)await warm(initial())
   let scout=false,destination:Destination|undefined
   let arrival:{x:number;z:number;yaw:number;site:number}|undefined
@@ -74,6 +75,7 @@ async function run(){
   function autopilot(value:boolean){
     assisted=value
     document.body.classList.toggle('guided',value)
+    document.body.classList.toggle('customStart',!!destination)
     setCourse(value,destination)
     el('auto').setAttribute('aria-pressed',String(value))
     const restart=!value&&phase==='playing'
@@ -90,7 +92,7 @@ async function run(){
   const engine=new Engine()
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
-  let look=0,elevate=0,pan=0,drag:{x:number;y:number;id:number}|null=null
+  let look=0,elevate=0,pan=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
   const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
   const touch=controls.input
   const held=new Set<string>()
@@ -346,7 +348,8 @@ async function run(){
       engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }
-    const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
+    const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
+    orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
     // A short glance keeps the avenue ahead in view on tall screens.
     const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
