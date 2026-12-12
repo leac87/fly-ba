@@ -28,8 +28,8 @@ def candidates():
         center=average(leafy,3)
         cover=average(leafy,5)
         score=center*.37+cover*.34+np.minimum(.3,shade)*.78+np.minimum(760,texture)*.000153
-        ok=(cover>.23)&(center>.43)&(shade>.07)&(score>.566)&(texture>174)
-        y,x=np.where(ok&(score==ndimage.maximum_filter(score,5)))
+        ok=(cover>.197)&(center>.324)&(shade>.06)&(score>.509)&(texture>145)
+        y,x=np.where(ok&(score==ndimage.maximum_filter(score,3)))
         if not len(x):continue
         X,Z=pt(i,j+1);u,v=pt(i+1,j+1);U,V=pt(i,j)
         x1=X+((u-X)*(x+.5)+(U-X)*(y+.5))/256
@@ -91,6 +91,9 @@ def main():
     for g in gardens.values():
         no.extend(line(p,4) for label,w,p in g.get('paths',[]) if len(p)>=4)
         no.extend(outline(p,4) for p in g.get('roses',[])+g.get('water',[]) if len(p)>=6)
+        for u,v,a,w,d,edge in g.get('vaults',[]):
+            c,s=math.cos(a),math.sin(a)
+            no.append(sh.Polygon([(u+x*c+z*s,v-x*s+z*c) for x,z in [(-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2)]]))
         for field in ('art','canopies','benches','play','fountains','tables'):
             for u,v,*_ in g.get(field,[]):no.append(sh.Point(u,v))
     for site in sites:
