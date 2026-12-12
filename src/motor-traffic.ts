@@ -72,7 +72,10 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
     group.add(instance);return instance
   })
   const series=runs.filter(r=>r.length>=22).map(r=>{
-    const lanes=Math.max(...r.arcs.map(a=>a.lanes))
+    // Size a run by the lanes along its length. Basing it on the widest
+    // section would put too many cars on the narrower links after a merge.
+    const lanes=Math.round(r.arcs.reduce((sum,a)=>sum+a.length*a.lanes,0)/r.length)
+    const merging=r.arcs.some(a=>a.lanes<lanes)
     const both=!!(r.arcs[0].flags&BOTH)
     const heavy=r.arcs.some(a=>a.flags&BAJO)
     const express=r.arcs.some(a=>!(a.flags&RAMP))
@@ -80,11 +83,13 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
     const moving=[]
     for(let lane=0;lane<lanes;lane++){
       const reverse=both&&lane<lanes/2
-      const speed=Math.min(94,Math.max(29,r.arcs[0].speed))*.237*(1.03-lane*.041)
+      // Keep streams staggered at a common speed if they share a lane.
+      const speed=Math.min(94,Math.max(29,r.arcs[0].speed))*.237*(1.03-(merging?(lanes-1)/2:lane)*.041)
       const n=Math.max(1,Math.floor(r.length/spacing))
       for(let j=0;j<n;j++){
         const truck=heavy||lane===lanes-1&&randomUnit()<.17
-        moving.push({lane,speed,reverse,truck,at:(j+randomUnit()*.48)*r.length/n,
+        const offset=merging?(lane+randomUnit()*.25)/lanes:randomUnit()*.48
+        moving.push({lateral:(lane+.5)/lanes,speed,reverse,truck,at:(j+offset)*r.length/n,
           fleet:fleets[(truck?7:0)+Math.floor(randomUnit()*(truck?3:7))]})
       }
     }
@@ -104,7 +109,7 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
     if(s.y>1370)return
     for(const {r,moving} of near){
       for(const car of moving){
-        const {lane,speed,reverse,at,fleet,truck}=car
+        const {lateral,speed,reverse,at,fleet,truck}=car
         if(fleet.count>=fleet.instanceMatrix.count)continue
         const phase=(time*speed+at)%r.length
         const d=reverse?r.length-phase:phase
@@ -115,15 +120,16 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
           else hi=mid
         }
         const link=r.arcs[lo]
-        if(link.flags&TUNNEL||lane>=link.lanes)continue
+        if(link.flags&TUNNEL)continue
         const along=d-(r.ends[lo]-link.length)
-        let off=laneAt(link,lane)
-        // Bias the car toward a common offset on either side of a lane change.
-        for(const side of [-1,1]){
-          const gap=side===1?link.length-along:along
-          const other=r.arcs[lo+side]
-          if(gap>=20||!other||other.lanes===link.lanes)continue
-          off+=(laneAt(other,lane)-off)*.5*(1-gap/20)
+        let off=laneAt(link,Math.floor(lateral*link.lanes))
+        // Meet the adjoining lane at the same offset from both sides,
+        // including on short connectors between two changes in width.
+        const gap=Math.min(along,link.length-along),blend=Math.min(20,link.length*.5)
+        if(gap<blend){
+          const other=r.arcs[lo+(along<link.length*.5?-1:1)]
+          if(other&&(other.lanes!==link.lanes||other.width!==link.width))
+            off+=(laneAt(other,Math.floor(lateral*other.lanes))-off)*.5*(1-gap/blend)
         }
         const q=driveAt(link,along,off)
         const range=(s.x-q.x)**2+(s.z-q.z)**2
