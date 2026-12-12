@@ -110,7 +110,7 @@ if(!process.env.SIGN_REPORT){
 if(metrics['historic café']!==73||conflicts.length||metrics.school!==1812||metrics.signed!==43424||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
-  const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0])
+  const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
   const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
   writeFileSync('STOREFRONTS.md',[
     '# Fly BA · Street signs',
