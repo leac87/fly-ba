@@ -18,7 +18,7 @@ export const lane=(x:number,z:number)=>x+(x<10?18:17.09-(x-11.4)*.232)*arc(z)
 export function streets(group:T.Group,b:Batch){
   const rng=random(767)
   const pick=<V>(list:V[])=>list[Math.floor(rng()*list.length)]
-  b.ground(0,0,132,3000,'#59636b',-0.03)
+  // The central roadway is triangulated with the streets in ground.ts.
 
   const greens=['#6fa448','#4e8c53','#9aba51','#92b957','#65994d','#489269','#689c44']
   function tree(x:number,z:number,size:number,flower=false,short=false){
