@@ -1,9 +1,10 @@
 import * as T from 'three'
 import {Displays,merchandise,type Finish} from './displays'
+import {castelli,schoolTrim} from './campuses'
 import {dwelling} from './residential'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {simplify,title,sector,schoolNames} from './atlas'
+import {simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
@@ -84,7 +85,12 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
           c.strokeStyle=s.ink;c.lineWidth=1.4;c.strokeRect(9,7,world-18,50)
           const long=s.name.length>world/17
           const chunks=s.name.split(' ')
-          if(long&&chunks.length>1){
+          if(s.subtitle){
+            c.font='bold 17px Arial'
+            c.fillText(s.subtitle,center,20,world-32)
+            c.font='bold 24px Georgia'
+            c.fillText(s.name,center,41,world-32)
+          }else if(long&&chunks.length>1){
             const len=s.name.length/2
             let n=1
             while(n<chunks.length-1&&chunks.slice(0,n+1).join(' ').length<len+3)n++
@@ -158,7 +164,8 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     const place=atlas.places[site]
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
-    const names=school?schoolNames(place[3]):[place?.[3].split(' / ')[0]||'']
+    const campus=atlas.schools?.[site]
+    const names=school?schoolNames(place[3],campus):[place?.[3].split(' / ')[0]||'']
     const name=/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
@@ -175,6 +182,10 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
     }
+    if(smp==='11-060-001N'&&road===555){
+      if(campus)castelli(block,sign)
+      continue
+    }
     if(!shop){
       if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign)
       continue
@@ -190,7 +201,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     }
     if(shop){
       const [,,ink]=themes.find(([re])=>re.test(tag))||[null,null,'#fff7dc']
-      const base=school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:themes.find(([re])=>re.test(tag))?.[1]||tones[Math.floor(rng()*tones.length)]
+      const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:themes.find(([re])=>re.test(tag))?.[1]||tones[Math.floor(rng()*tones.length)]
       const inventory=merchandise(tag)
       const glassH=Math.min(h-.92,2.64)
       if(!gate){
@@ -234,12 +245,13 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       if(door>0&&w>3.4)sign(w/2-.285,1.91,.389,.44,.23,String(door),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
-        sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,undefined,school)
+        sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
       }else if(kindName&&/^(KIOSCO|VERDULERIA|PANADERIA|FARMACIA|FERRETERIA|CARNICERIA|HELADERIA|CAFÉ|PIZZERIA|LIBRERÍA|PELUQUERIA)$/.test(kindName)){
         const text=kindName.replace(/ERIA$/,'ERÍA')
         sign(0,sy,.56,signWidth-.09,.77,text,base,ink)
       }
       if(school){
+        schoolTrim(campus,w,h4/4,glassH,base,block,face)
         block(-w*.37,4.8,.76,.065,4.1,.065,'#d3d2c0',.36)
         for(let k=0;k<3;k++)block(-w*.37+.85,6.35-k*.34,1.31,1.66,.34,.048,k===1?'#fffced':'#76c5eb')
         block(-w*.37+.85,6,1.35,.19,.2,.055,'#edb544')
