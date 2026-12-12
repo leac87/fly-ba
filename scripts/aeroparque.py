@@ -67,11 +67,16 @@ def compile_airfield():
             mid=sh.Point((start[0]+end[0])*.5+dv*.5/edge_length,(start[1]+end[1])*.5-du*.5/edge_length)
             exposure.append(max([height for k,(p,height) in enumerate(buildings) if k!=j and p.contains(mid)]+[0]))
         shell.append([h,[list(q) for q in coords[:-1]],exposure])
+    service=[]
     apron=[];taxi=[];stands=[];gates=[];hangars=[];terminal=[];bridges=[]
     for i,t,p in rows:
         kind=t.get('aeroway')
-        if not kind:continue
         pts=[uv(*q) for q in p]
+        if t.get('highway')=='service' and len(pts)>=2:
+            g=sh.LineString(pts)
+            if g.intersects(sh.box(1160,-409,1640,-355)) and g.length>10:
+                service.append([int(t.get('lanes','1')),pts])
+        if not kind:continue
         ref=t.get('ref','')
         if kind=='apron':apron.append(pts[:-1])
         if kind=='taxiway':taxi.append(pts)
@@ -87,7 +92,7 @@ def compile_airfield():
             hangars.append([round(h,2),list(poly.bounds),t.get('name',''),ref])
     assert 2600<length<2750 and len(bridges)==10 and len(gates)==20
     result=dict(origin=[x0,z0],angle=angle,length=length,shell=shell,skip=skip,hangars=hangars,terminal=terminal,
-                tower=tower,sock=sock,apron=apron,taxi=taxi,gates=sorted(gates),bridges=bridges,stands=stands)
+                tower=tower,sock=sock,service=service,apron=apron,taxi=taxi,gates=sorted(gates),bridges=bridges,stands=stands)
     dest=Path('src/aep.json')
     dest.write_text(json.dumps(result,separators=(',',':'),ensure_ascii=False),encoding='utf-8')
     print('Aeroparque',dest.stat().st_size,'bytes')
