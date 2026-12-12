@@ -10,6 +10,7 @@ import {parkedCar} from './parked'
 import {trafficLane} from './bus-service'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
+import {joinedProfiles,junctionTrim,type Arm} from './road-joins'
 import paths from './path-curbs.json'
 import {eachBank} from './estuary'
 import {cabildoCrossing} from './belgrano'
@@ -161,7 +162,8 @@ export class Sheet{
     for(const ring of holes)for(const p of ring)this.vertex(p.x,p.y,height)
     for(const [a,b,c] of roofFaces(pts,holes))this.faces.push(start+a,start+c,start+b)
   }
-  strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string,finish?:number){
+  strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string,finish?:number,
+    near?:number[],far?:number[]){
     const len=Math.hypot(u-x,v-z)
     if(len<.15)return
     this.pattern=finish??(color==='#c5b4a4'||color==='#d8c9b0'?1:0)
@@ -172,10 +174,17 @@ export class Sheet{
     // Seed long narrow ribbons with regular cross-sections. Refining
     // their two original diagonals would create very thin triangles.
     const n=len>57&&w<32?Math.ceil(len/44):1
-    this.vertex(x-a,z-b,height);this.vertex(x+a,z+b,height)
+    // The road centre line extends 85 cm beyond each survey endpoint.
+    // At a slant the two edges reach the avenue at different distances.
+    const t0=near?near[0]+.85:0,t1=near?near[1]+.85:0
+    const t2=far?far[1]+.85:0,t3=far?far[0]+.85:0
+    this.vertex(x-a+t0*this.dx,z-b+t0*this.dz,height)
+    this.vertex(x+a+t1*this.dx,z+b+t1*this.dz,height)
     for(let i=1;i<=n;i++){
       const cx=x+(u-x)*i/n,cz=z+(v-z)*i/n,j=start+2*i
-      this.vertex(cx-a,cz-b,height);this.vertex(cx+a,cz+b,height)
+      const l=t0-(t0+t2)*i/n,r=t1-(t1+t3)*i/n
+      this.vertex(cx-a+l*this.dx,cz-b+l*this.dz,height)
+      this.vertex(cx+a+r*this.dx,cz+b+r*this.dz,height)
       this.faces.push(j-2,j+1,j-1,j-2,j,j+1)
     }
   }
@@ -457,7 +466,8 @@ export function terrain(group:T.Group,data:Atlas){
   turf.strip(-3994,-5916,-1861,-4318,192,.112,'#8d9d57')
   // Find actual intersections. Exclude overpasses, bends and name-only
   // changes.
-  const junctions=new Map<string,{id:number;dx:number;dz:number;width:number}[]>()
+  const profiles=joinedProfiles(data.roads,data.profiles||[])
+  const junctions=new Map<string,Arm[]>()
   for(const [ri,[id,type,,,,,...p]] of data.roads.entries()){
     if(type>2||motor.skip.has(ri))continue
     for(const index of [0,p.length-2]){
@@ -467,8 +477,9 @@ export function terrain(group:T.Group,data:Atlas){
       if(!d)continue
       const place=u+'/'+v
       if(!junctions.has(place))junctions.set(place,[])
-      const profile=roadProfile(type,data.profiles?.[ri],index===0?0:2*(index-2))
-      junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:profile.width/2})
+      const profile=roadProfile(type,profiles[ri],index===0?0:2*(index-2))
+      junctions.get(place)!.push({id,type,dx:dx/d,dz:dz/d,width:profile.width/2,
+        center:index===0?profile.center:-profile.center})
     }
   }
   const spans=new Batch(),covers=new Set(data.motor?.covers)
@@ -482,13 +493,13 @@ export function terrain(group:T.Group,data:Atlas){
       const length=Math.hypot(u-x,v-z)
       if(length<.5||Math.abs((x+u)/2)<64&&Math.abs((z+v)/2)<1150||n.includes('MUJER')&&x>1260)continue
       const dx=(u-x)/length,dz=(v-z)/length
-      const profile=roadProfile(type,data.profiles?.[ri],(j-2)*2)
+      const profile=roadProfile(type,profiles[ri],(j-2)*2)
       const {width:w,center,surface}=profile
       const s=sheet(x,z)
       const ax=x-dz*center,az=z+dx*center,bx=u-dz*center,bz=v+dx*center
       const cross=(a:number,b:number)=>junctions.get(2*a+'/'+2*b)?.find(other=>other.id!==id&&Math.abs(dx*other.dx+dz*other.dz)<.7)?.width||0
       const raised=type===3||type===4
-      const h=raised?.72:.129
+      const h=raised?.72:type===2?.142:type===1?.122:.114
       // Paved avenues such as Corrientes use the same tile pattern as the
       // footway. Keep the carriageway distinct even without raised curbs.
       const color=surface===2?'#807973':surface===3?'#93908c':surface===4&&type===2?'#706e6c':
@@ -506,11 +517,19 @@ export function terrain(group:T.Group,data:Atlas){
         }
       }
       const material=surface===2?3:surface===3?4:surface===4?5:type===0?1:0
-      s.strip(ax-dx*.85,az-dz*.85,bx+dx*.85,bz+dz*.85,w+.18,h+type*.001,color,material)
+      const trim=type<2&&length>6
+      const near=trim&&j===2?junctionTrim(junctions.get(2*x+'/'+2*z),id,dx,dz,center,w*.5+.09):undefined
+      const far=trim&&j===p.length-2?junctionTrim(junctions.get(2*u+'/'+2*v),id,-dx,-dz,-center,w*.5+.09):undefined
+      // Keep the original backing for a very short connector that is
+      // contained partly or entirely within the two intersections.
+      const head=near?Math.max(...near):0,tail=far?Math.max(...far):0
+      const fits=head+tail<length-1
+      s.strip(ax-dx*.85,az-dz*.85,bx+dx*.85,bz+dz*.85,w+.18,h,color,material,
+        fits?near:undefined,fits?far:undefined)
       if((type===2&&!dir&&w>8)||raised)s.strip(ax,az,bx,bz,.16,h+.018,'#e0c582')
       if(cycle&&type!==0&&!raised)s.strip(ax+dz*(w/2-.84),az-dx*(w/2-.84),bx+dz*(w/2-.84),bz-dx*(w/2-.84),1.48,.164,'#548877')
       const seg:Segment={...profile,x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high,
-        crossStart:cross(x,z),crossEnd:cross(u,v),
+        crossStart:Math.max(cross(x,z),head),crossEnd:Math.max(cross(u,v),tail),
         lightAtStart:j===2&&signalized.has(2*x+'/'+2*z),lightAtEnd:j===p.length-2&&signalized.has(2*u+'/'+2*v)}
       const keys=new Set<string>()
       for(let k=0;k<=Math.ceil(length/100);k++){
