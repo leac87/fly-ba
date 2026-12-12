@@ -16,7 +16,8 @@ export type Way=[string,...number[]]
 export type Area=[string,string,string,...number[]]
 // Optional fields after the parcel key are residential flags and the
 // verified trade door. Its low bit enables lettering on an unbranded bay.
-export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?]
+// Index 13 only exists on working copies after attaching homeHints.
+export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?,number?]
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]
@@ -26,6 +27,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  homeHints?:Record<string,string>
   retailStart?:number
   horizon?:Record<string,[string,string]>
   walls?:Record<string,string>
