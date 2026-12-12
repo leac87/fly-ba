@@ -64,7 +64,7 @@ test('each small window illustration fills its own atlas cell with distinctive a
     assert.ok(!hashes.has(hash),name)
     hashes.add(hash)
   }
-  assert.equal(hashes.size,25)
+  assert.equal(hashes.size,29)
 })
 
 function fittings(counter,w,entry,site,brand,seed=233,top=2.64){

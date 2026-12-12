@@ -1,17 +1,26 @@
 // Original window vinyls and displays. Each illustration uses one shared
 // 256 px square regardless of how many shop windows carry it.
+import {foodCase} from './local-food.ts'
 export const prints=[
   'piel','solar','belleza','perfumeria',
   'volante','especiales','frutas','pan',
   'gaseosas','heladera','chocolates','snacks',
   'mostrador','helados','golosinas','turnos',
   'compras','ofertas','almacen','recetas',
-  'acceso','online','bienvenido','agua','bebidas'
+  'acceso','online','bienvenido','agua','bebidas',
+  'granja-A','granja-B','empanadas-A','empanadas-B'
 ] as const
 export type Print=typeof prints[number]
 const milk='#fff6e7',white='#ffffff',teal='#125f61',navy='#162b4a',red='#cc2437',sun='#ffc739'
 
 export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
+  if(kind.startsWith('granja-')||kind.startsWith('empanadas-')){
+    c.save()
+    c.scale(.8,.8)
+    foodCase(c,kind.startsWith('granja-')?'granja':'empanadas',rng,kind.endsWith('-B'))
+    c.restore()
+    return
+  }
   const box=(x:number,y:number,w:number,h:number,t:string,r=0)=>{
     c.fillStyle=t
     if(!r)c.fillRect(x,y,w,h)
