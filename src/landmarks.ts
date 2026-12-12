@@ -111,12 +111,6 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
     b.add(flat,x,0.4,z,42,97,1,white,0.044,-pi/2,0,water,false)
     b.box(x,2.15,z,174,2.3,18,'#6e7576',0.044)
   }
-  b.ground(3220,500,2310,5200,'#538d97',0.17)
-  b.ground(2375,750,720,3000,'#6d994d',0.24,0.15)
-  for(let i=0;i<1250;i++){
-    const z=rng()*2550-560,x=2090+rng()*454+z*0.13
-    b.crown(x,3,z,16+rng()*25,6+rng()*12,21+rng()*12,rng()<.5?'#4e803f':'#547c4c',rng())
-  }
   for(let i=0;i<62;i++){
     const z=-400+rng()*542,x=1403+(i%5)*19+0.044*z
     b.oval(x,1.3,z,2.45,1.7,7,white)
