@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Batch,random,stone} from './shapes'
+import {Batch,random} from './shapes'
 import {overview} from './overview'
 import {Walls} from './facades'
 import {Surfaces} from './city'
@@ -180,9 +180,28 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=new Map<string,T.InstancedMesh>()
   const cube=new T.BoxGeometry(),transform=new T.Matrix4()
+  // Give the skyline a legible floor rhythm without generating individual
+  // windows in distant sectors. Fade down to the mean tint below one pixel.
+  const distantMaterial=new T.MeshLambertMaterial()
+  distantMaterial.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 cityBay;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float span = abs(normal.x) > .5 ? instanceMatrix[2].z : instanceMatrix[0].x;
+      cityBay = vec3(uv.x*max(2.,floor(span/3.25+.5)),uv.y*max(1.,floor(instanceMatrix[1].y/3.25+.5)),abs(normal.y));
+    `)
+    shader.fragmentShader='varying vec3 cityBay;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+      #include <color_fragment>
+      vec2 w = fwidth(cityBay.xy);
+      vec2 a = abs(fract(cityBay.xy)-.5);
+      vec2 mask = 1.-smoothstep(vec2(.305,.277)-.5*w,vec2(.305,.277)+.5*w+vec2(.001),a);
+      float aperture = mix(mask.x*mask.y,.335,smoothstep(.28,.9,max(w.x,w.y)));
+      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.091,.152,.206),aperture*.75*(1.-cityBay.z));
+      diffuseColor.rgb *= 1.0-cityBay.z*.13;
+    `)
+  }
   const palette=facades.map(c=>new T.Color(c))
   for(const [i,j,layer] of far){
-    const mesh=new T.InstancedMesh(cube,stone,layer.length/7)
+    const mesh=new T.InstancedMesh(cube,distantMaterial,layer.length/7)
     let towers=0,mid=0
     for(let n=0;n<layer.length;n+=7){
       const h=layer[n]/4
@@ -200,7 +219,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0
   function request(id:string){
     let task=loading.get(id)
-    if(!task){task=unpack<Tile>(id);loading.set(id,task)}
+    if(!task){
+      task=unpack<Tile>(id).catch(error=>{loading.delete(id);throw error})
+      loading.set(id,task)
+    }
     return task
   }
   function build(id:string,tile:Tile){
@@ -254,9 +276,9 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   async function warm(s:State){
     refresh(s)
     const nearby=want.filter(id=>distance(id,s.x,s.z)<275)
-    const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:request(id)))
+    const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:work.get(id)??request(id)))
     nearby.forEach((id,i)=>{
-      if(tiles[i])build(id,tiles[i]!)
+      if(tiles[i]){build(id,tiles[i]!);work.delete(id)}
       if(distance(id,s.x,s.z)<139&&s.y<540)trim(id,loaded.get(id)!)
     })
     dirty=true
