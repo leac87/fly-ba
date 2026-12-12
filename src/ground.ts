@@ -493,7 +493,8 @@ export function terrain(group:T.Group,data:Atlas){
   return streets
 }
 
-export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['buses'],occupied?:(x:number,z:number,car:boolean)=>boolean){
+export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['buses'],occupied?:(x:number,z:number,car:boolean)=>boolean,
+    pass:'paint'|'fixtures'|'all'='all'){
   const lane=buses&&trafficLane(buses)
   for(const road of roads){
     const {dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir,width,lanes,center}=road
@@ -503,7 +504,7 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
     const a=Math.atan2(dx,dz)
     const high=type>=3,y=high?.78:.17
     const fits=(d:number)=>sector(x+d*dx,z+d*dz)===key
-    if(type>0&&length>20)for(let d=10;d<length-8;d+=8){
+    if(pass!=='fixtures'&&type>0&&length>20)for(let d=10;d<length-8;d+=8){
       if(!fits(d))continue
       if(road.surface===2||road.surface===4||width<6)continue
       for(let lane=1;lane<lanes;lane++){
@@ -521,12 +522,19 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
       const d=end===0?setback:length-setback
       if(!fits(d))continue
       const u=x+d*dx,v=z+d*dz
-      for(let i=.48;i<width-.12;i+=1.04){
+      if(pass!=='fixtures')for(let i=.48;i<width-.12;i+=1.04){
         const off=i-width*.5
         b.ground(u+dz*off,v-dx*off,.47,3.13,'#f0eee1',.215,a)
       }
       if((end===0?lightAtStart:lightAtEnd)&&(dir===0||dir===(end?1:-1))){
         const side=end===0?-1:1,edge=width*.5+.54
+        if(pass!=='fixtures'&&length>setback*2+6){
+          // Only paint the approaching carriageway on two-way avenues.
+          const off=dir===0?side*width*.25:0
+          const w=width*(dir===0?.5:1)-.42
+          if(w>1)b.ground(u-side*dx*2.26-dz*off,v-side*dz*2.26+dx*off,w,.38,'#f0eee1',.215,a)
+        }
+        if(pass==='paint')continue
         const stem=edge-(type===2?3.81:2.64)
         const facing=a+(side===1?pi:0)
         // Slide the generated signal along its own curb when the mast
@@ -547,6 +555,7 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
         }
       }
     }
+    if(pass==='paint')continue
     if(!road.measured&&(type===1||type===2))for(const side of [-1,1]){
       const off=side*(width/2+.09),m=length*.5
       if(fits(m)){
