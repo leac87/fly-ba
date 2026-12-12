@@ -46,7 +46,7 @@ for(const [i,j] of atlas.tiles){
     if(source===1){add(metrics,'school');t[3]++}
     const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
     if(!s.school&&s.h===.91)add(generic,finish)
-    out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district])
+    out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district,s.shopBay])
   }
 }
 const expected=atlas.places.reduce((n,p,i)=>n+Number(p.length>=10&&atlas.redirects[i]===undefined),0)
