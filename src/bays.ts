@@ -83,10 +83,10 @@ export function fitBays(rows:Front[],atlas:Atlas){
       const ideal=next?(b.u+b.half+next.u-next.half)*.5:end
       const right=Math.max(left+min,Math.min(end-(group.length-i-1)*min,ideal))
       const pitch=b.c*c+b.s*s
-      if(pitch<.84)continue
-      const width=Math.min(right-left,2*b.half),mid=(left+right)*.5
+      if(pitch<.84){left=right;continue}
+      const width=Math.min(right-left,2*b.half)
       const center=Math.max(left+width/2,Math.min(right-width/2,b.u))
-      const shift=((Number.isFinite(center)?center:mid)-b.u)/pitch
+      const shift=(center-b.u)/pitch
       changes.set(b.row,cut(b,shift,width))
       b.x+=shift*b.c;b.z-=shift*b.s;b.half=width*.5
       left=right
