@@ -509,8 +509,8 @@ export function directory(data:Atlas,doors:Doors={}){
       if(record)return [gate[2]?record.steps:record.item]
     }
     const stopLine=q.match(/^subte(?: linea)?(?: ([abcdeh]))?$/)
-    if(stopLine)return stations.filter(t=>t.item.label.startsWith('Subte ')&&(!stopLine[1]||t.item.note[6]?.toLowerCase()===stopLine[1])).map(t=>t.item)
-    const query=q.match(/^(bocas?|escaleras|ascensores)(?: de)?(?: subte)?(?: (.+))?$/)
+    if(stopLine)return stations.filter(t=>t.item.label.startsWith('Subte ')&&(!stopLine[1]||t.item.note.startsWith('Línea '+stopLine[1].toUpperCase()))).map(t=>t.item)
+    const query=q.match(/^(bocas|escaleras|ascensores)(?: de)?(?: subte)?(?: (.+))?$/)
     if(query){
       const text=query[2]||''
       const hits=subway.filter(({p})=>!(query[1]==='ascensores'&&!p.lift||query[1]==='escaleras'&&p.lift)&&
