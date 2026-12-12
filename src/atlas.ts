@@ -19,6 +19,7 @@ export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
   buses?:import('./bus-service').Service[]
+  busways?:number[][]
   motor?:import('./motor').MotorData
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
   schools:Record<number,Campus>
@@ -284,7 +285,7 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
-    const line=q.match(/^(colectivos?|bus|bondi|linea)\s*(\d{1,3})?\s*(.*)$/)
+    const line=q.match(/^(colectivos?|bus|bondi|linea)(?=\s|\d)\s*(\d{1,3})?\s*(.*)$/)
     if(line&&data.buses&&(line[2]||line[1]!=='linea'&&q.includes(' '))){
       const matches=busViews.filter(v=>(!line[2]||+line[2]===v.line)&&(!line[3]||v.barrio.includes(line[3])||v.end.includes(line[3])))
       if(matches.length)return matches.map(v=>v.item)
