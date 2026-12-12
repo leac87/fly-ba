@@ -12,13 +12,12 @@ const trim='#ebe5d5',ink='#292c33'
 export function crowd(){
   const cells=new Map<number,{x:number;z:number;near:Batch;far:Batch}>()
   function add(...p:Parameters<typeof pedestrian> extends [Batch,...infer Rest]?Rest:never){
-    const [x,z,y,a,r,,,,hair]=p
+    const [x,z,y,a,r,seed,coat,,hair]=p
     const i=Math.floor(x/144),j=Math.floor(z/144),k=i*4096+j
     if(!cells.has(k))cells.set(k,{x:(i+.5)*144,z:(j+.5)*144,near:new Batch(),far:new Batch()})
     const {near,far}=cells.get(k)!
     pedestrian(near,...p)
-    const coat=p[6]
-    far.box(x,y+.433*r,z,.334*r,.849*r,.196*r,denim[p[5]%denim.length],a)
+    far.box(x,y+.433*r,z,.334*r,.849*r,.196*r,denim[seed%denim.length],a)
     far.box(x,y+1.148*r,z,.486*r,.642*r,.296*r,coat,a)
     far.box(x,y+1.624*r,z,.224*r,.321*r,.238*r,hair,a)
   }

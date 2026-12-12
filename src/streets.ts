@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {pedestrian} from './pedestrians'
+import {crowd} from './pedestrians'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
 import type {Coach} from './bus-service'
@@ -116,6 +116,7 @@ export function streets(group:T.Group,b:Batch){
     x<1430&&Math.abs(z-675)<1.64+r
   const dress=random(1811)
   const walkers:[number,number][]=[]
+  const people=crowd()
   function space(x:number,z:number,gap:number){
     if(walkers.some(([u,v])=>(x-u)**2+(z-v)**2<gap*gap))return false
     walkers.push([x,z])
@@ -130,7 +131,7 @@ export function streets(group:T.Group,b:Batch){
     const skin=['#a66c4d','#e7ad86','#d79977','#ad765a'][i%4]
     const hair=['#39302a','#5c3b2b','#3c3331','#b28c60','#392c23'][i%5]
     if(space(x,z,1.03))
-      pedestrian(b,x,z,.236,(forward>0?0:pi)+Math.sin(i*58)*.32,size,i+107,color,skin,hair,i%6!==0)
+      people.add(x,z,.236,(forward>0?0:pi)+Math.sin(i*58)*.32,size,i+107,color,skin,hair,i%6!==0)
   }
   walkers.length=0
   for(let j=0;j<36;j++){
@@ -171,8 +172,9 @@ export function streets(group:T.Group,b:Batch){
     if(b.cuts?.overlaps(x,z,.35,1.55)||!space(x,z,1.02))continue
     const waiting=Math.abs(z)<24&&i%4===0
     const a=(waiting?-side*pi*.5:i%2?pi:0)+.341*Math.sin(i*44.3)
-    pedestrian(b,x,z,side>0&&Math.abs(z)<49?.27:.225,a,size,67+i,coat,skin,hair,!waiting)
+    people.add(x,z,side>0&&Math.abs(z)<49?.27:.225,a,size,67+i,coat,skin,hair,!waiting)
   }
+  people.mount(group)
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.

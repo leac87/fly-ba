@@ -1,4 +1,4 @@
-import {pedestrian} from './pedestrians'
+import {crowd} from './pedestrians'
 import {subteClearance} from './subte'
 import {mujerAxis} from './puente'
 import {housingRows} from './house-edges'
@@ -254,7 +254,9 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atl
 }
 
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
-  const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees)
+  const people=crowd()
+  const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees,people)
+  people.mount(parent)
   displays.mount(parent)
   panels(parent,signs,atlas.elevation)
   return clearFronts(signs,atlas,access)
@@ -280,7 +282,7 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
 }
 
 // Keep the same sign plan for the live renderer and the citywide label audit.
-export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
+export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[],people?:ReturnType<typeof crowd>){
   const signs:Sign[]=[],displays=new Displays(),access=curbAccess(trees)
   const indoor=new Map<string,Front[]>()
   const subway=subteClearance(atlas)
@@ -612,12 +614,10 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         const skin=['#aa7051','#e8b595','#c38463','#da946c'][Math.floor(rng()*4)]
         const coat=['#395568','#a5614e','#2c414f','#898675','#adb9b1','#ad804e'][Math.floor(rng()*6)]
         const px=x+u*dx-v*dz,pz=z+u*dz+v*dx
-        if(!subway(px,pz,.46)&&!trees.some(([u,v])=>(u*.5-px)**2+(v*.5-pz)**2<.58)){
+        if(people&&!subway(px,pz,.46)&&!trees.some(([u,v])=>(u*.5-px)**2+(v*.5-pz)**2<.58)){
           const seed=(x4*997+z4*47)>>>0
           const hair=['#211f20','#615349','#493027','#8c7960'][seed%4]
-          b.foundation=undefined
-          pedestrian(b,px,pz,.24,a+(seed%3===0?0:seed%2?1.35:-1.35),.876+(seed%89)*.00187,seed,coat,skin,hair,seed%3!==0)
-          b.foundation=foundation
+          people.add(px,pz,.24,a+(seed%3===0?0:seed%2?1.35:-1.35),.876+(seed%89)*.00187,seed,coat,skin,hair,seed%3!==0)
         }
       }
     }

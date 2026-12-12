@@ -403,7 +403,9 @@ for(const [n,{item,id,accessSite,down}] of selected.entries()){
     pixels[k]=highFlight?197:g>0?164:177+105*g;pixels[k+1]=highFlight?220:g>0?168:214+86*g;pixels[k+2]=highFlight?236:g>0?148:243;pixels[k+3]=255
   }
   for(const scene of [near,common,floor,background]){
-    scene.updateMatrixWorld(true);scene.traverseVisible(display)
+    scene.updateMatrixWorld(true)
+    scene.traverse(o=>{if(o.isLOD&&o.autoUpdate)o.update(cam)})
+    scene.traverseVisible(display)
   }
   for(const item of surveys)await drawSurvey(item)
   if(highFlight){
