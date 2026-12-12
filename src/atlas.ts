@@ -467,6 +467,8 @@ export function directory(data:Atlas,doors:Doors={}){
       if(views.length)return views
     }
     const results:[number,Destination][]=[]
+    if(q==='madero riverside'||q==='riverside')results.push([-9,{label:'Madero Riverside',x:1492.35,z:-477.48,
+      note:'Dique 4 · Cecilia Grierson 255',yaw:-.322,view:[1524,-380,-.322,.238]}])
     // Keep names like Ocho Esquinas intact when interpreting "esquina"
     // as a cross-street separator. The 9 de Julio transit stop stays first.
     const original=simplify(text)
