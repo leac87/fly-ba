@@ -6,9 +6,25 @@ import {sites,grounds,collections,destinations,matchSites} from '../src/sites.ts
 import {atlasPoint} from '../src/navigation.ts'
 import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
-import {stadiumCounts} from '../scripts/detail-audit.mjs'
+import {guide,pathLength} from '../src/guide.ts'
+import {initial} from '../src/flight.ts'
+import {stadiumCounts,towerCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('all fifty office and hotel profiles clear the guided flight, including its orbit',()=>{
+  const profiles=towerCounts()
+  assert.equal(profiles.length,50)
+  for(const p of profiles){
+    assert.ok(p.previous>0&&p.total>=10*p.previous,p.id)
+    assert.ok(p.distant<p.total,p.id)
+    if(p.id!=='B09')assert.ok(p.solids.length,p.id)
+  }
+  const state=initial(),solids=profiles.flatMap(p=>p.solids)
+  for(let t=0;t<pathLength+710;){
+    t=guide(state,t,1/30,0)
+    assert.equal(hit(state,solids),null,'Tower on approach near '+Math.round(state.x)+', '+Math.round(state.z))
+  }
+})
 test('four collections of 50 distinct destinations with club aliases and map shortcuts',()=>{
   assert.equal(sites.length,200)
   assert.equal(new Set(sites.map(p=>p.x+','+p.z)).size,200)
