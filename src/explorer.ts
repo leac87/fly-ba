@@ -119,11 +119,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   const closeLevel=levels.find(b=>b.dataset.level==='1.75')!
   function levelButtons(){
-    const eye=choice.lookout?choice.eye:undefined
-    closeLevel.firstChild!.textContent=eye?'View':'Street'
-    closeLevel.querySelector('small')!.textContent=eye?eye+' m':'1.75 m'
+    const eye=choice.lookout||choice.train?choice.eye:undefined
+    closeLevel.firstChild!.textContent=choice.train?'Platform':eye?'View':'Street'
+    closeLevel.querySelector('small')!.textContent=eye?Number(eye.toFixed(2))+' m':'1.75 m'
     levels.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===height)))
-    go.textContent=height<2?(eye?'Open view':'Explore at street level'):'Fly here'
+    go.textContent=height<2?(choice.train?'Visit platform':eye?'Open view':'Explore at street level'):'Fly here'
   }
   let preferredHeight=height
   function select(item:Destination,move=true){
@@ -178,6 +178,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
       if(!category&&!query&&i===suggested.length){
+        routeButton('Estaciones de tren','40 stops on 7 lines · Watch the trains arrive')
         routeButton('Puerto y río','8 views from Puerto Nuevo to La Boca')
         heading('Miradores · Street to skyline')
       }
