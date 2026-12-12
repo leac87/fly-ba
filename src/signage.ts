@@ -20,7 +20,7 @@ export function wordmark(text:string,base=charcoal,ink=ivory){
   })
 }
 
-function burger(c:Ctx,x:number,y:number,s:number) {
+export function burger(c:Ctx,x:number,y:number,s:number) {
   c.save()
   c.translate(x,y);c.scale(s,s)
   const layer=(color:string,x:number,y:number,w:number,h:number,r:number)=>{

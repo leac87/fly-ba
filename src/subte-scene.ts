@@ -20,7 +20,8 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
   }
   function board(u:number,y:number,v:number,w:number,h:number,rot:number,icon:Sign['icon'],name=station){
     signs.push({x:sx(u,v),z:sz(u,v),y,a:a+rot,width:w,h,name,subtitle:lines,icon,
-      theme:icon==='direction'&&p.exit?'#ab2930':ink,ink:'#fff'})
+      theme:icon==='subte'?(p.id==='U105'?'#fffdf4':'#ffce28'):
+        icon==='direction'&&p.exit?'#ab2930':ink,ink:'#fff'})
   }
   if(lift){
     // Tinted shaft with sliding doors, seal, call station and position display.

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,paint,panel,random} from './shapes'
-import {arches,fill,label,wordmark,display,ledMenu,breakfastBoard,charcoal,ivory} from './signage'
+import {arches,fill,label,wordmark,display,ledMenu,burger,breakfastBoard,charcoal,ivory} from './signage'
 import type {Solid} from './flight'
 const pi=Math.PI,west=-pi/2,east=pi/2
 const limestone='#e4d7c2',cornice='#fcf1d9',dark='#2c3842',metal='#56626b'
@@ -85,6 +85,51 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     }
   }
   const amber='#edb367'
+  // The slatted dining room on Corrientes and its second entrance on
+  // Pellegrini sit behind dark, reflective, full-height glazing.
+  const dining=[0,1,2].map(i=>paint(384,352,c=>{
+    const shade=c.createLinearGradient(0,0,0,352)
+    shade.addColorStop(0,'#1e242a');shade.addColorStop(.47,'#483b32')
+    shade.addColorStop(.8,'#252934');shade.addColorStop(1,'#544940')
+    c.fillStyle=shade;c.fillRect(0,0,384,352)
+    for(let x=12;x<384;x+=23)fill(c,'#75523b',x,74,6,162)
+    // Warm ceiling rails and shallow reflected highlights.
+    for(let j=0;j<3;j++)fill(c,'#e4be85',j*143-4,28+i*6,119,5)
+    for(const x of [56,215,318]){
+      fill(c,'#161a1e',x,0,3,78)
+      fill(c,'#44332b',x-14,74,31,13)
+      fill(c,'#ffda93',x-11,86,24,5)
+    }
+    for(let k=0;k<3;k++){
+      const x=32+137*k
+      fill(c,'#182027',x+21,229,6,73)
+      fill(c,'#b88349',x-31,222,118,9)
+      for(const dx of [-32,66]){
+        fill(c,'#946345',x+dx,213,34,46)
+        fill(c,'#694631',x+dx,258,34,6)
+        for(const n of [2,27])fill(c,'#18191a',x+dx+n,263,5,39)
+      }
+    }
+    if(i!==1){
+      const x=i===0?249:57
+      fill(c,'#22232a',x,72,97,141)
+      fill(c,i===0?'#dcc5a2':'#9f261f',x+5,77,87,131)
+      c.save();c.translate(x+49,146);c.scale(.36,.36)
+      burger(c,0,0,1)
+      c.restore()
+      arches(c,x+48,98,21)
+      fill(c,'#fff2d6',x+21,188,55,5)
+    }
+    fill(c,'#11384d55',0,0,384,352)
+    for(let j=0;j<6;j++){
+      const x=j*75-i*16
+      fill(c,'#a7bace21',x,70,52,85)
+      fill(c,'#d5e1e817',x,167,52,26)
+    }
+    c.fillStyle='#c3deef16'
+    c.beginPath();c.moveTo(208+i*59,0);c.lineTo(284+i*59,0)
+    c.lineTo(91+i*59,352);c.lineTo(i*59,352);c.fill()
+  }))
   function shop(x:number,z:number,a:number,w:number,sign:T.Texture,awning=false){
     const f=face(x,z,a)
     f.block(0,2.34,.12,w,4.5,.31,charcoal)
@@ -92,18 +137,31 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     for(let j=0;j<count;j++){
       const u=(j+.5)*w/count-w/2
       f.block(u,1.96,.32,w/count-.24,3.27,.22,'#283846')
-      f.block(u,2.93,.45,w/count-.45,.14,.07,amber)
-      for(const side of [-1,1]){
-        f.block(u+side*.68,2.33,.45,.82,.59,.06,j%2?'#cf8b55':'#925143')
-        f.block(u+side*.68,2.29,.495,.53,.08,.03,'#f1d398')
-        f.block(u+side*.17,1.54,.55,.049,.71,.12,'#cad1cb')
+      if(awning){
+        const doors=j===count-1||w<14&&j===0
+        f.poster(dining[doors?1:j%2===0?0:2],u,1.887,.449,w/count-.361,3.116,false)
+        for(const side of [-1,1]){
+          f.block(u+side*(w/count*.5-.205),1.915,.486,.072,3.22,.09,'#4c4745')
+          if(doors)f.block(u+side*.165,1.43,.563,.042,.732,.141,'#d5d3cb')
+          else f.block(u+side*w/count*.31,1.89,.48,.04,3.131,.062,'#343237')
+        }
+        f.block(u,.403,.497,w/count-.34,.158,.117,'#39383a')
+        f.block(u,2.86,.479,w/count-.34,.059,.099,'#34363c')
+        if(doors)f.block(u,1.426,.471,w/count-.42,.039,.03,'#e6af45')
+      }else{
+        f.block(u,2.93,.45,w/count-.45,.14,.07,amber)
+        for(const side of [-1,1]){
+          f.block(u+side*.68,2.33,.45,.82,.59,.06,j%2?'#cf8b55':'#925143')
+          f.block(u+side*.68,2.29,.495,.53,.08,.03,'#f1d398')
+          f.block(u+side*.17,1.54,.55,.049,.71,.12,'#cad1cb')
+        }
+        f.block(u,1.02,.47,w/count-.27,.15,.09,'#86674e')
       }
-      f.block(u,1.02,.47,w/count-.27,.15,.09,'#86674e')
       f.block(u,1.95,.46,.11,3.4,.19,metal)
       f.block(u-w/count*.5,2.23,.45,.32,4.19,.46,awning?limestone:charcoal)
       if(awning){
         f.block(u,6.3,.25,2.4,2.51,.46,'#3d3734')
-        f.block(u,7.46,.75,2.65,.19,1.24,'#312f2d',.47)
+        f.block(u,7.46,.619,2.65,.16,.76,'#312f2d',.47)
         for(const s of [-1,1])f.block(u+s*.6,6.49,.52,.07,.88,.07,amber)
       }
     }
@@ -158,7 +216,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     const f=face(x,z,a)
     for(let i=0;i<n;i++){
       const u=(i+.5)*w/n-w/2
-      f.poster(shades,u,7.47,.978,2.57,.81)
+      f.poster(shades,u,7.38,1.028,2.57,.749)
       f.block(u,6.39,.507,2.281,1.29,.089,'#252732')
       for(const v of [-.58,.58])f.block(u+v,6.37,.56,.043,1.19,.05,'#e3bb79')
     }

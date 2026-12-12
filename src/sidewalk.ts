@@ -15,7 +15,7 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
   switch(s.icon){
     case 'subte':
       c.clearRect(0,0,w,64)
-      c.beginPath();c.arc(w/2,32,30,0,2*pi);c.fillStyle=yellow;c.fill()
+      c.beginPath();c.arc(w/2,32,30,0,2*pi);c.fillStyle=s.theme;c.fill()
       c.strokeStyle=night;c.lineWidth=2;c.stroke()
       label(c,'Subte',w/2,33,19,52,night,'900')
       break
