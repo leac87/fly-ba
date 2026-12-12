@@ -2,7 +2,26 @@
 
 Hold **Shift + W** in flight for up to **165 m/s (594 km/h)**. Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 55 m/s ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
 
-## Full HD results on December 12, 2026
+## Final check at fixed 1080p on December 12, 2026
+
+**The 5.17 km route had 8.1× less excess delay at 594 km/h.** The 9.9 km stress run had 1.5× less. The city was loaded beneath the aircraft and 1.25 seconds ahead at every sample on both runs. The earlier repeated tests below show how much the results vary. The final check uses one run per build with identical flight positions and a fixed 1920 × 1080 drawing area, including the first-turn improvement.
+
+| Metric | Previous 5.17 km | Final 5.17 km | Previous 9.9 km | Final 9.9 km |
+| --- | ---: | ---: | ---: | ---: |
+| Average FPS | 23.97 | 27.99 | 29.38 | 26.09 |
+| Total excess over 50 ms | 2877.4 ms | 357.2 ms | 1467.2 ms | 995.3 ms |
+| Intervals over 50 ms | 203 | 32 | 54 | 58 |
+| Intervals over 100 ms | 7 | 1 | 7 | 2 |
+| 99th percentile | 90.8 ms | 60.5 ms | 102.0 ms | 80.9 ms |
+| Worst frame | 191.4 ms | 155.0 ms | 333.9 ms | 138.6 ms |
+| Worst steering to draw | 58.1 ms | 52.2 ms | 87.4 ms | 35.2 ms |
+| Frames missing beneath | 0 | 0 | 427 | 0 |
+| Frames missing ahead | 77 | 0 | 544 | 0 |
+| Startup | 10.74 s | 12.37 s | 10.77 s | 11.43 s |
+
+The stress run trades average FPS for timely scenery and shorter worst-case stalls. The game can still hitch, especially when sharing the GPU. The experimental and final snapshots keep neighborhood content fixed, including the same collision shapes. Later garden and idle-screen edits and a propeller initialization fix were outside these timings.
+
+## Repeated full HD runs before the final first-turn change
 
 **The median run had 18 intervals above 100 ms, down from 131. The city was ready at the forward probe on all 2,820 frames, up from 2,606.** The median average frame rate increased from 14.29 to 20.01 FPS. The 100× goal for overall smoothness remains unmet. The earlier [guided test](PERFORMANCE.md) covers a slower route and a different starting build. The two results cannot be multiplied.
 
@@ -68,6 +87,10 @@ The first input and worst frames improved. The later, moderately slow intervals 
 * The launch screen stops drawing after warmup when the window lacks focus. Active flights retain their normal frame loop.
 * Subdividing citywide batches lets the camera and shadow passes skip remote geometry. At large resolutions, 18 slow frames above 24 ms within a 48-frame sample trigger a smaller 3D viewport. The renderer stretches that area of the existing canvas to avoid reallocating the drawing buffer in flight. Full HD can drop to 1490 × 838. The text, radar and instruments keep their original resolution. The game tries full quality again after a smooth stretch and restores it on slowing down. See [MDN's WebGL best practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) and [Babylon.js scene optimization](https://doc.babylonjs.com/features/featuresDeepDive/scene/sceneOptimizer/).
 * The chase view widens from 54° to 62° in landscape at maximum speed. It follows changes of direction faster and looks up to 3.5° into a manual turn. Cockpit and street views retain their framing. Reduced motion disables the additional camera movement. The propeller blends into its disc as its blades approach the sampling limit. With sound enabled, wind grows brighter and louder with airspeed. [Game Developer's racing design guide](https://www.gamedeveloper.com/design/getting-under-the-hood-of-racing-games) discusses field of view and sound as speed cues. These effects are included in the measured build.
+
+## Timing files
+
+The local archive `.geo/high-speed-timings.zip` includes every measured frame. Filenames use `o` for the previous version and `n` for the first optimized version. The six `speed` runs are the repeated comparison, `fixed` is the resolution check and `stress` is the 9.9 km test. The final table compares `fixed-o1` and `stress-o2` with `prewarm-fast` and `prewarm-stress`, respectively.
 
 ## Reproducing the runs
 
