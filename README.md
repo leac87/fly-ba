@@ -106,6 +106,10 @@ Press **F**, choose **All**, then select **Escuelas por barrio** below the first
 
 Of the 1,814 campus profiles, 1,330 match a surveyed building edge. The others use an estimated entrance. The renderer uses 1,811 fitted street views alongside three existing custom locations. For 571 further entrances, a broad color family comes from an archived parcel image. The estimation can pick up neighboring walls, sky or shadows. Where the evidence is sparse, the game uses an illustrated gate or shared entrance. The registry provides names, district numbers and programs. A group of programs can share a building. Merging 52 duplicate signs preserved the old search names and P numbers.
 
+Try **P562** at Nazca and Pedro Morán or **P356** at Cuba and Echeverría. Both corners have [individual street and low flight studies](School-streets.png). The [school guide](SCHOOLS.md) includes the references. The classroom finishes extend across 4,497 building sections on 848 educational parcels in 47 barrios. The game estimates window positions and trim from each school profile and the height of each wing. It keeps the original treatment for buildings with mixed land uses and for sites with ambiguous addresses.
+
+The [street tree census](https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal) can list several trees at one address coordinate. The scenery now places 21,058 additional trees along surveyed sidewalks in all 48 barrios. Each uses a previously hidden record’s height and species group. Placement is an estimate based on clear curb space, nearby doors, trees and street furniture. Vegetation in the 2017 aerial survey helps rank candidate positions. The ordinary scenery filters still apply near transport infrastructure.
+
 ## Miradores
 
 Press **F**, keep **All** selected and search **Miradores**. Select a view, then **Open view**. The camera starts at the height shown in the result. Drag to look around, use **Q / E** to descend or rise, and press **V** to take over in the plane. Choose **Fly here** for a normal approach at the selected altitude.
@@ -392,11 +396,14 @@ python scripts/port_yards.py
 python scripts/corners.py
 node --experimental-strip-types scripts/branch-joins.mjs --apply
 node --experimental-strip-types scripts/corner-guide.mjs
+python scripts/school_wings.py --apply
 node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 python scripts/rail_scene.py
 python scripts/subte.py
+node scripts/tree-rows.mjs --apply
+node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/subte-guide.mjs
 python scripts/terrain.py
 python scripts/terrain-audit.py

@@ -127,4 +127,6 @@ Abasto · The former produce market uses the municipal survey envelope, descript
 https://www.modernabuenosaires.org/obras/20s-a-70s/ex-mercado-de-abasto-proveedor
 https://static.buenosaires.gob.ar/sites/default/files/media/document/2020/09/17/bfe1d71fe7d64e3381d981786e16458a15eafa57.pdf#page=57
 
+Escuelas · The two updated corner studies use visual references from Google Maps Street View along Pedro Morán and Nazca (July 2025), Cuba and Echeverría (June 2024). The game uses original geometry and illustrations. The school registry, municipal parcel IDs, land use and building survey supply the additional school wings. The public tree census, sidewalk geometry and aerial survey inform the estimated positions of trees grouped at one address.
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
