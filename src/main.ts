@@ -348,7 +348,9 @@ async function run(){
     }
     const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
-    const corner=assisted&&!drag&&mode===0?cornerPan(travel):0
+    // A short glance keeps the avenue ahead in view on tall screens.
+    const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
+    const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
     render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
     snap=false
