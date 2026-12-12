@@ -69,6 +69,159 @@ export function face(kit:StructureKit,x:number,z:number,a:number,offset=0){
   return {block,post,arch,railing,opening,shaft}
 }
 
+// Ornament for the two surveyed civic entrances. Work in wall coordinates
+// to keep the relief, fanlights, stepped surrounds and doors on the same plane.
+function civicEntry(b:Block,center:number,y:number,v:number,width:number,high:number,postal:boolean){
+  const base=v+.312
+  const wood=postal?'#314047':'#614230',rim=postal?'#546168':'#906344'
+  const ironwork=postal?'#232e31':'#3e3025',highlight=postal?'#989374':'#ce9c51'
+  const depth=postal?4.69:5.24
+  const top=y+depth
+  const surround=postal?'#e3ddca':'#d1b58c'
+  function loop(u:number,h:number,r:number,front:number,thick:number,tone:string,n=21){
+    for(let k=0;k<n;k++){
+      const t=2*pi*(k+.5)/n
+      b(u+r*Math.cos(t),h+r*Math.sin(t),front,2*r*Math.tan(pi/n)+.009,thick,thick,tone,0,0,t+pi/2)
+    }
+  }
+  for(let i=0;i<(postal?2:3);i++){
+    const h=(y-.191)/(postal?2:3)
+    b(center,.191+(i+.5)*h,base+.439-i*.153,width+1.02-i*.141,h+.003,1.43-i*.246,ash)
+    b(center,.191+(i+.989)*h,base+1.148-i*.276,width+.998-i*.141,.022,.056,cream)
+  }
+  b(center,y+depth/2,base,width,depth,.118,ironwork)
+  for(const e of [-1,1]){
+    const w=width*.478,u=center+e*width*.25
+    b(u,y+depth/2,base+.061,w,depth-.098,.083,wood)
+    for(const q of [-1,1]){
+      b(u+q*w*.468,y+depth/2,base+.11,.106,depth,.094,rim)
+      b(u+q*w*.415,y+depth/2,base+.12,.053,depth,.067,ironwork)
+      b(u,y+depth/2+q*(depth*.5-.102),base+.132,w,.146,.103,rim)
+    }
+    b(u,y+.179,base+.196,w-.152,.194,.043,postal?ironwork:'#98743f')
+    const panels=postal?1:3
+    for(let j=0;j<panels;j++){
+      const h=(postal?1.08:depth-.541)/panels,cy=y+.317+(j+.5)*h
+      for(const side of [-1,1]){
+        const t=u+side*w*.201
+        b(t,cy,base+.094,w*.366,h-.093,.057,ironwork)
+        b(t,cy,base+.153,w*.309,h-.227,.073,wood)
+        for(const q of [-1,1]){
+          b(t,cy+q*(h*.5-.089),base+.162,w*.378,.053,.057,rim)
+          b(t+q*w*.165,cy,base+.159,.044,h-.148,.057,rim)
+        }
+        if(!postal&&j!==1){
+          b(t,cy,base+.191,.356,.356,.05,rim,0,0,pi*.25)
+          b(t,cy,base+.225,.252,.252,.04,wood,0,0,pi*.25)
+          loop(t,cy,.083,base+.247,.022,brass,12)
+        }
+      }
+    }
+    if(!postal){
+      // Bronze lion-shaped knockers on the carved wooden leaves.
+      const cy=y+2.363
+      loop(u,cy,.244,base+.241,.098,ironwork)
+      for(let i=0;i<15;i++){
+        const t=i*2*pi/15
+        b(u+.21*Math.cos(t),cy+.21*Math.sin(t),base+.311,.066,.151,.087,i%3?brass:highlight,0,0,t-pi/2)
+      }
+      b(u,cy+.023,base+.346,.298,.293,.098,brass)
+      for(const q of [-1,1]){
+        b(u+q*.101,cy+.046,base+.411,.091,.039,.066,ironwork,0,0,-q*.18)
+        b(u+q*.074,cy-.093,base+.414,.12,.087,.106,highlight,0,0,q*.111)
+      }
+      b(u,cy-.044,base+.447,.096,.062,.046,ironwork)
+      loop(u,cy-.256,.142,base+.464,.037,highlight)
+    }else{
+      const mid=y+3.018
+      b(u,mid,base+.144,w*.806,3.083,.075,'#45606a')
+      for(const side of [-1,1])b(u+side*w*.18,mid+.509,base+.186,w*.345,1.77,.018,'#607881')
+      for(let j=-5;j<=5;j++){
+        const t=u+w*.071*j
+        b(t,mid,base+.223,.042,3.137,.047,ironwork)
+        for(const h of [-1.163,-.037,1.18])b(t,mid+h,base+.265,.091,.092,.043,highlight,0,0,.785)
+      }
+      for(const h of [-1.46,-1.163,-.037,1.18,1.46])b(u,mid+h,base+.241,w*.832,.047,.053,ironwork)
+      for(const h of [-.618,.571])for(const j of [-.429,.429]){
+        loop(u+j,mid+h,.353,base+.278,.042,ironwork)
+        loop(u+j,mid+h,.273,base+.278,.023,ironwork)
+        loop(u+j,mid+h,.072,base+.281,.034,highlight,12)
+      }
+    }
+    b(u-e*w*.398,y+1.345,base+.183,.134,.73,.064,ironwork)
+    b(u-e*w*.398,y+1.353,base+.273,.047,.513,.059,brass)
+    const pier=center+e*(width*.5+.226)
+    for(let j=0;j<11;j++){
+      b(pier,y+(j+.5)*high/11,v+.199,.436,high/11-.021,.579,surround)
+      b(pier,y+j*high/11+.03,v+.484,.434,.024,.036,cream)
+    }
+    for(const h of [.21,.439,high-.177,high])b(pier,y+h,v+.261,.658,.125,.738,cream)
+    b(pier-e*.194,y+high*.5,v+.542,.077,high,.084,ash)
+  }
+  for(const h of [top,top+.094,y+high])b(center,h,base+.191,width+.284,.097,.158,rim)
+  if(postal){
+    for(const r of [.582,1.06,1.82,2.24,2.518,2.667]){
+      const masonry=r>2.4
+      for(let i=0;i<33;i++){
+        const t=pi*(i+.5)/33
+        b(center+r*Math.cos(t),y+high+r*Math.sin(t),v+(masonry?.294:.246),
+          r*pi/33+.003,masonry?.162:.053,masonry?.399:.042,masonry?surround:ironwork,0,0,t-pi/2)
+      }
+    }
+    for(let i=-8;i<=8;i++){
+      const t=i*pi/18
+      b(center+1.167*Math.sin(t),y+high+1.167*Math.cos(t),v+.264,.046,2.334,.056,wood,0,0,-t)
+      b(center+1.834*Math.sin(t),y+high+1.834*Math.cos(t),v+.302,.087,.103,.056,brass,0,0,-t)
+    }
+    b(center,y+high+2.584,v+.389,.486,.551,.523,cream)
+  }else{
+    for(let j=-8;j<=8;j++)b(center+j*.236,top+.226,base+.216,.043,.361,.054,ironwork)
+    for(const e of [-1,1])for(let j=0;j<5;j++)b(center+e*(2.56-j*.047),6.869+.115*j,.615+j*.097,.618+j*.05,.133,.886+j*.148,surround)
+  }
+}
+
+function carvedBay(b:Block,u:number,y:number,v:number,w:number,h:number,arch:number,tone:string){
+  // Paired inner sashes, reflections, lower drip course and small stone ears.
+  for(const e of [-1,1]){
+    const t=u+e*w*.25
+    const gloss=e<0?'#516975':'#4e646b'
+    b(t,y+h*.831,v+.143,w*.426,h*.214,.014,gloss)
+    b(t,y+h*.546,v+.143,w*.426,h*.289,.014,'#455e69')
+    b(t+e*w*.154,y+h*.495,v+.151,.028,h*.904,.023,'#6e8189')
+    b(t+e*w*.221,y+h*.496,v+.179,.043,h,.044,iron)
+    b(t,y+h*.987,v+.18,w*.445,.038,.048,iron)
+    b(u+e*(w*.5+.231),y+h*.51,v+.284,.073,h+.151,.182,tone)
+    b(u+e*(w*.5+.142),y-.339,v+.147,.217,.356,.317,ash)
+    for(const j of [0,1])b(u+e*(w*.5+.151),y-.216-j*.085,v+.227-j*.063,.244,.101,.334,tone)
+  }
+  b(u,y-.046,v+.268,w+.554,.069,.364,tone)
+  if(arch<.05){
+    b(u,y+h+.194,v+.206,w+.711,.109,.453,tone)
+    b(u,y+h+.294,v+.243,w+.769,.078,.543,tone)
+  }else{
+    b(u,y+h+arch+.164,v+.271,.346,.443,.294,tone)
+    b(u,y+h+arch+.277,v+.412,.292,.132,.105,cream)
+  }
+}
+
+function colonnade(b:Block,u:number,bottom:number,v:number,r:number,h:number){
+  for(let i=-7;i<=7;i++){
+    const t=i*.187
+    b(u+r*Math.sin(t),bottom+h*.492,v+r*Math.cos(t),.071,h-1.289,.06,i%2?ash:stone,t)
+    for(let j=0;j<3;j++){
+      const s=t+(j%2?.09:0),radius=r*(1.021+.064*j)
+      b(u+radius*Math.sin(s),bottom+h-.933+.331*j,v+radius*Math.cos(s),r*.203,.431,.133,j%2?plaster:cream,s,.204)
+    }
+  }
+  for(const e of [-1,1]){
+    const x=u+r*e*1.021,y=bottom+h-.372
+    for(let j=0;j<24;j++){
+      const t=j*.342
+      b(x+.219*Math.cos(t)*(1-j/28),y+.219*Math.sin(t)*(1-j/28),v+r,.137-j*.003,.056,.197,cream,0,0,t+pi/2)
+    }
+  }
+}
+
 export function postal(kit:StructureKit,near:boolean){
   const {block:b,opening,shaft,railing}=face(kit,1068.15,41.83,-86.566*pi/180,3.02)
   const facade='#ded9ca'
@@ -86,14 +239,22 @@ export function postal(kit:StructureKit,near:boolean){
     const center=Math.abs(u+4)<9
     if(u===-4){
       opening(u,.29,.128,4.72,4.93,cream,2.36,true,dark)
+      civicEntry(b,u,.29,.128,4.72,4.93,true)
       b(u,8.27,.252,5.31,.51,.69,cream)
     }else{
       opening(u,1.53,.1,1.47,3.07,facade,.19)
       opening(u,6.16,.1,1.43,1.86,facade)
+      carvedBay(b,u,1.53,.1,1.47,3.07,.19,facade)
+      carvedBay(b,u,6.16,.1,1.43,1.86,0,facade)
     }
-    for(const h of [11.47,16.64,23.84,30.61])
+    for(const h of [11.47,16.64,23.84,30.61]){
       opening(u,h,.055,center?2.28:1.84,h<22?3.25:3.55,facade,h===16.64?.48:0)
-    if(center)shaft(u-2.57,21.93,.36,.669,18.11,facade)
+      carvedBay(b,u,h,.055,center?2.28:1.84,h<22?3.25:3.55,h===16.64?.48:0,facade)
+    }
+    if(center){
+      shaft(u-2.57,21.93,.36,.669,18.11,facade)
+      colonnade(b,u-2.57,21.93,.36,.669,18.11)
+    }
     else{
       b(u-2.19,28.39,.04,.51,12.73,.61,facade)
       opening(u,35.94,.046,1.64,2.12,facade)
@@ -104,6 +265,7 @@ export function postal(kit:StructureKit,near:boolean){
     if(!center)railing(u,39.99,.13,4.9,'#837f73')
   }
   shaft(4.31,21.93,.36,.669,18.11,facade)
+  colonnade(b,4.31,21.93,.36,.669,18.11)
   for(let i=-52;i<51;i++)b(i,34.59,.44,.34,.42,.53,cream)
 }
 const steelBlue='#a5b0b1'
@@ -123,15 +285,27 @@ export function legislature(kit:StructureKit,near:boolean){
     const u=center+j*5.93
     if(j===0){
       opening(u,.54,.17,4.23,5.57,marble,.26,true,dark)
+      civicEntry(b,u,.54,.17,4.23,5.57,false)
       b(u,7.4,.62,8.71,.58,2.78,stone)
       railing(u,7.73,1.91,8.57)
       opening(u,8.54,.15,4.38,7.94,cream,2.19)
       arch(u,16.47,.428,2.73,.51,marble)
-      for(const e of [-1,1])shaft(u+e*4.56,8.15,.61,.73,15.02,stone)
+      carvedBay(b,u,8.54,.15,4.38,7.94,2.19,cream)
+      for(const e of [-1,1]){
+        shaft(u+e*4.56,8.15,.61,.73,15.02,stone)
+        colonnade(b,u+e*4.56,8.15,.61,.73,15.02)
+      }
     }else{
       opening(u,1.04,.12,2.09,4.2,stone,.7)
-      for(const y of [9.24,15.82,24.56])opening(u,y,.18,2.52,y<22?4.57:1.53,stone,y===15.82?.555:0)
-      if(Math.abs(j)>1)shaft(u-2.79,8.28,.25,.62,14.83,marble)
+      carvedBay(b,u,1.04,.12,2.09,4.2,.7,marble)
+      for(const y of [9.24,15.82,24.56]){
+        opening(u,y,.18,2.52,y<22?4.57:1.53,stone,y===15.82?.555:0)
+        carvedBay(b,u,y,.18,2.52,y<22?4.57:1.53,y===15.82?.555:0,marble)
+      }
+      if(Math.abs(j)>1){
+        shaft(u-2.79,8.28,.25,.62,14.83,marble)
+        colonnade(b,u-2.79,8.28,.25,.62,14.83)
+      }
       b(u,8.14,.53,3.42,.28,1.67,stone)
       railing(u,8.29,1.32,3.36,'#564937')
     }
