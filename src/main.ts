@@ -154,7 +154,7 @@ async function run(){
     last=performance.now()
     autopilot(false)
     change(scout?'playing':'ready')
-    toast(scout?'Drag to look · W / S to move · Q / E for height':destination.label)
+    toast(scout?matchMedia('(pointer: coarse)').matches?'Drag to look · Stick to move · + / − for height':'Drag to look · W / S to move · Q / E for height':destination.label)
   })
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
@@ -217,8 +217,12 @@ async function run(){
   stick.onlostpointercapture=()=>{touchX=touchY=0;handle.style.transform=''}
   for(const [name,key] of [['faster','KeyW'],['slower','KeyS']]){
     const btn=el(name)
-    btn.onpointerdown=e=>{btn.setPointerCapture(e.pointerId);held.add(key)}
-    btn.onlostpointercapture=()=>held.delete(key)
+    let active=key
+    btn.onpointerdown=e=>{
+      active=scout?(name==='faster'?'KeyE':'KeyQ'):key
+      btn.setPointerCapture(e.pointerId);held.add(active)
+    }
+    btn.onlostpointercapture=()=>held.delete(active)
   }
   let redraw=true
   window.addEventListener('resize',()=>{redraw=true})
@@ -274,7 +278,7 @@ async function run(){
     if(lastHud<0||now-lastHud>=33){
       instruments(s)
       history.track(scout&&s.y<24?visibleFront(s):undefined)
-      engine.update(s.speed,phase==='playing'||phase==='ready')
+      engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }
     const orbit=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
