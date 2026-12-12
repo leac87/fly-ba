@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {unpack,decode} from './atlas.ts'
+import {focus,detailWindow,type DetailPage} from './relief-window.ts'
 
 // Relief meshes derived from the 2016 city survey. The coloured samples carry
 // baked daylight. Rendering them unlit avoids applying a second set of shadows.
@@ -40,6 +42,8 @@ export function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
 
 export function surveyMeshes(group:T.Group,records:Relief[]){
   const loader=new T.TextureLoader()
+  const updates:((position:T.Vector3,direction:T.Vector3)=>void)[]=[]
+  const direction=new T.Vector3()
   for(const item of records){
     const map=loader.load('data:image/webp;base64,'+item.map)
     map.colorSpace=T.SRGBColorSpace
@@ -51,8 +55,53 @@ export function surveyMeshes(group:T.Group,records:Relief[]){
       const mesh=relief(item,material,stride)
       mesh.position.sub(lod.position)
       lod.addLevel(mesh,range,.1)
+      if(stride===1&&(item.id==='cck'||item.id==='legislatura')){
+        let fine:ReturnType<typeof detailWindow>|undefined
+        let color:T.Texture|undefined
+        let loading=false,wanted=false,failed=false
+        let goal={col:0,row:0}
+        const load=async()=>{
+          loading=true
+          try{
+            const page=await unpack<DetailPage>('surface-'+item.id)
+            if(!wanted)return
+            const tex=await loader.loadAsync('data:image/webp;base64,'+page.map)
+            if(!wanted){tex.dispose();return}
+            const depth=decode(page.values)
+            page.values=page.map=''
+            tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
+            fine=detailWindow(item,mesh,page,depth)
+            fine.move(goal.col,goal.row)
+            color=tex
+            material.map=color
+          }catch(e){
+            failed=true
+            console.warn('Keeping standard façade at '+item.id,e)
+          }finally{loading=false}
+        }
+        updates.push((position,direction)=>{
+          const region=focus(item,position,direction)
+          if(region.d>56){
+            wanted=false
+            if(fine){
+              fine.dispose();fine=undefined
+              material.map=map
+              color?.dispose();color=undefined
+            }
+          }else if(region.front&&region.d<36){
+            goal=region
+            wanted=true
+            if(fine)fine.move(region.col,region.row)
+            else if(!loading&&!failed)void load()
+          }
+        })
+      }
     }
     group.add(lod)
+  }
+  return (camera:T.Camera)=>{
+    camera.getWorldDirection(direction)
+    for(const update of updates)update(camera.position,direction)
   }
 }
 
