@@ -210,7 +210,7 @@ const width=Number(process.env.VIEW_W||300),height=Math.round(width*.6)
 const W=width*samples,H=height*samples
 const files='.geo/views'
 mkdirSync(files,{recursive:true})
-const canvas=createCanvas(width*4,(height+25)*Math.min(6,Math.ceil(selected.length/4))),ctx=canvas.getContext('2d')
+const canvas=createCanvas(width*4,(height+25)*(process.env.FIT_ENTRANCES?6:Math.min(6,Math.ceil(selected.length/4)))),ctx=canvas.getContext('2d')
 const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
@@ -419,6 +419,7 @@ for(const [n,{item,id,accessSite}] of selected.entries()){
   ctx.drawImage(view,left,top,width,height)
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
   ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+8,top+height+17,width-16)
+  const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
   if(accessCheck&&accessSite){
     // Project a 5×3 grid inside each entrance panel. Compare with the
     // rendered depth of scenery in front, including other props and signs.
@@ -432,8 +433,26 @@ for(const [n,{item,id,accessSite}] of selected.entries()){
       if(ix>=0&&ix<W&&iy>=0&&iy<H&&Math.abs(1/zbuffer[iy*W+ix]-trans.w)<.23)visible++
     }
     console.log('Panel',id,visible,'of 15')
+    if(process.env.FIT_ENTRANCES){
+      const change=Math.hypot(state.x-fromX,state.z-fromZ)
+      if(visible===15&&change<.01&&veryNear<.035){
+        console.log('Fitted',id,JSON.stringify([state.x,state.z]))
+      }else{
+        const alternatives=p.lift?
+          [[1.93,5.53],[-1.3,5.25],[0,5.2],[3.18,6],[.71,4.68],[-3,6.17],[1,6.72],[-.5,4.6]]:
+          [[8.1,2.95],[7.57,3.5],[7.11,4.78],[8.49,1.47],[8.17,.45],[7.9,2.02],[7.66,5.15],[8.11,-1.22],[9.28,2.76],[7.05,6.42],[7.71,-2.81],[8.72,.14],[8.02,-3.45],[9.36,4.17],[9.6,-1.17]]
+        const j=selected[n].trial||0
+        if(j<alternatives.length){
+          const [u,v]=alternatives[j]
+          const a=p.lift?u:-u,b=p.lift?v:v*p.side
+          const eyeX=+(p.x+a*dx-b*dz).toFixed(2),eyeZ=+(p.z+a*dz+b*dx).toFixed(2)
+          const focus=p.lift?0:1.46
+          const view=[eyeX,eyeZ,Math.atan2(p.x-eyeX-focus*dx,eyeZ-p.z-focus*dz),.021]
+          selected.splice(n+1,0,{id,item:{...item,view},accessSite:p,trial:j+1})
+        }else console.log('Unresolved',id)
+      }
+    }
   }
-  const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
   if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
   if(n%24===23||n===selected.length-1){
