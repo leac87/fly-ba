@@ -108,7 +108,11 @@ def encode(name,preview=False):
     tex.save(payload,format='WEBP',quality=90,method=5)
     # Retain 3D reveals at windows, arches, cornices and columns. Restrict
     # excessive recesses from points measured through an open arcade.
-    d=gaussian_filter(median_filter(depth,size=5),1.43)
+    # Resample actual returns at about 8 cm. Keep most of the locally
+    # measured edge while filtering isolated range noise on the glass.
+    clean=median_filter(depth,size=3)
+    smooth=gaussian_filter(clean,1.23)
+    d=smooth+np.clip(gaussian_filter(clean,.71)-smooth,-.12,.12)
     if name=='cabildo':
         d=np.clip(d*.55+.24,-1.63,.94)
     if name=='casa':
@@ -119,7 +123,7 @@ def encode(name,preview=False):
         d=np.clip(d*.42+3.6,1.1,4.7)
     if name=='colon':
         d=np.where(y>25.9,np.clip(d,-12,-5.3),np.clip(d*.47+1.7,1.61,2.77))
-    rows,cols=round(height*3.5)+1,round(width*3.5)+1
+    rows,cols=round(height*12)+1,round(width*12)+1
     ix=np.round(np.linspace(0,w-1,cols)).astype('i')
     iy=np.round(np.linspace(0,h-1,rows)).astype('i')
     grid=np.round(100*d[iy][:,ix]).astype(int)
