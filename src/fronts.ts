@@ -229,7 +229,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       for(let j=.16;j<w;j+=.31)block(j-w/2,1.6,0,.043,2,.07,dark)
     }
     if(shop){
-      const brand=name&&!school?shopStyle(simplify(name)):undefined
+      const brand=name&&!school?shopStyle(simplify(name),place?.[2]):undefined
       const inventory=merchandise(tag,place?.[2])
       const variant=Math.abs(x4*29+z4*127)
       const color=themes.find(([re])=>re.test(tag))
