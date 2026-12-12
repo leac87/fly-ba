@@ -1,3 +1,4 @@
+import {arches} from './arches'
 import {paint,random} from './shapes'
 
 type Ctx=CanvasRenderingContext2D
@@ -11,20 +12,7 @@ export function label(c:Ctx,words:string,x:number,y:number,size:number,max:numbe
 export function fill(c:Ctx,tone:string,x:number,y:number,w:number,h:number){
   c.fillStyle=tone;c.fillRect(x,y,w,h)
 }
-export function arches(c:Ctx,x:number,y:number,size:number){
-  c.save();c.translate(x,y);c.scale(size/100,size/100)
-  c.fillStyle=gold
-  c.beginPath()
-  c.moveTo(-58,46)
-  c.bezierCurveTo(-57,-36,-22,-81,0,-24)
-  c.bezierCurveTo(22,-81,57,-36,58,46)
-  c.lineTo(42,46)
-  c.bezierCurveTo(42,-49,7,-82,7,40)
-  c.lineTo(-7,40)
-  c.bezierCurveTo(-7,-82,-42,-49,-42,46)
-  c.fill()
-  c.restore()
-}
+export {arches} from './arches'
 export function wordmark(text:string,base=charcoal,ink=ivory){
   return paint(768,144,c=>{
     fill(c,base,0,0,768,144)
