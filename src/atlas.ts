@@ -218,6 +218,25 @@ export const roofViews=(roofStops as RoofStop[]).flatMap(([label,barrio,above,st
     const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
     return {id,item,barrio,street:!!side}
   }))
+const poolStops:[string,string,string,number,number,number,number,number][]=[
+  ['Y01','Aimé Painé · Dos piletas','Puerto Madero',1776,1598,-0.042,-1.019,103],
+  ['Y02','Aimé Painé · Jardín central','Puerto Madero',1779,1523,-0.396,-0.04,1.75],
+  ['Y03','Juana Manso · Solárium','Puerto Madero',1690,970,-0.526,-1.037,108],
+  ['Y04','Juana Manso · Borde de pileta','Puerto Madero',1660,920,-0.445,-0.116,1.75],
+  ['Y05','Parque Norte · Vista aérea','Belgrano',-4432,-6466,-0.46,-0.86,170],
+  ['Y06','Parque Norte · Pasarelas','Belgrano',-4536,-6618,0.029,0.01,1.75],
+  ['Y07','Parque Olímpico · Natatorio','Villa Soldati',-5990,7375,0.15,-0.53,69],
+  ['Y08','Natatorio · Partida','Villa Soldati',-6029,7274,1.81,0.063,1.75],
+  ['Y09','Natatorio · Interior','Villa Soldati',-5948,7300,-1.08,-0.32,10],
+  ['Y10','Natatorio · Saltos','Villa Soldati',-5961,7263,2.21,0.15,1.75],
+  ['Y11','Aimé Painé · Patio sur','Puerto Madero',1781.6,1554.73,-2.35,-0.074,1.75],
+  ['Y12','Juana Manso · Jardín','Puerto Madero',1655,926,-0.065,-0.076,1.75],
+]
+export const poolViews=poolStops.map(([id,label,barrio,x,z,yaw,pitch,eye])=>{
+  const note=id+' · '+barrio+' · '+(eye===1.75?'Poolside':eye+' m')
+  const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
+  return {id,item,terms:simplify(label+' '+barrio)}
+})
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -600,6 +619,15 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^y\d\d$/.test(q)){
+      const stop=poolViews.find(p=>p.id===q.toUpperCase())
+      if(stop)return [stop.item]
+    }
+    const aquatic=q.match(/^(?:piletas|piscinas|pool tour|natatorio parque olimpico)(?: (.*))?$/)
+    if(aquatic){
+      const term=q.startsWith('natatorio')?'natatorio':aquatic[1]||''
+      return poolViews.filter(v=>v.terms.includes(term)).map(v=>v.item)
+    }
     if(/^j\d\d[p]?$/.test(q)){
       const stop=roofViews.find(p=>p.id===q.toUpperCase())
       if(stop)return [stop.item]
