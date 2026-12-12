@@ -1,7 +1,8 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
-import {districtAt,roofViews,streetURL} from '../src/atlas.ts'
+import {districtAt,roofViews} from '../src/atlas.ts'
+import {studyLink} from './study-links.mjs'
 import {housingRows} from '../src/house-edges.ts'
 import {homeStudies,byParcel,studyVolume} from '../src/home-references.ts'
 import {gardenRows} from '../src/front-garden.ts'
@@ -58,7 +59,8 @@ assert.equal(lots,16)
 assert.ok(fitted>20000)
 const fmt=n=>n.toLocaleString('en-US')
 console.log({candidates,merged,fitted,garage,areas:areas.size,approaches:Object.keys(approach).length})
-writeFileSync('src/garden-approaches.json',JSON.stringify(approach)+'\n')
+const packed=JSON.stringify(approach)+'\n'
+if(readFileSync('src/garden-approaches.json','utf8')!==packed)writeFileSync('src/garden-approaches.json',packed)
 const report=['# Casas y jardines','',
   'Open **F → Tejados** and select a stop. Switch between the sidewalk and a view over the block. Press **H** on the street for the municipal parcel archive, a short field note and a link to Street View. The photos require an internet connection. The modeled façades work offline.','',
   '[Compare the façades](Casas-comparacion.html) · [Street views](Tejados-calle.png) · [Above the block](Tejados.png)','',
@@ -66,7 +68,7 @@ const report=['# Casas y jardines','',
   'These are original interpretations. Street View sometimes stops in front of a neighbouring door. The addresses below use the municipal parcel records. Each source link opens the same street or the current first photograph for that parcel, which may change over time. The dates describe the references used for this edition. Heights, setbacks, plants and ironwork are approximate.','',
   '| View | Address | Barrio | USIG | Street View | Look for |','| --- | --- | --- | --- | --- | --- |',
   ...[...review.values()].sort((a,b)=>a[2].id-b[2].id).map(([above,street,s,smp])=>{
-    const v=streetURL(...street.item.view)
+    const v=studyLink(s.id)
     return '| '+[above.id+' / '+street.id,above.item.label,above.barrio,'['+s.archive+'](https://fotos.usig.buenosaires.gob.ar/getFoto?smp='+smp+'&i=0&w=720&h=640)','['+s.seen+']('+v+')',s.cue].join(' | ')+' |'
   }),
   '','## Front gardens','',

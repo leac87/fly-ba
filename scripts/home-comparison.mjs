@@ -2,7 +2,8 @@
 // requests nor embeds photographs. It is also usable without a connection.
 import {readFileSync,writeFileSync,copyFileSync} from 'node:fs'
 import {homeStudies} from '../src/home-references.ts'
-import {roofViews,streetURL} from '../src/atlas.ts'
+import {roofViews} from '../src/atlas.ts'
+import {studyLink} from './study-links.mjs'
 const base='.geo/views/'
 const embed=file=>'data:image/png;base64,'+readFileSync(file).toString('base64')
 copyFileSync(base+'streetStudies-1.75-1.png','Tejados-calle.png')
@@ -11,7 +12,7 @@ copyFileSync(base+'driveways-1.75-1.png','Jardines.png')
 const studies=homeStudies.map((s,i)=>{
   const {barrio,id,item}=roofViews[i*2+1]
   const parcel=s.smp.replace(/^\d+/,d=>d.padStart(3,'0'))
-  return {...s,barrio,code:id,name:item.label,url:streetURL(...item.view),
+  return {...s,barrio,code:id,name:item.label,url:studyLink(s.id),
     photo:'https://fotos.usig.buenosaires.gob.ar/getFoto?smp='+parcel+'&i=0&w=720&h=640'}
 })
 const html=`<!doctype html>
