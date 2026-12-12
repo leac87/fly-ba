@@ -24,7 +24,7 @@ function dispose(g:T.Group){
   })
 }
 export function skipBuilding(x:number,z:number,data:Atlas){
-  if(hasCustomFront(x,z))return true
+  if(hasCustomFront(x,z)||x>686&&x<705&&z>580&&z<613)return true
   for(const [,cx,cz,angle,area] of data.grounds){
     if(Math.abs(x-cx)>155||Math.abs(z-cz)>155)continue
     const d=x-cx,v=z-cz,c=Math.cos(angle),s=Math.sin(angle)
@@ -84,7 +84,9 @@ function geometry(tile:Tile,atlas:Atlas,seed:number){
     }
     const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
     if(skipBuilding(x,z,atlas))continue
-    const style=p[1],roof=roofs[p[2]],tint=.76+rng()*.29
+    const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
+    const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
+    outline[1]=style
     solids.push({x,z,w,d,h,rotation:0,outline})
     rooftops.polygon(path,h,roof)
     const floors=Math.ceil(h/51)
@@ -124,7 +126,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
   const rng=random(seed)
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
-    if(!p||h<3.9||w*d<34)continue
+    if(!p||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     const style=p[1],trim=style>=8&&style<=10?'#b1cedb':'#e7dac7'
     for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
       const dx=(p[i]-p[j])/2,dz=(p[i+1]-p[j+1])/2
