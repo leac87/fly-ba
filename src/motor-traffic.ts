@@ -91,8 +91,10 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
     return {r,moving}
   })
   const matrix=new T.Matrix4(),euler=new T.Euler()
-  let prevX=Infinity,prevZ=Infinity,near:typeof series=[]
+  let prevX=Infinity,prevZ=Infinity,previous=0,near:typeof series=[]
   return (time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean,scout=false,landing?:LandingTraffic)=>{
+    const dt=Math.max(0,Math.min(.1,time-previous))
+    previous=time
     if(Math.hypot(prevX-s.x,prevZ-s.z)>114){
       prevX=s.x;prevZ=s.z
       const range=(r:Route)=>Math.hypot(Math.max(0,r.left-s.x,s.x-r.right),Math.max(0,r.top-s.z,s.z-r.bottom))
@@ -129,6 +131,7 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
         let angle=q.yaw+(reverse?Math.PI:0)
         const detour=landing?.avoid(car,q.x,q.y,q.z,angle,speed,truck)
         if(detour){q.x=detour.x;q.z=detour.z;angle=detour.angle}
+        if(detour?.hold)car.at-=dt*speed
         if(inView&&!inView(q.x,q.y+1.7,q.z,9))continue
         euler.set(reverse?-q.slope:q.slope,angle,0,'YXZ')
         matrix.makeRotationFromEuler(euler).setPosition(q.x,q.y+.022,q.z)
