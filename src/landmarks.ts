@@ -29,43 +29,55 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   b.column(906,13.5,561,0.22,27,'#cbc4b5')
 
   // Cathedral, with a neoclassical portico and green dome.
-  shape(740,449,52,84,18,'#d3bca4')
-  b.box(740,18.1,449,53,0.8,85,sand)
+  shape(742,448,46,84,16.4,'#d3bca4')
+  b.box(742,16.5,448,46,0.8,85,sand)
+  b.box(742,14.85,492.22,45.5,2.56,6.24,'#cbaf94')
+  b.box(742,.2,494.8,48,.35,9.81,'#ac9c88')
+  for(let j=0;j<5;j++)b.box(742,.28+.134*j,497.51-j*.34,46.63,.15,2.66,'#dac8ae')
+  solids.push({x:742,z:493,w:46,d:8,h:20,rotation:0})
   b.box(741,20,450,34,3.3,69,'#bb644a')
   b.column(740,24,440,12,8,'#e6d4b7')
   b.oval(740,28,440,12.5,9,12.5,'#749381')
   b.column(740,38,440,1.8,3,white)
-  for(let j=0;j<12;j++)b.column(718+j*4,9.5,493,1.12,18,white)
-  for(const s of [-1,1])b.box(740+s*12,21,492,25,1.2,6,white,0,0,-s*0.21)
-  b.box(740,18.8,492,50,1.6,6,white)
+  // Cabildo. Keep the arcades, clock stage and red tiled ridge at
+  // distinct depths behind the surveyed east elevation.
+  shape(693.7,595,17.72,31.6,11.05,'#eee1ca')
+  for(const side of [-1,1]){
+    b.box(693.64+side*4.42,12.29,595,9.61,.3,31.8,'#ae593e',0,0,-side*.275)
+    b.box(693.53,11.15,595+side*15.65,17.91,.36,.29,white)
+    for(let j=-1;j<=1;j++)for(const y of [3.03,8.35])
+      b.box(693.4+j*4.4,y,595+side*15.83,1.84,3.48,.21,'#384050')
+  }
+  b.box(699.21,15.82,595,6.83,21.01,6.63,'#eee3d1')
+  for(const y of [15.11,20.91,26.21])b.box(699.13,y,595,7.06,.4,6.96,white)
+  b.oval(699.25,26.31,595,3.25,3.22,3.21,'#ead7ae')
+  b.spire(699.33,30.36,595,.22,2.01,'#4e555b')
+  solids.push({x:700,z:595,w:10,d:7,h:30.2,rotation:0})
+  b.box(703.25,5.42,595,3.85,.24,31.7,'#463833')
+  for(let j=-43;j<=43;j++)b.box(705.08,6.08,595+j*.36,.044,1.14,.043,'#27272c')
+  b.box(705.08,6.65,595,.07,.079,31.7,'#363034')
 
   // The two wings and the central arch of Casa Rosada face the square.
-  shape(1011,546,79,105,19,pink)
-  b.box(1011,19.45,546,81,1,106,'#efae8e')
+  shape(1013,546,75,105,18,pink)
+  b.box(1013,18.25,546,76,1,106,'#efae8e')
+  for(const [z,w,h] of [[510,18,16],[532,24,16],[558,26,20.6],[578.5,14,17.3],[588,14,17.1]]){
+    b.box(979.31,h/2,z,11.58,h,w,pink)
+    b.box(979.3,h+.08,z,12.55,.4,w,'#ffc3a2')
+  }
+  for(const z of [523,589]){
+    b.box(980,17,z,11.62,3.6,11.7,'#cf836d')
+    b.oval(980,19,z,5.78,3.86,6.13,'#884a3b')
+    b.column(980,22.32,z,.26,2.88,'#995144')
+  }
+  solids.push({x:973,z:548,w:7,d:94,h:22,rotation:0})
   for(const s of [-1,1]){
     const z=546+s*30
-    shape(981,z,22,45,23,pink)
-    b.box(981,23,z,24,0.72,46,'#f8c099')
-    b.box(982,24,z,17,1.9,41,'#97524a')
-    b.box(1018,20,z,32,0.25,27,'#735749')
-    b.box(1018,20.4,z,26,0.5,21,'#6b8253')
-    for(let j=-4;j<=4;j++){
-      for(let level=0;level<3;level++){
-        const height=4+level*6.45
-        b.box(969.7,height,z+j*4.75,0.42,4.9,3,'#7c4b45')
-        b.column(969.25,height,z+j*4.75+1.92,0.47,6.6,'#ffc2a0')
-        b.box(969.66,height-0.5,z+j*4.75,0.65,3.9,2.1,'#4c4644')
-      }
-    }
-    for(let floor=1;floor<=3;floor++)b.box(969.2,floor*6.48+0.8,z,2.15,0.57,45,'#ffc5a4')
+    b.box(1018,18.9,z,32,0.25,27,'#735749')
+    b.box(1018,19.4,z,26,0.5,21,'#6b8253')
     for(let i=0;i<14;i++)for(let j=0;j<3;j++)b.box(978+i*5,4+j*5.6,546+s*52.6,2,3.4,0.32,coral)
   }
-  shape(979,546,20,15,26,'#ee9d8a')
-  b.box(968.7,7,546,0.8,14,9.5,'#603d36')
-  b.add(new T.CylinderGeometry(4.75,4.75,1,24),968.7,14,546,1,1,1,'#603d36',0,0,pi/2)
-  b.box(979,26,546,22,0.95,16,'#ffcdae')
-  b.box(979,27.2,546,17,1.55,13,'#804a43')
-  b.column(978,32,546,0.2,10,white)
+  b.box(980,20.5,557.5,13,1.49,23.99,'#e99273')
+  b.column(978,28.1,557.5,0.17,16,white)
   for(const z of [510,581]){
     b.box(1048,11,z,14,22,34,pink)
     b.box(1048,22,z,15,.78,35,'#f8c499')
