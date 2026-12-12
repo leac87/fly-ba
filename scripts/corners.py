@@ -66,7 +66,7 @@ def registry(atlas):
         if not name or kind=='TÚNEL' or sh.LineString(coords).length<1:continue
         r=atlas['roads'][len(result)]
         assert atlas['names'][r[0]]==name and r[6:8]==[round(x*2) for x in coords[0]],(name,len(result))
-        e,o=int(float(even or 0)),int(float(odd or 0))
+        e,o=[int(float(s)) if s and s[0].isdigit() else 0 for s in (even,odd)]
         result.append((e,o,traffic,kind))
     assert len(result)==len(atlas['roads'])
     return result
