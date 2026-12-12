@@ -6,7 +6,9 @@ import {dirname,join,resolve} from 'node:path'
 import {spawn} from 'node:child_process'
 
 const root=process.argv[2]||'.'
-const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||100)
+const speed=Number(process.env.SPEED||0)
+if(!Number.isFinite(speed)||speed<0||speed>165)throw Error('SPEED must be in 0..165 metres per second')
+const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||(speed?1000/30:100))
 const profile=process.env.PROFILE==='1',uncapped=process.env.UNCAPPED==='1'
 const windowSize=process.env.WINDOW_SIZE||'1280,720'
 if(!/^\d+,\d+$/.test(windowSize)||windowSize.split(',').some(v=>+v<100||+v>8192))throw Error('Expected WINDOW_SIZE like 1280,720')
@@ -20,12 +22,21 @@ if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 // Build only the benchmark with timing probes. The game and portable file have no hooks.
 const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
   plugins:[{name:'measure-flight',enforce:'pre',transform(code,id){
+    // Old builds cap free flight at 55. Change only the benchmark ceiling
+    // so identical control pulses and speeds can be replayed on either build.
+    if(speed&&id.endsWith('/src/flight.ts'))return code.replace('Math.sin(s.pitch)*dt*2.6, 15, 55)','Math.sin(s.pitch)*dt*2.6, 15, 165)')
+    if(speed&&id.endsWith('/src/sectors.ts'))return code.replace('const needsShadow=changed;',`
+      window.bench.coverage(s,(x,z)=>{
+        const id=sector(x,z)
+        return !survey.has(id)||loaded.has(id)
+      })
+      const needsShadow=changed;`)
     if(id.endsWith('/src/main.ts')){
       for(const probe of ['requestAnimationFrame(frame)','now-last<30','const dt=clamp((now-last)/1000,0,0.1)','render(s,time,dt,mode,']){
         if(!code.includes(probe))throw Error('Cannot instrument main.ts at '+probe)
       }
       return code
-      .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch))return;requestAnimationFrame(frame)')
+      .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch,s))return;requestAnimationFrame(frame)')
       .replace('now-last<30','false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
@@ -37,16 +48,28 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('renderer.render(scene,camera)','window.bench.tick("terrain");window.bench.shadow=renderer.shadowMap.needsUpdate;renderer.render(scene,camera);window.bench.end(renderer,s)')
   }}]})
 const files=new Map(bundle.output.map(o=>['/'+o.fileName,o.code??o.source]))
-function measure({frames,step,profile,warm,shots}){
+function measure({frames,step,profile,warm,shots,speed}){
   const post=(data)=>fetch('/results',{method:'POST',body:JSON.stringify(data)})
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
   console.error=(...args)=>post({error:args.map(a=>a?.stack??a).join(' ')})
   const times=[],draws=[],uploads=[]
   let n=-warm-1,last,mark,row,info
+  let steering='',sent=0,priorBank=0
+  function steer(i,s){
+    const k=i%240
+    const code=k<28||k>=184&&k<212?'ArrowLeft':k>=80&&k<136?'ArrowRight':''
+    if(code===steering)return
+    if(steering)window.dispatchEvent(new KeyboardEvent('keyup',{code:steering}))
+    steering=code
+    if(code){
+      sent=performance.now();priorBank=s.bank
+      window.dispatchEvent(new KeyboardEvent('keydown',{code}))
+    }
+  }
   window.bench={
     dt:step/1000,
-    start(launch){
+    start(launch,s){
       const start=performance.now()
       if(n>=0){
         if(!Number.isFinite(row.render)||document.body.dataset.state!=='playing'){
@@ -62,8 +85,19 @@ function measure({frames,step,profile,warm,shots}){
       }
       last=mark=start
       row={}
-      if(!n)launch()
+      if(!n){
+        launch()
+        if(speed){
+          Object.assign(s,{yaw:-Math.PI/2,y:145,pitch:0,bank:0,speed})
+          if(speed>55)window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}))
+          steer(0,s)
+        }
+      }
       return true
+    },
+    coverage(s,ready){
+      row.missing=!ready(s.x,s.z)
+      row.late=!ready(s.x+Math.sin(s.yaw)*s.speed*1.25,s.z-Math.cos(s.yaw)*s.speed*1.25)
     },
     tick(key){
       const now=performance.now()
@@ -73,7 +107,7 @@ function measure({frames,step,profile,warm,shots}){
     prepare(renderer){
       if(info)return
       const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
-      info={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames,step,warm}
+      info={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames,step,warm,speed}
       post({ready:info})
       if(profile){
         for(const key of ['texImage2D','texSubImage2D','generateMipmap','bufferData','bufferSubData']){
@@ -106,12 +140,20 @@ function measure({frames,step,profile,warm,shots}){
       this.tick('render')
       const {calls,triangles}=renderer.info.render
       Object.assign(row,{calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
+      if(speed&&n>=0){
+        row.speed=s.speed
+        if(sent&&s.bank!==priorBank){
+          row.response=performance.now()-sent
+          sent=0
+        }
+        steer(n+1,s)
+      }
       if(n===-warm)info.startup=performance.now()
       if(shots.includes(n))post({frame:n,shot:renderer.domElement.toDataURL()})
     }
   }
 }
-const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots})+')</script>'
+const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots,speed})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
 function summarize({info,times,draws,uploads}){
   if(times.length!==frames||times.some(r=>!r.calls||!['interval','cpu','stream','scene','flight','render','x','y','z'].every(k=>Number.isFinite(r[k]))))throw Error('Incomplete flight or missing timing probe')
@@ -128,6 +170,12 @@ function summarize({info,times,draws,uploads}){
   console.table(rows)
   const fps=1000*frames/times.reduce((s,r)=>s+r.interval,0)
   console.log('FPS',fps.toFixed(2),'over 50 ms',stalls,'over 100 ms',freezes,'excess over 50 ms',excess.toFixed(1),'ms')
+  if(speed){
+    if(times.some(t=>typeof t.late!=='boolean'||Math.abs(t.speed-speed)>.001))throw Error('Speed or coverage probe mismatch')
+    const inputs=times.flatMap(t=>t.response===undefined?[]:[t.response]).sort((a,b)=>a-b)
+    if(!inputs.length)throw Error('Steering not applied')
+    console.log('Unloaded frames beneath / 1.25s ahead',times.filter(t=>t.missing).length,times.filter(t=>t.late).length,'control to draw ms median / max',inputs[Math.floor(inputs.length/2)].toFixed(1),inputs.at(-1).toFixed(1))
+  }
   console.log('Shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
   if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,fps,stalls,freezes,excess,rows,times,draws,uploads}))
 }
