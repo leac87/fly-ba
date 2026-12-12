@@ -304,7 +304,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const landing=drivers.begin(s,time,scout)
-    vehicles(time,s,bus.update(time,s,inView,scout),inView,scout,landing)
+    vehicles(time,s,bus.update(time,s,inView,scout,landing),inView,scout,landing)
     flow(time,s,inView,scout,landing)
     sky.position.set(camera.position.x,0,camera.position.z)
     clouds.visible=s.y<490

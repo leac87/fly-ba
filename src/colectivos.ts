@@ -3,6 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {network,positions,type Service,type BusView,type Coach} from './bus-service'
 import {paint} from './shapes'
 import type {State} from './flight'
+import type {LandingTraffic} from './landing-traffic'
 
 const ivory='#f0efe8',glass='#233c50',black='#181f29',silver='#b2b9bc',gold='#f3c757',red='#bb2029'
 const palette:Record<string,string>={
@@ -238,13 +239,25 @@ export function colectivos(group:T.Group,routes:Service[]){
   letters.mesh.visible=false
   group.add(letters.mesh)
   const m=new T.Matrix4(),open=new T.Matrix4()
-  let visit:BusView|undefined,epoch=0
+  let visit:BusView|undefined,epoch=0,previous=0
   function focus(target:BusView|undefined,time:number){visit=target;epoch=time}
-  function update(time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean,scout=false){
+  function update(time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean,scout=false,landing?:LandingTraffic){
     let drawn=0,close=0
     far.count=0
     const local:Coach[]=[]
-    const candidates=s.y<695?positions(service,time,s.x,s.z,860,visit,time-epoch):[]
+    const dt=Math.max(0,Math.min(.1,time-previous))
+    previous=time
+    const candidates=s.y<695?positions(service,time,s.x,s.z,860,visit,time-epoch,dt):[]
+    if(landing){
+      const moves=candidates.map(p=>landing.avoid(p.bus,p.x,.17,p.z,p.angle,10,true))
+      landing.resolve()
+      for(const [i,move] of moves.entries()){
+        if(!move)continue
+        const p=candidates[i]
+        p.x=move.x;p.z=move.z;p.angle=move.angle
+        p.bus.waiting=move.hold
+      }
+    }
     for(const p of candidates){
       const {x,z,angle,trip}=p
       const dx=s.x-x,dz=s.z-z

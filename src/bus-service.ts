@@ -2,8 +2,10 @@
 // The timetable is illustrative, with a finite acceleration ramp at each stop.
 export type Service=[relation:number,line:number,to:string,colour:string,local:number,paths:[number[],number[]][]]
 type Call={d:number,t:number,ramp:number,leave:number}
+type Bus={delay:number;waiting:boolean}
 export type Trip={
   route:Service,part:number,points:number[],along:number[],times:Call[],duration:number,
+  buses:Bus[]
   minX:number,minZ:number,maxX:number,maxZ:number,spacing:number,offset:number
 }
 export type BusView=[relation:number,part:number,stop:number]
@@ -32,9 +34,10 @@ export function network(routes:Service[]){
     }
     // Stagger vehicles, including the two directions of a line. A few
     // services share the same avenue, particularly in the Microcentro.
-    const spacing=duration/Math.max(1,Math.round(duration/236))
+    const buses=Array.from({length:Math.max(1,Math.round(duration/236))},()=>({delay:0,waiting:false}))
+    const spacing=duration/buses.length
     const offset=mod(route[0]*.61803399+part*.739,1)*spacing
-    trips.push({route,part,along,points,times,duration,minX,minZ,maxX,maxZ,spacing,offset})
+    trips.push({route,part,along,points,times,duration,minX,minZ,maxX,maxZ,spacing,offset,buses})
   }
   return trips
 }
@@ -72,8 +75,8 @@ export function poseAt(trip:Trip,d:number){
   const angle=Math.atan2(b.x-a.x,b.z-a.z)
   return {x,z,angle}
 }
-export type Coach=ReturnType<typeof poseAt>&{open:number,trip:Trip,priority:number}
-export function positions(trips:Trip[],time:number,x:number,z:number,range:number,visit?:BusView,since=0){
+export type Coach=ReturnType<typeof poseAt>&{open:number,trip:Trip,priority:number,bus:Bus}
+export function positions(trips:Trip[],time:number,x:number,z:number,range:number,visit?:BusView,since=0,dt=0){
   const candidates:Coach[]=[]
   for(const trip of trips){
     if(x<trip.minX-range||x>trip.maxX+range||z<trip.minZ-range||z>trip.maxZ+range)continue
@@ -81,14 +84,20 @@ export function positions(trips:Trip[],time:number,x:number,z:number,range:numbe
     const selected=visit&&visit[0]===trip.route[0]&&visit[1]===trip.part
     const target=selected?trip.times[visit[2]+1]:null
     const phase=target?since+target.t+1:time+trip.offset
-    for(let t=mod(phase,spacing);t<duration-.001;t+=spacing){
+    // Each bus has its own clock. A stopped bus picks up at its last
+    // position when a landing clears, even across a timetable wrap.
+    for(let i=0;i<trip.buses.length;i++){
+      const bus=trip.buses[i]
+      if(bus.waiting)bus.delay+=dt
+      bus.waiting=false
+      const t=mod(phase+i*spacing-(target?0:bus.delay),duration)
       const {d,open}=callAt(trip,t)
       if(d<6.2||d>trip.times[trip.times.length-1].d-6.2)continue
       const center=location(trip,d)
       const dist=(x-center.x)**2+(z-center.z)**2
       if(dist>range*range)continue
       const priority=target&&Math.abs(t-mod(phase,duration))<.01? -1:dist
-      candidates.push({...poseAt(trip,d),open,trip,priority})
+      candidates.push({...poseAt(trip,d),open,trip,priority,bus})
     }
   }
   candidates.sort((a,b)=>a.priority-b.priority)
