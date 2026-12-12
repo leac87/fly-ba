@@ -6,7 +6,7 @@ import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
 import {explorer} from './explorer'
 import {historyViewer} from './memory'
-import {explore,streetView} from './navigation'
+import {clearStreet,explore,streetView} from './navigation'
 import {el,instruments,prepareMap,setCourse} from './hud'
 import {world} from './world'
 
@@ -99,14 +99,17 @@ async function run(){
     if(phase==='crashed') reset(true)
     else change('playing')
   }
+  function blocked(point:typeof s){return !!(hit(point,solids)||collision(point))}
   function toggleScout(){
     if(scout){
       s.y=Math.max(130,s.y)
+      while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
       s.speed=29;s.pitch=0;scout=false
       toast('Free flight')
     }else{
       const focus=destination&&Math.hypot(destination.x-s.x,destination.z-s.z)<310?destination:{x:s.x,z:s.z,label:'Here',note:''}
       Object.assign(s,streetView(focus,data),{y:1.75,speed:0,bank:0})
+      clearStreet(s,focus,blocked)
       scout=true
       toast('Street level · Drag to look · Q / E for height')
     }
@@ -147,7 +150,8 @@ async function run(){
   },async launch=>{
     await warm(launch.state)
     s=launch.state;destination=launch.destination;scout=launch.scout
-    while(!scout&&s.y<HEIGHT_LIMIT&&(hit(s,solids)||collision(s)))s.y+=12
+    if(scout)clearStreet(s,destination,blocked)
+    else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
     document.body.classList.toggle('scout',scout)
     snap=true;returning=false;travel=0;boundsClock=0;visited=true
     look=elevate=0;mode=s.y>=700?2:0
