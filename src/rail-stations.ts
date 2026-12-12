@@ -157,6 +157,7 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
   const r=random(deck.way)
   const cover=deck.cover.length?deck.cover:modern?[.125,.875]:[.313,.678]
   function covered(t:number){
+    if(high&&route.line==='Mitre')return t>.108&&t<.916
     if(shed&&(route.line!=='Roca'||t<.565))return false
     for(let i=0;i<cover.length;i+=2)if(t>=cover[i]&&t<=cover[i+1])return true
     return false
@@ -264,8 +265,9 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
       for(const k of [-1,1])box(k*width*.357,3.226,0,.05,.399,.056,steel)
     }
     if(primary&&t===primary.signT&&q.w>3.72){
-      const u=side*(width*.5-.271)
-      box(u,2.99,0,.102,.51,.112,steel)
+      const u=side*(width*.5+.364)
+      box(u-side*.28,3.06,0,.71,.086,.112,steel)
+      box(u,2.99,0,.102,.268,.112,steel)
       box(u,2.83,.16,.13,.095,.334,steel)
       const [x,z]=frame(near,p.x,floor,p.z,p.a).at(u,.376)
       near.add(plate,x,floor+2.877,z,.554,.554,1,'#fff',p.a,0,0,clock,false)
