@@ -4,6 +4,7 @@ import {Batch} from './shapes'
 import type {Solid} from './flight'
 import type {Sign} from './fronts'
 import {RAMP,BRIDGE,BANK,URBAN,BAJO,TUNNEL,BOTH,bakeLinks,driveAt,laneAt,type Link,type RoadPoint} from './motor'
+import {riverBridges} from './river-bridges'
 import {Excavation} from './excavation'
 
 const pale='#c3beb1',granite='#aca99e',shadow='#686a68',alloy='#858987',cream='#ebe6d4',tarmac='#54585c'
@@ -83,7 +84,12 @@ export function motorNetwork(atlas:Atlas){
       }
     }
   }
-  const network={roads,local,excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
+  const architecture=riverBridges(roads,o=>add(o.x,o.z).solids.push(o))
+  for(const [cx,cz,w,d,a,h] of atlas.fringe?.buildings||[]){
+    const x=cx*.5,z=cz*.5
+    add(x,z).solids.push({x,z,w:w*.5,d:d*.5,h:h*.25,rotation:a*.001})
+  }
+  const network={roads,local,architecture,excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
   cache.set(atlas,network)
   return network
 }
@@ -91,7 +97,8 @@ function at(p:RoadPoint,u:number,h:number):Coord{return [p.x+p.nx*u,p.y+h,p.z+p.
 
 export function viaducts(group:T.Group,atlas:Atlas){
   const batches=new Map<string,{deck:Deck;b:Batch}>()
-  const {roads,local}=motorNetwork(atlas)
+  const {roads,local,architecture}=motorNetwork(atlas)
+  group.add(architecture)
   function region(x:number,z:number){
     const k=sector(x*.25,z*.25)
     if(!batches.has(k))batches.set(k,{deck:new Deck(),b:new Batch()})
@@ -169,6 +176,24 @@ export function viaducts(group:T.Group,atlas:Atlas){
         box(0,q.y+5.68,w+.456,.233,.351,ink)
         box(0,q.y+6.446,w+.461,.12,.352,cream)
       }
+    }
+  }
+  // Lower-detail massing on the opposite banks, batched by region to keep
+  // these out of the draw list from the interior of the city.
+  const roofs=['#ac7356','#987760','#b2b5ae','#87949b','#9b978c','#c3bdb0','#d3cfbc']
+  const wall=['#c8baaa','#c9c3b8','#ba9883','#9c9c94','#dfd8c9']
+  for(const [cx,cz,width,depth,angle,h4] of atlas.fringe?.buildings||[]){
+    const x=cx*.5,z=cz*.5,w=width*.5,d=depth*.5,h=h4*.25,a=angle*.001
+    const {b}=region(x,z)
+    const k=Math.abs(cx*23+cz*43),warehouse=w*d>623&&h<16
+    const top=roofs[warehouse?2+k%4:k%roofs.length]
+    b.box(x,h*.5-.176,z,w,h+.46,d,wall[k%wall.length],a)
+    b.box(x,h+.14,z,w+.22,.28,d+.22,top,a)
+    if(warehouse){
+      for(const s of [-1,1])b.box(x+s*w*.236*Math.cos(a),h+.29,z-s*w*.236*Math.sin(a),.97,.21,d*.9,'#dad8d1',a)
+    }else if(h>13&&w>6&&d>6){
+      b.box(x,h+.995,z,w*.32,1.83,d*.46,granite,a)
+      for(let y=3.71;y<h-.48;y+=3.18)b.box(x,y,z,w+.08,1.186,d+.08,'#61717d',a)
     }
   }
   for(const {deck,b} of batches.values()){deck.mount(group);b.mount(group)}
