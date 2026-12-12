@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {notable,returns,type Bar} from './notables'
+import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
 import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
@@ -45,7 +45,7 @@ function layoutRows(rows:Front[],atlas:Atlas){
     entry[0]=fix[0];entry[1]=fix[1];entry[3]=fix[2]
     return entry
   })
-  return fitBays(adjusted,atlas).map(r=>{
+  return fitBays(joinCafeBays(adjusted),atlas).map(r=>{
     const lift=clearance[r[6]]
     if(!lift)return r
     const entry=r.slice() as Front
