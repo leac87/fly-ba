@@ -1,11 +1,12 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
 import {sector} from './atlas'
+import {roadProfile,type Profile} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
-export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean;post?:[number,number]}
+export type Segment=Profile & {crossStart:number;crossEnd:number;x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean;post?:[number,number]}
 
 // Use the dominant edge of each block to orient the paving joints.
 // Encoded channels carry asphalt grain, sidewalk tile and natural variation.
@@ -29,14 +30,40 @@ function paving(){
   })
   tex.colorSpace=T.NoColorSpace
   tex.wrapS=tex.wrapT=T.RepeatWrapping
+  // RGB packs three seamless paving patterns at a common 6.4 m repeat.
+  // The sett rows are offset by half a stone on alternate courses.
+  const stones=paint(1024,1024,c=>{
+    const pixels=c.createImageData(1024,1024)
+    const tones=Array.from({length:48*32},()=>noise()*51)
+    for(let j=0;j<1024;j++)for(let i=0;i<1024;i++){
+      const k=(j*1024+i)*4,grain=(noise()+noise()-1)*21
+      const y=Math.floor(j/16),x=(i+(y%2)*16)%1024
+      const u=x%32,v=j%16
+      const edge=Math.min(u,31-u,v,15-v)
+      const tone=tones[y%48*32+Math.floor(x/32)]+grain
+      pixels.data[k]=edge<1?112+grain:edge<2?(u<2||v<2?216:142)+.5*tone:164+tone
+      pixels.data[k+1]=(i%512<3||j%512<3?116:i%512<5||j%512<5?225:185+8*Math.floor(i/512))+grain
+      pixels.data[k+2]=(Math.min(i%32,j%32)<2?112:i%8===0||j%8===0?165:194)+grain*.65
+      pixels.data[k+3]=255
+    }
+    c.putImageData(pixels,0,0)
+  })
+  stones.colorSpace=T.NoColorSpace
+  stones.wrapS=stones.wrapT=T.RepeatWrapping
+  stones.anisotropy=4
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float finish; varying float surface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nsurface=finish;')
-    shader.fragmentShader='varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.pavingBlocks={value:stones}
+    shader.fragmentShader='uniform sampler2D pavingBlocks; varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      diffuseColor.rgb *= 1.0 + (texel-.76) * (surface < 1.5 ? 1.2 : .62);
+      if(surface>2.5){
+        vec3 paving = texture2D(pavingBlocks,vMapUv).rgb;
+        texel=surface<3.5?paving.r:surface<4.5?paving.g:paving.b;
+      }
+      diffuseColor.rgb *= 1.0 + (texel-.76) * (surface>2.5?1.37:surface < 1.5 ? 1.2 : .62);
     `)
   }
   return mat
@@ -57,13 +84,13 @@ class Sheet{
     this.finish.push(this.pattern)
     this.colors.push(this.tint.r,this.tint.g,this.tint.b)
   }
-  polygon(coords:number[],height:number,color:string){
+  polygon(coords:number[],height:number,color:string,scale=.5,finish?:number){
     if(coords.length<6)return
     const pts:T.Vector2[]=[]
-    this.pattern=height===.102?1:2
+    this.pattern=finish??(height===.102?1:2)
     let longest=0
     this.dx=1;this.dz=0
-    if(this.pattern===1)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
+    if(this.pattern===1||this.pattern===5)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
       const dx=coords[k]-coords[j],dz=coords[k+1]-coords[j+1]
       const len=Math.hypot(dx,dz)
       if(len>longest){longest=len;this.dx=dx/len;this.dz=dz/len}
@@ -71,16 +98,16 @@ class Sheet{
     this.tint.set(color)
     const start=this.points.length/3
     for(let j=0;j<coords.length;j+=2){
-      const x=coords[j]*.5,z=coords[j+1]*.5
+      const x=coords[j]*scale,z=coords[j+1]*scale
       pts.push(new T.Vector2(x,z))
       this.vertex(x,z,height)
     }
     for(const [a,b,c] of T.ShapeUtils.triangulateShape(pts,[]))this.faces.push(start+a,start+c,start+b)
   }
-  strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string){
+  strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string,finish?:number){
     const len=Math.hypot(u-x,v-z)
     if(len<.15)return
-    this.pattern=color==='#c5b4a4'||color==='#d8c9b0'?1:0
+    this.pattern=finish??(color==='#c5b4a4'||color==='#d8c9b0'?1:0)
     this.dx=(u-x)/len;this.dz=(v-z)/len
     this.tint.set(color)
     const start=this.points.length/3
@@ -100,6 +127,39 @@ class Sheet{
     const mesh=new T.Mesh(g,mat)
     mesh.receiveShadow=true
     return mesh
+  }
+}
+
+let pavementMaterial:T.MeshLambertMaterial|undefined
+export function raisedSidewalks(parent:T.Group,walks:number[][]){
+  if(!walks?.length)return
+  const sheet=new Sheet()
+  const colors=['#b7ac9d','#aca9a4','#c7bfaf','#bdb4aa','#c9c1ac','#aba7a0','#b59989','#b8b2a6']
+  for(const p of walks){
+    const sx=p[0]/10,sz=p[1]/10
+    if(Math.abs(sx)<68&&Math.abs(sz)<1150||cabildoCrossing(sx,sz))continue
+    const seed=Math.abs(p[0]*11+p[1]*37)
+    const tint=colors[seed%colors.length]
+    sheet.polygon(p,.239,tint,.1,seed%3?1:5)
+    // Joined slabs at sidewalk height with a worn border, vertical curb
+    // faces and a thin gutter that follows the survey's corner radii.
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+      const x=p[j]/10,z=p[j+1]/10,u=p[i]/10,v=p[i+1]/10
+      const length=Math.hypot(x-u,z-v)
+      if(length<.12)continue
+      const id=sheet.points.length/3
+      sheet.pattern=0
+      sheet.tint.set('#898479')
+      sheet.vertex(x,z,.053);sheet.vertex(u,v,.053)
+      sheet.vertex(u,v,.239);sheet.vertex(x,z,.239)
+      sheet.faces.push(id,id+1,id+2,id,id+2,id+3)
+      sheet.strip(x,z,u,v,.104,.244,'#aca497')
+    }
+  }
+  if(sheet.points.length){
+    const mesh=sheet.mesh(pavementMaterial??=paving())
+    mesh.userData.unique=true
+    parent.add(mesh)
   }
 }
 
@@ -220,7 +280,7 @@ export function terrain(group:T.Group,data:Atlas){
       }
     }
   }
-  const mat=paving()
+  const mat=pavementMaterial??=paving()
   for(const surface of sheets.values())group.add(surface.mesh(mat))
   shared.mount(group,false,true)
   return streets
