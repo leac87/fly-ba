@@ -21,7 +21,7 @@ const html=text('dist/index.html')
 if(/["'(]\/assets\//.test(html))throw Error('An asset was not inlined')
 const file='dist/Fly-BA.html'
 const index=JSON.parse(gunzipSync(readFileSync('dist/metro/index.bin')))
-const sources=['index','sky','doors','heritage','surface-cck','surface-legislatura','motor','fringe','colectivos','busways','plazas','walls','horizon','terrain','corners',...index.tiles.map(([x,y])=>x+'_'+y)]
+const sources=['index','sky','doors','heritage','surface-cck','surface-legislatura','surface-casa','surface-congreso','surface-colon','motor','fringe','colectivos','busways','plazas','walls','horizon','terrain','corners',...index.tiles.map(([x,y])=>x+'_'+y)]
 const overviews=readdirSync('dist/metro/overview').filter(f=>f.endsWith('.webp'))
 // Stream the portable game to disk. Tags are inert binary payloads. The game
 // only decodes the tiles within sight of the current camera.

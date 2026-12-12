@@ -179,7 +179,7 @@ def detail_pages():
         packed(file,surface)
         print(file,file.stat().st_size,{k:v for k,v in surface.items() if k not in ('values','map')})
 if __name__=='__main__':
-    if sys.argv[1:2]==['--detail']: 
+    if sys.argv[1:2]==['--detail']:
         detail_pages()
     elif len(sys.argv)>1:
         for name in sys.argv[1:]:inspect(name)
