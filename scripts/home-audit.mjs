@@ -9,6 +9,8 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,hm
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages}=await load('fronts')
 const {districtAt}=await load('atlas')
+const {upperHouses}=await load('house-edges')
+const {elevations,exposure,edge}=await load('elevations')
 const {Displays}=await load('displays')
 const {homePlates}=await load('home-art')
 const {separateTrees}=await load('sectors')
@@ -16,6 +18,7 @@ await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),batch=new Proxy({},{get:()=>()=>{}})
+const walls=unpack('walls'),upper={}
 const models=new Set(homePlates)
 const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])
 const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,returns:0,garageOnly:0,shared:0,shifted:0,entrances:0}
@@ -56,6 +59,20 @@ for(const [i,j,,total] of data.tiles){
     assert.ok(lifts[k+1]>=17&&lifts[k+1]<=264)
     counts.shifted++
   }
+  const plans=elevations(walls[cell]),intercept=upperHouses(r,data,cell)
+  for(const f of tile[0]){
+    const p=plans.read(f)
+    if(!p||f[0]<20.64||f[1]===16)continue
+    for(let k=3;k<f.length;k+=2){
+      if(exposure(p,(k-3)/2)<edge.street)continue
+      const j=k+2<f.length?k+2:3
+      const dx=f[j]-f[k],dz=f[j+1]-f[k+1],len=Math.hypot(dx,dz)
+      if(len<8.4)continue
+      const match=intercept((f[k]+f[j])/8,(f[k+1]+f[j+1])/8,dx/len,dz/len,len/4,p.kind)
+      if(match)upper[match]=(upper[match]||0)+1
+    }
+  }
+  plans.check()
   separateTrees(tile,data,cell)
   layoutFrontages(batch,r,data,[],cell,tile[2])
   assert.ok(r.every(f=>f.length<=13),'layout changed original records')
@@ -65,5 +82,6 @@ assert.equal(districts.size,48)
 assert.equal(kinds.size,models.size)
 assert.ok(counts.entrances>215000)
 console.log('Residential fronts',counts)
+console.log('Upper wall matches',Object.values(upper).reduce((s,n)=>s+n,0),upper)
 console.log('Barrios',districts.size,'panel counts',Object.fromEntries([...kinds].sort()))
 
