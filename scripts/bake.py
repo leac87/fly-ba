@@ -173,7 +173,7 @@ def main():
         packed(output/f'{i}_{j}.bin',[buildings,fronts,trees])
         r['tiles'].append([i,j,len(buildings),len(fronts),len(trees)])
         stats.update({'buildings':len(buildings),'fronts':len(fronts),'trees':len(trees),'named':sum(f[6]>=0 for f in fronts),'on_wall':sum(f[6]>=0 and f[8]>0 for f in fronts)})
-        if far:skyline.append([i,j,[entry for row in far.values() for entry in row]])
+        if far:skyline.append([i,j,[entry for row in sorted(far.values(),reverse=True) for entry in row]])
         if count%200==0:print(count,stats,flush=True)
     packed(output/'sky.bin',skyline)
     # Shared navigation index references named sites by row number.
