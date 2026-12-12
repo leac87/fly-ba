@@ -2,12 +2,29 @@
 from geo import cache,project,math,json,sh
 from catalog import root,shape
 import osmium,gzip
+def boundaries():
+    # These parks span several city blocks. The catalog keeps one launch,
+    # while the detail loader covers all of the polygons on each side.
+    groups={'L47':[19221243,19221240,19221247],'L32':[9967351,9967397,10214856],
+            'L39':[10241456,20458526,204832002]}
+    ids={ref:k for k,group in groups.items() for ref in group}
+    outlines={k:[] for k in groups}
+    for w in osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.IdFilter(ids.keys())):
+        if not w.is_way() or not w.is_closed():continue
+        p=sh.LineString([project(n.lon,n.lat) for n in w.nodes if n.location.valid()]).simplify(.21)
+        outlines[ids[w.id]].append([round(v*4) for pt in p.coords for v in pt])
+    (cache/'compound-parks.json').write_text(json.dumps(outlines))
+    print({k:len(v) for k,v in outlines.items()})
+    return outlines
 def collect():
+    outlines=boundaries()
     sites=json.load(open(root/'src/catalog.json',encoding='utf8'))[150:]
     polys=[]
     for site in sites:
         anchor=sh.Point(site['x'],site['z'])
         p=shape(site['ring'],4).buffer(8) if 'ring' in site else anchor.buffer(95)
+        if site['id'] in outlines:
+            p=sh.union_all([shape(q,4) for q in outlines[site['id']]]).buffer(8)
         if site['id']=='L07':p=anchor.buffer(154)
         if site['id']=='L06':p=anchor.buffer(340)
         polys.append(p)
