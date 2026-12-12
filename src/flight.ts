@@ -21,7 +21,9 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
-export const minSpeed=15,cruiseLimit=55,boostLimit=800/3.6
+export const minSpeed=2/3.6,cruiseLimit=55,boostLimit=800/3.6
+// Below 15 m/s, keep the same steering response so sightseeing turns stay controllable.
+const minTurnSpeed=15
 
 // W and touch + both reach full speed. Shift only shortens the acceleration
 // time. Keep small throttle adjustments precise at sightseeing speeds.
@@ -95,7 +97,7 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   // climb and the automatic turn home on their original response curves.
   let bankLimit=.84,pitchLimit=lift>0 ? .62 : .52,rudder=.36,response=0
   if(!returning&&s.runway!=='climb'){
-    const agility=clamp((boostLimit-s.speed)/(boostLimit-minSpeed),0,1)**2
+    const agility=clamp((boostLimit-s.speed)/(boostLimit-minTurnSpeed),0,1)**2
     bankLimit=.80+.20*agility
     pitchLimit=lift>0 ? .28+.50*agility : .23+.42*agility
     // Give the last few metres more travel on the controls. Keep enough
@@ -109,7 +111,7 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   const speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
   // Only the automatic turn home needs to bleed off excess speed.
   s.speed=returning ? Math.min(speed,Math.max(cruiseLimit,s.speed-32*dt)) : speed
-  s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*rudder) * dt
+  s.yaw += (9.81*Math.tan(s.bank)/Math.max(s.speed,minTurnSpeed) + s.bank*rudder) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed
   s.x += Math.sin(s.yaw)*Math.cos(s.pitch)*dist

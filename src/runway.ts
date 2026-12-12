@@ -1,7 +1,9 @@
-import {angleDelta,clamp,fly,initial,minSpeed,type State,type Controls} from './flight.ts'
+import {angleDelta,clamp,fly,initial,type State,type Controls} from './flight.ts'
 import {airportX,airportZ,airportYaw,onRunway} from './aep-frame.ts'
 import type {Destination} from './atlas.ts'
 import type {Launch} from './navigation.ts'
+
+const streetTakeoffSpeed=15
 
 export function takeoffPoint(destination:Destination):Launch{
   const state:State={...initial(),x:airportX(383,0),z:airportZ(383,0),y:0,
@@ -16,7 +18,7 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?
     const strip=!!s.runway
     const gas=returning?1:input.gas
     if(strip&&gas)s.runway=gas<0?'taxi':'roll'
-    if(!strip&&s.speed>=minSpeed&&(returning||input.lift>0&&gas>=0||gas>0&&input.lift===0&&s.speed>=25)){
+    if(!strip&&s.speed>=streetTakeoffSpeed&&(returning||input.lift>0&&gas>=0||gas>0&&input.lift===0&&s.speed>=25)){
       s.pitch=.22
       fly(s,input,dt,returning,ground)
       return 'takeoff'
