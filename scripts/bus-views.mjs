@@ -101,5 +101,20 @@ for(const [id,list] of visible){
 }
 console.log('Bus launch views',assigned.size,'barrios',assignedTo.size,'missing',routes.filter(r=>!assigned.has(r[0])).map(r=>r[0]),data.districts.filter(([n])=>!assignedTo.has(n)).map(([n])=>n))
 const views=[...assigned.values()].sort((a,b)=>a.line-b.line||a.id-b.id).map(i=>i.entry)
+// At a few stops the generated streetlights, market stalls or trees
+// line up with a door. Step along that same kerb and look back at the bus.
+const adjusted=new Set([382210,3162227,375005,3882603,54234,3781501,381699,392577,7380887,3464362,14017279,8329023,3886543,13824279,3162060])
+const all=network(routes)
+for(const p of views){
+  const [id,,,,part,stop,x,z]=p
+  if(!adjusted.has(id))continue
+  const tr=all.find(t=>t.route[0]===id&&t.part===part)
+  const {angle}=poseAt(tr,tr.times[stop+1].d)
+  const sin=Math.sin(angle),cos=Math.cos(angle)
+  const [s,a]=[11,3.19]
+  p[8]=+(x+s*sin-a*cos).toFixed(2)
+  p[9]=+(z+s*cos+a*sin).toFixed(2)
+  p[10]=+Math.atan2(x+3.05*sin-p[8],p[9]-z-3.05*cos).toFixed(4)
+}
 writeFileSync('src/colectivo-views.json',JSON.stringify(views))
 
