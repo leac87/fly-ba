@@ -1,3 +1,4 @@
+import {cornerFurniture,drawPlate,type PlateFace} from './corner-scene'
 import {crowd} from './pedestrians'
 import {subteClearance} from './subte'
 import {mujerAxis} from './puente'
@@ -22,7 +23,7 @@ import {dwelling} from './residential'
 import {curbAccess} from './curb-access'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {activeListing,dockRestaurant,floatingMuseum,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
+import {activeListing,dockRestaurant,floatingMuseum,unsignedFuel,simplify,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
@@ -100,12 +101,13 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
 export function panels(parent:T.Group,list:Sign[],ground?:Atlas['elevation']){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
-  const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
-  for(const s of list)(s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
+  const plates:Sign[]=[],addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
+  for(const s of list)(s.street?plates:s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
+  renderSigns(parent,plates,384,96,ground)
   renderSigns(parent,badges,128,128,ground)
   renderSigns(parent,addresses,96,48,ground)
   renderSigns(parent,small,256,64,ground)
@@ -152,10 +154,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atl
         }else if(s.icon){
           printTransit(c,s,world)
         }else if(s.street){
-          c.fillStyle='#eef3f0';c.font='bold 31px Arial';c.textAlign='left'
-          c.fillText(s.name,12,24,world-24)
-          c.font='bold 16px Arial';c.fillText(s.subtitle||'',13,49,world-36)
-          c.fillStyle='#edc041';c.fillRect(world-18,40,6,15)
+          drawPlate(c,world,s.name,s.street)
         }else if(s.letter){
           const relief=s.letter==='relief',painted=s.letter==='paint',brass=s.letter==='brass'
           const face=relief||brass?'Georgia':'Arial'
@@ -301,22 +300,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
   displays.ground=atlas.elevation
   sidewalk(b,signs,atlas.civic[cell]||[],displays)
   highwayDetails(b,atlas,cell,signs)
-  for(const r of roads){
-    if(!r.post||sector(...r.post)!==cell)continue
-    const [x,z]=r.post
-    if(customZone(x,z))continue
-    const name=title(atlas.names[r.id])
-    const subtitle=[r.number,r.endNumber].filter(n=>n>0).join('  —  ')
-    const theta=Math.atan2(-r.dz,r.dx)
-    const width=Math.min(2.53,Math.max(1.48,.12*name.length))
-    const y=r.type===2?3.35:2.79
-    b.foundation=atlas.elevation?.height(x,z)
-    b.column(x,y/2+.18,z,.047,y+.36,'#4e5658')
-    b.box(x,y,z,width,.428,.089,'#202c36',theta)
-    for(const a of [theta,theta+Math.PI]){
-      signs.push({foundation:b.foundation,x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
-    }
-  }
+  cornerFurniture(b,signs,atlas,cell)
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0] of layoutRows(rows,atlas,cell)){
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue

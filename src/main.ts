@@ -16,13 +16,14 @@ import type {Relief} from './scans'
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights]=await Promise.all([
+  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights,corners]=await Promise.all([
     unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),
     unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),
     unpack<import('./bus-service').Service[]>('colectivos'),unpack<number[][]>('busways'),
     unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls'),unpack<Atlas['horizon']>('horizon'),
-    unpack<TerrainData>('terrain')
+    unpack<TerrainData>('terrain'),unpack<Atlas['corners']>('corners')
   ])
+  data.corners=corners
   data.elevation=new ElevationGrid(heights)
   data.horizon=horizon
   data.walls=walls

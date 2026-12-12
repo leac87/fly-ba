@@ -55,6 +55,7 @@ const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
 const {ElevationGrid}=await moduleFor('terrain')
+const {streetCorners,atCorner,cornerId}=await moduleFor('corners')
 await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
@@ -88,6 +89,7 @@ async function drawSurvey(item){
   mesh.geometry.dispose()
 }
 const atlas=unpack('index')
+atlas.corners=unpack('corners')
 if(!process.env.FLAT_CITY)atlas.elevation=new ElevationGrid(unpack('terrain'))
 const heightAt=(x,z)=>atlas.elevation?.height(x,z)??0
 atlas.motor=unpack('motor')
@@ -104,6 +106,12 @@ const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id
 const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
+for(const p of streetCorners(atlas).all){
+  const id=cornerId(p)
+  if(!ids.includes(id))continue
+  const item=atCorner(p)
+  for(const view of changes[id]||[item.view])selected.push({id,item:{...item,view},cornerSite:p})
+}
 for(const {id,item,steps,p} of entrances(atlas)){
   if(ids.includes(id)||ids.includes('SUBTE')||ids.includes('SUBTE'+p.lines[0]))selected.push({id,item,accessSite:p})
   if(ids.includes(id+'S')||!p.lift&&ids.includes('STEPS'))selected.push({id:id+'S',item:steps,down:p})

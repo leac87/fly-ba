@@ -28,6 +28,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  corners?:import('./corners.ts').StreetRegister
   elevation?:import('./terrain').ElevationGrid
   port?:import('./estuary').Port
   homeHints?:Record<string,string>
