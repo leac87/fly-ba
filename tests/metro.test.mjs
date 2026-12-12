@@ -8,7 +8,8 @@ import {atlasPoint,explore} from '../src/navigation.ts'
 const source=new URL('../public/metro/',import.meta.url)
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL(name+'.bin',source))))
 const data=unpack('index')
-const areas=directory(data)
+const doors=unpack('doors')
+const areas=directory(data,doors)
 test('all official barrio launch points and street ranges are accessible',()=>{
   assert.equal(data.districts.length,48)
   assert.equal(new Set(data.districts.map(p=>p[0])).size,48)
@@ -21,11 +22,35 @@ test('all official barrio launch points and street ranges are accessible',()=>{
     for(const h of [1.75,135,700,3000]){
       const {state}=atlasPoint(dest,h,data)
       assert.equal(state.y,h)
+      assert.ok(cityDistance(data,state.x,state.z)<60,name+' '+h+' m')
+      if(h>2)assert.ok(Math.abs((x-state.x)*Math.cos(state.yaw)+(z-state.z)*Math.sin(state.yaw))<1e-6)
       assert.ok(Number.isFinite(state.x+state.z+state.yaw))
     }
   }
   assert.ok(cityDistance(data,-17000,-13000)>790)
   assert.ok(cityDistance(data,-12823,3810)<1)
+})
+test('real street numbers, Argentina-style intersection queries and range fallbacks',()=>{
+  let count=0
+  for(const [road,rows] of Object.entries(doors)){
+    assert.ok(data.names[road])
+    assert.equal(rows.length%5,0)
+    for(let i=0;i<rows.length;i+=5){
+      assert.ok(rows[i]>0&&(!i||rows[i]>rows[i-5]))
+      assert.ok(Math.abs(rows[i+3])<=3142&&rows[i+4]>0)
+      count++
+    }
+  }
+  assert.ok(count>=330000)
+  const cnba=areas.search('Bolívar 263')[0]
+  const school=areas.search('Colegio Nacional de Buenos Aires')[0]
+  assert.deepEqual([cnba.x,cnba.z,cnba.yaw],[school.x,school.z,school.yaw])
+  assert.equal(areas.search('Rivadavia 5201')[0].note,'Surveyed parcel')
+  assert.match(areas.search('Rivadavia 5200')[0].note,/Approximate/)
+  for(const q of ['Corrientes y Callao','av cabildo & juramento','Corrientes esq. 9 de Julio']){
+    assert.equal(areas.search(q)[0].note,'Intersection')
+  }
+  assert.equal(areas.search('Av Corrientes 992')[0].x,73.5)
 })
 test('every indexed sector decodes with valid heights, orientation, sign and tree fields',()=>{
   let buildings=0,signs=0,trees=0,wrong=0
