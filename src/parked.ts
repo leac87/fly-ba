@@ -12,6 +12,7 @@ function model(style:number):[T.BufferGeometry,T.BufferGeometry]{
   const body:T.BufferGeometry[]=[],accessories:T.BufferGeometry[]=[]
   const black='#23282d',grey='#50585c',silver='#adb9be',red='#c72e28',light='#fff0c8'
   const add=(g:T.BufferGeometry,color?:string)=>{
+    g.deleteAttribute('uv')
     if(!color){body.push(g);return}
     const tint=new T.Color(color)
     const rgb=new T.BufferAttribute(new Float32Array(g.getAttribute('position').count*3),3)
