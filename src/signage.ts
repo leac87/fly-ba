@@ -46,16 +46,57 @@ function burger(c:Ctx,x:number,y:number,s:number) {
   c.restore()
 }
 
+// An illustrated menu for the lower corner screen. The artwork is generated
+// locally. The rotating offers in Street View are not a current price list.
+export function breakfastBoard(){
+  return paint(1024,202,c=>{
+    const paper=c.createLinearGradient(0,0,0,202)
+    paper.addColorStop(0,'#efe5df');paper.addColorStop(.53,'#fffdfa');paper.addColorStop(1,'#f2d7ce')
+    c.fillStyle=paper;c.fillRect(0,0,1024,202)
+    const red='#c02b28'
+    fill(c,red,0,189,1024,13)
+    c.beginPath();c.roundRect(42,57,288,72,34);c.fillStyle=red;c.fill()
+    label(c,'McOfertas',186,96,50,259)
+    for(const x of [424,556,635]){
+      c.beginPath();c.ellipse(x,168,x===424?82:108,11,0,0,Math.PI*2);c.fillStyle='#60240b26';c.fill()
+    }
+    const cup=c.createLinearGradient(367,0,488,0)
+    cup.addColorStop(0,'#c05b1b');cup.addColorStop(.34,'#ffa539');cup.addColorStop(.78,'#ef8a29');cup.addColorStop(1,'#ba5417')
+    c.fillStyle=cup;c.beginPath();c.moveTo(370,37);c.lineTo(387,162);c.quadraticCurveTo(428,176,466,162)
+    c.lineTo(484,37);c.fill()
+    for(const [y,rx,ry,col] of [[37,59,14,'#f0b575'],[34,60,12,'#8c4b2a'],[31,58,12,'#ddd6c8'],[27,55,11,'#fffdf7']] as const){
+      c.beginPath();c.ellipse(427,y,rx,ry,0,0,Math.PI*2);c.fillStyle=col;c.fill()
+    }
+    arches(c,427,101,49)
+    // Toasted medialunas, with the folded filling visible at the edge.
+    for(const [x,y,t] of [[538,106,-.23],[629,128,.18]]){
+      c.save();c.translate(x,y);c.rotate(t)
+      for(const [dy,rx,ry,tone] of [[23,93,20,'#98452a'],[18,97,19,'#e59e55'],[13,96,17,'#fcc45f'],[6,99,17,'#b3543b'],[2,101,14,'#e18363'],[-5,96,16,'#fff3bc']] as const){
+        c.beginPath();c.ellipse(0,dy,rx,ry,0,0,Math.PI*2);c.fillStyle=tone;c.fill()
+      }
+      for(let j=-3;j<=3;j++){
+        c.save();c.translate(27*j,-25+1.49*j*j);c.rotate(j*.23)
+        const crust=c.createLinearGradient(-18,0,18,0)
+        crust.addColorStop(0,'#993817');crust.addColorStop(.3,'#d2772c');crust.addColorStop(.56,'#f7ba5b');crust.addColorStop(1,'#ad4719')
+        c.fillStyle=crust;c.beginPath();c.ellipse(0,0,21,33-j*j*2.55,0,0,Math.PI*2);c.fill();c.restore()
+      }
+      c.restore()
+    }
+    c.font='italic bold 61px Georgia';c.fillStyle='#753722'
+    c.fillText('McCafé',864,106,224)
+    for(let y=1;y<202;y+=3)fill(c,'#5e31230e',0,y,1024,1)
+  })
+}
+
 export function ledMenu(){
   return paint(1536,160,c=>{
-    fill(c,'#32151a',0,0,1536,160)
-    fill(c,'#b52b20',30,0,1476,160)
-    arches(c,132,79,109)
-    burger(c,350,85,.84)
-    label(c,"McDonald’s",772,88,108,536,ivory,'900')
-    burger(c,1200,85,.84)
-    arches(c,1410,79,109)
-    for(let j=0;j<160;j+=3)fill(c,'#15142533',0,j,1536,1)
+    fill(c,'#ffedc7',0,0,1536,160)
+    fill(c,'#b8281d',1122,24,414,112)
+    arches(c,90,79,100)
+    burger(c,270,85,.79)
+    label(c,'CON PAPAS Y GASEOSA',749,85,77,692,'#4a261d','900')
+    label(c,'McDonald’s',1328,86,63,356,ivory,'900')
+    for(let j=0;j<160;j+=3)fill(c,'#15142526',0,j,1536,1)
   })
 }
 export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'night'|'kfc'|'corner'|'medife'|'century'){

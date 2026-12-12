@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,paint,panel,random} from './shapes'
-import {arches,fill,label,wordmark,display,ledMenu,charcoal,ivory} from './signage'
+import {arches,fill,label,wordmark,display,ledMenu,breakfastBoard,charcoal,ivory} from './signage'
 import type {Solid} from './flight'
 const pi=Math.PI,west=-pi/2,east=pi/2
 const limestone='#e4d7c2',cornice='#fcf1d9',dark='#2c3842',metal='#56626b'
@@ -110,10 +110,23 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     f.block(0,4.26,.42,w,1.67,.45,charcoal)
     f.poster(sign,0,4.27,.67,w-.15,1.55)
   }
-  const shopSign=paint(1024,110,c=>{
-    fill(c,charcoal,0,0,1024,110)
-    label(c,"McDonald’s",475,58,85,674)
-    for(const x of [77,942])arches(c,x,53,87)
+  const shopSign=paint(1024,146,c=>{
+    fill(c,'#242328',0,0,1024,146)
+    label(c,'McDonald’s',433,77,106,743)
+    arches(c,916,73,104)
+    fill(c,'#b3aba2',0,139,1024,7)
+  })
+  const sideSign=paint(1536,112,c=>{
+    fill(c,'#242328',0,0,1536,112)
+    for(const offset of [0,768]){
+      label(c,'McDonald’s',offset+318,57,81,548)
+      arches(c,offset+671,53,77)
+    }
+    fill(c,'#b3aba2',0,107,1536,5)
+  })
+  const shades=paint(288,93,c=>{
+    fill(c,'#302c2f',0,0,288,93)
+    arches(c,144,45,58)
   })
   // Continuous pavement and terraces to either side of the avenue.
   b.box(85,.154,6.09,38,.29,4.83,'#cdbfaa')
@@ -139,8 +152,17 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   bays(85,8.2,pi,22,7,10,5,3.63,true)
   bays(68,19.9,west,11.8,4,10,5,3.63,true)
   bays(96,17,east,17.6,6,3,7,3.65,true)
-  shop(85,8.19,pi,22,shopSign,true)
+  shop(85,8.19,pi,22,sideSign,true)
   shop(67.99,19.9,west,11.8,shopSign,true)
+  for(const [x,z,a,w,n] of [[85,8.19,pi,22,6],[67.99,19.9,west,11.8,3]]){
+    const f=face(x,z,a)
+    for(let i=0;i<n;i++){
+      const u=(i+.5)*w/n-w/2
+      f.poster(shades,u,7.47,.978,2.57,.81)
+      f.block(u,6.39,.507,2.281,1.29,.089,'#252732')
+      for(const v of [-.58,.58])f.block(u+v,6.37,.56,.043,1.19,.05,'#e3bb79')
+    }
+  }
   for(const y of [5.26,8.17,12.05,18.91,26.31,27.71]){
     const depth=y>26?.78:.45
     b.add(cylinder,74,y,14,6+depth,.37,6+depth,cornice)
@@ -200,6 +222,10 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
       f.block(0,y-1.16,.16,1.7,.16,.4,cornice)
       f.block(-1.1,y,.14,.24,3.63,.24,limestone)
       f.block(-1.1,y+1.5,.21,.46,.31,.34,cornice)
+      if(k===0){
+        f.block(0,y+.76,.339,1.57,.63,.316,charcoal,-.23)
+        f.poster(shades,0,y+.76,.574,1.56,.55)
+      }
       if(k===3)lintel(x,z,a,0,y+.66,.87)
       if(k===4||k===5){
         f.block(0,y-1.19,.41,2,.21,.71,cornice)
@@ -215,28 +241,20 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     band.position.set(74,y,14);group.add(band)
     for(const s of [-1,1])b.add(cylinder,74,y+s*h/2,14,r+.04,.14,r+.04,charcoal)
   }
+  // Two distinct screens visible from the intersection. Keep the lower
+  // curved breakfast ad readable from the pavement and the thin band
+  // between the upper windows visible from 9 de Julio.
+  ribbon(4.4,1.92,6.77,breakfastBoard())
   const menu=ledMenu()
-  const lowerBand=paint(1024,192,c=>{
-    fill(c,'#fff4df',0,0,1024,192)
-    for(const x of [87,939]){
-      fill(c,'#ae171d',x-85,0,170,192);arches(c,x,91,119)
-    }
-    label(c,'McDonald’s',512,100,114,603,'#292223')
-  })
-  ribbon(4.4,1.92,6.77,lowerBand)
-  ribbon(13.2,1.89,7.47,menu)
-  const ad=paint(1024,128,c=>{
-    fill(c,'#e1a42c',0,0,1024,128)
-    label(c,"McDonald’s",510,67,85,734,charcoal)
-    for(const x of [70,944]){
-      fill(c,'#b51e24',x-63,0,126,128);arches(c,x,64,93)
-    }
-  })
+  ribbon(13.2,1.23,7.47,menu)
   for(const [x,z,a,w] of [[84,8.2,pi,20],[68,19.5,west,11]]){
     const f=face(x,z,a)
-    f.block(0,13.2,1.19,w,2.06,.56,charcoal)
-    f.poster(ad,0,13.2,1.49,w,1.83)
-    for(let i=0;i<=w;i+=2)f.block(i-w/2,12.12,.65,.11,.18,1.63,metal)
+    f.block(0,13.2,1.19,w,1.42,.56,charcoal)
+    f.poster(menu,0,13.2,1.49,w,1.23)
+    for(let i=0;i<=w;i+=2){
+      f.block(i-w/2,12.51,.65,.11,.15,1.63,metal)
+      f.block(i-w/2,12.12,.64,.071,.087,1.59,metal,-.461)
+    }
   }
   b.box(84.7,27.91,17.4,22.3,.19,15.6,'#9b6551')
   b.box(86,29.2,17,11,2.55,6,'#bdab91')
@@ -281,6 +299,64 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     b.box(x,1.16,5.84,.61,.34,.12,metal)
   }
   for(let i=0;i<=22;i+=2)b.box(73+i,.85,4.11,.081,1.23,.081,dark)
+
+  // Follow the radius of the ochava from the terrace back to Pellegrini.
+  // Slender mesh below the handrail, with yellow paint along the kerb.
+  const rail='#29353a'
+  const run=(x:number,z:number,xx:number,zz:number,n:number)=>{
+    const w=Math.hypot(xx-x,zz-z),a=Math.atan2(z-zz,xx-x)
+    const f=face((x+xx)/2,(z+zz)/2,a)
+    f.block(0,.243,0,w+.013,.109,.178,'#f0b93c')
+    for(const y of [.44,1.19,1.45])f.block(0,y,0,w+.02,.047,.058,rail)
+    for(let i=1;i<5;i++)f.block(0,.44+i*.15,0,w,.011,.015,metal)
+    for(let i=0;i<n;i++){
+      const t=w*(i/n-.5)
+      f.block(t,.87,0,.056,1.29,.061,rail)
+      f.block(t,.32,0,.124,.16,.13,rail)
+      f.block(t,1.48,0,.087,.075,.084,rail)
+      for(let k=1;k<8;k++)f.block(t+k*w/n/8,.814,0,.012,.742,.014,metal)
+    }
+  }
+  run(73,4.11,66.87,4.11,4)
+  for(let i=0;i<5;i++){
+    const a=i*pi/10,t=(i+1)*pi/10
+    run(66.87-Math.sin(a)*2.79,6.9-Math.cos(a)*2.79,66.87-Math.sin(t)*2.79,6.9-Math.cos(t)*2.79,1)
+  }
+  run(64.08,6.9,64.08,11.53,3)
+  b.box(64.08,.87,11.53,.066,1.29,.068,rail)
+  b.box(66.09,.143,5.41,1.95,.275,1.3,'#cdbfaa',-.57)
+  // Red cylindrical buzón just behind the fence, under the signal.
+  const postX=65.37,postZ=6.26
+  b.column(postX,1.028,postZ,.222,1.49,'#b01c22')
+  for(const [y,r,h,col] of [[.357,.284,.17,rail],[.52,.254,.147,'#8b1721'],[.684,.24,.046,'#f73934'],
+    [1.39,.23,.041,'#731e21'],[1.68,.271,.079,'#891723'],[1.756,.292,.078,'#e5282b']] as const)
+    b.column(postX,y,postZ,r,h,col)
+  b.oval(postX,1.78,postZ,.276,.096,.276,'#cf2128')
+  const mail=face(postX,postZ,pi*1.25)
+  mail.block(0,1.563,.216,.29,.082,.022,'#291e22')
+  mail.block(0,1.638,.245,.331,.04,.111,'#f23b35',-.29)
+  mail.block(0,1.192,.223,.174,.184,.021,'#ebd3a6')
+  for(const h of [1.16,1.19,1.22])mail.block(0,h,.236,.128,.012,.008,rail)
+  // A waist-high display outside the right-hand door.
+  b.column(68.14,.404,10.93,.245,.163,'#674633')
+  b.add(new T.CylinderGeometry(.178,.074,.65,12),68.14,.79,10.93,1,1,1,'#d49146')
+  for(let i=0;i<5;i++){
+    const r=.224-i*.032
+    b.oval(68.14+Math.sin(i*2.4)*.024,1.14+.09*i,10.93,r,.127,r,i%2?'#642f20':ivory)
+  }
+  b.spire(68.14,1.616,10.93,.076,.177,ivory)
+  // Bicycle locked to the railing facing Corrientes.
+  const tire=new T.TorusGeometry(.346,.024,5,24)
+  for(const x of [70.91,72.02]){
+    b.add(tire,x,.656,4.32,1,1,1,'#171c21')
+    b.oval(x,.656,4.32,.064,.064,.061,metal)
+    for(let i=0;i<8;i++)b.box(x,.656,4.32,.661,.007,.008,'#a29d92',0,0,i*pi/8)
+  }
+  for(const [x,y,u,v] of [[70.91,.656,71.38,.629],[71.38,.629,71.26,1.148],[71.26,1.054,70.91,.656],
+    [71.26,1.054,71.893,1.091],[71.38,.629,71.893,1.091],[72.02,.656,71.86,1.26],[71.86,1.26,71.99,1.29]])
+    b.box((x+u)/2,(y+v)/2,4.32,Math.hypot(x-u,y-v),.039,.043,rail,0,0,Math.atan2(v-y,u-x))
+  b.box(71.25,1.164,4.32,.222,.058,.114,'#3d3131')
+  b.box(71.99,1.285,4.32,.041,.045,.442,'#383333')
 
   // Tostado on the opposite ochava, Kentucky on Corrientes and KFC along Pellegrini.
   mass(85.5,-23,23,10,28.2,'#deceb3')
