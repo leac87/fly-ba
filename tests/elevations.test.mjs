@@ -160,6 +160,7 @@ test('every skyline tier has outward-facing walls, an upward cap and valid range
 test('the simplified skyline leaves the five vaulted Abasto sections to the landmark model',()=>{
   const horizon=unpack('horizon'),sky=unpack('sky')
   const rays=[[-2727,-156],[-2680,-166],[-2633,-170]]
+  const low=new Set(['-2739/-146','-2639/-134'])
   for(const i of [-7,-8]){
     const cell=key(i,-1),[aligned,outline]=horizon[cell]
     const {g}=extrusion(outline)
@@ -173,11 +174,12 @@ test('the simplified skyline leaves the five vaulted Abasto sections to the land
     for(let k=0,p=0;k<row.length;k+=7){
       if(row[k]>=100)continue
       const x=row[k+1],z=row[k+2]
-      if(x>-2741&&x< -2610&&z> -210&&z< -113)assert.equal(fit[p+1]*fit[p+2],0)
+      if(low.delete(x+'/'+z))assert.equal(fit[p+1]*fit[p+2],0)
       p+=3
     }
     g.dispose();m.material.dispose()
   }
+  assert.equal(low.size,0)
 })
 
 test('loaded sectors suppress both distant meshes and restore them on departure',()=>{
