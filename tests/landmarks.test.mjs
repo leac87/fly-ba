@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {sites,grounds,collections,destinations,matchSites} from '../src/sites.ts'
+import {publicDoor} from '../src/public-doors.ts'
 import {atlasPoint,clearStreet,trunkInView} from '../src/navigation.ts'
 import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
@@ -11,6 +12,27 @@ import {initial} from '../src/flight.ts'
 import {iconCounts,gardenCounts,historicCounts,stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('attractions stay searchable without producing storefronts, and civic entrances get plaques',()=>{
+  const labels=new Set()
+  for(const p of data.places.filter(p=>p[2]==='attraction')){
+    labels.add(p[3])
+    assert.ok(publicDoor(p[2],p[3],6,4,true,()=>assert.fail(p[3]),()=>assert.fail(p[3])))
+  }
+  for(const name of ['Obelisco','Caminito','Plaza Dorrego','Palacio Barolo'])assert.ok(labels.has(name))
+  const block=(x,y,z,w,h,d)=>assert.ok(Number.isFinite(x+y+z+w+h+d)&&w>0&&h>0&&d>0)
+  for(const kind of ['library','museum','place_of_worship','clinic','hospital','cultural_center']){
+    for(const w of [1.1,2.7,3.5,5.2,9,14])for(const wall of [false,true]){
+      let emitted=0
+      assert.ok(publicDoor(kind,'Example',w,3.6,wall,block,(x,y,z,width,height,name)=>{
+        assert.ok(Number.isFinite(x+y+z+width+height)&&width>0&&height>0&&width<=w)
+        assert.equal(name,'Example')
+        emitted++
+      }))
+      assert.equal(emitted,1)
+    }
+  }
+  for(const kind of ['school','college','restaurant','cafe','fast_food'])assert.equal(publicDoor(kind,'Example',8,4,true,assert.fail,assert.fail),false)
+})
 test('street cameras step clear of trunks and keep the sign in view',()=>{
   const s={...initial(),x:276.74,z:580.15,y:1.75,yaw:0}
   const tree=[[554,1160,24,3]],target={x:276.74,z:569,site:0}
