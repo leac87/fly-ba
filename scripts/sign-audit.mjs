@@ -122,9 +122,12 @@ for(const row of out.concat(descriptive)){
 console.log('Descriptive trade panels',descriptive.length,'Potential principal plate collisions',conflicts.length)
 if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
-  if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
+  // The UADE entrance replaces the former shop and outdoor seating at
+  // Lima. Keep checking the position and clearance of every other table.
+  const retired=Object.keys(terraces).filter(id=>!seated.has(+id))
+  if(retired.join()!=='14933'||atlas.places[14933][4]!=='Lima 717')throw Error('Unmatched terrace '+retired)
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1812||metrics.signed!==43390||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43384||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
@@ -138,7 +141,7 @@ if(process.argv.includes('--write')){
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...all.map(row),row(['**Total**',sum]),
     '',
-    'The directory retains 32 old search codes for stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
+    'The directory retains 34 old search codes for 33 stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
     '',
     '## Shop windows',
     '',
@@ -152,7 +155,7 @@ if(process.argv.includes('--write')){
     '',
     'The directory preserves 52 alternate school listings as search aliases. Each resolves to the same parcel and entrance as its corresponding school in the municipal register. The audit counts that entrance once.',
     '',
-    'The two registry campuses outside this sign batch are Villa Devoto School and Colegio Nacional de Buenos Aires. Their models carry hand-drawn school signs. A campus may host multiple schools.',
+    'Villa Devoto School, Colegio Nacional de Buenos Aires and Instituto La Providencia have dedicated models with their own lettering. A campus may host multiple schools.',
     '',
     'The historic café collection includes '+metrics['historic café']+' named fronts in this batch and the separately modeled Café Tortoni. Search for **bares notables** in Explore.',
     '',

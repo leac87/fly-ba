@@ -12,6 +12,7 @@ const {separateTrees}=await load('sectors')
 const {trunkInView,streetView,clearOfDocks}=await load('navigation')
 const {atSite,contains}=await load('atlas')
 const {reference}=await load('education')
+const {closeViews}=await load('close-views')
 await server.close()
 const data=unpack('index'),previous=data.schoolViews||{}
 // Include corner furniture and tree clearance when checking the sightlines.
@@ -59,6 +60,15 @@ for(const [i,j] of data.tiles){
     const id=r[6]
     if(!data.schools[id]||id===0)continue
     const board=signs.find(s=>s.site===id&&s.school&&s.h>.3)
+    if(id===867){
+      // The lettering is part of the physical school model. Keep its
+      // directory launch and the view from Cochabamba synchronized.
+      const view=closeViews.find(p=>p.id==='D10')?.item.view
+      if(board||!view||!data.places[id][3].includes('PROVIDENCIA'))throw Error('Check the Cochabamba entrance')
+      output[id]=view
+      n++
+      continue
+    }
     if(!board)continue
     const goal=atSite(data,id),pos=streetView(goal,data)
     const {x:u,z:v,a}=board,dx=Math.sin(a),dz=Math.cos(a)
