@@ -218,17 +218,19 @@ export function roofSeat(p:number[],x:number,z:number){
   }
   return {x,z,r,a}
 }
-export function roofEquipment(b:Batch,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number){
+// Passing no batch skips the fixtures but keeps the sector's random
+// sequence stable for all subsequent buildings.
+export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number){
   if(rng()>(kind===use.house?.46:kind===use.industry?.86:.679))return
   const {x,z,r,a}=roofSeat(p,cx,cz)
   if(r<1.52)return
   const dx=Math.cos(a),dz=-Math.sin(a)
   function box(u:number,y:number,v:number,w:number,t:number,d:number,color:string,rx=0){
-    b.box(x+u*dx-v*dz,h+y,z+u*dz+v*dx,w,t,d,color,a,rx)
+    b?.box(x+u*dx-v*dz,h+y,z+u*dz+v*dx,w,t,d,color,a,rx)
   }
   const w=Math.min(5.78,r*1.294),d=w*.726
   const base=kind===use.house?.408:Math.min(1.427,w*.335)
-  b.ground(x,z,w+.21,d+.18,'#776c61',h+.024,a)
+  b?.ground(x,z,w+.21,d+.18,'#776c61',h+.024,a)
   if((kind===use.industry||kind===use.office)&&w>3.18){
     // Rooftop mechanical units on a dark service pad.
     box(0,.157,0,w,.237,d,'#837e74')
@@ -238,7 +240,7 @@ export function roofEquipment(b:Batch,p:number[],h:number,cx:number,cz:number,ki
       box(u,.71,d*.402,w*.31,.508,.063,'#606669')
       for(const k of [-1,1]){
         const v=d*.175*k
-        b.column(x+u*dx-v*dz,h+1.12,z+u*dz+v*dx,w*.101,.118,'#555759')
+        b?.column(x+u*dx-v*dz,h+1.12,z+u*dz+v*dx,w*.101,.118,'#555759')
       }
     }
     return
@@ -251,10 +253,10 @@ export function roofEquipment(b:Batch,p:number[],h:number,cx:number,cz:number,ki
     const radius=Math.min(.908,d*.387),t=radius*1.67
     const u=kind===use.house?0:-w*.19
     const X=x+u*dx,Z=z+u*dz
-    b.column(X,h+base+.098+t/2,Z,radius,t,tank)
-    b.column(X,h+base+.111+t,Z,radius*1.043,.115,iron)
-    b.column(X,h+base+.186+t,Z,radius*.51,.111,tank)
-    for(const j of [.24,.72])b.column(X,h+base+.11+t*j,Z,radius*1.021,.047,'#a9a89a')
+    b?.column(X,h+base+.098+t/2,Z,radius,t,tank)
+    b?.column(X,h+base+.111+t,Z,radius*1.043,.115,iron)
+    b?.column(X,h+base+.186+t,Z,radius*.51,.111,tank)
+    for(const j of [.24,.72])b?.column(X,h+base+.11+t*j,Z,radius*1.021,.047,'#a9a89a')
     box(u+radius+.093,base+t*.51,.08,.078,t,.087,'#737371')
   }
   if(rng()<.211){

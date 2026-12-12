@@ -343,7 +343,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
         }
       }
     }
-    if(!o.roof&&w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
+    if(w*d>68&&h>=4.2)roofEquipment(o.roof?undefined:b,p,h,x,z,kind,rng)
   }
   b.foundation=undefined
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
