@@ -39,7 +39,7 @@ class Deck{
 
 type Feature={link:Link;d:number;kind:'board'|'gate'|'light'|'pier';side:number;legend:string}
 type Local={solids:Solid[];pieces:[Link,number][];items:Feature[]}
-type Network={roads:Link[];architecture:T.Group;local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
+type Network={roads:Link[];architecture:T.Group;chunks:{x:number;z:number;g:T.Group}[];local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
 const cache=new WeakMap<Atlas,Network>()
 export function motorNetwork(atlas:Atlas){
   const known=cache.get(atlas)
@@ -92,7 +92,8 @@ export function motorNetwork(atlas:Atlas){
     const x=cx*.5,z=cz*.5
     add(x,z).solids.push({x,z,w:w*.5,d:d*.5,h:h*.25,rotation:a*.001})
   }
-  const network={roads,local,architecture,excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
+  const chunks:Network['chunks']=[]
+  const network={roads,local,architecture,chunks,excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
   cache.set(atlas,network)
   return network
 }
@@ -100,7 +101,8 @@ function at(p:RoadPoint,u:number,h:number):Coord{return [p.x+p.nx*u,p.y+h,p.z+p.
 
 export function viaducts(group:T.Group,atlas:Atlas){
   const batches=new Map<string,{deck:Deck;b:Batch}>()
-  const {roads,local,architecture}=motorNetwork(atlas)
+  const {roads,local,architecture,chunks}=motorNetwork(atlas)
+  chunks.length=0
   group.add(architecture)
   function region(x:number,z:number){
     const k=sector(x*.25,z*.25)
@@ -199,7 +201,13 @@ export function viaducts(group:T.Group,atlas:Atlas){
       for(let y=3.71;y<h-.48;y+=3.18)b.box(x,y,z,w+.08,1.186,d+.08,'#61717d',a)
     }
   }
-  for(const {deck,b} of batches.values()){deck.mount(group);b.mount(group)}
+  for(const [id,{deck,b}] of batches){
+    const [i,j]=id.split('_').map(Number)
+    const g=new T.Group()
+    deck.mount(g);b.mount(g)
+    chunks.push({x:(i+.5)*1536,z:(j+.5)*1536,g})
+    group.add(g)
+  }
 }
 
 export function highwayDetails(b:Batch,atlas:Atlas,cell:string,signs:Sign[]){
