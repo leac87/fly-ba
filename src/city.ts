@@ -30,6 +30,7 @@ export class Surfaces {
     m.receiveShadow=m.castShadow=true
     m.userData.unique=true
     group.add(m)
+    return m
   }
 }
 export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:Atlas){
