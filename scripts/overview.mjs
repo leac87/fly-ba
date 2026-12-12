@@ -4,11 +4,13 @@ import {createCanvas} from '@napi-rs/canvas'
 import {gunzipSync} from 'node:zlib'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
+import {roofPaint,roofShape} from '../src/roof-profile.ts'
 
 const root=process.env.FLY_OUTPUT||join('public','metro'),dest=join(root,'overview')
 mkdirSync(dest,{recursive:true})
 const load=k=>JSON.parse(gunzipSync(readFileSync(join(root,k+'.bin'))))
 const atlas=load('index'),grid=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
+const survey=load('rooftops')
 const regions=[...new Set(atlas.tiles.map(([i,j])=>Math.floor(i/8)+'_'+Math.floor(j/8)))]
 // Use the same volume exclusions as the game and horizon. A roof painted
 // over the pitch of a custom stadium would obscure it once the overlay fades in.
@@ -20,13 +22,21 @@ function paint(region){
   const canvas=createCanvas(1024,1024),c=canvas.getContext('2d')
   const stride=3072
   c.scale(1/3,1/3);c.translate(-i*stride,-j*stride)
-  const lots=[],trees=[]
+  const lots=[],trees=[],paint=new Map(),profiles=new Map()
   for(let x=i*8-1;x<=i*8+8;x++)for(let z=j*8-1;z<=j*8+8;z++){
     const k=x+'_'+z
     if(!grid.has(k))continue
     const [buildings,,leaves,,supplement=[]]=load(k)
     const omit=new Set(replaced[k])
-    for(let n=0;n<buildings.length;n++)if(!omit.has(n))lots.push(buildings[n])
+    const [tones,shapes]=survey[k]||['',{}]
+    const codes=Buffer.from(tones,'base64')
+    if(codes.length!==buildings.length)throw Error('Roof coverage mismatch at '+k)
+    for(let n=0;n<buildings.length;n++)if(!omit.has(n)){
+      const row=buildings[n],code=codes[n]
+      lots.push(row)
+      if(code)paint.set(row,roofPaint[code&31])
+      if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
+    }
     for(const row of leaves)trees.push(row)
     for(const row of supplement)trees.push(row)
   }
@@ -45,7 +55,19 @@ function paint(region){
   c.lineWidth=.64
   c.strokeStyle='#4d463a65'
   for(const row of lots){
-    path(row);c.fillStyle=faces[row[2]];c.fill();c.stroke()
+    path(row);c.fillStyle=paint.get(row)||faces[row[2]];c.fill();c.stroke()
+    const hip=profiles.get(row)
+    if(!hip)continue
+    for(const f of hip.faces){
+      // Sun from negative X and Z, as in the three-dimensional scene.
+      const [x,,z]=hip.points[f[0]],[u,,v]=hip.points[f[1]]
+      const dot=((v-z)*.744-(u-x)*.668)/Math.hypot(u-x,v-z)
+      c.beginPath()
+      for(const j of f)c.lineTo(hip.points[j][0],hip.points[j][2])
+      c.closePath()
+      c.fillStyle=dot>0?'rgba(255,217,174,'+(dot*.35)+')':'rgba(67,35,34,'+(-dot*.36)+')'
+      c.fill()
+    }
   }
   c.fillStyle='#21313b66'
   for(const [u,v,h] of trees){
