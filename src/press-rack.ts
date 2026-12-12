@@ -23,7 +23,7 @@ export function stallPanel(c:CanvasRenderingContext2D,kind:StallPanel,rng:()=>nu
           oval(u,v,5,21,pick(['#456134','#67814e','#8c9844','#1f442e']),rng()*2-1)
         }
         for(let k=0;k<8;k++){
-          const u=x+rng()*48-24,v=y-80+randHeight(k)
+          const u=x+rng()*48-24,v=y-80+rng()*13+k*3
           for(let i=0;i<6;i++){
             const a=i*1.047
             oval(u+6*Math.cos(a),v+6*Math.sin(a),6,4,col,a)
@@ -35,12 +35,11 @@ export function stallPanel(c:CanvasRenderingContext2D,kind:StallPanel,rng:()=>nu
     }
     return
   }
-  function randHeight(i:number){return rng()*13+i*3}
   const press=kind==='front-pages'
   const colors=['#3d5376','#eba635','#b53233','#11889b','#ad5a71','#26704c','#e07537']
   const mast=alt?['Página/12','Olé','Ámbito','Clarín']:['Clarín','LA NACION','Olé','Página/12']
   const mags=alt?['Para Ti','Gente','VIVA','Jardín','Caras','Rolling Stone']:['Caras','VIVA','Gente','Jardín','Para Ti','¡HOLA!']
-  const cols=press?2:3,rows=press?2:2
+  const cols=press?2:3,rows=2
   c.save();c.textAlign='center';c.textBaseline='middle'
   for(let i=0;i<cols*rows;i++){
     c.save()
