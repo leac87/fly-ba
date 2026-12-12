@@ -120,7 +120,7 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [-754,-1494,-0.62,-0.785,68,"Recoleta"],
   [-9804,1005,-0.11,-0.755,54,"Villa Santa Rita"],
   [1,-420,-3.14,-0.47,235,"Obelisco y 9 de Julio"],
-  [1910,3100,-0.812,-0.461,326,"La Bombonera"],
+  [1910,3100,-2.331,-0.461,326,"La Bombonera"],
   [-6390,-6280,0.75,-0.566,480,"El Monumental"],
   [2200,1200,-0.741,-0.56,700,"Diques de Puerto Madero"],
   [1220,-2100,-2.635,-0.599,970,"Retiro y el puerto"],
