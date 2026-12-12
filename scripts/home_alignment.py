@@ -51,7 +51,9 @@ def fit(row,available):
                         depth[k]=max(depth[k],near+change*t)
     # Avoid stretching a partial bay or a projecting porch across an
     # adjoining setback. Only translate broad, near-parallel surfaces.
-    if min(depth)<.09 or max(depth)>2.6 or max(depth)-min(depth)>.48:
+    # The backing slab already covers the first 13.45 cm, including
+    # most of the survey's quarter-metre point rounding.
+    if min(depth)<.09 or max(depth)<.14 or max(depth)>2.6 or max(depth)-min(depth)>.48:
         return 0
     return round((max(depth)+.036)*100)
 
