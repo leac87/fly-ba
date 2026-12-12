@@ -4,7 +4,7 @@ import {sector} from './atlas'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
-export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number}
+export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;post?:[number,number]}
 
 // Use the dominant edge of each block to orient the paving joints.
 // Encoded channels carry asphalt grain, sidewalk tile and natural variation.
@@ -164,6 +164,22 @@ export function terrain(group:T.Group,data:Atlas){
   }
   const turf=sheet(-3200,-5000)
   turf.strip(-3994,-5916,-1861,-4318,192,.112,'#8d9d57')
+  // Find actual intersections. Exclude overpasses, bends and name-only
+  // changes. One post per street and cross-street pair on this corner.
+  const junctions=new Map<string,{id:number;dx:number;dz:number;width:number}[]>()
+  for(const [id,type,,,,,...p] of data.roads){
+    if(type>2)continue
+    for(const index of [0,p.length-2]){
+      const next=index===0?2:index-2
+      const u=p[index],v=p[index+1],dx=p[next]-u,dz=p[next+1]-v
+      const d=Math.hypot(dx,dz)
+      if(!d)continue
+      const place=u+'/'+v
+      if(!junctions.has(place))junctions.set(place,[])
+      junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:type===2?7.1:3.63})
+    }
+  }
+  const posted=new Set<string>()
   for(const [id,type,low,high,dir,cycle,...p] of data.roads){
     const n=data.names[id]
     for(let j=2;j<p.length;j+=2){
@@ -178,12 +194,23 @@ export function terrain(group:T.Group,data:Atlas){
       s.strip(x-dx*.85,z-dz*.85,u+dx*.85,v+dz*.85,w,h,type===0?'#c5b4a4':raised?'#646570':'#5c636a')
       if(type===2||raised)s.strip(x,z,u,v,.16,h+.018,'#e0c582')
       if(cycle&&type!==0&&!raised)s.strip(x+dz*(w/2-.84),z-dx*(w/2-.84),u+dz*(w/2-.84),v-dx*(w/2-.84),1.48,.164,'#548877')
-      const seg={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high}
+      const seg:Segment={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high}
+      if(seg.first&&length>14&&type>0&&type<3&&low>0&&!n.startsWith('SIN NOMBRE')){
+        const junction=2*x+'/'+2*z
+        const crossing=junctions.get(junction)?.find(other=>other.id!==id&&Math.abs(dx*other.dx+dz*other.dz)<.63)
+        if(crossing&&!posted.has(junction+'/'+id)){
+          const side=dir===-1?-1:1
+          const back=crossing.width+.85,across=side*(w/2+.86)
+          seg.post=[x+dx*back-dz*across,z+dz*back+dx*across]
+          posted.add(junction+'/'+id)
+        }
+      }
       const keys=new Set<string>()
       for(let k=0;k<=Math.ceil(length/100);k++){
         const d=Math.min(length,k*100)
         keys.add(sector(x+dx*d,z+dz*d))
       }
+      if(seg.post)keys.add(sector(...seg.post))
       for(const k of keys){
         if(!streets.has(k))streets.set(k,[])
         streets.get(k)!.push(seg)
