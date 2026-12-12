@@ -44,7 +44,7 @@ const viewpoints:Record<string,Destination['view']>={
   B29:[1233,1420,2.116,0.699],
   B30:[-9313,-6801,-2.922,0.551],
   B43:[319,-14,-2.695,0.655],
-  B49:[1607,308,-2.303,0.285],
+  B49:[1600,317,-0.912,0.369],
   B50:[1616,809,-0.669,0.361],
   S22:[-5993,-1291,-0.69,0.22],
   S24:[-4001,-3818,-0.527,0.189],
@@ -98,7 +98,7 @@ export function destinations(picks:Destination[]){
     if(id==='A38')item.view=[1621,4086.5,-1.306,.219]
     if(id==='A39')item.view=[1341,-1188,-1.982,0.261]
     if(id==='A41')item.view=[-2693,-91,-0.17,0.487]
-    if(id==='A48')item.view=[-375,-1601,.709,.411]
+    if(id==='A48')item.view=[-379,-1605,1.093,0.468]
     if(id==='A49')item.view=[-578,-1784,.742,.408]
     if(id==='B09')item.view=[1602.75,643.1,1.561,0.275]
     const park=outdoor[id as keyof typeof outdoor] as {view?:number[]}|undefined
