@@ -15,12 +15,16 @@ def rect(g):
 def build():
     arch=json.load(gzip.open(cache/'architecture.bin'))
     data=json.load(gzip.open(output/'index.bin'))
-    courts=[];sports=[]
+    courts=[];sports=[];surface_counts=[]
     for kind,sport,label,*p in data['areas']:
         if kind not in ('pitch','swimming_pool','track'):continue
         g=shape(p,2)
         if g.area<24:continue
         courts.append(g)
+        # Original terrain in ground.ts draws a colored cap, plus a strip
+        # for each nondegenerate boundary segment of a pitch.
+        edge_count=sum(math.hypot(p[k]-p[k-2],p[k+1]-p[k-1])>=.3 for k in range(0,len(p),2))
+        surface_counts.append(1+(edge_count if kind=='pitch' else 0))
         sports.append(sport if kind=='pitch' else kind)
     tree=sh.STRtree([g.centroid for g in courts])
     sites=[]
@@ -42,6 +46,7 @@ def build():
                 if code.startswith('S'):
                     idx=sorted(tree.query(g.buffer(1),predicate='covers'),key=lambda i:-courts[i].area)
                     site['courts']=[[sports[i],*rect(courts[i])] for i in idx]
+                    site['oldSurfaces']=sum(surface_counts[i] for i in (idx[:1] if code<='S20' else idx))
                     if code<='S20':
                         field=site['courts'][0]
                         assert (field[5]>94 and field[4]>62) if code<='S18' else field[5]>30
