@@ -1,4 +1,4 @@
-import {closeViews,detailRoute} from './close-views'
+import {closeViews,detailRoute,detailView,providenciaCorner} from './close-views'
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
 import {lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
@@ -151,6 +151,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     visit.querySelector('span')!.textContent=item.train?'Visit platform':item.lookout||eye!==1.75?'Open view':'Street view'
     visit.querySelector('small')!.textContent=Number(eye.toFixed(2))+' m'
     alternate=undefined
+    if(item.lookout==='D10'||item===providenciaCorner){
+      alternate=item===providenciaCorner?detailView('D10'):providenciaCorner
+      stairs.textContent=item===providenciaCorner?'Entrance':'Corner'
+    }
     if(item.lookout?.startsWith('J')){
       const street=item.lookout.endsWith('P')
       alternate=list.search(street?item.lookout.slice(0,-1):item.lookout+'P')[0]

@@ -2,7 +2,7 @@ import {face} from './masonry.ts'
 import {local} from './park-kit.ts'
 import type {StructureKit} from './towers.ts'
 
-const pi=Math.PI,ivory='#f5e7ce',stone='#d3bfa3',ash='#978c80',iron='#273940',bronze='#8a653a',glass='#3e5863',slate='#546771',sky='#87adbf',red='#a24e3d'
+const pi=Math.PI,ivory='#f5e7ce',stone='#d3bfa3',ash='#978c80',iron='#273940',glass='#3e5863',slate='#546771',sky='#87adbf',red='#a24e3d'
 function front(k:StructureKit,x:number,z:number,r:number){
   function label(text:string,u:number,y:number,v:number,w:number,h:number,color:string){
     const [px,pz]=local(x,z,r,u,v)

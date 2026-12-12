@@ -3,6 +3,10 @@ import type {Destination} from './atlas.ts'
 // The gate is east of the parcel centre. Face the white nameplate above
 // the open iron gates from a little west of it, looking between the trees.
 export const providenciaGate={x:-520.5,z:2228.25,angle:-3.109}
+export const providenciaCorner:Destination={
+  label:'Colegio La Providencia',note:'San José y Cochabamba',x:-508,z:2229.25,
+  view:[-500.5,2221.5,-2.228,.122],yaw:-2.228,eye:2.65
+}
 
 // The pin stays on the site when the camera is on the opposite sidewalk.
 // Each shot has a stable shortcut for the map and offline inspector.
