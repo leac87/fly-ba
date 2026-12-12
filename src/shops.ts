@@ -43,6 +43,8 @@ export function merchandise(tag:string,category=''):Finish{
   if(/^365 (?:kiosk|convenience)$/.test(tag))return 'kiosk'
   if(/^sport ?club\b/.test(tag))return 'fitness'
   if(/^fravega\b/.test(tag))return 'electronics'
+  if(category==='empanada_restaurant'||tag==='empanadas'||/\bempanadas\b/.test(tag)&&/^(?:fast_food|restaurant|bakery|fast_food_restaurant)$/.test(category))return 'empanadas'
+  if(tag==='granja'||/\b(?:granja|polleria|pollos)\b/.test(tag)&&/^butcher(?:_shop)?$/.test(category))return 'granja'
   if(Object.hasOwn(specialty,category))return specialty[category]
   if(/\b(?:imprenta|servicios graficos|fotocopias|impresiones)\b/.test(tag))return 'print'
   if(/\b(?:cotillon|regalos)\b/.test(tag))return 'party'

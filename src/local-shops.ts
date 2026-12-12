@@ -27,8 +27,8 @@ add('bakery','buenos aires bakery','bakery pastry','#be1b2a','#ffe3ad','bread','
 add('nucha','nucha','cafe restaurant bakery coffee_shop dessert_shop','#c42132',white,'bread','canvas')
 add('abuelo','las medialunas del abuelo','cafe bakery restaurant','#b01d28',white,'bread','canvas')
 add('hausbrot','hausbrot','cafe bakery','#faf6ee','#db632a','bread','timber')
-add('rincon','rincon norteno|rincon norteno barracas','restaurant fast_food latin_american_restaurant argentine_restaurant empanada_restaurant','#262427',white,'counter','tile')
-add('sabores','sabores express','fast_food fast_food_restaurant','#201f21',white,'counter','tile')
+add('rincon','rincon norteno|rincon norteno barracas','restaurant fast_food latin_american_restaurant argentine_restaurant empanada_restaurant','#262427',white,'empanadas','tile')
+add('sabores','sabores express','fast_food fast_food_restaurant','#201f21',white,'empanadas','tile')
 add('estancia','estancia san francisco|estancia san francisco floresta','cheese deli delicatessen grocery_store','#81232b','#ffefd6','deli','timber')
 add('puente','el puente','cheese cheese_shop grocery_store','#184584',white,'deli','enamel')
 add('dr','farmacias dr ahorro|dr ahorro|farmacia del dr ahorro','pharmacy','#173e84',white,'chemist','metal')
@@ -39,8 +39,13 @@ add('galiciaMas','galicia mas','bank','#ed5d23',white,'bank','glass')
 add('cebra','cebra','toys shopping toy_store','#09559a',white,'toys','metal')
 add('m24','m24|m24 market','kiosk convenience','#cd2028','#ffd440','kiosk','metal')
 add('tendy','tendy','supermarket convenience','#15763c',white,'market','enamel')
-add('granja','la boutique del pollo','butcher','#f5ae26','#852222','deli','enamel')
+add('granja','la boutique del pollo','butcher','#f5ae26','#852222','granja','enamel')
 add('capille','capillemania','hairdresser','#b52d22','#fff2db','salon','glass')
+add('vitalcer','vitalcer|vitalcer le panem|vitalcer sucursal congreso|dietetica vitalcer beiro','health_food health_food_store convenience_store','#204335','#dfeb74','dry-goods','timber')
+add('todomoda','todomoda|todo moda','fashion_accessories clothing_store','#faf7f4','#e53254','jewels','glass')
+add('isadora','isadora','clothes fashion_accessories cosmetics jewelry fashion_accessories_store fashion_boutique','#262328','#dbbb83','handbags','glass')
+add('brozziano','brozziano|brozziano empanadas','fast_food bakery food_and_beverage_store fast_food_restaurant convenience_store','#232226',white,'empanadas','tile')
+add('tostado','tostado|tostado cafe club|tostado obelisco|tostado corrientes','cafe restaurant coffee_shop','#252426',white,'cafeteria','timber')
 
 export function localMatch(key:string,category:string){
   const entry=directory.get(key)
@@ -135,6 +140,23 @@ export function localPanel(c:Ctx,id:string,width:number,site?:number){
   const type=(str:string,size:number,color=ink,font=sans,style='bold')=>word(str,0,34,size,span,color,font,style)
   const spaced=(str:string,y:number,size:number,color=ink)=>word(str.split('').join(' '),0,y,size,span-35,color)
   switch(id){
+    case 'vitalcer':
+      for(let j=0;j<3;j++){
+        c.beginPath();c.ellipse(-span*.349+7*j,26,5,11,(j-1)*.65,0,Math.PI*2)
+        c.fillStyle=['#bdcf69','#87af66','#aed25c'][j];c.fill()
+      }
+      word('Vitalcer',16,33,42,span*.607,ink,sans,'italic bold');break
+    case 'todomoda':
+      word('todo',-Math.min(49,span*.215),34,42,span*.359,ink,sans,'900')
+      word('moda',Math.min(47,span*.201),34,42,span*.443,ink,sans,'normal');break
+    case 'isadora':
+      spaced('ISADORA',34,33);break
+    case 'brozziano':
+      word('Brozziano',0,26,36,span,white,serif,'italic bold')
+      spaced('EMPANADAS ARTESANALES',51,10,'#fe7b60');break
+    case 'tostado':
+      word('TOSTADO',0,26,37,span,white,sans,'900')
+      spaced('CAFÉ CLUB',50,12);break
     case 'granja':
       word('GRANJA',0,15,14,span,ink)
       word('La Boutique del Pollo',0,39,31,span,ink,serif,'italic bold');break
