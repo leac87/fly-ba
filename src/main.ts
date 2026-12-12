@@ -1,5 +1,6 @@
 import './style.css'
 import './map.css'
+import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
 import {approach,clamp,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
@@ -15,12 +16,14 @@ import type {Relief} from './scans'
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon]=await Promise.all([
+  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights]=await Promise.all([
     unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),
     unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),
     unpack<import('./bus-service').Service[]>('colectivos'),unpack<number[][]>('busways'),
-    unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls'),unpack<Atlas['horizon']>('horizon')
+    unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls'),unpack<Atlas['horizon']>('horizon'),
+    unpack<TerrainData>('terrain')
   ])
+  data.elevation=new ElevationGrid(heights)
   data.horizon=horizon
   data.walls=walls
   data.plazas=plazas
@@ -300,7 +303,7 @@ async function run(){
       }else for(let left=dt;left>0;left-=1/90){
         if(assisted)travel=guide(s,travel,Math.min(left,1/90),input.gas)
         else{
-          const event=pilot(s,input,Math.min(left,1/90),returning)
+          const event=pilot(s,input,Math.min(left,1/90),returning,data.elevation)
           if(event==='overrun'||event==='hard'){change('crashed');break}
           if(event==='landing')toast('Touchdown · W to depart · S to brake')
           if(event==='free')toast('Free flight')
