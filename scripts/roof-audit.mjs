@@ -4,6 +4,7 @@ import assert from 'node:assert/strict'
 import {ShapeUtils,Vector2} from 'three'
 import {contains,roofViews} from '../src/atlas.ts'
 import {heightOnRoof,roofPaint,roofShape} from '../src/roof-profile.ts'
+import {roofTriangles} from '../src/roof-mesh.ts'
 import {walkCourts} from '../src/patio-data.ts'
 
 const base=process.env.FLY_OUTPUT||'public/metro'
@@ -49,14 +50,13 @@ for(const [i,j] of data.tiles){
     let area=0
     for(const [j,f] of faces.entries()){
       assert.equal(f[0],j);assert.equal(f[1],(j+1)%faces.length)
-      const ring=f.map(point)
-      const mesh=ShapeUtils.triangulateShape(ring,[])
+      const mesh=roofTriangles(points,f)
       triangles+=mesh.length
       for(const [n,m,k] of mesh){
         const a=points[f[n]],b=points[f[m]],c=points[f[k]]
         const u=(a[0]+b[0]+c[0])/3,v=(a[2]+b[2]+c[2])/3
         const y=(a[1]+b[1]+c[1])/3
-        const size=ShapeUtils.area([ring[n],ring[m],ring[k]])
+        const size=((b[0]-a[0])*(c[2]-a[2])-(b[2]-a[2])*(c[0]-a[0]))*.5
         assert.ok(size>0,'Bad triangle '+size+' at '+key+' '+index+' '+JSON.stringify([f[n],f[m],f[k],a,b,c]))
         area+=size
         if(size>.0002){

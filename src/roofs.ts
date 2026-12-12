@@ -4,6 +4,7 @@ import {use} from './elevations'
 import {paint,random} from './shapes'
 import type {Batch} from './shapes'
 import type {RoofShape} from './roof-profile'
+import {roofTriangles} from './roof-mesh'
 
 // Modulate the nine aerial colour classes. The survey records colour,
 // not roof construction, so infer the texture from colour and land use.
@@ -95,16 +96,14 @@ export class Roofs{
       const [x,,z]=points[face[0]],[u,,v]=points[face[1]]
       const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
       const start=surface.vertices.length/3
-      const ring:T.Vector2[]=[]
       for(const n of face){
         const [a,y,b]=points[n]
-        ring.push(new T.Vector2(a,b))
         surface.vertices.push(a,height+y,b)
         surface.colors.push(tone.r,tone.g,tone.b)
         const cross=(a-x)*dz-(b-z)*dx
         uv.push(((a-x)*dx+(b-z)*dz)/6.4,Math.hypot(cross,y)/6.4)
       }
-      for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[]))surface.indices.push(start+a,start+c,start+b)
+      for(const [a,b,c] of roofTriangles(points,face))surface.indices.push(start+a,start+c,start+b)
     }
   }
   add(path:T.Vector2[],height:number,color:string,kind:number,sample:number){
