@@ -1,5 +1,6 @@
 import inventory from './gardens.json' with {type:'json'}
 import {eachSpan,lantern,local} from './park-kit.ts'
+import {parkArt,walls} from './park-art.ts'
 import {face} from './masonry.ts'
 import type {StructureKit} from './towers.ts'
 import {sites} from './sites.ts'
@@ -104,6 +105,7 @@ function promenade(kit:StructureKit,near:boolean,data:Garden,h:number,code:strin
   }
   if(near)for(const [wall,p] of data.rails)eachSpan(p,(x,z,a,w)=>{
     const {block:b,post}=face(kit,x,z,a)
+    if(code==='L29'&&wall&&walls.some(q=>q[0]===p[0]&&q[1]===p[1]))return
     if(wall){b(0,1.233,0,w,2.05,.27,'#ad9f91');b(0,2.304,0,w,.151,.357,cream);return}
     for(const y of [.43,1.56])b(0,y,0,w,.071,.053,iron)
     const n=Math.ceil(w/.255)
@@ -501,10 +503,15 @@ export function garden(i:number,kit:StructureKit,near:boolean){
   const {data,id}=greenPlaces[i]
   const height=id==='L08'?.463:.321
   if(id==='L08'&&!near)kit.cap(greenPlaces[i].ring!,.359,'#d3bbb0')
+  if(!near){
+    if(['L18','L19','L21','L22','L33'].includes(id))kit.cap(greenPlaces[i].ring!,.19,'#85a154')
+    for(const pond of data.water)kit.cap(pond,.347,'#559ba2')
+  }
+  parkArt(id,kit,near)
   promenade(kit,near,data,height,id)
   picnic(kit,data,near,height)
   for(const [x,z,r] of data.fountains)basin(kit,x,z,r,near,height)
-  for(const p of data.art)statuary(kit,p,near)
+  if(id!=='L38'&&id!=='L47')for(const p of data.art)statuary(kit,p,near)
   for(const p of data.canopies)greenhouse(kit,near,p)
   for(const [high,p] of data.bridges)crossing(kit,p,high,id==='L20',near)
   for(const p of data.play)playArea(kit,p,near)
