@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {airportSky,airportBody} from './aep-frame'
 import {motorNetwork} from './viaducts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
@@ -112,7 +113,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
     if(atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943)continue
-    if(canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
+    if(airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
@@ -222,7 +223,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     let towers=0,mid=0,count=0
     for(let n=0;n<layer.length;n+=7){
       const h=layer[n]/4
-      if(replacedSkyline(layer[n+1],layer[n+2]))continue
+      if(replacedSkyline(layer[n+1],layer[n+2])||airportSky(layer[n+1],layer[n+2]))continue
       if(h>=28)towers++
       if(h>=13)mid++
       transform.makeScale(layer[n+3],h,layer[n+4]).setPosition(layer[n+1],h/2,layer[n+2])
