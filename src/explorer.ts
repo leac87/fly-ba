@@ -17,7 +17,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
   const root=document.querySelector('.finder')!
   const layout=()=>{
-    const box=root.getBoundingClientRect(),compact=innerWidth<720
+    const box=root.getBoundingClientRect(),compact=innerWidth<720&&innerHeight>625
     const l=compact?0:box.right
     const w=innerWidth-l,available=compact?box.top:innerHeight
     return {w,available,ox:l+w/2,oz:available/2}
@@ -42,8 +42,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       c.fillStyle=color;c.fillText(name,px,py)
     }
     const districts=data.districts
+    const focus=districtAt(data,choice.x,choice.z)?.[0]
     for(const [name,u,v,...p] of districts){
-      const selected=name===districtAt(data,choice.x,choice.z)?.[0]
+      const selected=name===focus
       c.beginPath()
       for(let j=0;j<p.length;j+=2)c.lineTo(sx(p[j]/2),sz(p[j+1]/2))
       c.closePath()
@@ -100,7 +101,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function listResults(){
     const query=search.value.trim()
-    const items=(query?[...highlights.filter(p=>p.label.toLowerCase().includes(query.toLowerCase())),...list.search(query)]:[...suggested,...list.barrios])
+    const items:Destination[]=(query?[...highlights.filter(p=>p.label.toLowerCase().includes(query.toLowerCase())),...list.search(query)]:[...suggested,...list.barrios])
     results.replaceChildren()
     function heading(text:string){
       const h=document.createElement('h3');h.textContent=text;results.append(h)
