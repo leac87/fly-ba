@@ -362,7 +362,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number;check:ReturnType<typeof localHit>}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void){
-  const roofscape=overview(parent,data)
+  const roofscape=overview(parent,data,prepare)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const valid=new Set(survey)
   const {local:edges,chunks}=motorNetwork(data)
@@ -436,9 +436,9 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const work=new Map<string,Tile>()
   let want:string[]=[]
   const failed=new Map<string,number>()
-  function refresh(s:State){
+  function refresh(s:State,preload=false){
     lastX=s.x;lastZ=s.z;lastHeight=s.y
-    roofscape(s)
+    roofscape(s,preload)
     const range=s.y>845?-200:s.y>550?410:665
     const farRange=2600+Math.min(10000,s.y*5.1)
     // Do not render streets and background blocks hidden in distant fog.
@@ -458,10 +458,14 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     if(active&&(!want.includes(active.id)||active.detail&&(s.y>540||distance(active.id,s.x,s.z)>324)))cancel()
     dirty=false
   }
+  let firstLoad=true
   async function warm(s:State){
     cancel()
-    refresh(s)
-    const nearby=want.filter(id=>distance(id,s.x,s.z)<275)
+    refresh(s,firstLoad)
+    // Load the initial shadow casters before the first draw. Otherwise the
+    // first shadow refresh uploads a whole ring of building buffers at once.
+    const nearby=firstLoad?want.slice():want.filter(id=>distance(id,s.x,s.z)<275)
+    firstLoad=false
     const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:work.get(id)??request(id)))
     nearby.forEach((id,i)=>{
       if(tiles[i]){complete(build(id,tiles[i]!));work.delete(id)}
