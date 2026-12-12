@@ -96,5 +96,21 @@ body.scout #scoutKeys{display:flex}
 #comparison{display:inline-flex;background:#24435b;color:white;font-size:13px;text-decoration:none;border-radius:20px;padding:9px 17px;margin:0 0 10px;font-weight:700}
 #comparison:hover,#comparison:focus-visible{background:#365875;color:#ffdc60}
 #past[hidden],.timeline button[hidden]{display:none}
+#pastNote{margin:0 6% 16px;font-size:14px;line-height:1.4;color:#d2e1e9}
+#pastNote strong{display:block;color:var(--gold);font-size:16px}
+#photoStatus{font-size:15px;line-height:1.5;color:#c3d2de;max-width:34ch}
+#archive footer{font-size:12px;line-height:1.45;color:#b0c6d5}
+@media(min-width:900px) and (min-height:570px){
+  /* Centre the paused street scene in the space beside the photograph. */
+  body:has(#archive[open]) #game{transform:translateX(-23vw)}
+  body:has(#archive[open]) :is(#hud,.wash){visibility:hidden}
+  #archive[open]{inset:0 0 0 auto;margin:0;width:46vw;height:100%;max-height:none;border-radius:0;border:none;border-left:var(--line);padding:clamp(12px,2vw,32px);display:flex;flex-direction:column}
+  #archive::backdrop{background:transparent;backdrop-filter:none}
+  #archive .mapHead{margin:0 0 5px;padding:5px 0 13px}
+  #archive h2{font-size:clamp(19px,2.2vw,29px)}
+  #pastFrame{flex:1;min-height:180px;position:relative;border-radius:12px}
+  #oldPhoto{position:absolute;width:100%;height:100%;max-height:none;object-fit:contain}
+  #comparison{align-self:center;flex:none;margin-bottom:0}
+}
 @media(max-width:700px),(pointer:coarse){#past:not([hidden]){bottom:190px;max-width:70vw}}
 

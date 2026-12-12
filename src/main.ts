@@ -35,6 +35,10 @@ async function run(){
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined
+  let arrival:{x:number;z:number;yaw:number;site:number}|undefined
+  function rememberDoor(target:Destination){
+    arrival=target.site===undefined?undefined:{x:s.x,z:s.z,yaw:s.yaw,site:target.site}
+  }
   let boundsClock=0
   let assisted=true,travel=0,visited=false
   function autopilot(value:boolean){
@@ -130,6 +134,7 @@ async function run(){
       const focus:Destination=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
       Object.assign(s,streetView(focus,data),{y:focus.eye??1.75,speed:0,bank:0})
       clearStreet(s,focus,blockedView)
+      rememberDoor(focus)
       scout=true
       toast('Street level · Drag to look · Q / E for height')
     }
@@ -171,7 +176,7 @@ async function run(){
     await warm(launch.state)
     busFocus(launch.destination.bus,time)
     s=launch.state;destination=launch.destination;scout=launch.scout
-    if(scout)clearStreet(s,destination,blockedView)
+    if(scout){clearStreet(s,destination,blockedView);rememberDoor(destination)}
     else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
     document.body.classList.toggle('scout',scout)
     snap=true;returning=false;travel=0;boundsClock=0;visited=true
@@ -307,7 +312,9 @@ async function run(){
     }
     if(lastHud<0||now-lastHud>=33){
       instruments(s)
-      history.track(scout&&s.y<24?visibleFront(s):undefined)
+      if(arrival&&(!scout||Math.hypot(s.x-arrival.x,s.z-arrival.z)>1.4||Math.cos(s.yaw-arrival.yaw)<.993))
+        arrival=undefined
+      history.track(scout&&s.y<24?visibleFront(s,arrival?.site):undefined)
       engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }

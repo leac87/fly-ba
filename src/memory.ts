@@ -1,5 +1,7 @@
 import type {State} from './flight'
-import {title,streetURL,type Atlas,type Front} from './atlas'
+import {title,streetURL,schoolNames,type Atlas,type Front} from './atlas'
+import {reference,campusLabels} from './education'
+import {archiveKey} from './parcel-view'
 import {el} from './hud'
 
 interface Photo {fecha:string;proveedor:string}
@@ -21,7 +23,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
       if(f[10]==='11-076-007'&&f[7]===355)street='Av. Santa Fe 1860'
       if(f[10]==='2-033-005')street='Bolívar 263'
       if(f[10]==='2-035-001')street='Cabildo · Bolívar 65'
-      el('parcelName').textContent=street+' · Archive'
+      el('parcelName').textContent=street+(f[10]?' · Archive':' · Street View')
     }
   }
   function change(step:number){
@@ -40,14 +42,31 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
     const {x,z,yaw,pitch}=current()
     const comparison=el('comparison') as HTMLAnchorElement
     comparison.href=streetURL(x,z,yaw,pitch)
-    const [section,block,lot]=front[10].split('-')
-    parcel=section.padStart(3,'0')+'-'+block+'-'+lot
+    parcel=archiveKey(front)
     el('pastTitle').textContent=street
+    const id=data.redirects[front[6]]??front[6]
+    const note=el('pastNote'),school=data.schools[id]
+    note.hidden=!school
+    if(school){
+      const {label}=campusLabels(id,schoolNames(data.places[id][3],school),'')
+      note.replaceChildren()
+      const name=document.createElement('strong')
+      name.textContent=title(label)
+      note.append(name)
+      const cue=reference.get(id)?.[8]
+      if(cue)note.append(cue)
+    }
+    photos=[]
     el('taken').textContent=''
     el('pastCredit').textContent='USIG · Gobierno de la Ciudad de Buenos Aires · '+parcel
     prev.hidden=next.hidden=image.hidden=true
     status.textContent='Checking the city archive…'
     dialog.showModal()
+    if(!parcel){
+      el('pastCredit').textContent=''
+      status.textContent='This entrance is approximate. No municipal photo parcel is linked.'
+      return
+    }
     const controller=request=new AbortController()
     try{
       // The public service wraps JSON in parentheses. Never execute the response.
@@ -69,6 +88,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
   }
   dialog.onclose=()=>{
     request?.abort()
+    image.onload=image.onerror=null
     image.removeAttribute('src')
     past.blur()
   }
