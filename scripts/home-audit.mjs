@@ -18,6 +18,7 @@ await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),batch=new Proxy({},{get:()=>()=>{}})
+data.corners=unpack('corners')
 const walls=unpack('walls'),upper={}
 const models=new Set(homePlates)
 const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])

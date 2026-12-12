@@ -14,6 +14,8 @@ const {atSite,contains}=await load('atlas')
 const {reference}=await load('education')
 await server.close()
 const data=unpack('index'),previous=data.schoolViews||{}
+// Include corner furniture and tree clearance when checking the sightlines.
+data.corners=unpack('corners')
 delete data.schoolViews
 const batch=new Proxy({},{get:()=>()=>{}})
 const cells=new Set(data.tiles.map(([i,j])=>i+'_'+j))
@@ -112,6 +114,7 @@ for(const [i,j] of data.tiles){
 console.log('Evaluated',n,'updated',Object.keys(output).length,'kept default',same)
 if(n!==1811||same!==0)throw Error('Unexpected school profile count or missed viewpoints')
 if(process.argv.includes('--apply')){
+  delete data.corners
   data.schoolViews=output
   writeFileSync(base+'/index.bin',gzipSync(JSON.stringify(data),{level:6,mtime:0}))
   writeFileSync('.geo/campus-views.json',JSON.stringify(meta))
