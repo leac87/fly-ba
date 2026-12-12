@@ -6,11 +6,11 @@ from PIL import Image
 
 # Facing, x, z, scanner datum, width, height, rear and front limits
 views={
-  'cabildo':(90,704.6,596.5,34.9,37,36,-9,1.5),
-  'catedral':(0,740.0,496.1,33.86,57,30,-8,1.5),
-  'casa':(-90,970.8,546,32.4,118,40,-12,4),
-  'congreso':(90,-1008,624,38.04,118,48,-18,12),
-  'colon':(-90,-181,-295,30,98,49,-28,12),
+  'cabildo':(90,704.6,595.0,34.9,31.6,31,-9,1.5),
+  'catedral':(0,742.35,496.1,33.86,46.2,23,-8,2),
+  'casa':(-90,970.8,548.0,32.4,94,26,-11,3.2),
+  'congreso':(90,-1008,621.25,38.04,104,30,-15,4.4),
+  'colon':(90,-74.5,-299,29.9,102,45,-18,6),
 }
 def projectCloud(name):
     angle,cx,cz,floor,width,height,low,high=views[name]
