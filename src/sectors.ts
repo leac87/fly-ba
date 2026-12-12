@@ -52,6 +52,10 @@ export function skipBuilding(x:number,z:number,data:Atlas){
   return false
 }
 
+export function replacedSection(p:number[],x:number,z:number,h:number,atlas:Atlas){
+  return !!atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943||
+    rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
+}
 export function separateTrees(tile:Tile){
   const seen=new Set<string>()
   const frontage=tile[1]
@@ -121,8 +125,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
-    if(atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943)continue
-    if(rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
+    if(replacedSection(p,x,z,h,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
