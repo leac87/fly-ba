@@ -33,7 +33,7 @@ function measure({frames,step,profile,warm,shots}){
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
   console.error=(...args)=>post({error:args.join(' ')})
-  const times=[],draws=[]
+  const times=[],draws=[],uploads=[]
   let n=-warm-1,last,mark,row,info
   window.bench={
     dt:step/1000,
@@ -41,7 +41,7 @@ function measure({frames,step,profile,warm,shots}){
       const start=performance.now()
       if(n>=0){row.interval=start-last;times.push(row)}
       if(++n===frames){
-        post({info,times,draws})
+        post({info,times,draws,uploads})
         return false
       }
       last=mark=start
@@ -60,6 +60,17 @@ function measure({frames,step,profile,warm,shots}){
       info={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames,step,warm}
       post({ready:info})
       if(profile){
+        for(const key of ['texImage2D','texSubImage2D','generateMipmap','bufferData','bufferSubData']){
+          const fn=gl[key]
+          gl[key]=function(...args){
+            const start=performance.now()
+            const result=fn.apply(this,args)
+            const ms=performance.now()-start
+            const src=args.at(-1)
+            if(ms>3||src?.width*src?.height>800000)uploads.push({n,key,w:src?.width,h:src?.height,len:src?.byteLength,ms:+ms.toFixed(2)})
+            return result
+          }
+        }
         const draw=renderer.renderBufferDirect
         renderer.renderBufferDirect=function(camera,scene,g,m,o,group){
           if(n===45||n===Math.floor(frames*.6)){
@@ -82,7 +93,7 @@ function measure({frames,step,profile,warm,shots}){
 }
 const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
-function summarize({info,times,draws}){
+function summarize({info,times,draws,uploads}){
   console.log({...info,uncapped})
   const rows={}
   for(const key of ['interval','cpu','flight','stream','scene','terrain','render','calls','triangles']){
@@ -92,8 +103,8 @@ function summarize({info,times,draws}){
   }
   console.table(rows)
   console.log('FPS', (1000/rows.interval.mean).toFixed(2),'over 50 ms',times.filter(r=>r.interval>50).length,'over 100 ms',times.filter(r=>r.interval>100).length,'excess over 50 ms',times.reduce((s,r)=>s+Math.max(0,r.interval-50),0).toFixed(1),'shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
-  if(draws.length)console.table(draws.sort((a,b)=>b.triangles-a.triangles).slice(0,25))
-  if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,rows,times,draws}))
+
+  if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,rows,times,draws,uploads}))
 }
 const profileDir=mkdtempSync(join(tmpdir(),'fly-ba-test-'))
 let finish,fail
