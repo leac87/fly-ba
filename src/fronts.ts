@@ -1,4 +1,5 @@
 import * as T from 'three'
+import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
 import {stationSign} from './forecourts'
 import {publicDoor} from './public-doors'
@@ -28,6 +29,18 @@ export function customZone(x:number,z:number){
     ||x> -192&&x< -73&&z> -331&&z< -268
     ||x>963&&x<1058&&z>491&&z<604
     ||x>1610&&x<1676&&z>578&&z<710
+}
+
+const acrossBoundary:Record<number,number[]>=sharedFronts
+function layoutRows(rows:Front[],atlas:Atlas){
+  const adjusted=rows.map(r=>{
+    const fix=acrossBoundary[r[6]]
+    if(!fix)return r
+    const entry=r.slice() as Front
+    entry[0]=fix[0];entry[1]=fix[1];entry[3]=fix[2]
+    return entry
+  })
+  return fitBays(adjusted,atlas)
 }
 
 const themes:[RegExp,string,string][]=[
@@ -180,7 +193,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of fitBays(rows,atlas)){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of layoutRows(rows,atlas)){
     const x=x4/4,z=z4/4
     if(customZone(x,z)||smp==='2-009-003'&&road===918||smp==='11-076-007'&&road===355||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
