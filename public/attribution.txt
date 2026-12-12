@@ -78,6 +78,8 @@ Microsoft Global ML Building Footprints, Argentina, quadkeys 210321300 and 21032
 https://github.com/microsoft/GlobalMLBuildingFootprints
 Community Data License Agreement – Permissive 2.0 https://cdla.dev/permissive-2-0/
 
+The regional aerial backdrop beyond the modeled city uses OpenStreetMap contributors’ roads, railways, land uses, parks, water features and mapped buildings, plus Microsoft Global ML Building Footprints from the two Argentina quadkeys above. Roof and land colours, trees and shadows are illustrative. The scene uses original rasterized drawings.
+
 Overture Maps Foundation places, release 2026-11-18.0, filtered to public points of interest in Buenos Aires. Source attribution and notices at https://overturemaps.org/attribution/ and https://docs.overturemaps.org/guides/places/
 Data providers include Meta, Microsoft, Foursquare and other Overture contributors.
 CDLA-Permissive-2.0 https://cdla.dev/permissive-2-0/
