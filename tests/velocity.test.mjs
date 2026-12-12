@@ -1,0 +1,136 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {airspeed,boostLimit,cruiseLimit,fly,initial} from '../src/flight.ts'
+import {aerialView,flightPriority} from '../src/stream-work.ts'
+import {guide} from '../src/guide.ts'
+import {FlightView} from '../src/flight-view.ts'
+import {FlightResolution} from '../src/flight-resolution.ts'
+import {Engine} from '../src/audio.ts'
+
+test('normal throttle, boost, coast, release and braking stay continuous at both limits',()=>{
+  let v=initial().speed
+  for(let i=0;i<300;i++)v=airspeed(v,1,1/90)
+  assert.equal(v,cruiseLimit)
+  for(let i=0;i<300;i++)v=airspeed(v,1,1/90,true)
+  assert.equal(v,165)
+  assert.equal(airspeed(v,0,.1,true),v)
+  const taper=airspeed(v,1,.1,false)
+  assert.ok(taper>161&&taper<165)
+  assert.ok(airspeed(v,-1,.1)<taper)
+  for(let i=0;i<400;i++)v=airspeed(v,0,1/90)
+  assert.equal(v,55)
+  assert.equal(airspeed(15,-1,.1,true),15)
+})
+
+test('guided flight and manual turns respond to boost, while forced return eases off',()=>{
+  const s=initial()
+  let travel=0
+  for(let i=0;i<1200;i++)travel=guide(s,travel,1/300,1,true)
+  assert.equal(s.speed,boostLimit)
+  const before=s.yaw,throttle={turn:1,lift:0,gas:1,boost:true}
+  for(let i=0;i<150;i++)fly(s,throttle,1/300,false)
+  assert.ok(s.yaw>before&&s.bank>.6)
+  assert.equal(s.speed,boostLimit)
+  fly(s,throttle,1/300,true)
+  assert.ok(s.speed<boostLimit)
+})
+
+test('load the current sector and forward corridor first, including after a U-turn',()=>{
+  const s={...initial(),x:0,z:0,yaw:0,speed:165}
+  const score=()=>flightPriority(s,(id,x,z)=>Math.hypot(x,id-z))
+  assert.equal(score()(0),0)
+  assert.ok(score()(-500)<score()(260))
+  s.yaw=Math.PI
+  assert.ok(score()(500)<score()(-260))
+  s.pitch=Math.PI/2
+  assert.ok(score()(500)>score()(-260))
+})
+
+test('detail switching has separate thresholds for approaches and departures',()=>{
+  const s={...initial(),speed:55}
+  assert.equal(aerialView(s,false),true)
+  s.y=30
+  assert.equal(aerialView(s,true),true)
+  assert.equal(aerialView(s,false),false)
+  s.y=20
+  assert.equal(aerialView(s,true),false)
+  s.speed=165
+  assert.equal(aerialView(s,false),true)
+  assert.equal(aerialView(initial(),false),false)
+})
+
+test('a single stall does not switch resolution, sustained pressure does, HUD-sized screens stay native',()=>{
+  const q=new FlightResolution()
+  let now=0
+  const frame=(ms,active=true,area=1920*1080)=>q.sample(now+=ms,active,area)
+  for(let i=0;i<96;i++)assert.equal(frame(i===9?95:16.7),1)
+  for(let i=0;i<48;i++)frame(34)
+  const scale=frame(34)
+  assert.ok(scale>=.75&&scale<.8)
+  for(let i=0;i<300;i++)assert.equal(frame(16.7),scale)
+  for(let i=0;i<120;i++)frame(16.7)
+  assert.equal(frame(16.7),1)
+  for(let i=0;i<50;i++)frame(34)
+  assert.equal(frame(34),scale)
+  assert.equal(frame(34,false),1)
+  for(let i=0;i<120;i++)assert.equal(frame(34,true,1280*720),1)
+})
+
+test('camera responds consistently at 30 and 120 Hz and respects cockpit, scout and reduced motion',()=>{
+  const s={...initial(),speed:165,bank:.84}
+  const view=new FlightView(),other=new FlightView()
+  assert.equal(view.fov(false,0,false),54)
+  for(let i=0;i<30;i++)view.update(s,1/30,false,false)
+  for(let i=0;i<120;i++)other.update(s,1/120,false,false)
+  assert.ok(Math.abs(view.speed-other.speed)<.0001)
+  assert.ok(Math.abs(view.lead-other.lead)<.0002)
+  assert.ok(view.lead>0&&view.lead<.061)
+  assert.ok(view.fov(false,0,false)>61.5&&view.fov(false,0,false)<=62)
+  assert.equal(view.fov(false,1,false),54)
+  assert.equal(view.fov(true,2,true),63)
+  s.bank=-.84
+  for(let i=0;i<10;i++)view.update(s,1/30,false,false)
+  assert.ok(view.lead<0)
+  view.update(s,1/60,false,true)
+  assert.equal(view.fov(false,0,false),54)
+  assert.equal(view.lead,0)
+})
+
+test('wind and engine rise smoothly with airspeed and the master gain stays muted on pause or sound off',()=>{
+  const previous=globalThis.AudioContext
+  const gains=[]
+  const param=()=>({value:0,setTargetAtTime(value,time,ramp){assert.ok(ramp>0);this.value=value}})
+  const node=()=>({connect(other){return other},start(){},setPeriodicWave(){},frequency:param()})
+  let motor,filter
+  globalThis.AudioContext=class {
+    currentTime=0
+    sampleRate=500
+    createGain(){const gain=Object.assign(node(),{gain:param()});gains.push(gain);return gain}
+    createOscillator(){return motor=node()}
+    createBiquadFilter(){return filter=node()}
+    createPeriodicWave(){}
+    createBuffer(){return {getChannelData:()=>new Float32Array(1500)}}
+    createBufferSource(){return node()}
+    resume(){}
+  }
+  try{
+    const sound=new Engine()
+    sound.update(55,true)
+    assert.equal(gains.length,0)
+    sound.toggle()
+    const [master,wind]=gains
+    sound.update(27,true)
+    const pitch=motor.frequency.value,level=wind.gain.value,low=filter.frequency.value
+    sound.update(165,true)
+    assert.ok(master.gain.value>0&&master.gain.value<.16)
+    assert.ok(motor.frequency.value>pitch&&wind.gain.value>level&&filter.frequency.value>low)
+    sound.update(165,false)
+    assert.equal(master.gain.value,0)
+    sound.toggle()
+    sound.update(165,true)
+    assert.equal(master.gain.value,0)
+  }finally{
+    if(previous===undefined)delete globalThis.AudioContext
+    else globalThis.AudioContext=previous
+  }
+})
