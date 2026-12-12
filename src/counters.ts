@@ -14,9 +14,9 @@ const steel='#9fa6a6',shade='#262b31',glass='#223545',white='#edece7',red='#d327
 // Category checks prevent a cosmetics counter, a veterinary clinic or a
 // clothing shop with a supermarket's name from getting unrelated graphics.
 export function counterType(brand:string|undefined,category:string,use:string,inventory:Finish):Counter|undefined{
-  if(brand==='farmacity'||brand==='farmaplus')return 'farmacia'
-  if(brand==='jevi'||brand==='open'||brand==='k365')return 'kiosco'
-  if(brand==='dia'||brand==='carrefour'||brand==='disco'||brand==='coto')return 'autoservicio'
+  if(brand==='farmacity'||brand==='farmaplus'||brand==='dr')return 'farmacia'
+  if(brand==='jevi'||brand==='open'||brand==='k365'||brand==='m24')return 'kiosco'
+  if(brand==='dia'||brand==='carrefour'||brand==='disco'||brand==='coto'||brand==='tendy')return 'autoservicio'
   if(brand)return
   if(category==='pharmacy'||!category&&use==='FARMACIA Y PERFUMERIA')return 'farmacia'
   if(category==='kiosk'||category==='convenience'&&inventory==='kiosk'||!category&&(use==='KIOSCO'||use==='MAXIKIOSCO'))return 'kiosco'
@@ -125,7 +125,7 @@ function pharmacyBay(s:Shop,x:number,index:number,accent:string){
     const side=x<0?1:-1
     const u=x+side*span*.214,v=1.318+((seed>>>8)%3)*.082
     const w=Math.min(.764,span*.412),height=Math.min(w*1.21,top-.94)
-    const kind:Print=brand?index%2?'belleza':'piel':index%2?'recetas':'turnos'
+    const kind:Print=brand&&brand!=='dr'?index%2?'belleza':'piel':index%2?'recetas':'turnos'
     b(u,v,.298,w+.046,height+.039,.061,white)
     print(u,v,.337,w,height,kind)
     b(x,.896,.292,span,.063,.041,accent)
@@ -218,8 +218,8 @@ export function counterWindows(s:Shop){
   if(site===2133&&w>6.3){riobamba(s);return}
   const pharmacy=counter==='farmacia',kiosk=counter==='kiosco',city=brand==='farmacity'
   const dia=brand==='dia',dark=site===2142||site===28001||site===2746
-  const trim=city||brand==='farmaplus'?white:pharmacy?'#7b8988':dark?'#464644':kiosk?'#36353a':steel
-  const accent=city?'#ed5828':brand==='farmaplus'?'#20a4b4':pharmacy?'#1d8367':brand==='carrefour'?'#668347':base
+  const trim=brand==='dr'?base:city||brand==='farmaplus'?white:pharmacy?'#7b8988':dark?'#464644':kiosk?'#36353a':steel
+  const accent=city?'#ed5828':brand==='farmaplus'?'#20a4b4':pharmacy&&brand!=='dr'?'#1d8367':brand==='carrefour'?'#668347':base
   const frame=city?'#76a142':dark?'#444240':trim
   b(0,top*.5+.06,.037,w,top+.132,.244,shade)
   if(dia){

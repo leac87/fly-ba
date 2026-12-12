@@ -1,6 +1,7 @@
 // Shop names come from the directory. Draw small original signs in the
 // shared vector atlas so even dense commercial streets use a single batch.
 import {arches} from './arches.ts'
+import {discSigns,localMatch,localPanel,roundShop} from './local-shops.ts'
 import type {Finish} from './displays'
 
 // A surveyed parcel can contain several different businesses or an older
@@ -197,7 +198,9 @@ export function shopStyle(key:string,category=''){
   }
   if(category&&category!=='fuel'&&['shell','puma energy','aca','gulf','axion','ypf'].includes(key))return
   if(category&&key==='365'&&!['kiosk','convenience'].includes(category))return
-  if(!Object.hasOwn(matches,key))return
+  if(category==='bank'&&key==='patagonia')key='banco patagonia'
+  if((category==='laundry'||category==='laundromat')&&key==='lave rap')key='laverap'
+  if(!Object.hasOwn(matches,key))return localMatch(key,category)
   const id=matches[key], [base,ink]=styles[id]
   return {id,base,ink}
 }
@@ -220,6 +223,7 @@ function drawCross(c:Ctx,x:number,y:number,s:number,color:string){
   c.fillRect(x-s/6,y-s/2,s/3,s)
 }
 export function emblem(c:Ctx,id:string,x:number,y:number){
+  if(roundShop(c,id,x,y))return
   c.save();c.translate(x,y)
   const ink=styles[id]?.[1]||'#ffffff'
   switch(id){
@@ -338,7 +342,9 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
 }
 
 export const blades=new Set(['chemist','farmacity','carrefour','dia','loteria','nacion','coto','bbva','santander','galicia','havanna','cafe','bonafide','open','ypf','mcd','burger','icbc','macro','credicoop','farmaplus','leble','ugis','big','k365','shell','axion','gulf','aca','puma'])
+for(const id of discSigns)blades.add(id)
 export function signFace(c:Ctx,id:string,width:number,name:string,site?:number){
+  if(localPanel(c,id,width,site))return
   const [base,ink]=styles[id]
   const center=width/2
   if(id==='dia'){
