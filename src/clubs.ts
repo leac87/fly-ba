@@ -28,11 +28,12 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
     kit.cap(p,H,steel)
     kit.solids.push({x:cx,z:cz,rotation:a,w:Math.hypot(w,d),d:Math.hypot(w,d),h:H+rise,outline:[H*2,0,...p.map(v=>v/2)]})
   }
-  let mainEdge=0
-  if(movistar){
-    // The curved arena frontage was split into short segments by the survey.
-    // Allow a single wordmark at the centre of each long exposed side.
-    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)mainEdge=Math.max(mainEdge,Math.hypot(p[i]-p[j],p[i+1]-p[j+1])/4)
+  if(movistar&&!near){
+    // One continuous marquee straddles the two slightly angled sections
+    // along the main forecourt, where the footprint changes direction.
+    const x=-6015.85,z=-1318.58,r=.682
+    local(kit,x,z,r)(0,5.84,.737,25.942,2.735,.83,accent)
+    kit.logo(name,x+1.232*Math.sin(r),5.84,z+1.232*Math.cos(r),25,2.281,r,paper)
   }
   // Folded metal shell across the full span of the hall.
   const steps=luna?32:20
@@ -69,7 +70,7 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
       b(0,fascia,.68,len+.23,.55,1.91,trim)
       b(0,H-.42,.12,len+.12,.77,.61,trim)
       b(0,H*.63,.117,len,.51,.26,accent)
-      if(len>Math.min(25,w*.64)&&(!movistar||len>mainEdge*.77)){
+      if(!movistar&&len>Math.min(25,w*.64)){
         const width=Math.min(luna?21:25,len*.73)
         b(0,fascia+1.31,.51,width+.61,2.71,.63,accent)
         kit.logo(name,x+.91*s,fascia+1.31,z+.91*c,width,2.3,r,paper)
