@@ -5,20 +5,6 @@ import {fill} from './signage'
 export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'
 const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics']
 const rows=types.length*2/8
-export function merchandise(tag:string):Finish{
-  if(/\b(bank|banco|bbva|santander|credicoop|banking)\b/.test(tag))return 'bank'
-  if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
-  if(/electrodom|celular|telefonia|appliance|electronica|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
-  if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
-  if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
-  if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
-  if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
-  if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'
-  if(/coffee|cafe|bar |parrill|restaura|dining|pizza|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald/.test(tag))return 'coffee'
-  if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|sandwich|pet shop|bazar|fiambr/.test(tag))return 'market'
-  return 'lounge'
-}
-
 let material:T.MeshLambertMaterial|undefined
 function displays(){
   const size=384
