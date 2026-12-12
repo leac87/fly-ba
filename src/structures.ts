@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Surfaces} from './city'
 import {Batch,paint,panel} from './shapes'
 import {dockside,legislature,postal} from './masonry'
+import {greenPlaces,garden,vaultGroups,crypts} from './gardens'
 import {ironwork,portales} from './ironwork'
 import {architecture,classic} from './architecture'
 import {sports,club} from './clubs'
@@ -9,7 +10,7 @@ import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
 
 export interface Structure {
-  x:number;z:number;reach?:number
+  x:number;z:number;reach?:number;closeOnly?:boolean
   draw:(kit:StructureKit,near:boolean)=>void
 }
 function build(spec:Structure,solids:Solid[],near:boolean){
@@ -54,12 +55,14 @@ function release(group:T.Group){
 }
 export function structures(parent:T.Group,solids:Solid[]){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
+  greenPlaces.forEach(({x,z,reach},i)=>list.push({x,z,reach,draw:(kit,near)=>garden(i,kit,near)}))
+  for(const {x,z,items} of vaultGroups)list.push({x,z,reach:-227,closeOnly:true,draw:kit=>crypts(kit,items,true)})
   portales.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>ironwork(i,kit,near)}))
   architecture.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near)}))
   sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{
-    const base=build(spec,solids,false)
+    const base=spec.closeOnly?new T.Group():build(spec,solids,false)
     parent.add(base)
     return {spec,base,close:null as T.Group|null}
   })
