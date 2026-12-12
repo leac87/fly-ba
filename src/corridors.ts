@@ -133,15 +133,30 @@ const ash='#8c8276'
 // Centre islands follow the two carriageways, with a break at each cross
 // street. The camera can follow the uninterrupted spine of the promenade.
 const islands=[[-7695,-6522,-7787,-6505],[-7799,-6503,-7885,-6487],[-7898,-6485,-7984,-6468],[-7996,-6466,-8081,-6450],[-8093,-6448,-8178,-6432],[-8190,-6430,-8275,-6414],[-8287,-6412,-8372,-6396],[-8384,-6394,-8453,-6381]]
+// Some mapped palms are centred on the pavement polygon. Put their
+// trunks on the verge so the centre path stays walkable between crossings.
+export function boulevardTree(x:number,z:number){
+  if(x< -8460||x> -7690||z< -6530||z> -6370)return
+  for(const [x1,z1,x2,z2] of islands){
+    if(x>x1||x<x2)continue
+    const t=(x-x1)/(x2-x1),offset=z-z1-(z2-z1)*t
+    if(Math.abs(offset)>2.12)return
+    const bay=Math.floor(t*6)
+    const u=(.5-t)*Math.hypot(x1-x2,z2-z1)
+    const a=Math.atan2(z2-z1,x1-x2)
+    // Each bay has a seat on one side and low planting on the other.
+    return local((x1+x2)/2,(z1+z2)/2,a,u,bay%2?4.28:-4.28)
+  }
+}
 export const boulevard=islands.map(([x1,z1,x2,z2],index)=>{
   const x=(x1+x2)/2,z=(z1+z2)/2,a=Math.atan2(z2-z1,x1-x2),w=Math.hypot(x2-x1,z2-z1)
   return {x,z,reach:-65,draw(k:StructureKit,near:boolean){
     const {block:b,post}=face(k,x,z,a)
     if(!near){
-      b(0,.162,0,w,.104,12.16,'#86a956')
-      for(const e of [-1,1])b(0,.177,e*6.125,w,.139,.175,'#b7b19e')
-      b(0,.173,0,w,.128,3.12,'#cdad80')
-      for(const e of [-1,1])b(0,.236,e*1.592,w,.121,.166,'#d7cbb6')
+      b(0,.204,0,w,.129,12.16,'#86a956')
+      for(const e of [-1,1])b(0,.208,e*6.125,w,.184,.175,'#b7b19e')
+      b(0,.224,0,w,.14,3.12,'#cdad80')
+      for(const e of [-1,1])b(0,.261,e*1.592,w,.132,.166,'#d7cbb6')
       return
     }
     for(let i=0;i<6;i++){
@@ -162,7 +177,7 @@ export const boulevard=islands.map(([x1,z1,x2,z2],index)=>{
     for(const e of [-1,1]){
       const u=e*(w/2-.45)
       for(let j=-2;j<=2;j++)post(u,.538,j*.689,.073,.594,iron)
-      for(let j=0;j<4;j++)b(u-e*(j+.5)*.394,.246,0,.168,.025,3.04,cream)
+      for(let j=0;j<4;j++)b(u-e*(j+.5)*.394,.302,0,.168,.025,3.04,cream)
     }
   }}
 })

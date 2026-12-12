@@ -28,7 +28,7 @@ const shots:Shot[]=[
   ['D22','Cementerio de Recoleta','Pórtico de la Recoleta',-865,-1893,-843,-1884,-1.183,.151],
   ['D23','Facultad de Derecho · Columnata','UBA · Figueroa Alcorta',-846,-2364,-886,-2309,.627,.162],
   ['D24','Floralis Genérica · Pétalos','Plaza de las Naciones Unidas',-1017,-2499,-993,-2467,-.643,.24,'Flor de Tays Flor de Thays'],
-  ['D25','Bosques de Palermo · Lago','Parque Tres de Febrero',-3152,-3942,-3153,-3897,-.671,-.141,'Rosedal',4],
+  ['D25','Bosques de Palermo · Lago','Parque Tres de Febrero',-3152,-3942,-3153,-3897,-.671,-.245,'Rosedal',4],
   ['D26','Planetario Galileo Galilei','Bosques de Palermo',-2573,-3915,-2556,-3869,-.359,.253],
   ['D27','Monumento a Urquiza','Figueroa Alcorta y Sarmiento',-2597,-3703,-2607,-3680,.41,.255,'monumentos por figueroa alcorta'],
   ['D28','Monumento a Artigas','Av. Figueroa Alcorta',-1346,-2486,-1356,-2469,.536,.217,'monumentos por figueroa alcorta'],
