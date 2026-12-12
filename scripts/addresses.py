@@ -21,7 +21,7 @@ def main():
         batch=json.load(gzip.open(path))
         changed=False
         for row in batch[1]:
-            x,z,a,w,kind,num,index,road,h,corner,smp=row
+            x,z,a,w,kind,num,index,road,h,corner,smp=row[:11]
             if not smp:continue
             numbers=uses.get((smp,street[road]),set())
             # A parcel can have street numbers on several sides. Avoid
@@ -30,6 +30,10 @@ def main():
             if index>=0:
                 site=data['places'][index]
                 address=site[4]
+                # Many official school records use surname-first street names.
+                if site[5]==1:
+                    name=re.match(r'^(.*?),\s*([^,\d]+?)\s+(\d+)\b',address)
+                    if name:address=name[2]+' '+name[1]+' '+name[3]
             exact=re.fullmatch(r'(.+?)\s+(\d{1,5})',address.strip())
             correct=int(exact[2]) if exact and key(exact[1])==street[road] else -1
             # Never show a house number on the other street at a corner.
