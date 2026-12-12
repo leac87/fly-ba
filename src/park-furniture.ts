@@ -77,12 +77,12 @@ function court({box,line,arc,hoop,post}:Frame,kind:string,w:number,d:number,near
       }
     }
   }else if(kind==='basket'){
-    if(!near){
+    if(!near&&d>=18){
       line(0,0,w,.103)
       arc(0,0,Math.min(1.8,w*.109))
     }
     for(const e of [-1,1]){
-      if(d<18&&e>0)continue
+      if(d<18&&e<0)continue
       const deep=Math.min(5.79,d*.342),key=Math.min(4.9,w*.42)
       if(!near){
         line(0,e*(end-deep),key,.102)
