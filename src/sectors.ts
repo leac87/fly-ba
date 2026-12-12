@@ -733,7 +733,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     // block leaves collision range it can stay on screen without a gap.
     if(!building&&loading.size<2)district.step(deadline,id=>loaded.has(id)?
       s.y<720&&distance(id,s.x,s.z)<275:want.includes(id))
-    const needsShadow=changed;changed=false
+    const needsShadow=district.shadows(s)||changed;changed=false
     return needsShadow
   }
   function collision(s:State){
