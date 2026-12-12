@@ -4,7 +4,7 @@ Explore the 48 barrios by plane or step down to eye level. Open **dist/Fly-BA.ht
 
 Press **Space** to start the [flight from the Obelisco to Salesforce](Vuelo-Corrientes.png) at Juana Manso 999. The route follows Corrientes and Diagonal Norte, then crosses Plaza de Mayo, Casa Rosada and Puente de la Mujer. Steer to take over.
 
-Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select a result or tap the map and choose Street (1.75 m), Rooftops (135 m), Skyline (700 m) or City (3,000 m). At an aerial starting point, press **Space** to move. Altitude is measured above the local terrain up to 3,500 m. The clearance reading changes as a level aircraft passes from the higher ground at the Obelisco towards Puerto Madero. The assisted route and pedestrian view follow the slope.
+Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select any result or tap the map, then choose **Fly here**. The flight altitude starts at **Rooftops** (135 m). Pick **Skyline** (700 m) or **City** (3,000 m) for a higher approach. Explore remembers that choice between destinations. Press **Space** to move. For a closer look, use the separate **Street view**, **Open view** or **Visit platform** button. Altitude is measured above the local terrain up to 3,500 m. The clearance reading changes as a level aircraft passes from the higher ground at the Obelisco towards Puerto Madero. The assisted route and pedestrian view follow the slope.
 
 Choose **All → Buenos Aires en detalle** for [40 close and elevated views](DETALLE.md). Try **D02** and **D03** for both sides of Juana Manso 999, **D07** for the walk from Cabildo, **D12** for Salta 668 or **D35** and **D36** for the two stadiums from above. Select **Open view**. Press **F** again to resume the list. [Browse the full-size WebGL gallery](Detalle.html) or see the contact sheets for [D01–D20](Detalle-A.png) and [D21–D40](Detalle-B.png).
 
@@ -60,7 +60,7 @@ The tower collection uses individual footprints, heights and façade designs. So
 
 ## Vidrieras
 
-Press **F**, choose **All** and select **Vidrieras**. The [48 stops](RETAIL.md) include one shop in each barrio. Try **Vidrieras Flores**, **Vidrieras Cuenca** or **Vidrieras El Celu**. Choose **Explore at street level** to start outside the shop. Reopen **F** to return to the list. Search without the prefix to find earlier listings as well.
+Press **F**, choose **All** and select **Vidrieras**. The [48 stops](RETAIL.md) include one shop in each barrio. Try **Vidrieras Flores**, **Vidrieras Cuenca** or **Vidrieras El Celu**. Choose **Street view** to start outside the shop. Reopen **F** to return to the list. Search without the prefix to find earlier listings as well.
 
 Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensaimada** and the produce crates at **Verdulería Juana**. [View twelve shopping streets](Shopping-views.png) or [compare four streets before and after](Street-upgrade-views.png).
 
@@ -78,7 +78,7 @@ The game also shows 84,903 open surfaces on 79,559 housing parcels after subtrac
 
 ## Comercios
 
-Press **F**, choose **All** and select **Comercios** for one shop in each of the 48 barrios. Try **Farmacias Caballito**, **Kioscos Palermo Santa Fe**, **Supermercados Riobamba 1014** or **Comercios Corrientes 1974**. Select a result and choose **Explore at street level**. Reopen **F** to return to your results.
+Press **F**, choose **All** and select **Comercios** for one shop in each of the 48 barrios. Try **Farmacias Caballito**, **Kioscos Palermo Santa Fe**, **Supermercados Riobamba 1014** or **Comercios Corrientes 1974**. Select a result and choose **Street view**. Reopen **F** to return to your results.
 
 Look for the paired arches and online pickup panel on Riobamba, the neighboring grocers on Corrientes and the drinks fridges on Santa Fe. [See sixteen street views](Locales.png) or follow the [first](Comercios-A.png) and [second](Comercios-B.png) halves of the route.
 
@@ -96,7 +96,7 @@ The fitter checks the base against road strips, bus paths, street furniture, mod
 
 ## Escuelas por barrio
 
-Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Explore at street level**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street**.
+Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Street view**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street view**.
 
 [Preview twelve entrances](School-views.png) or open the [guide to 53 schools](SCHOOLS.md) for the 48 stops and five more locations. Look for the steps and medallions of Presidente Roca on Libertad, the brick wings of Otto Krause on Paseo Colón and the painted street wall of Martín Fierro on Arregui. The designs draw on [historical municipal photographs](https://servicios.usig.buenosaires.gob.ar/) dated 1996–2010 for 52 of the designs and an [exterior photograph of Otto Krause](https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/) for the other one. The sources show selected portions of each property. The present-day entrance and paint can differ.
 
@@ -104,7 +104,7 @@ Of the 1,814 campus profiles, 1,330 match a surveyed building edge. The others u
 
 ## Miradores
 
-Press **F**, keep **All** selected and search **Miradores**. Select a view, then **Open view**. The camera starts at the height shown in the result. Drag to look around, use **Q / E** to descend or rise, and press **V** to take over in the plane. Choosing a flight altitude instead of **View** starts a normal approach.
+Press **F**, keep **All** selected and search **Miradores**. Select a view, then **Open view**. The camera starts at the height shown in the result. Drag to look around, use **Q / E** to descend or rise, and press **V** to take over in the plane. Choose **Fly here** for a normal approach at the selected altitude.
 
 - [Balconies, façades and roofs](Upper-views.png) covers V01–V16. Try **V03** on Callao, **V06** on Avenida de Mayo, **V08** on Corrientes or **V16** above Villa Santa Rita.
 - [Aerial views](Skyline-views.png) covers V17–V24. Look down 9 de Julio at **V17**, visit La Bombonera at **V18** and El Monumental at **V19**, or see the city from 3,100 m at **V24**.
@@ -132,7 +132,7 @@ A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers
 
 ## Bares notables and sidewalk cafés
 
-[Compare 16 street views](Cafe-views.png). Press **F**, select **All**, search **bares notables** and choose **Street**. Narrow the list with a barrio such as **notables San Telmo**. The 74 historic cafés span 24 barrios. Try **La Poesía** (P2574) for the corner on Chile, **Las Violetas** (P2575) for stained glass and arches, **El Banderín** (P15050) for football pennants or **El Viejo Buzón** (P22790) for the red letterbox. **Bar notable 9 de Julio** separates the café from the avenue and the Subte station.
+[Compare 16 street views](Cafe-views.png). Press **F**, select **All**, search **bares notables** and choose **Street view**. Narrow the list with a barrio such as **notables San Telmo**. The 74 historic cafés span 24 barrios. Try **La Poesía** (P2574) for the corner on Chile, **Las Violetas** (P2575) for stained glass and arches, **El Banderín** (P15050) for football pennants or **El Viejo Buzón** (P22790) for the red letterbox. **Bar notable 9 de Julio** separates the café from the avenue and the Subte station.
 
 The selection matches 74 entries from the [city’s cultural spaces register](https://data.buenosaires.gob.ar/dataset/espacios-culturales) to existing locations. Café Tortoni keeps its dedicated model. The other 73 use a new family of fronts with individual names and palettes, shared interiors and selected custom details. Lettering, colors, window divisions and furniture are artistic interpretations. The records span different years. See the [city guide to bares notables](https://turismo.buenosaires.gob.ar/es/article/bares-notables) for background.
 
@@ -140,7 +140,7 @@ The city has 4,701 outdoor tables at 2,121 game locations in all 48 barrios. Of 
 
 ## Calesitas and neighborhood parks
 
-[See 20 views of the new scenery](Neighborhood-views.png). Press **F**, choose **All** and search for **calesitas**. Select **Street** at **C36** for the two-level Carrousel Siglo XVIII, **C40** for Parque Las Heras, **C55** for Parque Lezama or **C58** for Parque Rivadavia. Try **Calesita Elsa** in Belgrano or **Calesita Tatín** in Parque Chacabuco. The map shows the search matches. Move closer to see the horses, cars, biplanes, ducks, carriages and small painted panels. The ring by the entrance is a nod to the [sortija](https://www.buenosaires123.com.ar/paseos/calesitas.html).
+[See 20 views of the new scenery](Neighborhood-views.png). Press **F**, choose **All** and search for **calesitas**. Select **Street view** at **C36** for the two-level Carrousel Siglo XVIII, **C40** for Parque Las Heras, **C55** for Parque Lezama or **C58** for Parque Rivadavia. Try **Calesita Elsa** in Belgrano or **Calesita Tatín** in Parque Chacabuco. The map shows the search matches. Move closer to see the horses, cars, biplanes, ducks, carriages and small painted panels. The ring by the entrance is a nod to the [sortija](https://www.buenosaires123.com.ar/paseos/calesitas.html).
 
 The 65 outdoor scenes span 37 neighborhoods. They draw on [Buenos Aires cultural spaces](https://data.buenosaires.gob.ar/dataset/espacios-culturales), [the historic inventory](https://www.cedom.gob.ar/legislacion/normas/leyes/RepoLeyes/anexos/al2554.html), [park records](https://data.buenosaires.gob.ar/dataset/calesitas) and [OpenStreetMap](https://www.openstreetmap.org/copyright). The rides evoke different years. Their decoration, equipment, mechanisms and operating status are interpretations. Two are stationary. The three locations with GCBA identifiers in `src/calesitas.json` use approximate cultural registry points. Several other centers are adjusted within the mapped grounds for walls and curb clearance. This collection excludes unconfirmed indoor locations.
 
@@ -170,7 +170,7 @@ The [GCBA access register](https://data.buenosaires.gob.ar/dataset/bocas-subte) 
 
 ## Colectivos
 
-[See buses in 16 different street scenes](Colectivo-views.png). In **Explore**, select **All**, type **Línea 59 Munro**, choose the result, then choose **Street**. The doors open at the platform with the Obelisco behind the bus. Look for **Línea 29 La Boca** by the transporter bridge, **Línea 151 Saavedra** beside Congreso or **bus 152** in Retiro and Monserrat. Try **colectivo Caballito** for selected stops in a neighborhood. The turquoise line on the map shows the portions of that route used in the game.
+[See buses in 16 different street scenes](Colectivo-views.png). In **Explore**, select **All**, type **Línea 59 Munro**, choose the result, then choose **Street view**. The doors open at the platform with the Obelisco behind the bus. Look for **Línea 29 La Boca** by the transporter bridge, **Línea 151 Saavedra** beside Congreso or **bus 152** in Retiro and Monserrat. Try **colectivo Caballito** for selected stops in a neighborhood. The turquoise line on the map shows the portions of that route used in the game.
 
 The network uses 230 selected [OpenStreetMap route relations](https://www.openstreetmap.org/copyright) for 118 line numbers. There is one launch per relation, covering all 48 barrios. The 8,764 stop calls include repeated visits to the same physical stop by different services. The game uses 493 separate street-level stretches. It omits motorway, tunnel and bridge sections, gaps in the extract and portions too close to surveyed buildings. Buses appear and leave at the ends of these stretches. Their acceleration, spacing, doors, timetables and traffic are illustrative. The designs draw on the [city's vehicle lettering and fileteado guidelines](https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MMIGC-SECT-117-26-ANX.pdf#page=4) and [Metrobus Norte route colors](https://moovitapp.com/index/public-transit-maps?map=buenos_aires_north_metrobus.pdf#page=1). Colors and vehicle bodies vary in real life.
 
@@ -180,13 +180,13 @@ Lanes and shelters are estimates. Around the Obelisco the tracks curve on opposi
 
 [See the runway and terminal from 16 angles](Aeroparque-views.png). Press **F**, select **All**, search for **AEP**, select **Aeroparque Jorge Newbery**, choose **Take off** and press **Space**. The plane accelerates and climbs automatically for the first few seconds. Use **S** to brake during the roll or after a landing, and **W** to accelerate again. For a landing, approach along the centerline from either end, level the wings and descend gently at less than 42 m/s. These are arcade controls.
 
-Use **Street** with **AEP1** for the departures curb, **AEP2** for the control tower, **AEP3** for the boarding bridges, **AEP4** for the maintenance hangars and **AEP5** for runway 13/31. The departure curb starts at pedestrian height. The other viewpoints start higher to give a clear view of the airport.
+Use **Street view** with **AEP1** for the departures curb. Use **Open view** with **AEP2** for the control tower, **AEP3** for the boarding bridges, **AEP4** for the maintenance hangars and **AEP5** for runway 13/31. The departure curb starts at pedestrian height. The other viewpoints start higher to give a clear view of the airport.
 
 The airfield combines mapped taxiways, five aprons, 20 gate positions, ten passenger bridges and 15 hangars with 43 terminal and parking structure sections from the city survey. The [runway reconstruction](https://www.argentina.gob.ar/orsna/obras-en-aeropuertos-del-sna/aeroparque-0), [35 m control tower](https://www.argentina.gob.ar/transporte/obras-en-los-aeropuertos/aeroparque-jorge-newbery/nueva-torre-de-control), [northern apron](https://www.argentina.gob.ar/noticias/nueva-plataforma-norte-en-aeroparque) and [curbside shelters](https://www.aviacionline.com/aeroparque-se-renueva-mirando-hacia-las-vacaciones-de-invierno) informed the models. The runway measures about 2,665 m in the game’s projection. Its markings, the 20 parked aircraft, the moving airliner, taxi queue, signage and terminal details are illustrative. Some businesses listed at the airport appear on the outside of the terminal even if their actual counter is inside.
 
 ## Highways and river crossings
 
-[Preview the new viewpoints](Highway-views.png). Press **F**, select **All**, search by code or road name and choose **Street** to see an approach. For these twelve viewpoints the camera height follows the road or lookout. The three flight levels still use altitude above the city plane.
+[Preview the new viewpoints](Highway-views.png). Press **F**, select **All**, search by code or road name and choose **Open view** to see an approach. For these twelve viewpoints the camera height follows the road or lookout. The three flight levels still use altitude above the city plane.
 
 | Search | Approach | Search | Approach |
 | --- | --- | --- | --- |
@@ -230,7 +230,7 @@ See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-[See twelve houses and apartment entrances](Casas-views.png) and [compare four of the blocks from above](Casas-aerial-views.png). Press **F**, enter **Suárez 61** in La Boca, **Humboldt 665** in Villa Crespo, **Alberti 151** in Balvanera or **Saladillo 1673** in Mataderos. Choose **Surveyed parcel**, then **Street** or **Rooftops**. **H** opens the historical parcel viewer at street level where records are available. The pictures here show the game geometry in the software renderer. Live lighting, glass reflections, shadows and traffic differ.
+[See twelve houses and apartment entrances](Casas-views.png) and [compare four of the blocks from above](Casas-aerial-views.png). Press **F**, enter **Suárez 61** in La Boca, **Humboldt 665** in Villa Crespo, **Alberti 151** in Balvanera or **Saladillo 1673** in Mataderos. Choose **Surveyed parcel**, then **Street view** or **Fly here**. **H** opens the historical parcel viewer at street level where records are available. The pictures here show the game geometry in the software renderer. Live lighting, glass reflections, shadows and traffic differ.
 
 In the 48 barrios, the game draws 215,899 pedestrian entrances from 254,242 housing frontage records across 215,864 parcel codes. It also identifies 36,200 side walls and 2,133 garage-only returns. Windows, grilles or fences continue around the corner so that the same door and garage count do not repeat on every side. The alignment check lifts 10,595 fronts to a broader outer wall on the same parcel. It leaves the survey address for search unchanged. The counts measure placement, and some entrances may still be obscured.
 
@@ -295,7 +295,7 @@ At 13,899 intersections, two double-sided street signs share a post. The names, 
 People on the sidewalks and quays have varied clothing, postures and accessories. The figures are static and illustrative. The game switches from detailed people to simplified silhouettes in groups of 144 m, then hides these distant figures above the street. The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,010 retained cars and 91,724 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
-[Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
+[Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose **Street view** to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
 The 43,585 placement records produce 43,376 named signs in the regular street layer. The other three municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
 

@@ -295,11 +295,12 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   el('closeMap').onclick=leave
   dialog.oncancel=e=>{e.preventDefault();leave()}
-  function depart(mode:'fly'|'view'|'runway'){
+  type Departure='fly'|'view'|'runway'
+  function depart(mode:Departure){
     if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice))
     return travel(atlasPoint(choice,mode==='fly'?flightHeight:1.75,data))
   }
-  async function start(mode:Parameters<typeof depart>[0]){
+  async function start(mode:Departure){
     if(loading)return
     loading=go.disabled=visit.disabled=takeoff.disabled=stairs.disabled=true
     el('chosenInfo').textContent='Preparing scenery…'

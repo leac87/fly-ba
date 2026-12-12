@@ -8,7 +8,7 @@ const archive=JSON.parse(readFileSync(new URL('./school-records.json',import.met
 const guide=[
   '# Escuelas por barrio',
   '',
-  'Open **Explore** with **F**, choose **All** and select **Escuelas por barrio**. Each stop opens at eye level. Reopen the map to continue through the list. To visit a school by itself, search for its P number or name and choose **Street**.',
+  'Open **Explore** with **F**, choose **All** and select **Escuelas por barrio**. Choose **Street view** to start at eye level or **Fly here** for an aerial approach. Reopen the map to continue through the list. To visit a school by itself, search for its P number or name and choose **Street view**.',
   '',
   '[First 24 stops](Schools-A-views.png) · [Next 24 stops](Schools-B-views.png) · [Selected entrances](School-views.png)',
   '',
