@@ -270,7 +270,7 @@ At higher altitudes, 40 additional images at 6 m per pixel extend the landscape 
 | Space / Esc | Start, pause or resume | Pause or resume |
 | R | Reset to the Obelisco | Reset to the Obelisco |
 
-Release **W** to hold your speed in level flight. Slow down with **S** for tight turns and quick climbs or dives. The faster you fly, the more gradual the response to the same steering input.
+Hold **S** or the touch **−** button to slow to **2 km/h** for a close look around. Release the button to hold that speed in level flight. This works in both guided and manual flight. The faster you fly, the more gradual the response to the same steering input.
 
 **On touchscreens**, tap **Start flight** to follow the route. Drag anywhere on the lower part of the screen to take over. The stick starts where your thumb lands. Slide sideways to bank, up to climb or down to dive. Lift your thumb to level out. Drag the upper part of the screen to look around.
 

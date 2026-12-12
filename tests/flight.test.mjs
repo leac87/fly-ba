@@ -74,8 +74,8 @@ test('throttle and altitude limits',()=>{
   assert.equal(state.speed,boostLimit)
   assert.equal(state.y,HEIGHT_LIMIT)
   assert.equal(HEIGHT_LIMIT,3500)
-  run(state,{turn:0,gas:-1,lift:0},8)
-  assert.equal(state.speed,15)
+  run(state,{turn:0,gas:-1,lift:0},9)
+  assert.equal(state.speed*3.6,2)
 })
 test('ground, tower and nonrectangular footprint collision checks',()=>{
   const state={...initial(),x:0,z:0}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {airspeed,boostLimit,cruiseLimit,DEG,fly,initial} from '../src/flight.ts'
+import {airspeed,boostLimit,cruiseLimit,DEG,fly,initial,minSpeed} from '../src/flight.ts'
 import {aerialView,flightPriority} from '../src/stream-work.ts'
 import {guide} from '../src/guide.ts'
 import {FlightView} from '../src/flight-view.ts'
@@ -22,6 +22,24 @@ test('plain throttle reaches 800 km/h in guided and manual flight and coasts the
   }
 })
 
+test('guided and manual flight brake to 2 km/h and coast 5 metres in 9 seconds',()=>{
+  const guided=initial(),manual=initial()
+  let travel=0
+  const step=gas=>{
+    travel=guide(guided,travel,1/90,gas)
+    fly(manual,{turn:0,lift:0,gas},1/90,false)
+  }
+  for(let i=0;i<3*90;i++)step(-1)
+  const {x,z,y}=manual,start=travel
+  for(let i=0;i<9*90;i++)step(0)
+  for(const s of [manual,guided])assert.equal(s.speed*3.6,2)
+  assert.equal(manual.y,y)
+  assert.ok(Math.abs(Math.hypot(manual.x-x,manual.z-z)-5)<1e-6)
+  assert.ok(Math.abs(travel-start-5)<1e-6)
+  step(1)
+  for(const s of [manual,guided])assert.ok(s.speed>minSpeed)
+})
+
 test('boost shortens acceleration time and releasing Shift keeps the selected speed',()=>{
   let v=initial().speed
   assert.ok(airspeed(v,1,.1,true)>airspeed(v,1,.1))
@@ -29,9 +47,9 @@ test('boost shortens acceleration time and releasing Shift keeps the selected sp
   assert.equal(v,boostLimit)
   assert.equal(airspeed(v,1,.1,false),v)
   assert.equal(airspeed(v,0,.1,false),v)
-  for(let i=0;i<720;i++)v=airspeed(v,-1,1/90)
-  assert.equal(v,15)
-  assert.equal(airspeed(15,-1,.1,true),15)
+  for(let i=0;i<9*90;i++)v=airspeed(v,-1,1/90)
+  assert.equal(v,minSpeed)
+  assert.equal(airspeed(v,-1,.1,true),minSpeed)
 })
 
 test('guided flight and manual turns respond to boost, while forced return eases off',()=>{
@@ -53,6 +71,16 @@ function maneuver(s,turn,lift,seconds){
   for(let i=0;i<steps;i++)fly(s,input,seconds/steps,false)
   return s
 }
+
+test('sightseeing turns stay as controllable at 2 km/h as at 54 km/h',()=>{
+  for(const direction of [-1,1]){
+    const turn=speed=>maneuver({...initial(),bank:0,yaw:0,speed},direction,0,.5)
+    const slow=turn(minSpeed)
+    assert.ok(slow.yaw*direction>0)
+    assert.equal(slow.yaw,turn(15).yaw)
+    assert.equal(slow.speed,minSpeed)
+  }
+})
 
 test('left, right, climb and dive inputs taper progressively with airspeed',()=>{
   for(const direction of [-1,1]){
