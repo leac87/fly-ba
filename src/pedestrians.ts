@@ -1,9 +1,45 @@
-import {random,type Batch} from './shapes'
+import {Group,LOD} from 'three'
+import {random,Batch} from './shapes'
 
 const denim=['#39475b','#444044','#305476','#5b6a71','#333439','#887565']
 const leather=['#582e23','#443533','#232832','#e4ddca']
 const mugs=['#853938','#2c525e','#d3d4bf','#8a674a']
 const trim='#ebe5d5',ink='#292c33'
+
+// Use one distance test per group of adjacent pedestrians, not one per person.
+// The transforms of the two groups cancel so the base of every figure stays
+// in world coordinates for the terrain shader.
+export function crowd(){
+  const cells=new Map<number,{x:number;z:number;near:Batch;far:Batch}>()
+  function add(...p:Parameters<typeof pedestrian> extends [Batch,...infer Rest]?Rest:never){
+    const [x,z,y,a,r,,,,hair]=p
+    const i=Math.floor(x/144),j=Math.floor(z/144),k=i*4096+j
+    if(!cells.has(k))cells.set(k,{x:(i+.5)*144,z:(j+.5)*144,near:new Batch(),far:new Batch()})
+    const {near,far}=cells.get(k)!
+    pedestrian(near,...p)
+    const coat=p[6]
+    far.box(x,y+.433*r,z,.334*r,.849*r,.196*r,denim[p[5]%denim.length],a)
+    far.box(x,y+1.148*r,z,.486*r,.642*r,.296*r,coat,a)
+    far.box(x,y+1.624*r,z,.224*r,.321*r,.238*r,hair,a)
+  }
+  function mount(parent:Group){
+    for(const {x,z,near,far} of cells.values()){
+      const lod=new LOD(),close=new Group(),distant=new Group()
+      lod.name='Peatones'
+      lod.position.set(x,0,z)
+      close.position.set(-x,0,-z)
+      distant.position.copy(close.position)
+      near.mount(close)
+      far.mount(distant,false)
+      lod.addLevel(close,0)
+      lod.addLevel(distant,171,.085)
+      lod.addLevel(new Group(),460,.085)
+      parent.add(lod)
+    }
+    cells.clear()
+  }
+  return {add,mount}
+}
 
 // Ground-relative figures, facing local +Z. Keep the pose generator
 // independent of the building and street seeds to preserve neighbouring bays.
