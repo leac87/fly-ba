@@ -2,7 +2,7 @@ import * as T from 'three'
 import {paint,random} from './shapes'
 import {upperArt} from './upper-art'
 
-// The first sixteen finishes use 12 bays × 16 levels. The final eight
+// The first sixteen finishes use 12 bays × 16 levels. The final twelve
 // give the street façades extra texture space with 8 bays × 8 levels.
 const masonry = [
   '#fff1cd','#f7d6b5','#f7f2df','#eedbc7',
@@ -14,7 +14,7 @@ const glass=['#32526b','#48687d','#63899b','#92acb3','#344b63','#728ca0','#a5b2b
 
 function makeAtlas() {
   const rng=random(72)
-  return paint(2048,3072,c=>{
+  return paint(2048,3584,c=>{
     function rect(x:number,y:number,w:number,h:number,color:string){
       c.fillStyle=color
       c.fillRect(x,y,w,h)
@@ -99,8 +99,8 @@ export class Walls {
   wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number,baseY=0,bays?:number,levels?:number) {
     const rows=style>=16?8:16,cols=style>=16?8:12
     const pad=.00054
-    const u=(style%4)/4+pad,v=1-Math.floor(style/4)/6-pad
-    const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(6*rows)+pad*2
+    const u=(style%4)/4+pad,v=1-Math.floor(style/4)/7-pad
+    const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(7*rows)+pad*2
     const base=this.positions.length/3
     this.positions.push(ax,baseY+h,az,ax,baseY,az,bx,baseY,bz,bx,baseY+h,bz)
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
@@ -125,7 +125,7 @@ export class Walls {
         '#include <begin_vertex>\n sight = position-cameraPosition;')
       shader.fragmentShader='varying vec3 sight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         #include <map_fragment>
-        if(vMapUv.y<.666667 && vMapUv.y>.5 && vMapUv.x<.75){
+        if(vMapUv.y<.714286 && vMapUv.y>.571429 && vMapUv.x<.75){
           vec3 v=normalize(sight);
           float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
           float shine=pow(1.-facing,2.)*.25+smoothstep(-.12,.54,v.y)*.38;
