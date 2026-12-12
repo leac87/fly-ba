@@ -4,6 +4,7 @@ import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {railways} from './railways'
+import {colectivos} from './colectivos'
 import {fountains} from './spray'
 import {airport} from './airport'
 import {terrain} from './ground'
@@ -105,6 +106,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const roads=terrain(city,data)
   const airfield=airport(city,solids)
   const water=fountains(city)
+  const bus=colectivos(city,data.buses!)
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
@@ -160,7 +162,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     airfield(time,s,scout)
     water(time,s)
     flags(time)
-    vehicles(time,s)
+    vehicles(time,s,bus.update(time,s))
     flow(time,s)
     railwayTraffic(time,s)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
@@ -205,6 +207,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
+  return {solids,render,busFocus:bus.focus,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
 }
 
