@@ -301,7 +301,7 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
-    const rideQuery=q.replace(/\b(?:calesitas?|carr?ou?s+el(?:es)?|carruseles|carousel|sortija)\b/g,' ').trim()
+    const rideQuery=q.replace(/\b(?:calesitas?|carr?o?us+el(?:es)?|sortija)\b/g,' ').trim()
     const looking=rideQuery!==q
     const tokens=rideQuery.split(/ +/)
     for(const {id,item,terms} of carouselViews){
