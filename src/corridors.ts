@@ -138,6 +138,8 @@ export const boulevard=islands.map(([x1,z1,x2,z2],index)=>{
   return {x,z,reach:-65,draw(k:StructureKit,near:boolean){
     const {block:b,post}=face(k,x,z,a)
     if(!near){
+      b(0,.162,0,w,.104,12.16,'#86a956')
+      for(const e of [-1,1])b(0,.177,e*6.125,w,.139,.175,'#b7b19e')
       b(0,.173,0,w,.128,3.12,'#cdad80')
       for(const e of [-1,1])b(0,.236,e*1.592,w,.121,.166,'#d7cbb6')
       return

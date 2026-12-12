@@ -23,7 +23,7 @@ import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
 import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
-import {corridor,upperCorridor} from './corridors'
+import {corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs} from './roofs'
 import {frontageSteps,signPages,type Sign} from './fronts'
@@ -130,10 +130,12 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       let along=(x-ax/4)*nz-(z-az/4)*nx
       if(depth>-.6&&depth<12&&Math.abs(along)<w/8+2){
         const curb=depth<4?2.48:Math.min(3.15,depth)
-        if(site>=0&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
+        if((site>=0||featureParcel(nearest[10]))&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
         x=ax/4+nx*curb+nz*along;z=az/4+nz*curb-nx*along
       }
     }
+    // The campus registry groups the Lima trees on the main entry axis.
+    if(u===-153&&v===2956)z=1490.5
     if(Math.abs(x+12308)<26&&Math.abs(z+499.75)<18){
       const u=(x+12308)*.83038-(z+499.75)*.55719
       const v=(x+12308)*.55719+(z+499.75)*.83038

@@ -180,6 +180,8 @@ export function lakeScenes(areas:Area[]){
       if(m%4===2)continue
       for(let j=0;j<w;j+=1.747){
         const u=j-w*.5,h=.224+.163*Math.cos(j+m)
+        const [rx,rz]=local(px,pz,a,u,0)
+        if(Math.hypot(rx+3134,rz+3915)<9)continue
         for(let i=-2;i<=2;i++)b(u+i*.163,.334+h,.051*Math.cos(i+j),.079,.424+h,.087,i%2?'#729346':'#949b47',0,0,i*.167)
       }
     }

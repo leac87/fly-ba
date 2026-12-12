@@ -377,6 +377,14 @@ export function stadium(index:number,kit:Kit,near:boolean){
       }
       for(const side of [-1,1]){
         if(!near){
+          // The corner access towers connect the private boxes to the end terraces.
+          box(39.94,15.49,side*58.57,9.89,30.96,5.42,blue)
+          wall(39.94,side*58.57,9.89,5.42,31,0)
+          for(let j=0;j<9;j++){
+            box(34.918,3.62+j*3.04,side*58.64,.19,2.165,3.93,glass)
+            box(34.78,2.361+j*3.04,side*58.64,.437,.356,5.36,j%3?main:gold)
+            box(39.94,3.62+j*3.04,side*61.303,8.962,1.53,.131,glass)
+          }
           box(27,(y+.9)/2,side*(halfZ+back-1),18,y+.9,2,main)
           box(35.3,(y+.9)/2,side*(halfZ+(front+back)/2),1.2,y+.9,back-front+1,blue)
           wall(27,side*(halfZ+(front+back)/2),18,back-front,y,0)

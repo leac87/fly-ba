@@ -1,5 +1,5 @@
 import outdoor from './gardens.json' with {type:'json'}
-import {closeViews} from './close-views.ts'
+import {detailView} from './close-views.ts'
 import airfields from './approaches.json' with {type:'json'}
 import rows from './catalog.json' with {type:'json'}
 import {simplify,type Destination} from './atlas.ts'
@@ -20,7 +20,7 @@ const viewpoints:Record<string,Destination['view']>={
   A12:[-272,-184,-1.397,0.236],
   A13:[644.4,706,-.793,.462],
   A14:[630,580,-0.03,0.484],
-  A15:closeViews[15].item.view,
+  A15:detailView('D16').view,
   A17:[709,841,-1.571,0.276],
   A22:[243.3,1.8,-.032,.321],
   A23:[-139,-514,-.215,.429],
@@ -44,9 +44,9 @@ const viewpoints:Record<string,Destination['view']>={
   B01:[1837,290,-1.433,0.645],
   B02:[978,-743,-0.19,0.599],
   B03:[180,-1627,-2.912,0.539],
-  B06:closeViews[0].item.view,
+  B06:detailView('D01').view,
   B08:[1420,-555,-2.489,.431],
-  B09:closeViews[1].item.view,
+  B09:detailView('D02').view,
   B16:[1678,-435,-1.016,0.532],
   B17:[1164,-419,-1.979,0.592],
   B20:[998,-667,1.876,0.623],
@@ -60,12 +60,12 @@ const viewpoints:Record<string,Destination['view']>={
   B49:[1600,317,-0.912,0.369],
   B50:[1616,809,-0.669,0.361],
   L01:[0,-51,Math.PI,.483],
-  L02:[-996,-2475,-.708,.294],
+  L02:detailView('D24').view,
   L03:[-2574,-3859,.018,.276],
   L04:[762,-1189,0.294,0.508],
   L05:[1567,633,-.566,.19],
   L06:[2122,3895,3.071,.409],
-  L07:[1547,4034,-1.311,.131],
+  L07:detailView('D21').view,
   L08:[803,561,1.559,0.159],
   L09:[851,560.8,-1.565,.408],
   L10:[913.45,563.7,1.22,0.182],
@@ -80,6 +80,7 @@ const viewpoints:Record<string,Destination['view']>={
   L19:[-3261,-2473,.748,.158],
   L20:[-3132,-3911,-.415,.124],
   L22:[-5083,-21.6,2.177,0.058],
+  L25:detailView('D09').view,
   L29:[-4698,-7190,-2.718,0.092],
   L33:[-6688.6,7078.32,2.941,0.315],
   L34:[-6689,7183,2.813,.464],
