@@ -8,9 +8,18 @@ import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
 import {guide,pathLength} from '../src/guide.ts'
 import {initial} from '../src/flight.ts'
-import {stadiumCounts,towerCounts} from '../scripts/detail-audit.mjs'
+import {stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('the remaining thirty sports sites model both aerial and ground detail',()=>{
+  const profiles=clubCounts()
+  assert.equal(profiles.length,30)
+  for(const p of profiles){
+    assert.ok(p.total>=10*p.previous&&p.total>p.distant&&p.distant>0,p.id)
+  }
+  assert.equal(profiles.find(p=>p.id==='S26').solids.length,25)
+  assert.equal(profiles.find(p=>p.id==='S22').solids.length,1)
+})
 test('all fifty office and hotel profiles clear the guided flight, including its orbit',()=>{
   const profiles=towerCounts()
   assert.equal(profiles.length,50)
