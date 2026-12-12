@@ -31,10 +31,6 @@ function inside(x:number,z:number,path:number[]) {
   }
   return odd
 }
-export function corridor(s:Pick<State,'x'|'z'>) {
-  const t=clamp((s.x*OFFICE.x+s.z*OFFICE.z)/(OFFICE.x**2+OFFICE.z**2),0,1)
-  return Math.hypot(s.x-t*OFFICE.x,s.z-t*OFFICE.z)
-}
 export function hit(s:State, solids:Solid[]):Crash | null {
   if (s.y < 1.5) return 'Street'
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
