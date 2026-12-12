@@ -476,7 +476,7 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
     }
     case 14:{
       wall('#4d403a')
-      wall('#c7b59d',2.819,3.348)
+      wall('#c7b59d',2.819,3.348,0,wide,.099)
       garage(.073,4.327,3.092,'shutter',silver)
       blind(.073,.179,4.313,2.268,'#dcded9',.379,1)
       blind(.073,2.474,4.313,.609,'#d4d5d1',.375,4)
@@ -508,7 +508,7 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
     }
     case 15:{
       wall('#694f40')
-      wall('#b6a48a',h-3,3)
+      wall('#b6a48a',h-3,3,0,wide,.105)
       facing('stone',0,1.49,wide,2.969,.199)
       for(const [u,width,n] of [[-2.969,1.332,2],[2.489,2.428,4]]){
         if(n===2)portal(u,width,2.187,white,'vidrio')
@@ -538,7 +538,7 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       wall('#754b37')
       facing('brick',0,h/2,wide,h,.198,true)
       portal(-4.566,1.08,2.251,bronze)
-      plate(-3.726,1.814,.872)
+      plate(-4.083,1.814,1.269)
       for(const u of [-1.906,2.356])pane(u,.917,2.611,1.382,bronze,'postigos')
       garden(.701,9.414,1.184,buff,.365,ochre,true)
       rail(.701,.575,9.432,1.604,1.184,ochre,59)

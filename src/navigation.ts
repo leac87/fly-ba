@@ -1,4 +1,5 @@
 import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
+import approaches from './garden-approaches.json' with {type:'json'}
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 
 // Keep entrance cameras behind the coping and rail on both sides
@@ -86,7 +87,8 @@ export function streetView(target:Destination,data:Atlas){
   if(target.label==='Estadio Monumental'||target.label==='La Bombonera')
     return {x:target.x,z:target.z,yaw:target.yaw||0,pitch:.115}
   if(target.entrance&&target.yaw!==undefined){
-    const d=clamp(target.entrance*.85,6,13)
+      const depth=target.road!==undefined?(approaches as Record<string,number>)[target.x*4+'/'+target.z*4]:0
+      const d=clamp(target.entrance*.85,depth?Math.max(6,depth*.1+2.3):6,13)
     const yaw=target.yaw
     return {x:target.x-Math.sin(yaw)*d,z:target.z+Math.cos(yaw)*d,yaw,pitch:Math.atan2(.85,d)}
   }
