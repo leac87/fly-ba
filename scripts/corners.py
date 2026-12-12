@@ -42,7 +42,7 @@ def spelling(names):
         if s.upper() in captions:result[i]=captions[s.upper()]
     return result
 
-def geometry(atlas):
+def plan(atlas):
     path=cache/'corner-plan.npz'
     files=[output/f'{x}_{z}.bin' for x,z,*_ in atlas['tiles']]
     if not path.exists() or max(f.stat().st_mtime for f in files)>path.stat().st_mtime:
@@ -56,7 +56,10 @@ def geometry(atlas):
         np.savez(path,buildings=np.array([i for p in footprints for i in p],dtype='int32'),walks=np.array([i for p in sidewalks for i in p],dtype='int32'),
                  count1=np.array([len(p)//2 for p in footprints]),count2=np.array([len(p)//2 for p in sidewalks]),trees=np.array(trees,dtype='int32'))
         del footprints,sidewalks,trees
-    src=np.load(path)
+    return np.load(path)
+
+def geometry(atlas):
+    src=plan(atlas)
     def tree(key,length,unit):
         count=src[length]
         xy=src[key].reshape(-1,2)*unit
