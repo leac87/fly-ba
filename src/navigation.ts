@@ -40,6 +40,11 @@ export function streetView(target:Destination,data:Atlas){
     return {x:276.74,z:577.45,yaw:0,pitch:.23}
   if(Math.hypot(target.x+1121,target.z+919)<12&&/Grand Splendid|Santa Fe 1860/i.test(target.label))
     return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
+  const camera=target.site===undefined?undefined:data.schoolViews?.[target.site]
+  if(camera&&!target.view){
+    const [x,z,yaw,pitch]=camera
+    return {x,z,yaw,pitch}
+  }
   const offset=site&&sideViews[site[6]+'/'+site[7]]
   if(offset&&!target.view){
     const a=site[8]*.001,[d,u,pitch,focus=0]=offset
