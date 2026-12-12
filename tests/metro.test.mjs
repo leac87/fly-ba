@@ -215,8 +215,9 @@ test('neighbourhood and number searches distinguish nearby outlets',()=>{
   assert.ok(new Set(results.slice(0,5).map(p=>p.note)).size>=3)
   assert.equal(areas.search('Loi Suites Vicente López 1955').length,1)
   assert.equal(areas.search('Estación Belgrano C').filter(p=>p.note.startsWith('Tren')).length,1)
-  assert.equal(Object.keys(data.redirects).length,27)
-  for(const [k,j] of Object.entries(data.redirects)){
+  const merged=Object.entries(data.redirects).filter(([,id])=>!data.schools[id])
+  assert.equal(merged.length,27)
+  for(const [k,j] of merged){
     assert.equal(data.places[j][5],2)
     assert.equal(data.places[k][5],3)
     assert.equal(data.redirects[j],undefined)
