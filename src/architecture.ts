@@ -30,7 +30,7 @@ export const architecture=sites.slice(0,50).filter(s=>s.id in volumes).map(s=>({
   ...s,...volumes[s.id as keyof typeof volumes],spec:palette[s.id]
 }))
 function cladding(kit:StructureKit,index:number,near:boolean){
-  const {edges,spec}=architecture[index]
+  const {edges,spec,id}=architecture[index]
   const [type,storey,width,base,trim]=spec
   const plain=type==='deco'||type==='steel'||type==='glass'
   const lancet=type==='gothic'||type==='church'||type==='chapel'||type==='mosque'
@@ -101,6 +101,14 @@ function cladding(kit:StructureKit,index:number,near:boolean){
           b(u,y+step*.54,.21,w,step*.612,.108,(i*7+k*9)%13===0?'#53626a':dark)
           for(const v of [-.5,0,.5])b(u+v*w,y+step*.54,.315,.073,step*.65,.142,v?trim:base)
           for(const v of [.27,.69,.852])b(u,y+step*v,.328,w,.072,.145,v<.6?base:trim)
+          if(id==='A30'){
+            // Recessed steel casements and raised vertical fins at Medicina.
+            for(const e of [-1,1]){
+              b(u+e*w*.269,y+step*.54,.358,.047,step*.6,.098,cream)
+              b(u+e*w*.492,y+step*.54,.343,.083,step*.66,.295,trim)
+            }
+            b(u,y+step*.209,.383,w+.22,.148,.61,trim)
+          }
           if(type==='deco'){
             b(u,y+step*.133,.238,pitch*.8,step*.196,.239,base)
             b(u-w*.541,y+step*.5,.221,.15,step,.49,trim)
@@ -140,7 +148,7 @@ function point(x:number,z:number,a:number,u:number,v:number):[number,number]{
   return [x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a)]
 }
 function hipped(kit:StructureKit,x:number,z:number,r:number,width:number,depth:number,y:number,rise:number,near:boolean,tone=lead){
-  const {block:b,opening}=face(kit,x,z,r)
+  const {block:b}=face(kit,x,z,r)
   if(!near){
     for(let i=0;i<7;i++){
       const u=rise*.086*i
@@ -296,12 +304,12 @@ function ministry(kit:StructureKit,{ring,box:[x,z,a,w,d]}:Profile,near:boolean){
     kit.cap(ring,64,cement)
     kit.solids.push({x,z,w,d,h:64,rotation:a,outline:[128,0,...ring.map(n=>n/2)]})
     for(let j=0;j<4;j++){
-      b(4,66.25+4.5*j,0,23-2*j,4.5,45-j*4.57,cream)
-      b(4,68.33+4.5*j,0,23.5-2*j,.26,45.4-j*4.57,stone)
+      b(-4,66.25+4.5*j,0,23-2*j,4.5,45-j*4.57,cream)
+      b(-4,68.33+4.5*j,0,23.5-2*j,.26,45.4-j*4.57,stone)
     }
-    b(4,84.5,0,11,5,16,ivory)
-    post(4,90,0,.165,12,dark)
-    kit.solids.push({x:x+4*Math.cos(a),z:z-4*Math.sin(a),w:23,d:45,h:82,rotation:a})
+    b(-4,84.5,0,11,5,16,ivory)
+    post(-4,90,0,.165,12,dark)
+    kit.solids.push({x:x-4*Math.cos(a),z:z+4*Math.sin(a),w:23,d:45,h:82,rotation:a})
   }
   for(let i=0,k=ring.length-2;i<ring.length;k=i,i+=2){
     const dx=(ring[i]-ring[k])/4,dz=(ring[i+1]-ring[k+1])/4,L=Math.hypot(dx,dz)
@@ -327,7 +335,7 @@ function ministry(kit:StructureKit,{ring,box:[x,z,a,w,d]}:Profile,near:boolean){
   }
   if(near)for(let j=0;j<4;j++){
     const side=j%2===1,W=side?45:23,D=side?23:45,angle=a+j*pi/2
-    const {block:t}=face(kit,...point(x,z,a,4,0),angle)
+    const {block:t}=face(kit,...point(x,z,a,-4,0),angle)
     for(let k=0;k<4;k++){
       const len=W-k*(side?4.57:2),v=(D-k*(side?2:4.57))/2,N=Math.floor(len/2.3)
       for(let i=0;i<N;i++){
@@ -338,6 +346,122 @@ function ministry(kit:StructureKit,{ring,box:[x,z,a,w,d]}:Profile,near:boolean){
     }
   }
 }
+
+function retiro(kit:StructureKit,near:boolean){
+  const a=-.36
+  // Match the setbacks of the existing stepped crown in heritage.ts.
+  for(const [offset,w,d,top,lower] of [[-14.8,9.22,14.5,68.5,33],[14.8,9.22,14.5,68.5,33],[-9,6.74,19.6,87.8,33],[9,6.74,19.6,87.8,33],[0,12.03,21.6,104.48,33],[0,9,14.6,111.7,104.48],[0,6,9,117.55,111.7]]){
+    const [cx,cz]=point(682,-886,a,offset,0)
+    for(let k=0;k<4;k++){
+      const len=k%2?d:w,depth=k%2?w:d
+      const {block:b,railing}=face(kit,cx,cz,a+k*pi/2,depth*.5)
+      let start=lower
+      if(k%2&&lower<90){
+        if(offset&&(k===1)===(offset<0))continue
+        if(!offset)start=88
+        else if(Math.abs(offset)===9)start=69
+      }
+      if(!near){
+        b(0,top+.53,.13,len+.31,.55,.27,cream)
+        b(-len*.48,(top+start)/2,.149,.45,top-start,.46,ivory)
+        continue
+      }
+      railing(0,top+.28,.19,len-.134,cement)
+      for(let y=35;y<top-1.9;y+=3.57){
+        if(y<start)continue
+        const n=Math.ceil((len-.55)/1.77)
+        for(let i=0;i<n;i++){
+          const pitch=(len-.55)/n,u=pitch*(i+.5-n/2)
+          b(u,y,.13,pitch-.14,1.59,.11,'#304448')
+          for(const e of [-1,1]){
+            b(u+e*(pitch*.5-.059),y,.273,.109,1.68,.19,stone)
+            b(u+e*pitch*.243,y,.22,pitch*.429,1.47,.093,(i+k)%5?'#546369':'#8d9088')
+            b(u,y+e*.806,.29,pitch,.097,.37,ivory)
+            b(u+e*pitch*.248,y+.43,.31,pitch*.47,.058,.073,'#ccd3cd')
+            b(u+e*(pitch*.5-.164),y,.295,.046,1.51,.071,cream)
+          }
+          b(u,y,.29,.074,1.61,.146,ivory)
+          b(u,y-.953,.122,pitch,.165,.318,cream)
+          b(u,y-.886,.38,pitch,.07,.168,stone)
+        }
+      }
+    }
+  }
+}
+function corner(kit:StructureKit,x:number,z:number,y:number,r:number,tall:number,near:boolean,tone:string,tip:string,flavor='lantern'){
+  const sides=12
+  if(!near){
+    kit.column(x,y+tall*.49,z,r,tall,tone)
+    kit.column(x,y+.232,z,r*1.2,.46,ivory)
+    kit.column(x,y+tall-.27,z,r*1.16,.67,cream)
+    if(flavor==='steeple')kit.spire(x,y+tall+r*1.64,z,r*1.26,r*3.41,tip)
+    else kit.oval(x,y+tall,z,r*1.12,r*1.5,r*1.12,tip)
+    const finial=y+tall+r*(flavor==='steeple'?3.34:1.48)
+    kit.column(x,finial+.61,z,r*.06,1.91,ochre)
+    if(flavor==='bell'||flavor==='steeple')kit.box(x,finial+1.13,z,1.43,.169,.142,ochre)
+    kit.solids.push({x,z,w:r*2,d:r*2,h:finial,rotation:0})
+  }
+  for(let n=0;n<sides;n++){
+    const a=pi*2*(n+.5)/sides
+    const {block:b,arch}=face(kit,x,z,a,r*.967)
+    const w=r*.532
+    if(!near)b(0,y+tall*.442,.025,w*.57,tall*.59,.071,dark)
+    else{
+      arch(0,y+tall*.72,.15,w*.301,.121,ivory,11)
+      for(const e of [-1,1]){
+        b(e*w*.337,y+tall*.44,.13,.132,tall*.61,.231,cream)
+        b(0,y+tall*(.45+e*.31),.141,w*.75,.161,.321,ivory)
+      }
+      if(flavor==='bell'||flavor==='steeple')for(let k=0;k<9;k++)b(0,y+tall*(.213+k*.05),.134,w*.53,tall*.028,.176,'#705e48',0,-.351)
+      else b(0,y+tall*.443,.135,.059,tall*.58,.118,bronze)
+      if(flavor!=='steeple')for(let j=0;j<9;j++){
+        const t=pi*(j+.5)/18
+        b(0,y+tall+1.48*r*Math.sin(t),r*(1.099*Math.cos(t)-.967),.077,.115,r*.274,bronze,0,pi/2-t)
+      }
+    }
+  }
+}
+function proa(kit:StructureKit,near:boolean){
+  const x=1603,z=4081.625,a=1.263
+  const {block:b,railing,post,opening}=face(kit,x,z,a)
+  if(!near){
+    b(0,4.73,.61,22.96,9.46,.68,paint)
+    b(0,6.45,1.02,21.6,4,.33,'#597687')
+    b(0,11.3,-5.85,18.3,5.1,10,'#42616c')
+    b(0,13.85,-5.85,20,.38,11.2,paint)
+    b(0,9.4,-3,22.81,.46,9.63,paint)
+    return
+  }
+  for(let j=-4;j<=4;j++){
+    opening(j*2.42,.237,1.051,2.11,3.58,paint,0,!j,'#3a555b')
+    for(const e of [-1,1]){
+      b(j*2.42+e*.602,6.52,1.214,.075,4,.184,paint)
+      b(j*2.42,6.52+e*1.34,1.214,2.42,.082,.166,paint)
+    }
+    b(j*2.42+1.18,6.52,1.26,.216,4,.364,paint)
+  }
+  for(const e of [-1,1])for(let j=-5;j<=5;j++){
+    b(e*9.17,11.73,-5.85+j,.128,4.21,.11,paint)
+    b(j*1.82,11.73,-5.85+e*5,.12,4.21,.12,paint)
+  }
+  railing(0,9.61,1.65,22.6,'#a8acaf')
+  for(let j=0;j<6;j++){
+    const u=j*3.13-7.85
+    post(u,10.07,.34,.062,.9,lead)
+    post(u,10.54,.34,.489,.071,ivory)
+    for(const e of [-1,1]){
+      b(u+e*.89,10.11,.31,.443,.083,.53,lead)
+      b(u+e*1.11,10.31,.31,.07,.58,.53,lead)
+      for(const v of [-.17,.17])for(const k of [-.183,.183])b(u+e*.89+v,9.86,k+.31,.051,.49,.049,lead)
+    }
+  }
+  kit.logo('PROA',...labelLocation(x,z,a,0,8.961,1.51),4,.798,a,'#212526')
+}
+function labelLocation(x:number,z:number,a:number,u:number,y:number,v:number):[number,number,number]{
+  const [cx,cz]=point(x,z,a,u,v)
+  return [cx,y,cz]
+}
+
 export function classic(i:number,kit:StructureKit,near:boolean){
   const site=architecture[i]
   switch(site.id){
@@ -347,5 +471,7 @@ export function classic(i:number,kit:StructureKit,near:boolean){
     case 'A34':return fortabat(kit,site,near)
   }
   cladding(kit,i,near)
+  if(site.id==='A07')retiro(kit,near)
+  if(site.id==='A38')proa(kit,near)
 }
 
