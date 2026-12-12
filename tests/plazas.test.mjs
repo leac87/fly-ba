@@ -5,6 +5,7 @@ import {pitches} from '../src/dorrego.ts'
 import {fountains} from '../src/spray.ts'
 import {pools,jetPoint} from '../src/fountains.ts'
 import {arenaPanels} from '../src/clubs.ts'
+import gardens from '../src/gardens.json' with {type:'json'}
 import {sites,destinations} from '../src/sites.ts'
 import {clubCounts,iconCounts,gardenCounts} from '../scripts/detail-audit.mjs'
 import {local} from '../src/park-kit.ts'
@@ -68,7 +69,12 @@ test('flow follows the parabolic jets, keeps landing at the pool, and switches o
   }
   const [x,z]=destinations([]).find(s=>s.id==='L12').item.view
   const center=sites.find(s=>s.id==='L12')
-  assert.ok(Math.hypot((x-center.x-8)/25.669,(z-center.z)/20.3)>1.05)
+  const outline=gardens.L46.water[0].map(v=>v*.5)
+  assert.ok(!contains(outline,0,x,z)&&x>center.x+39)
+  for(const [,y,,u,h,v] of pools.find(p=>p.x===center.x).arcs){
+    if(h<1)assert.ok(contains(outline,0,u,v),'Spray ends in the lower basin')
+    else assert.ok(y>1&&u<center.x+8,'Upper basin jets')
+  }
 })
 test('first dedicated versions stay comparable after replacing the six early models',()=>{
   const current=[...iconCounts(),...gardenCounts(),...clubCounts()]
