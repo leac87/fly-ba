@@ -9,7 +9,7 @@ globalThis.Path2D=Path2D
 globalThis.document={createElement:()=>createCanvas(8,8)}
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
-const {terrain,raisedSidewalks}=await moduleFor('ground')
+const {terrain,raisedSidewalks,roadDetails}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {ElevationGrid}=await moduleFor('terrain')
 const {entrances}=await moduleFor('atlas')
@@ -24,6 +24,7 @@ const unpack=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'pu
 const data=unpack('index')
 for(const name of ['motor','fringe','busways','plazas'])data[name]=unpack(name)
 data.elevation=new ElevationGrid(unpack('terrain'))
+data.buses=unpack('colectivos')
 const gates=entrances(data).filter(p=>!p.p.lift)
 const points=[],cells=new Set()
 for(const {p} of gates){
@@ -70,7 +71,7 @@ function check(mesh){
   }
 }
 const floor=new T.Group()
-terrain(floor,data)
+const roads=terrain(floor,data)
 floor.children.forEach(check)
 const cuts=motorNetwork(data).excavate
 for(const [i,j] of data.tiles){
@@ -78,6 +79,10 @@ for(const [i,j] of data.tiles){
   if(!cells.has(id))continue
   const g=new T.Group()
   raisedSidewalks(g,unpack(id)[3]||[],cuts,data.elevation)
+  const markings=new Batch()
+  markings.cuts=stairCuts(data)
+  roadDetails(markings,roads.get(id)||[],id,data.buses,()=>true)
+  markings.mount(g)
   g.children.forEach(check)
 }
 const custom=new T.Group(),b=new Batch(),solids=[]
