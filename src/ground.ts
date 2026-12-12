@@ -478,7 +478,7 @@ export function terrain(group:T.Group,data:Atlas){
       const place=u+'/'+v
       if(!junctions.has(place))junctions.set(place,[])
       const profile=roadProfile(type,profiles[ri],index===0?0:2*(index-2))
-      junctions.get(place)!.push({id,type,dx:dx/d,dz:dz/d,width:profile.width/2,
+      junctions.get(place)!.push({id,type,dx:dx/d,dz:dz/d,width:profile.width/2,length:d/2,
         center:index===0?profile.center:-profile.center})
     }
   }

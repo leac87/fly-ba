@@ -67,7 +67,7 @@ export function joinedProfiles(roads:number[][],profiles:number[][]){
   return result
 }
 
-export type Arm={id:number;type:number;dx:number;dz:number;width:number;center:number}
+export type Arm={id:number;type:number;dx:number;dz:number;width:number;center:number;length:number}
 
 // Trim minor paving beneath the through avenue. Return the setback for
 // each outside edge, measured along the minor street from the junction.
@@ -84,6 +84,14 @@ export function junctionTrim(arms:Arm[]|undefined,id:number,dx:number,dz:number,
     if(edge<2||Math.abs(a.width-b.width)>2)continue
     const dot=a.dx*dx+a.dz*dz
     const depth=(u:number)=>(edge-.55-Math.sign(cross)*dot*u)/Math.abs(cross)
-    return [Math.max(-.85,depth(center+half)),Math.max(-.85,depth(center-half))]
+    const offsets=[center+half,center-half]
+    const cuts=offsets.map(u=>Math.max(-.85,depth(u)))
+    // Beyond a short through arm the avenue can turn abruptly. Trim
+    // only if the full cut lies over its two straight approach ribbons.
+    if(offsets.some((u,i)=>{
+      const along=dot*cuts[i]-cross*u
+      return along>a.length||along< -b.length
+    }))continue
+    return cuts
   }
 }
