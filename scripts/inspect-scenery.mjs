@@ -22,7 +22,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
-const {directory,atSite,roadViews,airportViews}=await moduleFor('atlas')
+const {directory,atSite,roadViews,airportViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
@@ -32,6 +32,7 @@ const {Batch}=await moduleFor('shapes')
 const {plaza}=await moduleFor('plaza')
 const {landmarksAndScreens}=await moduleFor('city')
 const {belgrano}=await moduleFor('belgrano')
+const {colectivos}=await moduleFor('colectivos')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
@@ -82,7 +83,7 @@ const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...stops].flatMap(p=>
+const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...busViews.filter(({id})=>ids.includes(id)),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
@@ -107,6 +108,7 @@ median(common,B)
 B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
+const buses=selected.some(p=>p.item.bus)?colectivos(floor,unpack('colectivos')):null
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
 const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
@@ -160,7 +162,7 @@ function display(o){
   const tex=g.attributes.finish?null:texture(mat.map)
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
-  if(!o.isInstancedMesh&&!frustum.intersectsObject(o))return
+  if(o.frustumCulled&&!o.isInstancedMesh&&!frustum.intersectsObject(o))return
   if(points.length<pos.count*5+15)points=new Float64Array(pos.count*5+15)
   for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
     if(o.isInstancedMesh){
@@ -183,7 +185,7 @@ function display(o){
         points[k+3]=uv.getX(j)*z;points[k+4]=(1-uv.getY(j))*z
       }
     }
-    for(let j=0;j<(idx?.length??pos.count);j+=3){
+    for(let j=0;j<Math.min(idx?.length??pos.count,g.drawRange.count);j+=3){
       const A=idx?idx[j]:j,D=idx?idx[j+1]:j+1,E=idx?idx[j+2]:j+2
       const ia=A*5,ib=D*5,ic=E*5
       const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
@@ -262,6 +264,8 @@ for(const [n,{item,id}] of selected.entries()){
   sport(state)
   airfield(Number(process.env.TRAFFIC||0),state,item.seconds===undefined)
   flow?.(Number(process.env.TRAFFIC),state)
+  buses?.focus(item.bus,0)
+  buses?.update(Number(process.env.BUS_TIME||0),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   cam.position.set(state.x,state.y,state.z)
   if(plane){
