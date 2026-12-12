@@ -1,3 +1,4 @@
+import {featureParcel,lobby} from './corridors'
 import {cornerFurniture,drawPlate,type PlateFace} from './corner-scene'
 import {complete} from './stream-work'
 import {crowd} from './pedestrians'
