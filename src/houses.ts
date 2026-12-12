@@ -1,9 +1,10 @@
 import type {Access} from './curb-access.ts'
 import type {Finish} from './displays'
+import {frontGarden,type Plant} from './front-garden.ts'
 export type Box=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
 export type Panel=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
 export type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string)=>void
-export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number}
+export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number;yard?:number;plant?:Plant}
 type Style='portico'|'patio'|'chalet'|'hall'|'bandas'|'ladrillo'|'mosaico'|'jardin'
 
 // Use the same floor-pitch test as the walls. The cadastral height at
@@ -55,7 +56,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   const entry=central?0:-border+dw*.5+Math.min(.46,(w-dw)*.28)
   const garage=border-gate*.5-.21
   const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,rand()<.51?1:-1)
-  const block:Box=(u,y,v,width,height,d,t,rx=0)=>box(side*u,y,v,width,height,d,t,rx)
+  const block:Box=(u,y,v,width,height,d,t,rx=0,rz=0)=>box(side*u,y,v,width,height,d,t,rx,side*rz)
   const face:Panel=(u,y,v,width,height,t,second=alt)=>panel(side*u,y,v,width,height,t,second)
   const plate=(u:number,y:number,v:number)=>{
     if(!door||corner||w<1.94)return
@@ -171,6 +172,13 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     intercom(info,.171)
   }else plate(entry,Math.min(1.81,h-.34),.255)
   makeGarage(Math.min(h-.414,lobby?2.53:2.27))
+
+  if(site.yard&&site.plant&&!corner){
+    const plant=site.plant
+    frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
+      (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),Math.abs(Math.sin(x*14.25+z*5.37)),classic,lobby)
+    if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)
+  }
 
   function windows(left:number,right:number){
     const span=right-left

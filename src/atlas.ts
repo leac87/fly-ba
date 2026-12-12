@@ -22,8 +22,9 @@ export type Way=[string,...number[]]
 export type Area=[string,string,string,...number[]]
 // Optional fields after the parcel key are residential flags and the
 // verified trade door. Its low bit enables lettering on an unbranded bay.
-// Index 13 only exists on working copies after attaching homeHints.
-export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?,number?]
+// Working copies may carry the home profile at 13 and front garden
+// depth in decimetres at 14. The stored survey records stay unchanged.
+export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?,number?,number?]
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]

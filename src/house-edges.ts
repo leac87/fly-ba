@@ -67,6 +67,7 @@ export function joinResidentialWalls(rows:Front[]){
         const copy=out[i]=a.slice() as Front
         copy[0]+=2*(left+right)*c;copy[1]-=2*(left+right)*s
         copy[3]=4*(right-left)
+        copy[14]=undefined
       }
     }
   }

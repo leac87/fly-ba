@@ -16,6 +16,7 @@ function commonFace(a:Bay,b:Bay){
 }
 function cut(bay:Bay,shift:number,width:number){
   const r=bay.row.slice() as Front
+  if(r[14])r[14]=undefined
   r[0]+=shift*bay.c*4;r[1]-=shift*bay.s*4;r[3]=width*4
   return r
 }

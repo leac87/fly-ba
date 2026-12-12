@@ -7,6 +7,7 @@ import {mujerAxis} from './puente'
 import {housingRows} from './house-edges'
 import {byParcel} from './home-references'
 import {studiedHouse} from './studied-houses'
+import {gardenRows} from './front-garden'
 import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
@@ -56,7 +57,7 @@ export function customZone(x:number,z:number){
 const clearance:Record<number,number>=offsets
 const acrossBoundary:Record<number,number[]>=sharedFronts
 function layoutRows(rows:Front[],atlas:Atlas,cell:string){
-  const adjusted=housingRows(rows,atlas,cell).map(r=>{
+  const adjusted=housingRows(gardenRows(rows,cell),atlas,cell).map(r=>{
     const fix=acrossBoundary[r[6]]
     if(!fix)return r
     const entry=r.slice() as Front
@@ -318,7 +319,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
   cornerFurniture(b,signs,atlas,cell)
   yield
   let index=0
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0] of layoutRows(rows,atlas,cell)){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0,yard=0] of layoutRows(rows,atlas,cell)){
     if(++index%10===0)yield
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
@@ -450,7 +451,9 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     }
     if(place&&!school&&publicDoor(place[2],name,w,h,h4>0,block,sign))continue
     if(!shop){
-      if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign,{access,x,z,dx,dz,home,wall:h4/4})
+      if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign,
+        {access,x,z,dx,dz,home,wall:h4/4,yard:yard/10,plant:yard?(u,y,v,width,height,d,tint)=>
+          b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,tint,a):undefined})
       continue
     }
     if(!h4&&!place)continue
