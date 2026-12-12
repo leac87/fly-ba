@@ -175,6 +175,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
 
   if(site.yard&&site.plant&&!corner){
     const plant=site.plant
+    access.garden(x,z,dx,dz,w,site.yard)
     frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
       (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),Math.abs(Math.sin(x*14.25+z*5.37)),classic,lobby)
     if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)

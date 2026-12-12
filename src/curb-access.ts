@@ -24,7 +24,8 @@ function index<P extends Point>(){
 }
 
 export function curbAccess(trees:number[][]=[]){
-  const trunks=index<Point>(),exits=index<Exit>()
+  const trunks=index<Point>(),exits=index<Exit>(),yards=index<Exit&{depth:number}>()
+  let gardens=0
   for(const [u,v] of trees)trunks.add({x:u/2,z:v/2})
   function along(x:number,z:number,dx:number,dz:number,entry:number,gate:number,width:number,preferred:number){
     if(!trees.length)return preferred
@@ -50,14 +51,20 @@ export function curbAccess(trees:number[][]=[]){
   function reserve(x:number,z:number,dx:number,dz:number,width:number){
     exits.add({x,z,dx,dz,half:width*.5})
   }
+  function garden(x:number,z:number,dx:number,dz:number,width:number,depth:number){
+    gardens++
+    yards.add({x:x-dz*depth*.5,z:z+dx*depth*.5,dx,dz,half:width*.5,depth:depth*.5})
+  }
   function blocks(x:number,z:number,car:boolean){
+    if(gardens&&yards.near(x,z,p=>Math.abs((z-p.z)*p.dx-(x-p.x)*p.dz)<p.depth+(car?.93:.14)&&
+      Math.abs((x-p.x)*p.dx+(z-p.z)*p.dz)<p.half+(car?2.1:.12)))return true
     return exits.near(x,z,p=>{
       const depth=(z-p.z)*p.dx-(x-p.x)*p.dz
       return depth>0&&depth<(car?8.7:6.3)&&
         Math.abs((x-p.x)*p.dx+(z-p.z)*p.dz)<p.half+(car?2.22:.17)
     })
   }
-  return {along,reserve,blocks}
+  return {along,reserve,blocks,garden,get gardens(){return gardens}}
 }
 export type Access=ReturnType<typeof curbAccess>
 

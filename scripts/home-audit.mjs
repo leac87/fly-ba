@@ -24,6 +24,7 @@ const models=new Set(homePlates)
 const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])
 const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,returns:0,garageOnly:0,shared:0,shifted:0,entrances:0}
 const original=Displays.prototype.add
+let planted=0
 Displays.prototype.add=function(x,y,z,a,w,h,kind,alt){
   if(models.has(kind)){
     assert.ok(Number.isFinite(x+y+z+a+w+h)&&w>.08&&h>.08,'invalid '+kind)
@@ -75,13 +76,15 @@ for(const [i,j,,total] of data.tiles){
   }
   plans.check()
   separateTrees(tile,data,cell)
-  layoutFrontages(batch,r,data,[],cell,tile[2])
+  planted+=layoutFrontages(batch,r,data,[],cell,tile[2]).access.gardens
   assert.ok(r.every(f=>f.length<=13),'layout changed original records')
 }
 Displays.prototype.add=original
 assert.equal(districts.size,48)
 assert.equal(kinds.size,models.size)
 assert.ok(counts.entrances>215000)
+assert.ok(planted>20000)
+console.log('Front gardens submitted',planted)
 console.log('Residential fronts',counts)
 console.log('Upper wall matches',Object.values(upper).reduce((s,n)=>s+n,0),upper)
 console.log('Barrios',districts.size,'panel counts',Object.fromEntries([...kinds].sort()))
