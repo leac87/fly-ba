@@ -68,12 +68,19 @@ function shellTower(b:Batch,solids:Solid[],data:Atlas){
         box(m,y-.989,.476,width+.19,.154,.322,lintel)
         box(m,y+.46,.419,width,.069,.051,bronze)
         box(m,y,.424,.061,2.13,.053,shadow)
+        // Recesses, reveals and different roller heights break up the
+        // reflection along the whole run of pale stone.
+        for(const side of [-1,1])box(m+side*(width*.5+.076),y,.435,.124,2.395,.221,side<0?cream:lintel)
+        box(m,y+1.173,.433,width+.19,.129,.283,lintel)
         if((k*5+j)%7<3){
           const h=.36+((k+j)%3)*.372
           box(m,y+1.08-h/2,.464,width,h,.054,k%2?'#aea697':'#958f81')
         }
       }
-      if(j)box(m-span/2,4.13,.413,.46,7.22,.317,buff)
+      if(j){
+        box(m-span/2,4.13,.413,.46,7.22,.317,buff)
+        for(let k=-1;k<=1;k++)box(m-span/2+.126*k,6.03,.577,.061,2.092,.109,'#917965')
+      }
       if(bay){
         box(m-span/2,20.37,.419,.45,24.63,.444,cream)
         for(const y of [12.85,16.284,19.718,23.152,26.586])box(m,y+.632,.393,span-.38,.61,.134,'#8b8981')
@@ -83,6 +90,15 @@ function shellTower(b:Batch,solids:Solid[],data:Atlas){
   // Clock housing and recessed spandrels. Project beyond the roof fascia
   // so the face remains legible on approach from the Obelisco.
   const {box,at}=faces[1][0]
+  for(const {box,oval} of [faces[0][0]]){
+    box(0,8.34,.928,31,.078,.072,iron)
+    for(let k=-12;k<=12;k++){
+      box(k*1.279,8.138,.93,.044,.479,.044,iron)
+      if(k%3!==0)continue
+      box(k*1.278,8.099,.674,.868,.24,.364,'#90705e')
+      for(let d=-2;d<=2;d++)oval(k*1.278+d*.206,8.346,.661,.173,.186+(k+d)%3*.038,.163,d%2?'#698440':'#516835')
+    }
+  }
   const center=at(0,-3.67)
   box(0,37.41,-3.67,8.5,8.39,6.94,lintel)
   box(0,37.51,-.156,6.72,7.86,.33,cream)
@@ -129,6 +145,8 @@ function avenueOffices(b:Batch,data:Atlas){
         box(a,y,.421,sw,1.59,.065,glass[(k+j)%4])
         box(a,y-.141,.463,sw,.056,.048,lintel)
         box(a,y-.936,.461,sw+.217,.091,.256,cream)
+        box(a,y+.944,.48,sw+.24,.131,.37,tone)
+        for(const side of [-1,1])box(a+side*(sw*.5+.074),y,.46,.137,1.86,.295,side>0?lintel:tone)
         const shade=.16+((k*3+j*7)%9)*.144
         box(a,y+.813-shade*.5,.48,sw,shade,.063,['#a49e8e','#d2cdc3','#817f74'][(j+k)%3])
       }
@@ -216,15 +234,17 @@ function island(b:Batch,solids:Solid[]){
   ledge.box(39,.805,4.775,.98,.086,.73,'#858474',.282)
   for(let j=0;j<7;j++){
     const u=33.04+1.69*j+(j>=4?1.479:0)
-    ledge.tube(u,.448,4.593,.332,.375,shadow)
-    ledge.tube(u,.753,4.593,.416,.31,'#79766a')
+    for(let k=0;k<5;k++)ledge.tube(u,.318+k*.13,4.593,.314+.026*k,.141,k%2?'#736f65':'#716b5d')
     ledge.tube(u,.874,4.593,.447,.12,shadow)
     ledge.tube(u,.947,4.593,.377,.041,'#43382d')
-    const height=.42+(j*7%5)*.142
-    for(let t=0;t<7;t++){
+    const height=.48+(j*7%5)*.184
+    ledge.tube(u,1+height*.291,4.593,.028,height*.664,shadow)
+    for(let t=0;t<17;t++){
       const r=t*2.4
-      ledge.oval(u+.153*Math.cos(r),1.02+height*.24,4.59+.15*Math.sin(r),
-        .086,height*(.36+.14*(t%3)),.112,t%2?'#5d7e41':'#758958',.67*Math.cos(r))
+      const upright=j===5||j===2
+      const radius=upright?.134:.18+.108*Math.sin(j+t)
+      ledge.oval(u+radius*Math.cos(r),1.02+height*(upright?.29:.65+.201*Math.sin(t*2)),4.59+radius*Math.sin(r),
+        upright?.045:.125,height*(upright?.54:.179),.101,['#607e44','#6c8541','#4a652e'][(t+j)%3],.98*Math.cos(r))
     }
   }
   for(let j=0;j<9;j++){
@@ -259,7 +279,7 @@ function intersection(b:Batch){
     box(u,.208,v,.411,.019,9.1,ivory)
   }
   for(const sign of [-1,1]){
-    const u=sign===1?4.49:73.53,v=sign===1?4.07:26.4
+    const u=sign===1?2.71:73.53,v=sign===1?4.07:26.4
     tube(u,2.978,v,.102,5.63,iron)
     tube(u,.56,v,.178,.641,iron)
     box(u,5.689,v+sign*2.338,.139,.127,4.788,iron)

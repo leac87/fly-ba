@@ -283,7 +283,7 @@ export const lakeViews=lakeStops.map(parkView)
 export const sportViews=sportStops.map(parkView)
 const groveStops:typeof poolStops=[
   ['AR01','Av. Melián · Tipas','Belgrano',-7678.26,-4262.01,2.441,.197,1.75],
-  ['AR02','Diagonal Norte · Jacarandás','San Nicolás',381.2,272.6,-.824,-.042,11],
+  ['AR02','Diagonal Norte · Jacarandás','San Nicolás',381.2,272.6,-.934,-.034,11],
   ['AR03','Parque Los Andes · Jacarandás','Chacarita',-6418,-1838,-.52,-.23,22],
   ['AR04','Plaza Irán · Palmeras','Palermo',-2493,-3537,.23,.363,1.75],
   ['AR05','El Rosedal · Palmeras','Palermo',-2924,-3691,-.31,.085,7.3],
