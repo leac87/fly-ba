@@ -52,7 +52,9 @@ def area(i,j):
     for code,pts,street in pickle.loads(src.read_bytes()):
         p=sh.Polygon(pts)
         if not p.is_valid:continue
-        roads=sh.MultiLineString([[(x*.25,z*.25),(u*.25,v*.25)] for x,z,u,v in street])
+        # The frontage zip uses a displaced datum. As in directory.py,
+        # correct only its quarter-metre points, never cadastral polygons.
+        roads=sh.MultiLineString([[((x-211)*.25,(z-207)*.25),((u-211)*.25,(v-207)*.25)] for x,z,u,v in street])
         if p.distance(roads)>.5:continue
         lots.append((code,p,roads))
     # Include custom building envelopes from the source survey so that
