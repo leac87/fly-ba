@@ -1,3 +1,4 @@
+import cameras from './subte-views.json' with {type:'json'}
 import raw from './subte-access.json' with {type:'json'}
 import type {Atlas,Civic} from './atlas.ts'
 
@@ -16,16 +17,30 @@ const proper:Record<string,string>={
   'SANTA FE - CARLOS JAUREGUI':'Santa Fe - Carlos Jáuregui','INCLAN - MEZQUITA AL AHMAD':'Inclán - Mezquita Al Ahmad'
 }
 export const lineColors:Record<string,string>={A:'#149cca',B:'#e22f39',C:'#165c9e',D:'#198667',E:'#863d92',H:'#f4bd2f',P:'#e17e38'}
+// Pavement coordinates are snapped to a quarter metre. Allow for deeper
+// custom stonework, café awnings and street furniture in the game model.
+// Each correction is in metres, parallel to the curb and toward the street.
+const fit:Record<number,[number,number]>={
+  95:[0,1.4],186:[0,.88],180:[0,.96],377:[0,1.53],306:[0,.86],317:[0,.92],
+  201:[1.32,.07],199:[.91,.05]
+}
 export function access(row:Civic){
   const [kind,u,v,theta,name,lines]=row
   if(kind>1)return
   const record=rows[u+'/'+v]
   if(!record)return
-  const [key,number,flags,to,side,way,address,eyeX,eyeZ]=record
+  const [key,number,flags,to,face,way,address,defaultX,defaultZ]=record
+  const id='U'+String(key).padStart(3,'0')
+  // Both inferred openings otherwise face into an adjacent shelter or lift.
+  const side=key===144||key===156?-face:face
   const lift=kind===1,mechanical=!!(flags&2)&&!lift,mixed=mechanical&&!!(flags&1)
-  const x=u*.25,z=v*.25,a=theta*.001,angle=a+(side<0?Math.PI:0)
+  const a=theta*.001,angle=a+(side<0?Math.PI:0)
+  const [du,dv]=fit[key]??[0,0],dx=Math.cos(a),dz=-Math.sin(a)
+  const x=u*.25+du*dx-dv*dz,z=v*.25+du*dz+dv*dx
+  const [eyeX,eyeZ]=(cameras as Record<string,number[]>)[id]??(side===face&&!fit[key]?[defaultX,defaultZ]:
+    [x-side*dx*7.42-dz*4.38,z-side*dz*7.42+dx*4.38])
   const station=proper[name]||name.toLocaleLowerCase('es').replace(/(^|[ .-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase())
-  return {id:'U'+String(key).padStart(3,'0'),key,number,x,z,a,angle,station,lines,
+  return {id,key,number,x,z,a,angle,station,lines,
     flags,to,address,side,way,eyeX,eyeZ,lift,mechanical,mixed,exit:to==='Sólo salida'}
 }
 export type Access=NonNullable<ReturnType<typeof access>>
