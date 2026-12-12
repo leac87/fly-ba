@@ -48,6 +48,7 @@ export function streets(group:T.Group,b:Batch){
       }
       for(let i=0;i<13;i++){
         const p=z-47+i*7.75
+        if(s===-1&&Math.abs(p+287)<17)continue
         if(dz>70||Math.abs(p)>88)tree(s*(x+(rng()-0.5)*6),p,3.6+rng()*2.2,rng()<0.19)
         if(dz>120)tree(s*(x+((i%2===1)?5:-5)),p,2.6+rng()*2.4,rng()<0.11)
         
