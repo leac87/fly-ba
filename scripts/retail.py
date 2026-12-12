@@ -195,6 +195,16 @@ def commercial(name,trade):
     if re.search(r'http|www\.|@|\.com\b|\.ar\b|cerrad[oa]\b|[0-9][0-9 -]{6,}[0-9]|^dr[a]?\.? |\b(srl|s\.a\.|propietario|persona fisica|abogado|consultorio)\b|^av(enida)?\.? ',name,re.I):return False
     return all(c.isprintable() for c in name)
 
+# Manual review against pre-existing nearby listings, including shortened
+# names, spelling differences and businesses represented on the other street.
+ambiguous={
+    ('DIA Argentina',4058),('Rey Inmobiliaria',3098),
+    ("Ricardo Colucci Coiffeur's Damas",3131),('Humms',4839),
+    ('La Nueva esquina',3799),('Pizza Alla Pala',3999),('Belén Pizza e Pasta',2901),
+    ('Tul Strass',2639),('Glam Por Mayor',2601),('LA FAMILIA',2802),
+    ('Pizzeria Huracan',2807),('Mueblería Gaby',2031),('Farmacia Lima',541),
+    ('Supermercado DIA',0),('Pizzería caballito',0),('Venta De Ropa Interior',0),
+}
 def proposals(fronts):
     """Reject conflicting names at one number and rank the remaining
     alternatives by distance to their own numbered wall, then confidence."""
@@ -205,12 +215,16 @@ def proposals(fronts):
         if corner:continue
         for d,(u,v,label,kind,sub,street,n,quality,source) in items:
             if not compatible(trade,sub) or not commercial(label,trade):continue
+            if (label,n) in ambiguous or (label,0) in ambiguous or re.search(r'[¿?_]',label):continue
             if source=='places' and quality<.4:continue
             maxdist=10 if quality<.52 else 15.5 if quality<.65 else 20
             if d>maxdist:continue
             # Exclude a point across the street even when its address matches.
             if (u-x/4)*math.sin(t*.001)+(v-z/4)*math.cos(t*.001)>4.5:continue
             label=' '.join(label.split())
+            for suffix in [' S.C.S.',' Sa',' SUCURSAL JUNIN.',' Talles Especiales Mujer 42 al 80',' - Estetica, Masaje,Depilacion.']:
+                label=label.removesuffix(suffix)
+            label=label.rstrip('.')
             token=norm(label)
             brands[street,n].add(token)
             score=d+(1-quality)*6+(.5 if n!=door else 0)
