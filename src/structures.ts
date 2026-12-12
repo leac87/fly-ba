@@ -21,9 +21,12 @@ import {sports,club} from './clubs'
 import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
 import type {Excavation} from './excavation'
+import type {ElevationGrid} from './terrain'
+import {refineGrade} from './grade'
 
 export interface Structure {
   x:number;z:number;reach?:number;closeOnly?:boolean
+  grade?:ElevationGrid
   draw:(kit:StructureKit,near:boolean)=>void
   finish?:(group:T.Group,near:boolean)=>void
 }
@@ -75,10 +78,13 @@ function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
   }
   spec.draw(kit,near)
   spec.finish?.(group,near)
-  if(cuts&&tops.indices.length){
+  if((cuts||spec.grade)&&tops.indices.length){
     const s={points:tops.vertices,colors:tops.colors,faces:tops.indices,
       uv:Array(tops.vertices.length/3*2).fill(0),finish:Array(tops.vertices.length/3).fill(0)}
-    cuts.apply(s,.56)
+    cuts?.apply(s,.56)
+    // Very large club lawns span changes of grade. Unsplit diagonals
+    // cover the pistes and even the tennis courts at the CeNARD.
+    if(spec.grade)refineGrade(s,spec.grade)
     tops.indices=s.faces
   }
   if(tops.indices.length)tops.mount(group).name='Structure · Polygons'
@@ -96,7 +102,7 @@ function release(group:T.Group){
     }
   })
 }
-export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:Area[]=[]){
+export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:Area[]=[],grade?:ElevationGrid){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
   list.push({x:1492.35,z:-477.48,draw:riverside})
   list.push(...boulevard,...parkScenes,...lakeScenes(areas))
@@ -110,7 +116,7 @@ export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:
   portales.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>ironwork(i,kit,near)}))
   architecture.forEach(({x,z,id},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near),
     finish:id==='A41'?(group,near)=>near?marketArt(group):marketVaults(group):undefined}))
-  sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
+  sports.forEach(({x,z,id},i)=>list.push({x,z,grade,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{
     const base=spec.closeOnly?new T.Group():build(spec,solids,false,cuts)
