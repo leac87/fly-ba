@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {trunkInView} from './navigation'
+import {stations,canopyVolume} from './forecourts'
 import {censusTree} from './botany'
 import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
@@ -86,11 +87,12 @@ function separateTrees(tile:Tile){
   }
   tile[2]=trees
 }
-export function geometry(tile:Tile,atlas:Atlas,seed:number){
+export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
   const rng=random(seed)
   const solids:Solid[]=[]
+  stations(b,atlas,cell,solids)
   for(const p of tile[0]){
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
     const outline=[p[0]/2,p[1]]
@@ -102,7 +104,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number){
       low=Math.min(low,z);high=Math.max(high,z);left=Math.min(left,x);right=Math.max(right,x)
     }
     const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
-    if(replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
+    if(canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
@@ -170,6 +172,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[])
+  stations(b,atlas,name)
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
   b.mount(g)
@@ -234,7 +237,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     if(loaded.has(id))return
     const [i,j]=id.split('_').map(Number)
     const seed=(i+77)*338+j+89
-    const result=geometry(tile,data,seed)
+    const result=geometry(tile,data,seed,id)
     loaded.set(id,{...result,tile,seed})
     parent.add(result.g)
     const distant=backdrop.get(id)
