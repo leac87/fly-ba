@@ -412,11 +412,11 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     if(shop){
       const brand=name&&!school?shopStyle(simplify(name),place?.[2]):undefined
       const inventory=merchandise(tag,verified===undefined?place?.[2]:undefined)
-      const variant=Math.round(Math.abs(x4*29+z4*127))
+      const variant=Math.abs(x4*29+z4*127)
       const seed=Math.imul(Math.floor(x4*31)+Math.floor(z4*13),2654435761)>>>0
       const card=verified===undefined?undefined:shopCard(kindName,seed)
       const color=themes.find(([re])=>re.test(tag))
-      const trade=card&&shopPalette(card)||tradeColors(inventory,variant)
+      const trade=card&&shopPalette(card)||tradeColors(inventory,Math.round(variant))
       const ink=brand?.ink||trade?.[1]||color?.[2]||'#fff7dc'
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
