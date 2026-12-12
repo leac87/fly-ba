@@ -4,7 +4,6 @@ in the game differ slightly from surveyed physical distances.
 """
 from geo import *
 import osmium,sys
-from collections import Counter
 
 def survey_airport():
     file=cache/'aep.bin'
@@ -29,14 +28,12 @@ def survey_airport():
     packed(file,paths)
     return paths
 rows=survey_airport()
-from collections import defaultdict
 x0,z0=next(p[0] for i,t,p in rows if i==515334283)
 xe,ze=next(p[0] for i,t,p in rows if i==515334276)
 length=math.hypot(xe-x0,ze-z0)
 c,s=(xe-x0)/length,(ze-z0)/length
 angle=-math.atan2(s,c)
 def uv(x,z):return (round((x-x0)*c+(z-z0)*s,2),round((z-z0)*c-(x-x0)*s,2))
-def xz(u,v):return (round(x0+c*u-s*v,2),round(z0+s*u+c*v,2))
 
 def compile_airfield():
     data=json.load(gzip.open(output/'index.bin'))
@@ -65,8 +62,8 @@ def compile_airfield():
         exposure=[]
         for start,end in zip(coords,coords[1:]):
             du,dv=end[0]-start[0],end[1]-start[1]
-            length=math.hypot(du,dv)
-            mid=sh.Point((start[0]+end[0])*.5+dv*.5/length,(start[1]+end[1])*.5-du*.5/length)
+            edge_length=math.hypot(du,dv)
+            mid=sh.Point((start[0]+end[0])*.5+dv*.5/edge_length,(start[1]+end[1])*.5-du*.5/edge_length)
             exposure.append(max([height for k,(p,height) in enumerate(buildings) if k!=j and p.contains(mid)]+[0]))
         shell.append([h,[list(q) for q in coords[:-1]],exposure])
     apron=[];taxi=[];stands=[];gates=[];hangars=[];terminal=[];bridges=[]
@@ -87,6 +84,7 @@ def compile_airfield():
             poly=sh.Polygon(pts)
             h=max([(g.intersection(poly).area,y) for g,y in hangar_heights])[1]
             hangars.append([round(h,2),list(poly.bounds),t.get('name',''),ref])
+    assert 2600<length<2750
     result=dict(origin=[x0,z0],angle=angle,length=length,shell=shell,skip=skip,hangars=hangars,terminal=terminal,
                 tower=tower,sock=sock,apron=apron,taxi=taxi,gates=sorted(gates),bridges=bridges,stands=stands)
     dest=Path('src/aep.json')
