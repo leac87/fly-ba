@@ -164,7 +164,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
         x=tx;z=tz
       }
     }
-    if(transit(x,z,Math.min(.49,.18+h*.025)))continue
+    if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
     trees.push([x*2,z*2,h,type])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
