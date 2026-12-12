@@ -144,6 +144,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     choice=item
     height=item.lookout||item.schoolTour||item.shopTour||item.train?1.75:preferredHeight
     alternate=undefined
+    if(item.lookout?.startsWith('J')){
+      const street=item.lookout.endsWith('P')
+      alternate=list.search(street?item.lookout.slice(0,-1):item.lookout+'P')[0]
+      stairs.textContent=street?'Above the block':'Street view'
+    }
     if(item.lookout?.startsWith('U')){
       const down=(item.view?.[3]??0)<-.1
       const other=list.search(item.lookout+(down?'':'S'))[0]
@@ -182,6 +187,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const walk=items[0]?.shopTour,tour=walk||items[0]?.schoolTour
     const corners=items[0]?.cornerTour
     const details=!category&&items.length===closeViews.length&&items[0]?.lookout==='D01'
+    const rooftops=items[0]?.lookout?.startsWith('J')
     const group=walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
     heading(details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
@@ -212,6 +218,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Vidrieras','48 barrios · Try “Vidrieras Flores”')
       if(!category&&!query&&i===5&&data.branchWalls)
         routeButton('Comercios','Try “Farmacias Caballito”, “Kioscos Palermo” or “Supermercados”')
+      if(!category&&!query&&i===5&&data.rooftops)
+        routeButton('Tejados','16 blocks · Switch between rooftops and street level')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
@@ -241,7 +249,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
-      if(tour&&p.site===choice.site||(corners||details)&&p.lookout===choice.lookout)button.classList.add('current')
+      if(tour&&p.site===choice.site||(corners||details)&&p.lookout===choice.lookout||
+        rooftops&&p.lookout?.slice(0,3)===choice.lookout?.slice(0,3))button.classList.add('current')
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
     })
@@ -320,9 +329,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(dialog.open)return
     open();dialog.showModal()
     const detail=choice.lookout?.startsWith('D')
-    category='';search.value=detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    const rooftop=choice.lookout?.startsWith('J')
+    category='';search.value=rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     listResults()
-    if(detail||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(detail||rooftop||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()

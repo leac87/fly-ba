@@ -1,5 +1,6 @@
 import {streetCorners,atCorner} from './corners.ts'
 import storeIndex from './store-index.json' with {type:'json'}
+import roofStops from './roof-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
@@ -193,6 +194,14 @@ export const lookouts=viewpoints.map(([x,z,yaw,pitch,eye,label],i)=>{
   const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note:id+' · '+eye+' m'}
   return {id,item}
 })
+type RoofStop=[string,string,number[],number[]]
+export const roofViews=(roofStops as RoofStop[]).flatMap(([label,barrio,above,street],i)=>
+  [above,street].map(([x,z,yaw,pitch,eye],side)=>{
+    const id='J'+String(i+1).padStart(2,'0')+(side?'P':'')
+    const note=id+' · '+barrio+' · '+(side?'Street':eye+' m')
+    const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
+    return {id,item,barrio,street:!!side}
+  }))
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -568,6 +577,16 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^j\d\d[p]?$/.test(q)){
+      const stop=roofViews.find(p=>p.id===q.toUpperCase())
+      if(stop)return [stop.item]
+    }
+    const roofs=q.match(/^(?:tejados|techos del barrio|roof tour)(?: (.*))?$/)
+    if(roofs){
+      const street=roofs[1]?.startsWith('calle ')||roofs[1]==='calle'
+      const term=(roofs[1]||'').replace(/^calle(?: |$)/,'')
+      return roofViews.filter(v=>v.street===!!street&&simplify(v.barrio+' '+v.item.label).includes(term)).map(v=>v.item)
+    }
     if(q===simplify(detailRoute)||q==='en detalle')return closeViews.map(v=>v.item)
     const shot=closeViews.find(v=>v.id.toLowerCase()===q)
     if(shot)return [shot.item]
