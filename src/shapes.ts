@@ -79,13 +79,13 @@ export class Batch {
     pack.colors.push(tint.r,tint.g,tint.b)
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,ry=0,rx=0,rz=0){
-    if(this.cuts&&!rx&&!rz&&this.perforate(x,y+h/2,z,w,h,d,ry,color))return
     // Narrow curb beds, medians and long station edges need intermediate
     // vertices on hills. Leave tilted beams, verticals and roofs alone.
     if(rx===0&&rz===0&&y>=-1&&y<1.25&&h<=1.6&&Math.max(w,d)>21){
-      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.add(cube,u,y,v,a,h,b,color,ry))
+      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.box(u,y,v,a,h,b,color,ry))
       return
     }
+    if(this.cuts&&!rx&&!rz&&this.perforate(x,y+h/2,z,w,h,d,ry,color))return
     this.add(cube,x,y,z,w,h,d,color,ry,rx,rz)
   }
   private slabs(x:number,z:number,w:number,d:number,angle:number,draw:(x:number,z:number,w:number,d:number)=>void){
@@ -97,11 +97,11 @@ export class Batch {
     }
   }
   ground(x:number,z:number,w:number,d:number,color:T.ColorRepresentation,level=0.04,ry=0){
-    if(this.cuts&&this.perforate(x,level,z,w,0,d,ry,color))return
     if(Math.max(w,d)>18){
-      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.add(flat,u,level,v,a,b,1,color,ry,-Math.PI/2,0,stone,false))
+      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.ground(u,v,a,b,color,level,ry))
       return
     }
+    if(this.cuts&&this.perforate(x,level,z,w,0,d,ry,color))return
     this.add(flat,x,level,z,w,d,1,color,ry,-Math.PI/2,0,stone,false)
   }
   crown(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0){
