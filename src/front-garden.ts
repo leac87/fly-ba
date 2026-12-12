@@ -1,4 +1,4 @@
-import type {Box} from './houses.ts'
+import type {Box,Panel} from './houses.ts'
 import type {Front} from './atlas.ts'
 import survey from './front-gardens.json' with {type:'json'}
 
@@ -22,7 +22,7 @@ export function gardenRows(rows:Front[],cell:string,shifts?:number[]){
 
 export type Plant=(u:number,y:number,v:number,w:number,h:number,d:number,color:string)=>void
 export function frontGarden(depth:number,width:number,entry:number,dw:number,garage:number,gate:number,
-  iron:string,trim:string,baseColor:string,box:Box,plant:Plant,seed:number,classic:boolean,lobby:boolean){
+  iron:string,trim:string,baseColor:string,box:Box,plant:Plant,seed:number,classic:boolean,lobby:boolean,face?:Panel){
   // Separate paths, piers and fence returns use the same handedness as
   // the wall behind them. A walkway and a vehicle crossing stay open.
   const edge=width*.5-.054,walk=Math.min(dw+.17,2.27)
@@ -34,7 +34,7 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
   const base=classic?.491:seed>.68?.697:.354
   const top=classic?1.93:lobby?1.418:modern?1.298:1.27+seed*.565
   const light=seed<.265?'#e1dbcc':iron
-  const paint=seed>.68?'#a05e49':trim
+  const paint=seed>.854?baseColor:seed>.68?'#a05e49':trim
   const end=entry+walk/2
   box(0,.117,depth*.5,edge*2,.136,depth,floor)
   for(const s of [-1,1])box((edge-.022)*s,.257,depth*.5,.083,.27,depth,baseColor)
@@ -57,6 +57,11 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
     const u=(left+right)/2
     if(!isGate){
       box(u,.157+low*.5,fence,span,low,.156,paint)
+      if(face&&span>.43&&(classic||seed>.568)){
+        const count=Math.ceil(span/2.4)
+        for(let i=0;i<count;i++)face(left+span*(i+.5)/count,.157+low*.5,fence+.09,span/count,low-.054,
+          classic?'simil':seed>.854?'laja':'brick',seed>.72)
+      }
       box(u,.165+low,fence,span,.075,.193,baseColor)
     }
     const h=high-low
@@ -80,6 +85,13 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
       plant(at,.19+t,v,r,t,.352,j%2?'#476042':'#546c3b')
       plant(at+r*.31,.284+t,v+.075,r*.691,t*.806,.268,'#627947')
       if(j%3===0&&seed>.545)plant(at,.244+t*1.871,v+.188,.109,.086,.107,seed>.84?'#d35647':'#e3bbc9')
+    }
+    if(depth>2.718&&span>2.13&&seed<.71){
+      const at=entry<u?right-.562:left+.562
+      const y=1.175+seed*.57
+      box(at,y*.529,v-.37,.069,y,.078,'#694431')
+      plant(at,y,v-.36,.436,.536,.412,'#435934')
+      plant(at+.107,y+.275,v-.352,.36,.455,.333,'#526d3f')
     }
   }
   if(entry-walk/2>-edge+.395)section(-edge,entry-walk/2,base,top)
