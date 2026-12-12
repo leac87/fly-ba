@@ -7,9 +7,22 @@ import {boedoCell,boedoRow,boedoFronts} from '../src/boedo.ts'
 import {streetView} from '../src/navigation.ts'
 import {parcelPicker} from '../src/parcel-view.ts'
 import {boedoSidewalk,sidewalkStyle} from '../src/vereda.ts'
+import {perfumery} from '../src/boutiques.ts'
+import {glazing} from '../src/shopfront.ts'
 
 const file=name=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+name+'.bin')))
 const data=file('index'),tile=file(boedoCell)
+
+test('shoe and perfume aisles follow the tenant and leave pharmacy counters alone',()=>{
+  assert.equal(perfumery('pigmento','cosmetics','pigmento'),true)
+  assert.equal(perfumery('perfumeria'),true)
+  assert.equal(perfumery('farmacia y perfumeria'),false)
+  assert.equal(perfumery('perfumeria','pharmacy'),false)
+  assert.equal(glazing('shoes',true,2),'shoe-aisle')
+  assert.equal(glazing('fragrance',true,3),'fragrance-aisle')
+  assert.equal(glazing('shoes',false,2),'shoes')
+  assert.equal(glazing('fragrance',false,2),'fragrance')
+})
 
 test('three distinct addresses on Boedo share camera, frontage and archive coordinates',()=>{
   const rows=structuredClone(tile[1])

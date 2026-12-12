@@ -9,12 +9,44 @@ import {streetCorners,atCorner,cornerId,signCamera,plateText} from '../src/corne
 import {cornerFurniture,drawPlate,lettering,board} from '../src/corner-scene.ts'
 import {atlasPoint,clearStreet,trunkInView} from '../src/navigation.ts'
 import {hit} from '../src/flight.ts'
+import {inlets} from '../src/inlets.ts'
 
 const base=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL(name+'.bin',base))))
 const data=unpack('index')
 data.corners=unpack('corners')
 const {nodes,all,cells,tour,nearPost}=streetCorners(data),{search}=directory(data)
+test('storm inlets have one local kerb, compact grate geometry and coverage in all barrios',()=>{
+  const active=new Set(data.tiles.map(([x,z])=>x+'_'+z))
+  const seen=new Set(),districts=new Set()
+  const counts=[0,0,0,0]
+  let boxes=0
+  const batch={box(x,y,z,w,h,d,color,angle){
+    assert.ok([x,y,z,w,h,d,angle].every(Number.isFinite))
+    assert.ok(y+h/2<.31&&y-h/2>.09)
+    assert.ok(w>0&&w<=1.75&&h>0&&d>0&&d<.61)
+    boxes++
+  }}
+  for(const [key,rows] of Object.entries(data.corners.inlets)){
+    assert.ok(active.has(key))
+    for(const [x,z,a,v,g] of rows){
+      assert.equal(sector(x*.01,z*.01),key)
+      assert.ok(Math.abs(a)<=3142&&v>=0&&g>=0&&v+g>0)
+      assert.ok(!seen.has(x+'/'+z))
+      seen.add(x+'/'+z)
+      const barrio=districtAt(data,x*.01,z*.01)?.[0]
+      if(barrio)districts.add(barrio)
+      counts[Number(v>0)+2*Number(g>0)]++
+    }
+    const before=boxes
+    inlets(batch,rows)
+    assert.ok(boxes>before&&boxes-before<=48*rows.length)
+  }
+  assert.equal(seen.size,23773)
+  assert.equal(districts.size,48)
+  assert.deepEqual(counts,[0,638,268,22867])
+})
+
 test('every pole occupies one streamed sector and names two actual arms of the intersection',()=>{
   assert.equal(all.length,13899)
   assert.equal(nodes.size,all.length)
