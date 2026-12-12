@@ -65,7 +65,9 @@ test('return walls do not repeat one property entrance or double-count GP_Q',()=
       (u,y,v,w,h,n)=>doors.push(n),{access,x:0,z:0,dx:1,dz:0,home:role|1,wall})
     assert.equal(doors.length,entry?1:0)
     assert.equal(panels.some(t=>['pasillo','zaguan','tablero','vidrio','porter'].includes(t)),entry)
-    assert.equal(panels.some(t=>['cochera','porton','listones'].includes(t)),drive)
+    const gates=panels.filter(t=>['cochera','porton','listones','metal','shutter'].includes(t))
+    assert.equal(gates.length,drive?1:0)
+    assert.equal(access.blocks(2.64,3,true)||access.blocks(-2.64,3,true),drive)
   }
 })
 
