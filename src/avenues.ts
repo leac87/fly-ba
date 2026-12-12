@@ -90,6 +90,18 @@ function tortoni(city:T.Group){
     for(const t of [-1,0,1])box(u+t*.882,.539,.877,.737,.47,.031,'#613c27')
     for(const t of [-1,1])box(u+t*.379,1.318,.919,.048,.61,.157,bronze)
   }
+  // Double-leaf central entry and transom under the marquee.
+  box(0,2.078,.937,2.193,3.957,.211,umber)
+  for(const side of [-1,1]){
+    const u=side*.497
+    box(u,2.315,1.056,.882,2.417,.092,'#29383b')
+    inside.add(u,2.34,1.114,0,.787,2.211,'lobby')
+    box(u,.713,1.087,.801,.642,.064,'#6e402c')
+    box(u,3.064,1.149,.902,.071,.073,bronze)
+    box(side*.151,1.433,1.166,.037,.633,.161,warm)
+  }
+  box(0,3.67,1.08,1.871,.257,.098,'#241d19')
+  panel(group,letters('829',warm,'bold'),0,3.677,1.146,.77,.231,0,0,true)
   // Verdigris canopy, glass fringe and pendant globes.
   box(0,4.41,1.599,15.47,.196,2.435,green)
   box(0,4.213,2.723,15.518,.395,.148,'#698675')
@@ -186,7 +198,7 @@ function splendid(city:T.Group){
   const marquee=letters('GRAND SPLENDID','#d7b26e','bold',112,true)
   panel(group,marquee,0,7.584,1.061,9.833,2.672,0,0,true)
   const shop=letters('El Ateneo','#fff9f0','italic bold')
-  panel(group,shop,0,5.524,1.066,5.515,1.392,0,0,true)
+  panel(group,shop,0,5.948,1.082,5.515,1.209,0,0,true)
   box(0,4.11,1.918,12.682,.238,3.572,slate)
   box(0,4.411,3.57,12.793,.568,.242,'#252323')
   for(let i=-24;i<=24;i++){
