@@ -27,7 +27,8 @@ const palette:Record<string,Design>={
   A50:['screen',4.19,3.38,'#3d535e','#b4aaa1']
 }
 export const architecture=sites.slice(0,50).filter(s=>s.id in volumes).map(s=>({
-  ...s,...volumes[s.id as keyof typeof volumes],spec:palette[s.id]
+  ...s,...volumes[s.id as keyof typeof volumes],spec:palette[s.id],
+  previous:volumes[s.id as keyof typeof volumes].previous+({A06:250,A07:1125,A17:1397}[s.id]??0)
 }))
 function cladding(kit:StructureKit,index:number,near:boolean){
   const {edges,spec,id}=architecture[index]
@@ -350,7 +351,7 @@ function ministry(kit:StructureKit,{ring,box:[x,z,a,w,d]}:Profile,near:boolean){
 function retiro(kit:StructureKit,near:boolean){
   const a=-.36
   // Match the setbacks of the existing stepped crown in heritage.ts.
-  for(const [offset,w,d,top,lower] of [[-14.8,9.22,14.5,68.5,33],[14.8,9.22,14.5,68.5,33],[-9,6.74,19.6,87.8,33],[9,6.74,19.6,87.8,33],[0,12.03,21.6,104.48,33],[0,9,14.6,111.7,104.48],[0,6,9,117.55,111.7]]){
+  for(const [offset,w,d,top,lower] of [[-14.8,9.22,14.5,68.5,12],[14.8,9.22,14.5,68.5,12],[-9,6.74,19.6,87.8,12],[9,6.74,19.6,87.8,12],[0,12.03,21.6,104.48,12],[0,9,14.6,111.7,104.48],[0,6,9,117.55,111.7]]){
     const [cx,cz]=point(682,-886,a,offset,0)
     for(let k=0;k<4;k++){
       const len=k%2?d:w,depth=k%2?w:d
@@ -367,7 +368,7 @@ function retiro(kit:StructureKit,near:boolean){
         continue
       }
       railing(0,top+.28,.19,len-.134,cement)
-      for(let y=35;y<top-1.9;y+=3.57){
+      for(let y=35-6*3.57;y<top-1.9;y+=3.57){
         if(y<start)continue
         const n=Math.ceil((len-.55)/1.77)
         for(let i=0;i<n;i++){
