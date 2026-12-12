@@ -6,7 +6,9 @@ import {sites} from './sites.ts'
 import type {StructureKit} from './towers.ts'
 
 const pi=Math.PI,tau=pi*2,iron='#354344',bronze='#425a53',verdigris='#57827a',copper='#bd8d4e',cream='#f6ebd4',white='#fff8e8',stone='#ceb89f',slate='#656467',brick='#a25037',glass='#355164',grey='#b4afa7',steel='#899999',cyan='#92c6cd'
-const old:Record<string,number>={L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
+// L10, L14 and L15 use the first dedicated version recorded by the
+// collection audit, before the modeled horses, casts and plinths were replaced.
+const old:Record<string,number>={L10:68,L14:272,L15:272,L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
 export const icons=sites.slice(150).filter(s=>s.id<'L16'&&s.id!=='L08'||s.id==='L34').map(s=>({...s,previous:old[s.id]||0}))
 
 type Vec=[number,number,number]
