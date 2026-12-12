@@ -163,7 +163,7 @@ def platforms(data,features):
             for i,ref,g in shapes:
                 if name=='Retiro':
                     if i not in retiro[r['line']]:continue
-                elif g.distance(p)>(240 if i in stagger else 95 if name=='Once' else 68):continue
+                elif g.distance(p)>(295 if i in stagger else 95 if name=='Once' else 68):continue
                 assert i not in used,i
                 used.add(i)
                 shape=local(g)
@@ -221,7 +221,7 @@ def platforms(data,features):
                 for lo,hi in sorted(bands):
                     if deck['cover'] and deck['cover'][-1]+.015>=lo:deck['cover'][-1]=max(round(hi,4),deck['cover'][-1])
                     else:deck['cover'].extend((round(lo,4),round(hi,4)))
-                platforms.append((abs(mid-side*4.16)+abs(v)*.2,deck))
+                platforms.append((abs(mid-side*4.16)+abs(target[1])*.2,deck))
             platforms.sort(key=lambda item:item[0])
             assert platforms,name
             result=[deck for _,deck in platforms]
@@ -230,4 +230,48 @@ def platforms(data,features):
             stops.append((name,x,z,yaw,result,height,r['line']))
     print(len(stops),'stops',len(used),'platforms')
     return stops
+
+def clearances(stops):
+    # The cadastral extrusion treats low shelters as solid houses. Remove
+    # only the obstructing canopies rebuilt below as open structures.
+    skip=[];pool={}
+    for name,x,z,yaw,platforms,y,line in stops:
+        paths=[]
+        for d in platforms:
+            p=d['path']
+            paths.append(sh.LineString(list(zip([x/10 for x in p[::3]],[z/10 for z in p[1::3]]))))
+        mask=sh.MultiLineString(paths).buffer(.98)
+        a,b=key(x,z)
+        for u in range(a-1,a+2):
+            for v in range(b-1,b+2):
+                file=output/f'{u}_{v}.bin'
+                if not file.exists():continue
+                if file not in pool:pool[file]=json.load(gzip.open(file))[0]
+                for h,k,_,*p in pool[file]:
+                    if k!=16 and name not in ('Federico Lacroze','Palermo'):continue
+                    X=p[::2];Z=p[1::2]
+                    if max(X)<4*x-480 or min(X)>4*x+480 or max(Z)<4*z-480 or min(Z)>4*z+480:continue
+                    g=sh.Polygon([(u/4,v/4) for u,v in zip(X,Z)]).buffer(0)
+                    if g.intersection(mask).area<3:continue
+                    if k!=16 and not (name=='Federico Lacroze' and h==21 or name=='Palermo' and h==34):continue
+                    key0=[min(X)+max(X),min(Z)+max(Z),h]
+                    skip.append(key0)
+                    print(name,key0,k,round(g.area))
+    return skip
+
+def compile_scene():
+    file=output/'index.bin'
+    data=json.load(gzip.open(file))
+    paths=levels(data['rail'])
+    features=inventory()
+    stops=platforms(data,features)
+    bed=tracks(data,features,paths)
+    join_tracks(bed)
+    skip=clearances(stops)
+    data['trackside']={'tracks':bed,'skip':skip}
+    assert len(stops)==40
+    tmp=file.with_suffix('.tmp')
+    packed(tmp,data)
+    tmp.replace(file)
+if __name__=='__main__':compile_scene()
 
