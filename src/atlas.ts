@@ -339,30 +339,39 @@ function addressAt(data:Atlas,doors:Doors,road:number,n:number):Destination|unde
     else hi=i
   }
 }
-function intersections(data:Atlas,names:string[],first:string,second:string){
-  const ids=(q:string)=>new Set(names.flatMap((s,i)=>s===q||s.endsWith(' '+q)?[i]:[]))
+function intersections(data:Atlas,names:string[],signNames:string[],first:string,second:string){
+  const ids=(q:string)=>{
+    const matches=(s:string)=>s===q||s.endsWith(' '+q)
+    return new Set(names.flatMap((s,i)=>matches(s)||matches(signNames[i])?[i]:[]))
+  }
   const a=ids(first),b=ids(second)
   if(!a.size||!b.size)return []
+  const points:Destination[]=[]
+  const duplicate=(x:number,z:number)=>points.some(p=>Math.hypot(p.x-x,p.z-z)<55)
+  // Split avenues can have multiple junctions. Prefer the reviewed corner
+  // over an adjacent, unsigned segment of the same crossing.
+  const {tour,all}=streetCorners(data)
+  const offer=(p:typeof all[number])=>{
+    const forward=a.has(p.first.road)&&b.has(p.second.road)
+    if(!forward&&!(a.has(p.second.road)&&b.has(p.first.road))||duplicate(p.u,p.v))return
+    const label=forward?p.first.name+' y '+p.second.name:p.second.name+' y '+p.first.name
+    const item=atCorner(p)
+    // Keep the original wide view of the Cabildo and Juramento storefronts.
+    // Its separate Esquinas stop opens on the sign like all the others.
+    if(p.u===-6651&&p.v===-4964){
+      points.push({x:p.u,z:p.v,label,note:'Intersection',road:item.road,view:[-6638.5,-4966.2,-2.097,.09]})
+    }else points.push({...item,label,note:'Intersection'})
+  }
+  for(const {p} of tour)offer(p)
+  for(const p of all)offer(p)
   const meet=new Map<string,number>()
   for(const r of data.roads)if(a.has(r[0]))for(let j=6;j<r.length;j+=2)meet.set(key(r[j],r[j+1]),r[0])
-  const points:Destination[]=[]
   for(const r of data.roads){
     if(!b.has(r[0]))continue
     for(let j=6;j<r.length;j+=2){
       const u=r[j],v=r[j+1]
       const id=meet.get(key(u,v))
-      if(id===undefined||id===r[0]||points.some(p=>Math.hypot(p.x-u/2,p.z-v/2)<55))continue
-      const p=streetCorners(data).nodes.get(u/2+'/'+v/2)
-      if(p&&(p.first.road===id&&p.second.road===r[0]||p.second.road===id&&p.first.road===r[0])){
-        const item=atCorner(p)
-        const label=p.first.road===id?item.label:p.second.name+' y '+p.first.name
-        // Keep the wider historic view of the Cabildo shopfront. The
-        // Esquinas route and E code always open on the paired name boards.
-        if(u!==-13302||v!==-9928){
-          points.push({...item,label,note:'Intersection'})
-          continue
-        }
-      }
+      if(id===undefined||id===r[0]||duplicate(u/2,v/2))continue
       const view:Destination['view']=u===-13302&&v===-9928?[-6638.5,-4966.2,-2.097,.09]:undefined
       points.push({x:u/2,z:v/2,label:title(data.names[id])+' y '+title(data.names[r[0]]),note:'Intersection',road:id,view})
     }
@@ -508,6 +517,7 @@ export function directory(data:Atlas,doors:Doors={}){
   for(const [id,bar] of notable)if(sites[id])historicNames.set(simplify(bar[2]),id)
   const districts=data.districts.map(d=>({d,name:simplify(d[0])})).sort((a,b)=>b.name.length-a.name.length)
   const names=data.names.map(simplify)
+  const signNames=names.map((s,i)=>data.corners?.names[i]?simplify(data.corners.names[i]):s)
   const cornerList=streetCorners(data)
   const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
   const barrioCorners=new Map<string,typeof cornerList.all>()
@@ -544,7 +554,7 @@ export function directory(data:Atlas,doors:Doors={}){
       }
       const items:Destination[]=[]
       for(const p of options){
-        if(needle&&!names[p.first.road].includes(needle)&&!names[p.second.road].includes(needle))continue
+        if(needle&&![p.first,p.second].some(arm=>names[arm.road].includes(needle)||signNames[arm.road].includes(needle)))continue
         const label=barrio?.d[0]||districtAt(data,p.x,p.z)?.[0]
         items.push({...atCorner(p,label),cornerTour:text})
         if(items.length===48)break
@@ -681,7 +691,10 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     const address=q.match(/^(.+?) (\d{1,5})$/)
     const corner=q.split(' y ')
-    if(corner.length===2)for(const item of intersections(data,names,corner[0],corner[1]))results.push([-9,item])
+    for(let i=1;i<corner.length;i++){
+      const left=corner.slice(0,i).join(' y '),right=corner.slice(i).join(' y ')
+      for(const item of intersections(data,names,signNames,left,right))results.push([-9,item])
+    }
     if(q==='corrientes 992')results.push([-9,corrientesCorner('Av. Corrientes 992')])
     if(/^mc ?donald(?: ?s)?(?: (?:obelisco|corrientes(?: 992)?|carlos pellegrini))?$/.test(q)){
       const id=data.places.findIndex(p=>p[6]===294&&p[7]===40&&p[3]==="McDonald's")
