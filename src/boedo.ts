@@ -21,7 +21,7 @@ export function boedoFronts(data:Atlas,rows:Front[]){
     const width=cafe?6.76:shop.w
     f[0]=Math.round(p.x*4);f[1]=Math.round(p.z*4);f[2]=Math.round(shop.a*1000)
     f[3]=Math.round(width*4);f[4]=shop.kind;f[5]=shop.door;f[8]=4*shop.h;f[10]=shop.lot
-    data.places[shop.id].splice(6,4,...f.slice(0,4))
+    data.places[shop.id].splice(6,4,f[0],f[1],f[2],f[3])
     if(data.hints?.[shop.id])data.hints[shop.id][1]=shop.door
   }
   for(const r of rows){
