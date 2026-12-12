@@ -4,7 +4,8 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {basin,eachBank,quayDetails} from '../src/estuary.ts'
 import {berths} from '../src/cargo.ts'
-import {directory} from '../src/atlas.ts'
+import {atSite,directory} from '../src/atlas.ts'
+import {streetView} from '../src/navigation.ts'
 import {Batch} from '../src/shapes.ts'
 import {cranes} from '../src/port-cranes.ts'
 import {ships} from '../src/port-ships.ts'
@@ -53,6 +54,23 @@ test('Dique 4 custom wings take the place of the seven old sections',()=>{
   const [item]=directory(data).search('Madero Riverside')
   assert.equal(item.label,'Madero Riverside')
   assert.equal(wet(...item.view),false)
+})
+
+test('the 43,619 directory cameras start on dry ground and boat searches reach both docks',()=>{
+  let n=0
+  for(const [i,p] of data.places.entries()){
+    if(p.length<10||data.redirects?.[i]!==undefined)continue
+    const v=streetView(atSite(data,i),data)
+    assert.ok(!wet(v.x,v.z),'camera over water at P'+i)
+    n++
+  }
+  assert.equal(n,43619)
+  assert.equal(atSite(data,25265).lookout,'V27')
+  assert.equal(atSite(data,25266).lookout,'V29')
+  const entries=directory(data).search('mcdonalds puerto madero')
+  assert.deepEqual(entries.slice(0,2).map(i=>i.site).sort((a,b)=>a-b),[4699,44344])
+  assert.ok(entries.slice(0,2).every(t=>t.label==='McDonald’s'))
+  assert.notEqual(entries[0].note,entries[1].note)
 })
 
 test('one port surface preserves both shores and the reserve, with no reversed or missing triangles',()=>{
