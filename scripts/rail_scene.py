@@ -128,6 +128,40 @@ def join_tracks(rows):
         for j in range(2,len(row),3):
             row[j+2]=round(height[tuple(row[j:j+2])])
 
+def fit_boarding(deck,path,d,side,gauge):
+    # The sources have independent horizontal errors. Preserve the outer
+    # edge and fit the inner coping to the moving stock. At the buffers the
+    # platform can continue past the passenger alignment.
+    p=deck['path']
+    route=sh.LineString(list(zip(path[1::4],path[2::4])))
+    gap=1.62 if gauge==1000 else 1.735
+    for i in range(0,len(p),3):
+        x,z,w=p[i]/10,p[i+1]/10,p[i+2]/10
+        dist=route.project(sh.Point(x,z))
+        if abs(dist-d)>500:continue
+        u,v,_=interpolate(path,dist)
+        ax,az,_=interpolate(path,dist-2.7)
+        bx,bz,_=interpolate(path,dist+2.7)
+        a=math.atan2(bx-ax,bz-az)
+        c=math.cos(a)*side;s=math.sin(a)*side
+        offset=(x-u)*c-(z-v)*s
+        if offset<.1 or offset>14:continue
+        width=max(2.28,min(offset+w*.5-gap,w+3.7))
+        shift=gap+width*.5-offset
+        p[i:i+3]=[round((x+c*shift)*10),round((z-s*shift)*10),round(width*10)]
+    # Retain the surveyed longitudinal coordinates when a platform opens
+    # out into a wider waiting area, with a gradual change of width.
+    for j in (range(3,len(p),3),range(len(p)-6,-1,-3)):
+        for i in j:
+            k=i-j.step
+            excess=p[i+2]-p[k+2]-10
+            if excess<=0:continue
+            a=math.atan2(p[i]-p[k],p[i+1]-p[k+1])
+            f=side*(1 if j.step>0 else -1)
+            p[i]-=round(math.cos(a)*excess*.5*f)
+            p[i+1]+=round(math.sin(a)*excess*.5*f)
+            p[i+2]-=excess
+
 def platforms(data,features):
     # Retiro's three terminals have adjacent approaches. Keep their throats
     # separate. Several through stations have staggered opposing platforms.
@@ -226,6 +260,7 @@ def platforms(data,features):
             assert platforms,name
             result=[deck for _,deck in platforms]
             result[0]['side']=side
+            fit_boarding(result[0],path,d,side,r['gauge'])
             r['decks'][name]=result
             stops.append((name,x,z,yaw,result,height,r['line']))
     print(len(stops),'stops',len(used),'platforms')
