@@ -47,7 +47,7 @@ add('isadora','isadora','clothes fashion_accessories cosmetics jewelry fashion_a
 add('brozziano','brozziano|brozziano empanadas','fast_food bakery food_and_beverage_store fast_food_restaurant convenience_store','#232226',white,'empanadas','tile')
 add('tostado','tostado|tostado cafe club|tostado obelisco|tostado corrientes','cafe restaurant coffee_shop','#252426',white,'cafeteria','timber')
 add('teaconnection','tea connection','restaurant cafe tea','#514237',white,'cafeteria','canvas')
-add('milanesa','club milanesa','restaurant','#3c302a',white,'comedor','timber')
+add('milanesa','club milanesa|el club de la milanesa','restaurant','#3c302a',white,'comedor','timber')
 add('frappe','frappe|vinoteca frappe','wine alcohol wine_store liquor_store beer_wine_spirits_store','#9b1735',white,'wine','glass')
 
 export function localMatch(key:string,category:string){

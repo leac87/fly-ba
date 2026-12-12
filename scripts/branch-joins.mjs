@@ -4,6 +4,7 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {simplify} from '../src/atlas.ts'
 import {shopStyle} from '../src/shops.ts'
+import {charcasFront} from '../src/charcas.ts'
 const root=process.env.FLY_OUTPUT||'public/metro'
 const load=name=>JSON.parse(gunzipSync(readFileSync(root+'/'+name+'.bin')))
 const data=load('index'),groups=new Map()
@@ -68,8 +69,17 @@ if(process.argv.includes('--apply')){
   const save=(key,tile)=>writeFileSync(root+'/'+key+'.bin',gzipSync(JSON.stringify(tile),{level:9}))
   // Keep the raw row order (residential hints are positional) and assign
   // precisely the same centre to the camera, archive and visible wall.
+  tiles.add('-6_-3')
   for(const key of tiles){
     const tile=load(key)
+    if(key==='-6_-3'){
+      tile[1]=tile[1].map(charcasFront)
+      for(const r of tile[1]){
+        if(r[10]!=='15-128-034A'||![21537,19472,13886].includes(r[6]))continue
+        places[r[6]].splice(6,4,...r.slice(0,4))
+        if(r[6]===21537)data.hints[21537]=[r[7],0,660] // corner of Ecuador
+      }
+    }
     for(const r of tile[1])if(data.branchWalls[r[6]]||original[r[6]])
       r.splice(0,4,...places[r[6]].slice(6,10))
     save(key,tile)
