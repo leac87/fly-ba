@@ -1,3 +1,4 @@
+import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
 import {rides} from './roundabouts.ts'
 import stopAdjustments from './bay-offsets.json' with {type:'json'}
@@ -185,6 +186,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
+  const bar=notable.get(id)
+  if(bar)return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:bar[2],note:'Bar notable · '+note,site:id,yaw:heading===undefined?undefined:-heading/1000}
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:unsignedFuel(p)?'Estación de servicio':title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
@@ -311,7 +314,8 @@ export function directory(data:Atlas,doors:Doors={}){
     if(!activeListing(p))return ''
     const school=data.schools?.[i]
     const key=unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
-    return simplify(key+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
+    const bar=notable.get(i)
+    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
   })
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.
@@ -335,6 +339,17 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
+    if(/\bnotables?\b/.test(q)){
+      const parts=q.replace(/\b(?:bares|bar|cafes?|notables?|de)\b/g,' ').trim().split(/ +/)
+      const matches:Destination[]=[]
+      for(const [id] of notable){
+        if(!sites[id])continue
+        const item=atSite(data,id)
+        const text=simplify(item.label+' '+(districtAt(data,item.x,item.z)?.[0]||''))
+        if(parts.every(word=>text.includes(word)))matches.push(item)
+      }
+      if(matches.length)return matches.sort((a,b)=>a.label.localeCompare(b.label,'es'))
+    }
     const rideQuery=q.replace(/\b(?:calesitas?|carr?o?us+el(?:es)?|sortija)\b/g,' ').trim()
     const looking=rideQuery!==q
     const tokens=rideQuery.split(/ +/).filter(t=>!looking||!['de','del','la','el','los','las'].includes(t))
