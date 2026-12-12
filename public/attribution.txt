@@ -5,6 +5,9 @@ Licensed under Creative Commons Attribution 2.5 Argentina.
 https://creativecommons.org/licenses/by/2.5/ar/
 https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
+https://data.buenosaires.gob.ar/dataset/calles/resource/juqdkmgo-302-resource
+Street boards use the municipal road segments, traffic direction, comuna and block limits, with matching accents and spelling from OpenStreetMap contributors. Post positions, colors, lettering and brackets are estimates. The panels illustrate game scenery.
+https://buenosaires.gob.ar/gcaba_historico/noticias/la-ciudad-renovo-casi-el-80-de-su-mobiliario-ubano
 https://data.buenosaires.gob.ar/es/dataset/elevacion-terreno
 Ground elevations are interpolated from the GCBA contour layer. Terrain is smoothed and adjusted at structures, playing fields, platforms, the airfield and water. Elevations are illustrative.
 https://data.buenosaires.gob.ar/dataset/veredas

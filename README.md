@@ -6,6 +6,8 @@ Press **Space** to start the [flight from the Obelisco to Salesforce](Vuelo-Corr
 
 Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select a result or tap the map and choose Street (1.75 m), Rooftops (135 m), Skyline (700 m) or City (3,000 m). At an aerial starting point, press **Space** to move. Altitude is measured above the local terrain up to 3,500 m. The clearance reading changes as a level aircraft passes from the higher ground at the Obelisco towards Puerto Madero. The assisted route and pedestrian view follow the slope.
 
+Select **Esquinas** under **All** for [48 street corners](ESQUINAS.md). Try **E13071** for the signs in front of McDonald’s on Corrientes, **Callao y Sarmiento** for an intersection or **Esquinas Caballito Acoyte** for several blocks on the same street. Choose **Open view** at eye level or pick an altitude to fly over the corner. [First 24 views](Esquinas-A.png) · [Next 24 views](Esquinas-B.png).
+
 Choose **Barrancas y pendientes** or search **G01** through **G08** to open eight street views. The arrow on the map covers 100 m along the sight line. For example, **G01** looks up Av. Corrientes towards the Obelisco, with a modeled rise of 4.5 m. **G02** looks down Av. Callao, with a drop of 4.4 m. [Street and school previews](Barrancas.png) · [Takeoff and skyline previews](Relieve-aereo.png). These stills use the offline geometry inspector. Lighting, shadows, traffic and texture filtering differ in the game.
 
 The four tabs in Explore offer [200 selected destinations](LANDMARKS.md) in groups of 50. Search for the site name, a club name such as **River Plate**, or a shortcut such as **B05**. Street launches for the first 20 stadiums start on the playing surface. The individual seats, lighting rigs and gates appear at close range. The seating arrangements, colors, lettering and stand dimensions are interpretations. They do not reproduce official seating charts.
@@ -248,6 +250,7 @@ pnpm run audit:homes
 pnpm run audit:schools
 pnpm run audit:archives
 pnpm run audit:subte
+pnpm run audit:corners
 pnpm build
 pnpm preview
 ```
@@ -260,7 +263,9 @@ The Subte audit samples 45 points per stairwell in the triangulated road, sidewa
 
 ## Street details
 
-People on the sidewalks and quays have varied clothing, postures and accessories. The figures are static and illustrative. The game switches from detailed people to simplified silhouettes in groups of 144 m, then hides these distant figures above the street. The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,074 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+At 13,899 intersections, two double-sided street signs share a post. The names, direction of travel, comuna and block limits use the [city street register](https://data.buenosaires.gob.ar/dataset/calles/resource/juqdkmgo-302-resource). Matching [OpenStreetMap](https://www.openstreetmap.org/copyright) spellings supply accents. Where both block limits are present, numbers like 901 to 1000 are shown as 900–1000. Pedestrian streets have a separate marking. The game estimates post locations from the sidewalk outlines, building footprints and space between trees and fixtures. It skips junctions without a suitable fit. The 48 featured sightlines were checked against static game geometry. Exact real-world sign designs and positions vary.
+
+People on the sidewalks and quays have varied clothing, postures and accessories. The figures are static and illustrative. The game switches from detailed people to simplified silhouettes in groups of 144 m, then hides these distant figures above the street. The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,010 retained cars and 91,724 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
@@ -338,6 +343,8 @@ python scripts/home_alignment.py
 python scripts/home_returns.py
 python scripts/waterfront.py
 python scripts/port_yards.py
+python scripts/corners.py
+node --experimental-strip-types scripts/corner-guide.mjs
 node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
@@ -411,6 +418,8 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - The `port` section of `index.bin` uses decimetres and milliradians. The waterfront script reads `.geo/ba.osm.pbf`, the motorway riverbank cache and the fringe buildings. Regenerate `.geo/port-features.bin` when updating the source extract. Run the yards script after each waterfront rebuild to populate the container rows from the aerial cache.
 - `index.bin` also stores optional residential hints. Each `homeHints` string has one base-36 digit per original frontage in a sector. Bits 0–1 select no match, historical review or a catalogue entry. Bit 2 records predominant red in nine aerial samples inside the street edge. Bits 3–4 distinguish the usual entry, a side wall, a garage-only side or another entry sharing the garage. `homeLifts` stores sorted pairs of row index and outward centimetres. Recompute all three housing scripts after modifying frontage order, using the same aerial cache, survey rings and catalogue as the wall build. The profiles script can read `.geo/areas-de-proteccion-historica.geojson` from disk or fetch the [municipal GeoJSON](https://cdn.buenosaires.gob.ar/datosabiertos/datasets/secretaria-de-desarrollo-urbano/areas-proteccion-historica/areas-de-proteccion-historica.geojson) when absent.
 - `walls.bin` follows the order of building sections in each sector. One byte stores use and floor count, followed by two bits of exposure per edge. Unknown classifications keep the procedural fallback.
+- `corners.bin` links paired signs to the municipal road list. Each row contains two signed one-based road indices, the post X and Z in decimetres, and the two comuna numbers. The sign of each reference gives the outgoing direction from the junction. The pedestrian list is zero-based. The named tour in `src/corner-views.json` uses junction coordinates so that regenerating the street order does not move a stop to another neighborhood. Rebuild the sign file and guide whenever the road geometry changes.
+- `pnpm run audit:corners` renders the 48 featured junctions into two contact sheets in `.geo/views`. It tests 15 points per blade against the rendered depth buffer, checks camera displacement and flags near obstructions. These views omit live traffic, shadows and browser effects.
 - `terrain.bin` contains an origin, spacing, width, height and a base64 payload of little-endian signed 16-bit differences. Each row restarts at zero. The CPU and GPU use bilinear interpolation with units of 1/64 m. The generator uses 83,044 polylines and skips 779 records with fewer than two points and 51 zero-level fragments. The terrain audit writes per-barrio results to `.geo/terrain-errors.csv`. On the current release, absolute differences at the 166,088 input vertices have a median of 0.126 m, a 95th percentile of 0.694 m and a maximum of 4.271 m. These are fit statistics on the source data. Elevation at an arbitrary doorway or between survey lines has no independent validation. Beyond the survey boundary, the playable buffer blends out to a fixed level.
 - Use `node --expose-gc scripts/inspect-scenery.mjs GRADES` for the eight slopes. Use `ROUTE` instead for eight points along the guided flight and orbit, with an approximation of the chase camera. Set `FLAT_CITY=1` to compare a flat reference. The local renderer omits live shader effects.
 - `horizon.bin` supplies three bytes per low-rise sample for angle and dimensions. Its second stream stores a peak, top, base, two palette indexes, corner count and relative quarter-metre coordinates as little-endian signed 16-bit values. Descending peak order keeps upper tiers and bases together across distance cuts.
