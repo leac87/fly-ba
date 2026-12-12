@@ -348,7 +348,8 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   return {g,signs}
 }
 
-type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
+type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
+type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
   const roofscape=overview(parent,data)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
@@ -367,27 +368,44 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     return task
   }
-  function build(id:string,tile:Tile){
+  function* build(id:string,tile:Tile){
     if(loaded.has(id))return
     const [i,j]=id.split('_').map(Number)
     const seed=(i+77)*338+j+89
-    const result=geometry(tile,data,seed,id)
+    const result=yield* geometrySteps(tile,data,seed,id)
     loaded.set(id,{...result,tile,seed})
     parent.add(result.g)
     backdrop.hide(id)
     loading.delete(id)
     changed=true
   }
-  function trim(id:string,obj:Loaded){
-    if(obj.trim)return
-    obj.trim=details(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed)
-    obj.g.add(obj.trim)
-    changed=true
+  // A 1 m sign is only a few pixels tall from the plane. Upload a smaller
+  // atlas in flight, then swap in the original lettering on approach.
+  function* trim(id:string,obj:Loaded,full:boolean){
+    const detail=obj.trim??(yield* detailSteps(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed))
+    const labels=new T.Group()
+    yield* signPages(labels,detail.signs,data.elevation,full?1:.25)
+    if(obj.trim)dispose(obj.trim.labels)
+    else{
+      obj.g.add(detail.g)
+      changed=true
+    }
+    detail.g.add(labels)
+    obj.trim={g:detail.g,signs:detail.signs,labels,full}
   }
+  const centres=new Map<string,[number,number]>()
   function distance(id:string,x:number,z:number){
-    const [i,j]=id.split('_').map(Number)
-    return Math.hypot(Math.max(0,Math.abs(x-(i+.5)*SIZE)-SIZE/2),Math.max(0,Math.abs(z-(j+.5)*SIZE)-SIZE/2))
+    let center=centres.get(id)
+    if(!center){
+      const [i,j]=id.split('_').map(Number)
+      centres.set(id,center=[(i+.5)*SIZE,(j+.5)*SIZE])
+    }
+    const dx=Math.max(0,Math.abs(x-center[0])-SIZE/2),dz=Math.max(0,Math.abs(z-center[1])-SIZE/2)
+    return Math.sqrt(dx*dx+dz*dz)
   }
+  // Builders stay detached until complete. Abandon unfinished work if a
+  // map jump, reset or climb takes the pilot out of range.
+  let active:{id:string;detail:boolean;job:Generator<void,void>}|undefined
   const work=new Map<string,Tile>()
   let want:string[]=[]
   const failed=new Map<string,number>()
@@ -403,43 +421,55 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       if(d>range+160){
         dispose(o.g);loaded.delete(id);changed=true
       }else if((d>324||s.y>540)&&o.trim){
-        dispose(o.trim);o.trim=undefined;changed=true
+        dispose(o.trim.g);o.trim=undefined;changed=true
       }
     }
     backdrop.refresh(s.y,farRange,id=>distance(id,s.x,s.z),loaded)
     want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
       .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
+    if(active&&(!want.includes(active.id)||active.detail&&(s.y>540||distance(active.id,s.x,s.z)>324)))active=undefined
     dirty=false
   }
   async function warm(s:State){
+    active=undefined
     refresh(s)
     const nearby=want.filter(id=>distance(id,s.x,s.z)<275)
     const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:work.get(id)??request(id)))
     nearby.forEach((id,i)=>{
-      if(tiles[i]){build(id,tiles[i]!);work.delete(id)}
-      if(distance(id,s.x,s.z)<139&&s.y<540)trim(id,loaded.get(id)!)
+      if(tiles[i]){complete(build(id,tiles[i]!));work.delete(id)}
+      const obj=loaded.get(id)!,full=s.y<28
+      if(distance(id,s.x,s.z)<139&&s.y<540&&(!obj.trim||full&&!obj.trim.full))complete(trim(id,obj,full))
     })
     dirty=true
   }
   function update(s:State){
     if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>44||Math.abs(s.y-lastHeight)>64)refresh(s)
-    let built=false
+    const deadline=performance.now()+2
     for(const id of want){
       const obj=loaded.get(id)
       if(obj){
-        if(!built&&!obj.trim&&distance(id,s.x,s.z)<230&&s.y<460){trim(id,obj);built=true}
+        if(!active&&s.y<460){
+          const d=distance(id,s.x,s.z),full=s.y<28&&d<128
+          if(!obj.trim&&d<252||full&&!obj.trim?.full)active={id,detail:true,job:trim(id,obj,full)}
+        }
         continue
       }
+      if(active?.id===id)continue
       const tile=work.get(id)
       if(tile){
-        if(!built){build(id,tile);work.delete(id);built=true}
+        if(!active){active={id,detail:false,job:build(id,tile)};work.delete(id)}
       }else if(loading.size<4&&!loading.has(id)&&(!failed.has(id)||performance.now()-failed.get(id)!>8000)){
         request(id).then(tile=>{
           loading.delete(id)
           if(want.includes(id)&&!loaded.has(id))work.set(id,tile)
         }).catch(error=>{loading.delete(id);failed.set(id,performance.now());console.error(error)})
       }
+    }
+    if(active){
+      do{
+        if(active.job.next().done){active=undefined;break}
+      }while(performance.now()<deadline)
     }
     const needsShadow=changed;changed=false
     return needsShadow

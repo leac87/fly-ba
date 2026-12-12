@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {spawn} from 'node:child_process'
 
 const root=process.argv[2]||'.'
-const frames=Number(process.env.FRAMES||240),step=Number(process.env.STEP||50)
+const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||100)
 const profile=!!process.env.PROFILE, uncapped=!!process.env.UNCAPPED
 const warm=Number(process.env.WARM||45)
 const shots=(process.env.SHOTS||'').split(',').filter(Boolean).map(Number)
@@ -91,7 +91,7 @@ function summarize({info,times,draws}){
     rows[key]={mean:+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2),median:nth(.5),p95:nth(.95),p99:nth(.99),max:nth(1)}
   }
   console.table(rows)
-  console.log('FPS', (1000/rows.interval.mean).toFixed(2),'over 50 ms',times.filter(r=>r.interval>50).length,'over 100 ms',times.filter(r=>r.interval>100).length,'shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
+  console.log('FPS', (1000/rows.interval.mean).toFixed(2),'over 50 ms',times.filter(r=>r.interval>50).length,'over 100 ms',times.filter(r=>r.interval>100).length,'excess over 50 ms',times.reduce((s,r)=>s+Math.max(0,r.interval-50),0).toFixed(1),'shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
   if(draws.length)console.table(draws.sort((a,b)=>b.triangles-a.triangles).slice(0,25))
   if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,rows,times,draws}))
 }
