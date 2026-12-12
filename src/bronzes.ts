@@ -9,7 +9,7 @@ const bronze='#405951',light='#55766b',deep='#2d403c',dark='#233233',edge='#6991
 
 // Anatomical studies in a local frame. Each cast is static, facing +U.
 // The same coarse bearings support the bridle, drapery and fine strands at close range.
-function cast(kit:StructureKit,x:number,z:number,a:number,y:number,s:number){
+export function cast(kit:StructureKit,x:number,z:number,a:number,y:number,s:number){
   const world=(u:number,h:number,v:number):Vec=>[x+s*(u*Math.cos(a)+v*Math.sin(a)),y+s*h,z+s*(v*Math.cos(a)-u*Math.sin(a))]
   const volume=(p:Vec,w:number,h:number,d:number,k=bronze,rz=0,rx=0)=>
     kit.oval(...world(...p),s*w,s*h,s*d,k,a,rx,rz)
@@ -180,7 +180,7 @@ function mounted(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:number,a:n
 
 
 // Side figures are individual studies of draped and seated allegories.
-function allegory(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,pose:number,seated=false){
+export function allegory(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,pose:number,seated=false){
   const {volume:o,bar,span,curve}=cast(kit,x,z,a,y,s)
   const hip=seated?.714:1.026,turn=Math.sin(pose*1.58),side=.047*turn
   const knee=seated?.419:.101
@@ -253,7 +253,7 @@ function bronzePanel(kit:StructureKit,x:number,z:number,a:number,y:number,w:numb
   }
 }
 
-function wreath(kit:StructureKit,x:number,z:number,a:number,y:number,r:number){
+export function wreath(kit:StructureKit,x:number,z:number,a:number,y:number,r:number){
   const {volume:o,bar}=cast(kit,x,z,a,y,r)
   for(const e of [-1,1]){
     for(let i=0;i<29;i++){
