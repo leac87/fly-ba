@@ -15,6 +15,7 @@ import {greenPlaces,garden,vaultGroups,crypts} from './gardens'
 import {ironwork,portales} from './ironwork'
 import {architecture,classic} from './architecture'
 import {marketVaults} from './market-vaults'
+import {marketArt} from './abasto-art'
 import {sports,club} from './clubs'
 import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
@@ -107,7 +108,7 @@ export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:
   for(const {x,z,items} of vaultGroups)list.push({x,z,reach:-227,closeOnly:true,draw:kit=>crypts(kit,items,true)})
   portales.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>ironwork(i,kit,near)}))
   architecture.forEach(({x,z,id},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near),
-    finish:id==='A41'?(group,near)=>{if(!near)marketVaults(group)}:undefined}))
+    finish:id==='A41'?(group,near)=>near?marketArt(group):marketVaults(group):undefined}))
   sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{
