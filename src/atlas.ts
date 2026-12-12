@@ -22,6 +22,7 @@ export type Campus=['state'|'private'|'infant',string,number,number,string,numbe
 export interface Atlas{
   buses?:import('./bus-service').Service[]
   busways?:number[][]
+  plazas?:Record<string,[string,number,number,number,...number[]][]>
   motor?:import('./motor').MotorData
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
   schools:Record<number,Campus>
