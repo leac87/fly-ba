@@ -7,7 +7,8 @@ import {createCanvas} from '@napi-rs/canvas'
 import {directory,districtAt,sector} from '../src/atlas.ts'
 import {streetCorners,atCorner,cornerId,signCamera,plateText} from '../src/corners.ts'
 import {cornerFurniture,drawPlate,lettering,board} from '../src/corner-scene.ts'
-import {atlasPoint} from '../src/navigation.ts'
+import {atlasPoint,clearStreet,trunkInView} from '../src/navigation.ts'
+import {hit} from '../src/flight.ts'
 
 const base=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL(name+'.bin',base))))
@@ -113,6 +114,31 @@ test('two perpendicular or oblique blades share a foundation, with four legible 
   assert.ok(ctx.getImageData(0,0,320,64).data.some(n=>n>0))
   assert.equal(lettering('Av. General Benjamín Victorica'),'Av. Gral. Benjamín Victorica')
 })
+test('the narrow corner at Juan Cymes and La Arboleda clears its projecting wall before arrival',()=>{
+  const p=nodes.get('-10341.5/6924.5')
+  const tile=unpack(sector(p.x,p.z)),item=atCorner(p)
+  const walls=tile[0].map(([height,kind,,...path])=>{
+    const xs=path.filter((_,i)=>i%2===0),zs=path.filter((_,i)=>i%2)
+    const l=Math.min(...xs)/4,r=Math.max(...xs)/4,u=Math.min(...zs)/4,b=Math.max(...zs)/4
+    return {h:height/4,w:r-l,d:b-u,x:(l+r)/2,z:(u+b)/2,rotation:0,outline:[height/2,kind,...path.map(v=>v/2)]}
+  })
+  const {state:s}=atlasPoint(item,1.75,data)
+  const blocked=c=>!!(hit(c,walls)||trunkInView(c,tile[2]))
+  clearStreet(s,item,blocked)
+  assert.equal(blocked(s),false)
+  assert.ok(Math.hypot(p.x-s.x,p.z-s.z)<6)
+  for(const arm of [p.first,p.second]){
+    const b=board(p,arm)
+    for(const u of [-.41,-.2,0,.2,.41])for(const h of [-.14,0,.14]){
+      for(let i=1;i<=100;i++){
+        const f=i/100
+        const q={x:s.x+(b.x+b.dx*b.width*u-s.x)*f,z:s.z+(b.z+b.dz*b.width*u-s.z)*f,y:s.y+(b.y+h-s.y)*f}
+        assert.equal(hit(q,walls),null,arm.name)
+      }
+    }
+  }
+})
+
 test('all 48 neighborhood selections re-open by code, name and filtered route and support each flight height',()=>{
   const results=search('Esquinas')
   assert.equal(results.length,48)
