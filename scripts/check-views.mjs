@@ -29,7 +29,7 @@ function nearby(i,j){
 }
 const fix=process.argv.includes('--apply')
 const save=(key,payload)=>writeFileSync('public/metro/'+key+'.bin',gzipSync(JSON.stringify(payload),{level:9}))
-const relocated=new Set()
+const relocated=new Set(),indoor=new Set()
 let n=0,inside=0,hidden=0,badSchools=0,shortened=0
 for(const [i,j] of data.tiles){
   const ids=byCell.get(i+'_'+j)
@@ -99,6 +99,12 @@ for(const [i,j] of data.tiles){
       if(Math.hypot(sx-updated.x,sz-updated.z)<.63)continue
       if(blocked(sx,sz)){
         hidden++
+        if(process.argv.includes('--unseat')&&site[5]!==1){
+          // Keep this business searchable as a point inside a gallery or
+          // complex. Do not advertise an exterior sign without a clear face.
+          site.length=6
+          indoor.add(id)
+        }
         if(process.argv.includes('--list'))console.log('blocked',id,site[5],site[3].slice(0,29),site[6]/4,site[7]/4)
         if(data.places[id][5]===1){
           badSchools++
@@ -110,12 +116,13 @@ for(const [i,j] of data.tiles){
     seen.add(id)
   }
 }
-if(fix){
+if(fix||indoor.size){
   for(const [i,j] of data.tiles){
     const key=i+'_'+j
     const batch=unpack(key)
     let changed=false
     for(const row of batch[1]){
+      if(indoor.has(row[6])){row[6]=-1;changed=true;continue}
       if(!relocated.has(row[6]))continue
       row.splice(0,4,...data.places[row[6]].slice(6,10))
       changed=true
@@ -124,4 +131,5 @@ if(fix){
   }
   save('index',data)
 }
-console.log({n,inside,hidden,badSchools,shortened,relocated:relocated.size})
+console.log({n,inside,hidden,badSchools,shortened,relocated:relocated.size,unseated:indoor.size})
+if(!fix&&!indoor.size&&(hidden||inside||seen.size!==data.places.filter(p=>p.length>=10).length))process.exitCode=1
