@@ -16,6 +16,8 @@ export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
   schools:Record<number,Campus>
+  redirects:Record<number,number>
+  hints:Record<number,[number,number,number]>
   rail:Railway[]
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
@@ -99,10 +101,18 @@ export function schoolNames(name:string,school?:Campus){
   }
   return names.sort((a,b)=>score(a)-score(b))
 }
+export function nearbyAddress(data:Atlas,id:number){
+  const hint=data.hints?.[id]
+  if(!hint)return ''
+  const [road,n,cross]=hint
+  return title(data.names[road])+(n?' '+n:cross>=0?' y '+title(data.names[cross]):'')
+}
 export function atSite(data:Atlas,id:number,query=''):Destination{
+  id=data.redirects?.[id]??id
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
-  const base=address||kind.replaceAll('_',' ')
+  const hint=nearbyAddress(data,id)
+  const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
@@ -182,7 +192,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
     const school=data.schools?.[i]
-    return simplify(p[3]+' '+p[4]+(school?' '+school[1]+' '+school[4]:''))
+    return simplify(p[3]+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
   })
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.
@@ -251,7 +261,7 @@ export function directory(data:Atlas,doors:Doors={}){
     const used=new Set(results.map(([,d])=>d.site))
     for(let i=0;i<sites.length;i++){
       const s=sites[i],p=data.places[i]
-      if(used.has(i))continue
+      if(used.has(i)||data.redirects?.[i]!==undefined)continue
       const inArea=area&&parts.every(w=>s.includes(w))&&contains(area.d,3,p[6]===undefined?p[0]:p[6]/4,p[7]===undefined?p[1]:p[7]/4)
       if(!inArea&&!words.every(w=>s.includes(w)))continue
       const item=atSite(data,i,inArea?local:q)
