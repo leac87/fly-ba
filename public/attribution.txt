@@ -37,7 +37,10 @@ Includes Establecimientos Educativos and Padrón de Establecimientos Educativos.
 Storefronts and signs are artistic interpretations. Business names and trademarks belong to their respective owners.
 https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
 Roof color estimates and additional vegetation locations are derived from the public GCBA 2017 aerial survey. Estimated canopy locations and heights are illustrative.
+Subte access points, equipment and destinations are based on the city register. Stair orientations use mapped OpenStreetMap steps where matched. Other alignments, finishes and motion are illustrative.
 https://data.buenosaires.gob.ar/dataset/bocas-subte
+Line H destination reference from Emova, Guía del usuario 2026, page 2.
+https://emova.com.ar/wp-content/uploads/2026/04/Guia-del-usuario-2026-a.pdf#page=2
 https://data.buenosaires.gob.ar/dataset/colectivos-paradas
 https://data.buenosaires.gob.ar/dataset/metrobus
 https://data.buenosaires.gob.ar/dataset/mobiliario-urbano
