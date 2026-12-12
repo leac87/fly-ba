@@ -2,9 +2,13 @@ import * as T from 'three'
 import {paint,random} from './shapes'
 import {fill} from './signage'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby']
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics']
+const rows=types.length*2/8
 export function merchandise(tag:string):Finish{
+  if(/\b(bank|banco|bbva|santander|credicoop|banking)\b/.test(tag))return 'bank'
+  if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
+  if(/electrodom|celular|telefonia|appliance|electronica|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
   if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
   if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
   if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
@@ -18,9 +22,9 @@ export function merchandise(tag:string):Finish{
 let material:T.MeshLambertMaterial|undefined
 function displays(){
   const size=384
-  const tex=paint(size*8,size*4,c=>{
-    for(let i=0;i<32;i++){
-      const kind=types[i%16],rng=random(3339+i*1739)
+  const tex=paint(size*8,size*rows,c=>{
+    for(let i=0;i<types.length*2;i++){
+      const kind=types[i%types.length],rng=random(3339+i*1739)
       const box=(x:number,y:number,w:number,h:number,color:string)=>fill(c,color,x,y,w,h)
       const oval=(x:number,y:number,w:number,h:number,tint:string,rot=0)=>{
         c.beginPath();c.ellipse(x,y,w,h,rot,0,Math.PI*2);c.fillStyle=tint;c.fill()
@@ -31,7 +35,7 @@ function displays(){
       c.beginPath();c.rect(0,0,320,320);c.clip()
       if(kind==='stone'||kind==='brick'||kind==='tiles'){
         const brick=kind==='brick',tile=kind==='tiles'
-        const colors=brick?(i>=16?['#a86952','#a36751','#985941','#945442']:['#8d4932','#99593f','#9e614b','#a55f46']):
+        const colors=brick?(i>=types.length?['#a86952','#a36751','#985941','#945442']:['#8d4932','#99593f','#9e614b','#a55f46']):
           tile?['#aba69c','#b4aea4','#bfb6aa','#c9beb5']:['#a5856e','#a5846f','#bc9f85','#b49984','#9a7f6a']
         box(0,0,320,320,brick?'#cfb395':'#827565')
         const step=brick?8:tile?32:20
@@ -44,7 +48,7 @@ function displays(){
         }
       }else if(kind==='wood'||kind==='shutter'||kind==='metal'){
         const wood=kind==='wood',slats=kind==='shutter'
-        box(0,0,320,320,wood?i<16?'#784931':'#513629':i<16?'#596369':'#979991')
+        box(0,0,320,320,wood?i<types.length?'#784931':'#513629':i<types.length?'#596369':'#979991')
         if(slats)for(let y=0;y<320;y+=7.5){
           box(0,y,320,1.1,'#2b292b9b');box(0,y+1.5,320,1.35,'#ffffff61')
         }else{
@@ -110,7 +114,7 @@ function displays(){
             oval(x,89,12.66,17.6,'#dfceac')
             box(x-6,101,12,19,'#d9c5a4')
             for(const t of [-1,1]){
-              box(x+11*t-9.5,178,19,89,i>15?'#454348':'#383644')
+              box(x+11*t-9.5,178,19,89,i>=types.length?'#454348':'#383644')
               oval(x+28*t,151,7.4,38,cloth,-t*.139)
               oval(x+t*34,194,6,13,'#dfceac')
             }
@@ -120,6 +124,97 @@ function displays(){
           }
           box(18,268,284,37,'#817764')
           box(12,263,296,7,'#d5ba96')
+        }
+        if(kind==='aisle'){
+          // One-point perspective with a tiled floor and staggered shelves.
+          const warm=i<types.length
+          box(0,0,320,320,warm?'#725849':'#757c7c')
+          box(97,83,126,119,warm?'#443126':'#37444a')
+          for(let y=103;y<188;y+=20){
+            for(let x=97;x<220;x+=7)box(x,y-8,6,15,pick(stock))
+            box(96,y+7,129,3,'#b59b77')
+          }
+          for(let y=0;y<8;y++){
+            const t=(y/8)**1.9,b=((y+1)/8)**1.9
+            box(0,194+126*t,320,126*(b-t),warm?'#a28872':'#b2b1a5')
+            box(0,194+126*t,320,1,'#706c63')
+          }
+          for(let k=-3;k<=3;k++){
+            c.strokeStyle='#716354';c.lineWidth=1;c.beginPath()
+            c.moveTo(160+19*k,194);c.lineTo(160+97*k,322);c.stroke()
+          }
+          for(const side of [-1,1]){
+            c.save();c.translate(160,0);c.scale(side,1)
+            for(let j=0;j<16;j++){
+              const t=j/15,x=48+t*111,y=78-46*t,h=128+108*t
+              box(x,y,9.2,h,'#392f2a')
+              for(let r=0;r<5;r++){
+                const top=y+h*r*.189
+                box(x+.3,top+5,7.2,h*.151,pick(stock))
+                box(x,top+h*.187,9,3+t*3,'#b19873')
+                box(x+.33,top+h*.187,6,1,'#fff8df')
+              }
+            }
+            c.restore()
+          }
+          for(const [y,w] of [[24,95],[54,61],[77,32]]){
+            c.shadowBlur=15;c.shadowColor='#ffe2ae'
+            box(160-w/2,y,w,w*.069,'#ffeec6');c.shadowBlur=0
+          }
+        }
+        if(kind==='bank'){
+          box(0,0,320,320,'#a6a9a4')
+          box(0,47,320,187,'#687273')
+          const accent=i<types.length?'#275079':'#3d525a'
+          for(const x of [14,116,218]){
+            box(x,64,86,185,'#3b464c')
+            box(x+4,70,78,173,'#bdc3c4')
+            box(x+4,69,78,34,accent);box(x+10,110,65,45,'#19282f')
+            box(x+14,114,49,36,'#578fb2')
+            box(x+15,118,46,5,'#94c7da')
+            box(x+71,117,3,4,'#92ef7d')
+            box(x+12,160,58,4,'#35404c')
+            box(x+1,168,83,9,'#899195')
+            box(x+15,198,53,6,'#192e32')
+            box(x,239,86,10,'#404343')
+          }
+          box(0,29,320,7,'#fff6d9')
+        }
+        if(kind==='gelato'){
+          box(0,0,320,320,'#705047')
+          box(0,46,320,119,'#bd9b79')
+          for(let j=0;j<3;j++){
+            box(j*102+12,59,90,74,'#282526')
+            for(let k=0;k<10;k++)box(j*102+19,69+k*6,50+rng()*27,1.42,'#e2d2b7')
+          }
+          box(0,184,320,114,i<types.length?'#5d8994':'#8e5a43')
+          box(0,197,320,44,'#dedac7')
+          for(let j=0;j<8;j++){
+            box(j*40+2,201,36,32,'#66564c')
+            oval(j*40+20,214,17,12,pick(['#622e26','#fbdfad','#d88792','#efe7d2','#97bf9d']))
+            box(j*40+14,197,15,6,'#fffcf5')
+          }
+          box(0,154,320,6,'#fff5ce');box(0,161,320,83,'#9fd3df47')
+          box(0,241,320,4,'#b8c8c9')
+          for(let x=0;x<320;x+=79)box(x,153,4,93,'#cadae7')
+          for(let j=0;j<13;j++)box(j*25,256,21,28,'#ecd2bf26')
+        }
+        if(kind==='electronics'){
+          box(0,0,320,320,'#2c3439')
+          for(let j=0;j<2;j++)for(let k=0;k<2;k++){
+            const x=j*156+8,y=k*93+28
+            box(x,y,149,88,'#0d141b')
+            const screen=c.createLinearGradient(x,y,x+132,y+75)
+            screen.addColorStop(0,'#7acbdd');screen.addColorStop(.46,pick(['#235bac','#e15153','#ef9929','#317884']))
+            screen.addColorStop(1,'#242953');c.fillStyle=screen;c.fillRect(x+4,y+4,141,79)
+            oval(x+41,y+31,13.8,13.8,'#f4f1dd')
+            box(x+112,y+72,34,18,'#f9e0a8')
+          }
+          for(let j=0;j<8;j++){
+            box(14+j*39,229,23,44,'#141b22')
+            box(16+j*39,232,19,36,pick(stock))
+          }
+          box(0,273,320,9,'#d6d5d1')
         }
         if(kind==='lobby'){
           box(37,39,249,228,'#192429')
@@ -159,7 +254,7 @@ function displays(){
         }
         if(kind==='window'){
           for(let x=0;x<320;x+=8){
-            const gap=i<16?115:33
+            const gap=i<types.length?115:33
             if(Math.abs(160-x)>gap)box(x,6,8,310,x%16?'#918c7e':'#aca895')
           }
           box(0,0,320,10,'#dbd6c0')
@@ -168,7 +263,7 @@ function displays(){
         }
         box(0,0,320,320,'#345d822b')
         box(0,0,320,93,'#96b8d424')
-        if(i>=16){
+        if(i>=types.length){
           c.fillStyle='#d9ebff1a';c.beginPath();c.moveTo(184,0);c.lineTo(313,0);c.lineTo(157,320);c.lineTo(28,320);c.fill()
         }
       }
@@ -213,14 +308,14 @@ export class Displays{
   pane:number[]=[]
   add(x:number,y:number,z:number,a:number,w:number,h:number,kind:Finish,alt=false){
     if(w<=.08||h<=.08)return
-    const i=types.indexOf(kind)+(alt?16:0)
-    const v=1-(Math.floor(i/8)+.008)/4,u=(i%8+.008)/8
+    const i=types.indexOf(kind)+(alt?types.length:0)
+    const v=1-(Math.floor(i/8)+.008)/rows,u=(i%8+.008)/8
     const base=this.pos.length/3
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
-    const glass=i%16<8||kind==='window'||kind==='lobby'?1:0
+    const glass=i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.pane.push(glass,glass,glass,glass)
-    this.uv.push(u,v-.246,u+.123,v-.246,u+.123,v,u,v)
+    this.uv.push(u,v-.984/rows,u+.123,v-.984/rows,u+.123,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
   mount(group:T.Group){
