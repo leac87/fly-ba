@@ -153,8 +153,31 @@ test('every skyline tier has outward-facing walls, an upward cap and valid range
     }
     g.dispose()
   }
-  assert.deepEqual([low,upper,corners],[32547,20563,396325])
+  assert.deepEqual([low,upper,corners],[32545,20562,396309])
   assert.equal(capCount,corners-(low+upper)*2)
+})
+
+test('the simplified skyline leaves the five vaulted Abasto sections to the landmark model',()=>{
+  const horizon=unpack('horizon'),sky=unpack('sky')
+  const rays=[[-2727,-156],[-2680,-166],[-2633,-170]]
+  for(const i of [-7,-8]){
+    const cell=key(i,-1),[aligned,outline]=horizon[cell]
+    const {g}=extrusion(outline)
+    const m=new T.Mesh(g,new T.MeshBasicMaterial())
+    m.position.set(i*384,0,-384);m.scale.setScalar(.25);m.updateMatrixWorld()
+    for(const [x,z] of rays){
+      const ray=new T.Raycaster(new T.Vector3(x,100,z),new T.Vector3(0,-1,0))
+      assert.equal(ray.intersectObject(m).length,0)
+    }
+    const row=sky.find(([x,z])=>x===i&&z===-1)[2],fit=decode(aligned)
+    for(let k=0,p=0;k<row.length;k+=7){
+      if(row[k]>=100)continue
+      const x=row[k+1],z=row[k+2]
+      if(x>-2741&&x< -2610&&z> -210&&z< -113)assert.equal(fit[p+1]*fit[p+2],0)
+      p+=3
+    }
+    g.dispose();m.material.dispose()
+  }
 })
 
 test('loaded sectors suppress both distant meshes and restore them on departure',()=>{
