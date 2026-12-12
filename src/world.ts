@@ -29,6 +29,7 @@ import {OFFICE,approach,initial,type State,type Solid} from './flight'
 
 // Keep the original metres per shadow texel over the nearby blocks.
 const flightShadow={left:-710,right:710,top:530,bottom:-530}
+const districtShadow=mobileGraphics?{left:-830,right:830,top:640,bottom:-640}:{left:-1400,right:1400,top:1070,bottom:-1070}
 const streetShadow={left:-111,right:111,top:111,bottom:-111}
 const flightShadowSize=mobileGraphics?1024:2048
 function atmosphere(scene:T.Scene){
@@ -192,7 +193,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     return view.intersectsSphere(bound)
   }
   const target=document.getElementById('target')!
-  let shadowClock=0,refresh=true,closeUp=false,firstDraw=true
+  let shadowClock=0,refresh=true,closeUp=false,highSun=false,firstDraw=true
   function primeViews(s:State){
     // Shader compilation alone does not upload unseen geometry or textures.
     // Draw the other bearings once, behind the loading screen, into a small
@@ -218,14 +219,19 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     if(carousels(time,s))refresh=true
     if(buildings(s,snap))refresh=true
     const detail=scout&&s.y<54
-    if(closeUp!==detail){
+    const high=s.y>(highSun?285:335)
+    if(closeUp!==detail||highSun!==high){
+      highSun=high
       closeUp=detail
       const resolution=flightShadowSize*(detail?2:1)
-      sun.shadow.map?.dispose()
-      sun.shadow.map=null
-      sun.shadow.mapSize.set(resolution,resolution)
-      Object.assign(sun.shadow.camera,detail?streetShadow:flightShadow)
-      sun.shadow.normalBias=detail?.025:.13
+      if(sun.shadow.mapSize.x!==resolution){
+        sun.shadow.map?.dispose()
+        sun.shadow.map=null
+        sun.shadow.mapSize.set(resolution,resolution)
+      }
+      Object.assign(sun.shadow.camera,detail?streetShadow:high?districtShadow:flightShadow)
+      sun.shadow.normalBias=detail?.025:high?.28:.13
+      sun.shadow.bias=high?-.000092:-.000046
       sun.shadow.camera.updateProjectionMatrix()
       snap=true
     }
