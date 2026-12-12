@@ -7,11 +7,13 @@ import {parkedCar} from './parked'
 import {trafficLane} from './bus-service'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
+import paths from './path-curbs.json'
 import {eachBank} from './estuary'
 import {cabildoCrossing} from './belgrano'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
+const pavement:Record<number,Record<number,number[]>>=paths
 export type Segment=Profile & {crossStart:number;crossEnd:number;x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean}
 
 // Use the dominant edge of each block to orient the paving joints.
@@ -266,7 +268,14 @@ export function terrain(group:T.Group,data:Atlas){
         }
       }else if(kind==='bridge')s.strip(x,z,u,v,9,.65,'#64676a')
       else if(kind==='cycleway')s.strip(x,z,u,v,2.4,.242,'#7f9882')
-      else if(kind==='path'||kind==='pedestrian')s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0')
+      else if(kind==='path'||kind==='pedestrian'){
+        const intervals=kind==='path'?pavement[way]?.[i]:undefined
+        if(!intervals)s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0')
+        else for(let j=0;j<intervals.length;j+=2){
+          const a=intervals[j]/10000,b=intervals[j+1]/10000
+          s.strip(x+(u-x)*a,z+(v-z)*a,x+(u-x)*b,z+(v-z)*b,1.9,.27,'#d8c9b0')
+        }
+      }
       else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
     }
   }

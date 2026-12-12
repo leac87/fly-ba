@@ -47,9 +47,8 @@ def main():
                         wings.append([h,*pack(g)])
                     elif h not in (26.25,26.5,34.25) or g.area<=2000:
                         continue
-                    if g.area>500:
-                        a,b,c,d=g.bounds
-                        suppress.append([int((a+c)*4),int((b+d)*4),int(h*4)])
+                    a,b,c,d=g.bounds
+                    suppress.append([int((a+c)*4),int((b+d)*4),int(h*4)])
                 assert len(suppress)==5 and len(wings)==2
             search=sh.STRtree([g for g,h in entries])
             for ordinal,(poly,h) in enumerate(entries):
