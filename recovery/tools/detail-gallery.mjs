@@ -35,6 +35,8 @@ section{min-width:0}img{display:block;width:100%;aspect-ratio:1160/705;object-fi
 #meter{margin-left:7px;color:var(--muted);font-size:13px}
 .id{font:600 14px ui-monospace,monospace;letter-spacing:.065em}
 footer{gap:18px;padding-top:20px}
+.action{gap:8px;flex:none}.action a{padding:13px 16px}
+#play{background:var(--panel);color:var(--ink)}#play:hover{background:#203949}
 h1{font-size:clamp(19px,1.86vw,30px);line-height:1.15;font-weight:620;letter-spacing:-.021em;margin:0 0 7px}
 #sub{font-size:14px}
 aside{align-self:center}
@@ -50,7 +52,7 @@ h2:first-child{margin-top:0}select{display:none}
  aside{width:100%}nav{display:none}select{display:block;width:100%;padding:12px;font-size:15px}img{max-height:none}
  footer{padding-top:14px;flex-wrap:wrap;gap:14px}.tools{margin-bottom:12px}
 }
-@media(max-width:590px){a{width:100%}header strong{font-size:18px}h1{font-size:22px}}
+@media(max-width:590px){.action{width:100%}.action a{flex:1;padding:13px 5px}header strong{font-size:18px}h1{font-size:22px}}
 </style>
 <header><div class="title"><strong>FLY <span>BA</span></strong><b>Buenos Aires en detalle</b></div><small>40 in-game views &nbsp; · &nbsp; Use ← and → to browse</small></header>
 <main>
@@ -58,7 +60,7 @@ h2:first-child{margin-top:0}select{display:none}
 <div class="tools"><span class="id" id="code"></span><span id="meter"></span>
 <button id="back" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button></div>
 <button id="stage" aria-label="Enlarge view" aria-pressed="false"><img id="scene" alt="" width="1160" /></button>
-<footer><div aria-live="polite"><h1 id="name"></h1><div id="sub"></div></div><a id="play" href="dist/Fly-BA.html">Open in Fly BA <span>↗</span></a></footer>
+<footer><div aria-live="polite"><h1 id="name"></h1><div id="sub"></div></div><div class="action"><a id="fly" href="dist/Fly-BA.html?mode=fly">Fly here <span>↗</span></a><a id="play" href="dist/Fly-BA.html">Open view <span>↗</span></a></div></footer>
 </section>
 <aside><nav id="list" aria-label="Select a view"></nav><select id="select" aria-label="Select a view"></select></aside>
 </main>
@@ -88,6 +90,7 @@ function show(i){
  $('scene').src=src;$('scene').alt=label+' · '+caption
  $('name').textContent=label;$('sub').textContent=caption
  $('play').href='dist/Fly-BA.html#'+id
+ $('fly').href='dist/Fly-BA.html?mode=fly#'+id
  if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)
  $('select').value=String(index)
  buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j===index)))

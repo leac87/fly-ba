@@ -4,7 +4,7 @@ Open **Fly-BA.html**, press **F**, choose **All** and select **Buenos Aires en d
 
 [Browse all 40 WebGL views](Detalle.html) · [Contact sheet D01–D20](Detalle-A.png) · [Contact sheet D21–D40](Detalle-B.png)
 
-In the gallery, use the arrow keys or the list to switch views. Click a picture to enlarge it. **Open in Fly BA** starts the game at that camera. Keep the gallery beside the `dist` folder for the links to work. You can also open the game with a shortcut such as `Fly-BA.html#D03` for the Salesforce dock entrance.
+In the gallery, use the arrow keys or the list to switch views. Click a picture to enlarge it. **Open view** starts at the pictured camera. **Fly here** sets up a rooftop approach to the same location. Press **Space** to fly. Keep the gallery beside the `dist` folder for the links to work. For example, `Fly-BA.html#D12` opens the door view at Salta 668 and `Fly-BA.html?mode=fly#D12` starts in the plane.
 
 ## Pick a starting point
 

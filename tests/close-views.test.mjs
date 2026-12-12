@@ -32,6 +32,14 @@ test('the Buenos Aires detail route opens each saved camera, including the eleva
     assert.deepEqual([state.x,state.z,state.yaw,state.pitch],item.view,id)
     assert.equal(state.y,item.eye)
     assert.ok(n<32||state.y>=10)
+    for(const height of [135,700,3000]){
+      const flight=atlasPoint(item,height,atlas)
+      assert.equal(flight.scout,false,id)
+      assert.equal(flight.state.y,height,id)
+      assert.equal(flight.destination,item)
+      const {x,z,yaw}=flight.state
+      assert.ok((item.x-x)*Math.sin(yaw)-(item.z-z)*Math.cos(yaw)>0,id)
+    }
   }
   const [front,rear]=['D02','D03'].map(id=>detailView(id).view)
   assert.ok(front[0]>1665&&Math.sin(front[2])<-.8&&rear[0]<1610&&Math.sin(rear[2])>.6)

@@ -30,7 +30,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
-  let choice:Destination=suggested[0],flightHeight=135,loading=false
+  let choice:Destination=suggested[0],loading=false
+  let flightHeight=Number(levels.find(b=>b.getAttribute('aria-pressed')==='true')!.dataset.level)
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
   const root=document.querySelector('.finder')!
   const layout=()=>{
@@ -294,12 +295,16 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   el('closeMap').onclick=leave
   dialog.oncancel=e=>{e.preventDefault();leave()}
-  async function start(mode:'fly'|'view'|'runway'){
+  function depart(mode:'fly'|'view'|'runway'){
+    if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice))
+    return travel(atlasPoint(choice,mode==='fly'?flightHeight:1.75,data))
+  }
+  async function start(mode:Parameters<typeof depart>[0]){
     if(loading)return
     loading=go.disabled=visit.disabled=takeoff.disabled=stairs.disabled=true
     el('chosenInfo').textContent='Preparing scenery…'
     try{
-      await travel(mode==='runway'&&choice.airport?takeoffPoint(choice):atlasPoint(choice,mode==='fly'?flightHeight:1.75,data))
+      await depart(mode)
       dialog.close()
     }catch(error){
       console.error(error)
@@ -340,9 +345,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   radar.onclick=show;radar.onkeydown=e=>{if(e.key==='Enter')show()}
   // A gallery link uses the normal travel path. Keep the selection so F
   // returns to the right place in the list on the very first visit.
-  function openDetail(item:Destination){
+  function openDetail(item:Destination,mode:'fly'|'view'){
     choice=item
-    return travel(atlasPoint(item,1.75,data))
+    return depart(mode)
   }
   return {show,dialog,openDetail}
 }

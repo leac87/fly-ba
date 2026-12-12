@@ -349,7 +349,7 @@ async function run(){
     render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
     snap=false
   }
-  if(entry)await navigator.openDetail(entry)
+  if(entry)await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')
   frame(last)
   el('load').remove()
 }
