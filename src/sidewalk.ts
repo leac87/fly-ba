@@ -6,7 +6,8 @@ import {title,stopPlacement,type Civic} from './atlas'
 import {label,fill} from './signage'
 import type {Sign} from './fronts'
 
-const lineColors:Record<string,string>={A:'#159dc6',B:'#df343b',C:'#175da1',D:'#198763',E:'#773a8a',H:'#f2b52a',P:'#da772f'}
+import {access,lineColors} from './subte'
+import {entrance} from './subte-scene'
 const steel='#364046',brass='#c0b292',silver='#a7b1af',night='#22292b',glass='#496471',yellow='#ffce28'
 const wheel=new T.TorusGeometry(.294,.036,5,14)
 const pi=Math.PI
@@ -18,6 +19,23 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
       c.strokeStyle=night;c.lineWidth=2;c.stroke()
       label(c,'Subte',w/2,33,19,52,night,'900')
       break
+    case 'lift':
+      label(c,s.name,w/2,33,41,w-9,'#ffc659')
+      break
+    case 'direction':{
+      const exit=s.name.includes('alida')
+      const lines=s.name.split(' y ')
+      const tone=lineColors[s.subtitle?.[0]||'']||yellow
+      c.fillStyle=exit?'#ffffff':tone
+      c.beginPath();c.arc(31,32,21,0,pi*2);c.fill()
+      label(c,exit?'↑':s.subtitle?.[0]||'',31,33,31,36,exit?night:'#fff')
+      if(!exit)fill(c,tone,0,0,w,4)
+      if(!exit&&lines.length===2){
+        label(c,lines[0],w*.5+26,21,21,w-65)
+        label(c,lines[1],w*.5+26,44,21,w-65)
+      }else label(c,s.name,w*.5+26,33,27,w-65)
+      break
+    }
     case 'station':{
       const lines=s.subtitle||''
       for(let i=0;i<lines.length;i++){
