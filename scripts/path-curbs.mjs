@@ -40,9 +40,45 @@ export function pavementIntervals(len,cuts){
   if((1-start)*len>.17)keep.push(Math.ceil(start*10000),10000)
   return keep
 }
+// A road profile occasionally measures only the moving lanes. Use nearby
+// block edges on the correct side of that road to span the parking lane.
+export function blockStops(polygons){
+  const blocks=new Map()
+  for(const ring of polygons){
+    let area=0
+    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)area+=ring[j]*ring[i+1]-ring[i]*ring[j+1]
+    for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2){
+      const ax=ring[j]/2,az=ring[j+1]/2,bx=ring[i]/2,bz=ring[i+1]/2
+      const ex=bx-ax,ez=bz-az,length=Math.hypot(ex,ez)
+      if(length<1.7)continue
+      const edge={ax,az,ex,ez,length,side:Math.sign(area)}
+      cells(ax,az,bx,bz,0,key=>{
+        if(!blocks.has(key))blocks.set(key,[])
+        blocks.get(key).push(edge)
+      })
+    }
+  }
+  return (x,z,u,v,cut)=>{
+    const dx=u-x,dz=v-z,len=Math.hypot(dx,dz)
+    let begin=cut[0],end=cut[1]
+    cells(x,z,u,v,0,key=>{
+      for(const {ax,az,ex,ez,length,side} of blocks.get(key)||[]){
+        const det=dx*ez-dz*ex
+        if(!det||Math.abs(det)<len*length*.67)continue
+        const a=((ax-x)*ez-(az-z)*ex)/det,b=((ax-x)*dz-(az-z)*dx)/det
+        if(a<0||a>1||b<0||b>1)continue
+        const inset=.95*Math.abs((dx*ex+dz*ez)/det)/len
+        if(det*side>0&&a<=cut[0]&&(cut[0]-a)*len<5)begin=Math.min(begin,Math.max(0,a-inset))
+        if(det*side<0&&a>=cut[1]&&(a-cut[1])*len<5)end=Math.max(end,Math.min(1,a+inset))
+      }
+    })
+    return [begin,end]
+  }
+}
 export function compilePaths(data,motor){
+  const extend=blockStops(data.blocks)
   const roads=new Map(),skip=new Set(motor.skip),minor=new Set(motor.minor)
-  const sections={},report={segments:0,trimmed:0,hidden:0,metres:0}
+  const sections={},report={segments:0,trimmed:0,hidden:0,metres:0,extensions:0}
   for(const [ri,[id,type,,,,,...p]] of data.roads.entries()){
     if((type!==1&&type!==2)||skip.has(ri))continue
     for(let j=2;j<p.length;j+=2){
@@ -74,8 +110,10 @@ export function compilePaths(data,motor){
         }
       })
       if(!cuts.length)continue
-      const intervals=pavementIntervals(len,cuts)
-      ;(sections[id]??={})[i]=intervals
+      const intervals=pavementIntervals(len,cuts.map(cut=>extend(x,z,u,v,cut)))
+      if(String(intervals)!==String(pavementIntervals(len,cuts)))report.extensions++
+      sections[id]??={}
+      sections[id][i]=intervals
       report.trimmed++
       if(!intervals.length)report.hidden++
       report.metres+=len

@@ -181,8 +181,9 @@ export function marketArt(group:T.Group){
     c.font='bold 57px Arial, sans-serif';c.fillText('ABASTO',1280,30,456)
     c.font='42px Arial, sans-serif';c.fillText('S H O P P I N G',1280,86,456)
     c.fillStyle='#f2e3c6'
-    c.font='50px Arial, sans-serif';c.fillText('VENTA   DETALLE',1280,145,500)
-    c.font='23px Arial, sans-serif';c.fillText('AL',1235,143,31)
+    c.font='50px Arial, sans-serif';c.fillText('VENTA',1140,145,176)
+    c.fillText('DETALLE',1394,145,240)
+    c.font='23px Arial, sans-serif';c.fillText('AL',1251,143,31)
     c.font='28px Arial, sans-serif';c.fillText('P I S O   A L T O',1280,197,294)
   })
   const points:number[]=[],uv:number[]=[],idx:number[]=[]
