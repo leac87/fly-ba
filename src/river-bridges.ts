@@ -241,12 +241,16 @@ export function riverBridges(roads:Link[],register:Register){
   if(deck){
     const batch=new Batch()
     avellaneda(batch,deck,register)
-    batch.mount(group)
+    const bridge=new T.Group()
+    bridge.name=deck.name
+    batch.mount(bridge);group.add(bridge)
   }
   if(left&&right){
     const batch=new Batch()
     alsina(batch,left,right,register)
-    batch.mount(group)
+    const bridge=new T.Group()
+    bridge.name=left.name
+    batch.mount(bridge);group.add(bridge)
   }
   return group
 }
