@@ -153,7 +153,7 @@ export function airplane(){
   })
   const gauges=[-1,0,1].map(i=>mesh(new T.CircleGeometry(0.118,40),new T.MeshBasicMaterial({map:gaugeMap}),i*0.281,0.535-Math.abs(i)*0.04,-1.175,cockpit))
   const display=(time:number,state:State,inside:boolean)=>{
-    pivot.position.set(state.x,state.y+Math.sin(time*2.1)*0.038,state.z)
+    pivot.position.set(state.x,state.y+(state.runway?0:Math.sin(time*2.1)*0.038),state.z)
     pivot.rotation.set(state.pitch,-state.yaw,-state.bank,'YXZ')
     prop.rotation.z=time*(31+state.speed*0.53)
     model.visible=!inside
