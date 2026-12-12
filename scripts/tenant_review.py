@@ -25,6 +25,8 @@ def review():
         matches=[p for p in tile[1] if p[6] in ids]
         assert len(matches)==len(ids),(path,matches,ids)
         tile[1]=[p for p in tile[1] if p[6] not in ids]
+        entry=next(t for t in data['tiles'] if t[:2]==[x,z])
+        entry[3]=len(tile[1])
         packed(path,tile)
     packed(index,data)
     print('Listings without a confirmed facade',sum(map(len,removed.values())))
