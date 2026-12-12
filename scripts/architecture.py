@@ -26,7 +26,7 @@ def collect():
     for f in osmium.FileProcessor(source).with_locations().with_filter(osmium.filter.KeyFilter(*tags)):
         if f.is_relation():continue
         t=f.tags
-        if not any(k in t for k in ['building','office','historic','tourism','sport','leisure','amenity','man_made']):continue
+        if not any(k in t for k in ['building','office','historic','tourism','sport','leisure','amenity','man_made','landuse']):continue
         if f.is_node():
             coords=[project(f.location.lon,f.location.lat)]
         else:
