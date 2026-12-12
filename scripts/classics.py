@@ -1,5 +1,5 @@
 """Exposed survey walls for the historic and cultural collection."""
-from envelopes import sites,parts,former,sh,root,math,json
+from envelopes import sites,parts,former,sh,root,math,json,tile,key
 from catalog import rect
 from shapely.affinity import rotate,translate
 # Street frontage centers where the map marker is an internal point.
@@ -24,7 +24,20 @@ def main():
                 a,b,c,d=g.bounds
                 suppress.append([int((a+c)*4),int((b+d)*4),r[0]])
         else:
-            entries=[(g,r[0]/4) for g,r in good if g.area>4.5]
+            if i==27:
+                # The survey represents the entire stepped approach as a solid parapet.
+                # Replace these blocks, including the steps outside the building ring.
+                x,z=-845.625,-2363.625
+                centre=sh.LineString([(x+math.sin(-.55483)*d,z+math.cos(-.55483)*d) for d in (1,17)])
+                ix,iz=key(x,z)
+                for m in range(ix-1,ix+2):
+                    for n in range(iz-1,iz+2):
+                        for g,r in tile(m,n):
+                            if r[0]>22 or not centre.intersects(g):continue
+                            a,b,c,d=g.bounds
+                            suppress.append([int((a+c)*4),int((b+d)*4),r[0]])
+                            if not any(q is g for q,row in good):good.append((g,r))
+            entries=[(g,r[0]/4) for g,r in good if g.area>4.5 and not (i==27 and r[0]<=22 and centre.intersects(g))]
             search=sh.STRtree([g for g,h in entries])
             for ordinal,(poly,h) in enumerate(entries):
                 if h<4:continue
