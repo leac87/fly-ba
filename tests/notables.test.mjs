@@ -75,8 +75,9 @@ test('terraces stream from named fronts in all 48 barrios',()=>{
     }
   }
   assert.equal(coverage.size,48)
-  assert.deepEqual(sources,[1236,298,584,5])
-  assert.equal(n,4707)
+  assert.deepEqual(sources,[1235,298,583,5])
+  assert.ok(!seating[14933]&&!seating[32005])
+  assert.equal(n,4701)
 })
 
 test('protect the street launch point and sightline for every named entrance',()=>{

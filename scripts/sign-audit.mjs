@@ -123,10 +123,7 @@ for(const row of out.concat(descriptive)){
 console.log('Descriptive trade panels',descriptive.length,'Potential principal plate collisions',conflicts.length)
 if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
-  // The UADE entrance replaces the former shop and outdoor seating at
-  // Lima. Keep checking the position and clearance of every other table.
-  const retired=Object.keys(terraces).filter(id=>!seated.has(+id))
-  if(retired.join()!=='14933'||atlas.places[14933][4]!=='Lima 717')throw Error('Unmatched terrace '+retired)
+  if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
 }
 if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43384||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){

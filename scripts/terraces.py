@@ -110,6 +110,8 @@ def bake():
         if (r[7] in ('cafe','bar','pub','coffee_shop','ice_cream','ice_cream_shop') and
             r[12] in ('coffee','gelato') and i not in outdoor and r[6]==.91 and r[4]>5):
             candidates.setdefault(i,0)
+    # UADE campus portal and the upper level inside Recoleta Mall.
+    for site in (14933,32005):candidates.pop(site,None)
     print('Records by source',collections.Counter(candidates.values()),flush=True)
     result={};recent=collections.defaultdict(list)
     # A saved position is in centimetres relative to the *fitted* wall,

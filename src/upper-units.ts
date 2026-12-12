@@ -1,0 +1,49 @@
+import type {Place} from './atlas'
+import type {Finish} from './displays'
+
+// Read only the floor. Keep unit numbers, entry instructions and contact
+// information off the building. PB is a street-level business.
+export function upperFloor(address:string){
+  if(!/piso/i.test(address)||/\bPB\b/i.test(address))return
+  const m=address.match(/(?:^|\s)([1-9]\d?)(?:er|do|ro|to|º|°)?\s*piso\b|\bpiso\s*([1-9]\d?)(?!\d)/i)
+  if(m)return +(m[1]||m[2])
+}
+export function interiorLocation(place:Place){
+  const address=place[4]
+  if(/^Platea Norte Jorge Newbery/i.test(address))return 'Estadio Tomás A. Ducó'
+  if(/Recoleta Mall|Patio Bul+rich|Abasto Planta Alta/i.test(address))return 'Shopping centre'
+}
+
+type Block=(u:number,y:number,v:number,width:number,height:number,d:number,tint:string)=>void
+type Window=(u:number,y:number,v:number,width:number,height:number,kind:Finish,alt?:boolean)=>void
+export function lobby(w:number,h:number,door:number,unbacked:boolean,seed:number,block:Block,face:Window){
+  const classic=seed%3!==0
+  const wall=classic?'#b7a48f':'#7c878e',dark=classic?'#443126':'#223339',metal=classic?'#b69c62':'#adb4b2'
+  const high=Math.max(2.72,Math.min(3.72,h)),span=Math.min(w,.29*w+2.143,3.68)
+  if(unbacked)block(0,high*.5,-.85,w,high,1.83,wall)
+  block(0,high*.5,.058,w,high,.226,wall)
+  for(const side of [-1,1]){
+    const space=(w-span)*.5,u=side*(w+span)*.25
+    if(space>.32){
+      face(u,high*.5,.189,space-.052,high,classic?'simil':'laja',side===1)
+      block(u,.487,.271,space,.566,.196,dark)
+      block(u,.773,.287,space,.055,.237,metal)
+      if(space>1.155){
+        block(u,1.659,.276,space*.633,1.375,.201,dark)
+        face(u,1.659,.396,space*.633-.096,1.25,'persiana')
+      }
+    }
+    block(side*(span/2-.069),high*.5,.28,.143,high,.266,dark)
+    block(side*(span/2-.132),high*.5,.427,.028,high,.056,metal)
+    block(side*.125,1.277,.37,.036,.556,.104,metal)
+  }
+  face(0,1.339,.265,span-.195,2.319,classic?'zaguan':'hall-glass')
+  block(0,1.338,.306,.062,2.337,.062,dark)
+  block(0,2.533,.298,span,.16,.274,dark)
+  block(0,.241,.327,span,.059,.419,'#847973')
+  if(span>1.54)face(-span*.397,1.508,.454,.188,.389,'interfono')
+  const width=Math.min(span-.073,2.576)
+  block(0,2.849,.371,width,.58,.209,dark)
+  if(door&&w>2.45)block(span*.376,1.991,.369,.416,.208,.114,dark)
+  return {classic,span,width:width-.073}
+}
