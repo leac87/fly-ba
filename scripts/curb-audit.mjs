@@ -12,6 +12,7 @@ const load=id=>server.ssrLoadModule('/src/'+id+'.ts')
 const {roadDetails,terrain}=await load('ground')
 const {layoutFrontages,clearFronts}=await load('fronts')
 const {curbViews}=await load('curb-views')
+const {separateTrees}=await load('sectors')
 const {prepareVenues}=await load('venues')
 await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
@@ -20,6 +21,34 @@ const data=unpack('index')
 for(const name of ['motor','busways','fringe'])data[name]=unpack(name)
 data.buses=unpack('colectivos')
 prepareVenues(data)
+// A census point may be projected onto the sidewalk during streaming.
+// Check the projected trunks and the inferred canopy on both sides of any
+// sector boundary, including sectors without drawable road segments.
+const validCells=new Set(data.tiles.map(([i,j])=>i+'_'+j))
+const trees=new Map()
+let stands=0,intersections=0
+for(const rows of Object.values(data.civic))for(const [k,x,z,t] of rows){
+  if(k!==3&&k!==4)continue
+  stands++
+  const c=Math.cos(t*.001),s=Math.sin(t*.001)
+  for(let i=Math.floor((x/4-4)/384);i<=Math.floor((x/4+4)/384);i++)
+    for(let j=Math.floor((z/4-4)/384);j<=Math.floor((z/4+4)/384);j++){
+      const id=i+'_'+j
+      if(!validCells.has(id))continue
+      if(!trees.has(id)){
+        const tile=unpack(id)
+        separateTrees(tile,data,id)
+        trees.set(id,[...tile[2],...tile[4]||[]])
+      }
+      for(const [u,v] of trees.get(id)){
+        const dx=u/2-x/4,dz=v/2-z/4
+        if(Math.abs(dx*c-dz*s)<(k===3?1.91:2.09)&&Math.abs(dx*s+dz*c)<1.06)intersections++
+      }
+    }
+}
+trees.clear()
+console.log('Vendor stalls',stands,'projected tree intersections',intersections)
+if(stands!==516||intersections)throw Error('Check vendor stalls and tree clearance')
 const map=terrain(new Group(),data)
 const inView=curbViews(data)
 const nothing=()=>{}
@@ -55,4 +84,3 @@ console.log('Rendered after clearance',count[1])
 if(count[1].carConflicts||count[1].lampConflicts||count[1].cars<count[0].cars*.8||
   count[1].lamps<count[0].lamps*.9||count[1].cars<1000||count[1].lamps<1000)
   throw Error('Check street camera clearance and remaining kerbside density')
-
