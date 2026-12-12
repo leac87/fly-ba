@@ -36,10 +36,12 @@ function skylineMaterial(stepped:boolean){
 
 // Heights and coordinates are quarter metres relative to this sector.
 // Bind the compact integer attributes directly and scale the whole mesh.
-export function extrusion(data:string,courts?:Record<number,number[][]>){
-  const rows=new Int16Array(decode(data).buffer)
+export function extrusion(data:string,courts?:Record<number,number[][]>,low?:number[]){
+  const towers=new Int16Array(decode(data).buffer)
+  const rows=low?new Int16Array(towers.length+low.length):towers
+  if(low){rows.set(towers);rows.set(low,towers.length)}
   const pos:number[]=[],uv:number[]=[],colors:number[]=[],normal:number[]=[],idx:number[]=[]
-  let peaks=0,high=0
+  let peaks=0,high=0,tall=0,mid=0
   function point(x:number,h:number,z:number,nx:number,ny:number,nz:number,u:number,v:number,c:T.Color,light=1){
     pos.push(x,h,z)
     normal.push(Math.round(nx*127),Math.round(ny*127),Math.round(nz*127))
@@ -76,6 +78,8 @@ export function extrusion(data:string,courts?:Record<number,number[][]>){
     }
     if(peak>=144)high=idx.length
     if(peak>=200)peaks=idx.length
+    if(peak>=100)tall=idx.length
+    if(peak>=52)mid=idx.length
   }
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Int16BufferAttribute(pos,3))
@@ -84,7 +88,7 @@ export function extrusion(data:string,courts?:Record<number,number[][]>){
   g.setAttribute('color',new T.Uint8BufferAttribute(colors,3,true))
   g.setIndex(idx)
   g.computeBoundingSphere()
-  return {g,high,peaks,all:idx.length}
+  return {g,high,peaks,tall,mid,all:idx.length}
 }
 
 export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
@@ -94,6 +98,8 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
   for(const [i,j,layer] of far){
     const cell=key(i,j),source=atlas.horizon?.[cell]
     const fit=source&&decode(source[0])
+    const courts=source&&atlas.courtRows?.[cell]
+    let replaced=0
     const mesh=new T.InstancedMesh(cube,low,fit?fit.length/3:layer.length/7)
     let high=0,mid=0,count=0,k=0
     for(let n=0;n<layer.length;n+=7){
@@ -101,6 +107,7 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       if(fit&&h>=25)continue
       const angle=fit?fit[k++]*Math.PI/510:0
       const w=fit?fit[k++]/2:layer[n+3],d=fit?fit[k++]/2:layer[n+4]
+      if(courts&&courts[0][replaced]===n){replaced++;continue}
       if(!w||!d||replacedSkyline(x,z)||airportSky(x,z))continue
       if(h>=28)high++
       if(h>=13)mid++
@@ -117,12 +124,12 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       mesh.matrixAutoUpdate=false
       group.add(mesh);boxes.set(cell,mesh)
     }
-    if(source?.[1]){
-      const {g,high,peaks,all}=extrusion(source[1],atlas.skyCourts?.[cell])
+    if(source&&(source[1]||courts)){
+      const {g,high,peaks,tall:towersOnly,mid,all}=extrusion(source[1],atlas.skyCourts?.[cell],courts?.[1])
       const m=new T.Mesh(g,tall)
       m.scale.setScalar(.25)
       m.position.set(i*SIZE,0,j*SIZE)
-      m.userData={high,peaks,all}
+      m.userData={high,peaks,towersOnly,mid,all}
       m.visible=false
       m.updateMatrix()
       m.matrixAutoUpdate=false
@@ -142,7 +149,8 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
     }
     for(const [id,m] of towers){
       const d=distance(id)
-      const count=d>8800?m.userData.peaks:d>5660?m.userData.high:m.userData.all
+      const count=d>8800?m.userData.peaks:d>5660?m.userData.high:
+        height>1100||d>2900?m.userData.towersOnly:height>535||d>1350?m.userData.mid:m.userData.all
       m.visible=count>0&&!loaded.has(id)&&d<range
       m.geometry.setDrawRange(0,count)
     }

@@ -47,6 +47,7 @@ export interface Atlas{
   // original tile. Distant keys are word offsets in the skyline stream.
   lightwells?:Record<string,Record<number,number[][]>>
   skyCourts?:Record<string,Record<number,number[][]>>
+  courtRows?:Record<string,[number[],number[]]>
   courtFloors?:Record<string,number[][]>
   basins?:Record<number,import('./basins').Basin>
   walls?:Record<string,string>
