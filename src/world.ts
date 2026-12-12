@@ -119,7 +119,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const flow=motorwayTraffic(city,data,vehicleModel)
-  const railwayTraffic=railways(city,data.rail||[])
+  const railwayTraffic=railways(city,data.rail||[],data.trackside)
   const stream=sectors(city,data,far,roads)
   batch.mount(city)
   const plane=airplane()
@@ -210,6 +210,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render,busFocus:bus.focus,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
+  return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
 }
 
