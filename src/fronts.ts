@@ -33,7 +33,7 @@ import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {shopJoinery} from './shop-joinery'
-import {counterType,counterWindows} from './counters'
+import {counterType,counterWindows,type Counter} from './counters'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -294,10 +294,11 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
 }
 
 // Keep the same sign plan for the live renderer and the citywide label audit.
-export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[],people?:ReturnType<typeof crowd>){
-  return complete(layoutSteps(b,rows,atlas,roads,cell,trees,people))
+type CountShop=(counter:Counter,site:number,x:number,z:number,w:number)=>void
+export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[],people?:ReturnType<typeof crowd>,countShop?:CountShop){
+  return complete(layoutSteps(b,rows,atlas,roads,cell,trees,people,countShop))
 }
-function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][],people?:ReturnType<typeof crowd>){
+function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][],people?:ReturnType<typeof crowd>,countShop?:CountShop){
   const signs:Sign[]=[],displays=new Displays(),access=curbAccess(trees)
   const indoor=new Map<string,Front[]>()
   const subway=subteClearance(atlas)
@@ -474,6 +475,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       if(counter){
         counterWindows({site,counter,seed,brand:brand?.id,base,top:glassH,w,bay,count,entry:doorIndex,unbacked:!h4,
           block,window:face,print:(u,y,v,width,height,kind)=>displays.print(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,kind)})
+        countShop?.(counter,site,x,z,w)
       }else if(!gate){
         if(!h4)block(0,h/2,-.881,w,h,1.87,paint)
         block(0,h/2,.05,w,h,.24,school?paint:dark)

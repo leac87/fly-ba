@@ -21,13 +21,26 @@ const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={},seated=new Set()
 const descriptive=[]
 let tables=0
+const counters={},barrios=new Set(),branches=new Set(),selected=[]
+function countShop(kind,id,x,z,w){
+  const barrio=districtAt(atlas,x,z)?.[0]
+  if(barrio)barrios.add(barrio)
+  const item=counters[kind]??={all:0,named:0}
+  item.all++
+  if(id>=0){
+    if(branches.has(id))throw Error('Duplicate shop window at '+id)
+    branches.add(id)
+    item.named++
+    if(process.env.COUNTER_REPORT)selected.push([id,kind,barrio,w])
+  }
+}
 for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,tile=unpack(key),rows=tile[1]
   if(splitTrees){
     splitTrees(tile,atlas,key)
     trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
   }
-  const {signs}=layoutFrontages(batch,rows,atlas,[],key)
+  const {signs}=layoutFrontages(batch,rows,atlas,[],key,[],undefined,countShop)
   const actual=new Map()
   for(const s of signs){
     if(s.surveyBay!==undefined){
@@ -82,6 +95,8 @@ for(const [i,j] of atlas.tiles){
 }
 const expected=atlas.places.reduce((n,p,i)=>n+Number(p.length>=10&&atlas.redirects[i]===undefined),0)
 if(seen.size!==expected)throw Error('directory and tile record counts differ')
+console.log('Windows',counters,'Named',branches.size,'Barrios',barrios.size)
+if(process.env.COUNTER_REPORT)writeFileSync(process.env.COUNTER_REPORT,JSON.stringify(selected))
 console.log('Directory placements',seen.size,'Generated signs',metrics,'Omissions',skips,'Retail window styles',{...generic})
 // Compare the principal name plates after fitting, including adjacent sectors.
 // Parallel walls within 63 cm and a shared vertical range are potential
@@ -122,6 +137,18 @@ if(process.argv.includes('--write')){
     '| Barrio | Placement records | Generated names | Brand-specific lettering | Municipal school registry | Retail matches | Trade only |',
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...all.map(row),row(['**Total**',sum]),
+    '',
+    'The directory retains 32 old search codes for stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
+    '',
+    '## Shop windows',
+    '',
+    'These illustrated window layouts appear across '+barrios.size+' barrios. The count includes unnamed commercial bays identified by the land use survey. The final column counts the subset with a directory ID.',
+    '',
+    '| Activity | Frontages | Directory records |',
+    '| --- | ---: | ---: |',
+    ...Object.entries(counters).sort().map(([k,v])=>'| '+({autoservicio:'Groceries',farmacia:'Pharmacies',kiosco:'Kioscos'})[k]+' | '+v.all.toLocaleString('en-US')+' | '+v.named.toLocaleString('en-US')+' |'),
+    '',
+    '## Schools and cafés',
     '',
     'The directory preserves 52 alternate school listings as search aliases. Each resolves to the same parcel and entrance as its corresponding school in the municipal register. The audit counts that entrance once.',
     '',
