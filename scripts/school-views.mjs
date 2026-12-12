@@ -10,6 +10,7 @@ const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages}=await load('fronts')
 const {separateTrees}=await load('sectors')
 const {trunkInView,streetView,clearOfDocks}=await load('navigation')
+const {trunkRadius,treeFamily}=await load('tree-forms')
 const {atSite,contains}=await load('atlas')
 const {reference}=await load('education')
 const {closeViews}=await load('close-views')
@@ -112,7 +113,10 @@ for(const [i,j] of data.tiles){
         if(gap<board.width*.43*l/range)score+=1.35
         if(Math.hypot(a,b)<radius+.61)score+=7
       }
-      for(const [mx,mz,h] of trees)clearance(mx*.5,mz*.5,Math.min(.471,.106+h*.024))
+      for(const [mx,mz,h,type,,profile] of trees){
+        const radius=trunkRadius(h,type,profile)*(treeFamily(type,profile)===12?1.44:1)
+        clearance(mx*.5,mz*.5,Math.max(radius+.04,Math.min(.471,.106+h*.024)))
+      }
       for(const [kind,X,Z] of stops)clearance(X/4,Z/4,kind===2?3.4:kind===3||kind===4||kind===5?2.3:kind===6||kind===7?.22:1.2)
       if(score<cost){
         const pitch=Math.atan2(aimed-1.75,range)
