@@ -303,13 +303,13 @@ export function directory(data:Atlas,doors:Doors={}){
     const results:[number,Destination][]=[]
     const rideQuery=q.replace(/\b(?:calesitas?|carr?o?us+el(?:es)?|sortija)\b/g,' ').trim()
     const looking=rideQuery!==q
-    const tokens=rideQuery.split(/ +/)
+    const tokens=rideQuery.split(/ +/).filter(t=>!looking||!['de','del','la','el','los','las'].includes(t))
     for(const {id,item,terms} of carouselViews){
       if(id.toLowerCase()===q)return [item]
-      if((looking||q.length>3)&&tokens.every(w=>terms.includes(w)))
+      if((looking||q.length>3)&&tokens.every(w=>w.length===1?terms.split(' ').includes(w):terms.includes(w)))
         results.push([looking?-10:terms.includes(q)&&simplify(item.label).endsWith(q)?-.2:3.9,item])
     }
-    if(looking&&results.length)return results.map(([,p])=>p)
+    if(looking&&results.length&&tokens.every(w=>!w))return results.map(([,p])=>p)
     const line=q.match(/^(colectivos?|bus|bondi|linea)(?=\s|\d)\s*(\d{1,3})?\s*(.*)$/)
     if(line&&data.buses&&(line[2]||line[1]!=='linea'&&q.includes(' '))){
       const matches=busViews.filter(v=>(!line[2]||+line[2]===v.line)&&(!line[3]||v.barrio.includes(line[3])||v.end.includes(line[3])))
