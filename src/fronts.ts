@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {Displays,merchandise,type Finish} from './displays'
+import {dwelling} from './residential'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
 import {simplify,title,sector,schoolNames} from './atlas'
@@ -22,7 +24,14 @@ export function customZone(x:number,z:number){
 }
 
 const themes:[RegExp,string,string][]=[
-  [/farmacity/,'#f16c2d','#ffffff'],[/farmac|pharmac/,'#116a62','#f7f8f0'],
+  [/^mostaza\b/,'#29272a','#f7f2e7'],[/^army\b/,'#574439','#ece4df'],
+  [/farmacity/,'#f8f6e9','#dd502f'],[/^havanna\b/,'#f5bd32','#523122'],
+  [/^bonafide/,'#381f18','#f1cf94'],[/^cafe martinez/,'#463227','#faf0de'],[/^freddo/,'#262223','#fcfafa'],
+  [/^grido/,'#1576ac','#fff8d0'],[/^open 25|^el jevi/,'#a82b43','#fff2c6'],
+  [/^dia\b|^santander\b|^res\b/,'#c62227','#fff8f1'],[/^loteria de la ciudad/,'#1e6481','#f6f3ea'],
+  [/^kentucky/,'#282123','#e83433'],[/^disco\b/,'#ac1e24','#f8f2e4'],
+  [/^icbc/,'#f2eee9','#261d1c'],[/^correo argentino/,'#ffd83d','#073877'],
+  [/^banco nacion/,'#166875','#f1eee9'],[/^banco macro|^macro\b/,'#19365c','#f0f2ef'],[/farmac|pharmac/,'#116a62','#f7f8f0'],
   [/carrefour/,'#163e7d','#ffffff'],[/coto|^dia$|dia market|santander|supervielle/,'#bf2627','#fffdf1'],
   [/mcdonald/,'#272528','#ffca21'],[/burger king/,'#bb3626','#fff3c3'],[/^ypf/,'#1066ad','#ffffff'],
   [/starbucks/,'#005338','#ffffff'],[/shell|mostaza/,'#eabc37','#963b32'],
@@ -125,7 +134,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
 }
 
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
-  const signs:Sign[]=[]
+  const signs:Sign[]=[],displays=new Displays()
   sidewalk(b,signs,atlas.civic[cell]||[])
   for(const r of roads){
     if(!r.post||sector(...r.post)!==cell)continue
@@ -142,7 +151,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp] of rows){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of rows){
     const x=x4/4,z=z4/4
     if(customZone(x,z)||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
@@ -150,7 +159,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const place=atlas.places[site]
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const names=school?schoolNames(place[3]):[place?.[3].split(' / ')[0]||'']
-    const name=names[0]
+    const name=/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
@@ -163,6 +172,13 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     function sign(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string,subtitle?:string,isSchool=false){
       signs.push({x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
     }
+    function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
+      displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
+    }
+    if(!shop){
+      if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign)
+      continue
+    }
     if(!h4&&!place)continue
     if(!h4){
       for(const side of [-1,1])block(side*(w/2-.14),1.5,0,.23,3,.26,paint)
@@ -173,6 +189,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     if(shop){
       const [,,ink]=themes.find(([re])=>re.test(tag))||[null,null,'#fff7dc']
       const base=school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:themes.find(([re])=>re.test(tag))?.[1]||tones[Math.floor(rng()*tones.length)]
+      const inventory=merchandise(tag)
       const glassH=Math.min(h-.92,2.64)
       if(h4){
         block(0,h/2,.05,w,h,.24,school?paint:dark)
@@ -189,14 +206,20 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
               for(const q of [-.17,.17])block(u+q,1.21,.421,.053,.42,.07,'#c6a364')
             }else block(u,.72,.41,bay-.21,.13,.27,paint)
           }else{
-            block(u,glassH*.68,.273,bay-.31,.081,.03,'#71848e')
-            block(u-.38*bay,glassH*.6,.277,.051,glassH*.43,.04,'#70848e')
-            block(u,.34,.283,bay-.26,.39,.06,'#202e39')
-            block(u,glassH-.08,.29,bay-.47,.085,.05,'#ffdc98')
-            block(u,1.11,.28,bay-.23,.09,.08,'#a7957e')
-            if(k!==Math.floor(count/2)){
-              for(let l=-1;l<=1;l++)block(u+l*bay*.27,1.37,.31,bay*.185,.35+rng()*.36,.09,['#ab6652','#dbb471','#a5b9c0','#8e8563'][Math.floor(rng()*4)])
-            }else block(u,glassH/2+.12,.32,.082,glassH,.1,'#b3b1a4')
+            const entry=k===Math.floor(count/2)
+            const doorPanel=entry&&count>1&&inventory!=='lounge'
+            const display=doorPanel?'lobby':inventory
+            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,(k%2===0)!==(site%3===0))
+            block(u,.264,.291,bay-.21,.201,.081,base)
+            block(u,glassH-.047,.301,bay-.29,.041,.087,'#efc682')
+            if(entry){
+              block(u,glassH/2+.12,.317,.069,glassH,.101,'#989893')
+              for(const side of [-1,1])block(u+side*.123,1.28,.407,.044,.53,.109,'#d3c09f')
+              block(u,.184,.422,bay-.08,.067,.389,'#948e82')
+            }else{
+              block(u,glassH*.806,.322,bay-.21,.063,.072,base)
+              block(u,.62,.352,bay-.21,.064,.178,base)
+            }
           }
         }
       }
@@ -228,7 +251,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
           for(let i=1;i<=count;i++)
             sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
         }
-      }else if(h4&&rng()<.47&&w<14){
+      }else if(h4&&rng()<.39&&w<14&&!/^(mostaza|army|farmacity|banco|bbva|santander|mcdonald|carrefour)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
@@ -267,33 +290,9 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
           block(u+s*.226,.851,v-s*.04,.074,.13,.093,skin)
         }
       }
-    }else{
-      block(0,h*.5,.06,w,h-.03,.18,paint)
-      block(0,.41,.19,w,.45,.14,'#968778')
-      const entry=Math.min(1.3,w*.4),left=-w/2+entry*.5+.33
-      const doorH=Math.min(2.7,h-.22)
-      block(left,.16+doorH/2,.22,entry,doorH,.19,rng()<.5?'#634d40':'#334147')
-      block(left+.25,1.23,.33,.054,.44,.093,'#cdba8a')
-      const extra=w-entry-.94
-      if(extra>1.1){
-        const c=(w-extra)/2-.29
-        if(kind===2||kind===3||kind===5||rng()<.42){
-          block(c,doorH/2+.17,.19,extra,doorH,.16,kind===3?'#829194':rng()<.6?'#5c6164':'#8f7566')
-          for(let j=.35;j<doorH;j+=.36)block(c,j,.29,extra,.024,.07,dark)
-        }else{
-          const count=Math.max(1,Math.round(extra/2.7))
-          for(let i=0;i<count;i++){
-            const u=c-extra*.5+(i+.5)*extra/count
-            const window=Math.max(.65,extra/count-.6)
-            block(u,1.82,.17,window,1.53,.17,slate)
-            block(u,1,.21,window+.2,.16,.38,'#e0d6bc')
-            for(let j=-2;j<=2;j++)block(u+j*window*.185,1.82,.28,.032,1.55,.055,'#262d32')
-          }
-        }
-      }
-      if(door>0&&w>2.9)sign(left+entry*.5+.17,1.9,.34,.47,.24,String(door),'#263548','#faf4e4')
     }
   }
+  displays.mount(parent)
   panels(parent,signs)
 }
 
