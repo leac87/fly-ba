@@ -68,7 +68,7 @@ function streetScene(x,z){
     if(d>(level>2?332:172))continue
     if(!loaded.has(id)){
       const tile=unpack(id)
-      const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed)
+      const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
       geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trees:[...tile[2],...tile[4]||[]]})
     }
