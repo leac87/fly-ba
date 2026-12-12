@@ -1,7 +1,7 @@
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {railStops} from '../src/track.ts'
-import {districtAt} from '../src/atlas.ts'
+import {districtAt,activeListing} from '../src/atlas.ts'
 const unpack=name=>JSON.parse(gunzipSync(readFileSync('public/metro/'+name+'.bin')))
 const data=unpack('index')
 const rows=new Map(data.districts.map(([name])=>[name,[0,0,0,0,0]]))
@@ -10,7 +10,7 @@ function count(column,x,z){
   const name=districtAt(data,x,z)?.[0]??'Outside simplified boundary'
   rows.get(name)[column]++
 }
-data.places.forEach((p,i)=>{if(data.redirects?.[i]===undefined)count(0,p[0],p[1])})
+data.places.forEach((p,i)=>{if(data.redirects?.[i]===undefined&&activeListing(p))count(0,p[0],p[1])})
 for(const items of Object.values(unpack('doors')))for(let i=0;i<items.length;i+=5)count(1,items[i+1]/4,items[i+2]/4)
 for(const [i,j] of data.tiles){
   for(const [x,z,,,kind,,id,,h] of unpack(i+'_'+j)[1]){
@@ -43,7 +43,7 @@ const notes=[
   '',
   'School campuses and inferred fronts are subsets of named placements. An inferred front represents a likely entrance where the survey could not establish a building face. A shared campus can have more than one school. A street number resolves to its associated parcel and can share a door with other numbers.',
   '',
-  'Named placements count data records, including records in hand-modeled areas where custom geometry supersedes the default sign. This count does not establish whether a business is open, its sign is current, or its lettering can be read from a particular camera angle. The building sightline test samples the ray between the virtual camera and each named placement. It excludes trees, vehicles, street furniture, and hand-built geometry.',
+  'See [the street sign audit](STOREFRONTS.md) for generated names by district. Named placements count data records, including records in hand-modeled areas where custom geometry supersedes the default sign. This count does not establish whether a business is open, its sign is current, or its lettering can be read from a particular camera angle. The building sightline test samples the ray between the virtual camera and each named placement. It excludes trees, vehicles, street furniture, and hand-built geometry.',
   '',
   '## Street furniture and railways',
   '',
