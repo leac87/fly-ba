@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Displays,merchandise,type Finish} from './displays'
+import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
 import {dwelling} from './residential'
 import {Batch,paint,random} from './shapes'
@@ -8,7 +8,7 @@ import {simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
-import {shopStyle,blades,signFace,emblem} from './shops'
+import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -177,7 +177,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
-    const tag=simplify(name+' '+(place?.[2]||'')+' '+kindName)
+    const tag=simplify(shopTag(name,place?.[2]||'',kindName))
     const shop=!!place||kind>=7||kind===4
     const paint=palette[Math.floor(rng()*palette.length)]
     function block(u:number,y:number,v:number,width:number,height:number,d:number,color:string,rx=0){
@@ -303,7 +303,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
       }
-      if(/cafe|coffee|bar |restaurant|helader|bakery|pizza/.test(tag)&&w>5&&h4){
+      if(!school&&(inventory==='coffee'||inventory==='gelato'||inventory==='bread')&&w>5&&h4){
         for(const side of [-1,1]){
           const u=side*w*.31
           block(u,.91,1.46,.78,.075,.71,'#c2a686')
