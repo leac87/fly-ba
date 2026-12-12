@@ -89,7 +89,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;view?:[number,number,number,number]}
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 const highwayStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
@@ -110,6 +110,18 @@ export const roadViews=highwayStops.map(([label,note,alias,x,z,yaw,u,v,a,pitch,e
   const id='H'+String(i+1).padStart(2,'0')
   const item:Destination={x,z,yaw,label,note:id+' · '+note,view:[u,v,a,pitch],eye}
   return {id,item,name:simplify(label),alias:simplify(alias)}
+})
+const airportStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
+  ['AEP','Aeroparque Jorge Newbery','Costanera Norte',-2767.14,-5277.8,0.81,-2908.98,-5330.3,1.4108,-0.188,31],
+  ['AEP1','Aeroparque · Partidas','Terminal de pasajeros',-2745.27,-5443.82,3.73,-2738.3,-5484.82,3.3228,0.113,1.75],
+  ['AEP2','Aeroparque · Torre de control','Plataforma',-2489.68,-5196.21,0.645,-2531.24,-5147.38,0.4638,0.161,13.8],
+  ['AEP3','Aeroparque · Embarque','Mangas y aviones',-2683.74,-5279.06,2.17,-2755.35,-5285.21,1.8228,0.031,7.95],
+  ['AEP4','Aeroparque · Hangares','Aerolíneas Argentinas',-2742.1,-4680.62,3.837,-2695.34,-4743.05,3.7728,0.006,11.2],
+  ['AEP5','Aeroparque · Pista 13/31','Cabecera norte',-3680.84,-5680.92,2.214,-3813.91,-5776.82,2.2218,-0.117,19],
+]
+export const airportViews=airportStops.map(([id,label,note,x,z,yaw,u,v,a,pitch,eye])=>{
+  const item:Destination={label,note:id+' · '+note,x,z,yaw,view:[u,v,a,pitch],eye,airport:true}
+  return {id,item}
 })
 export function primaryHeading(school?:Campus){
   if(!school?.[1])return ''
@@ -259,6 +271,10 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
+    for(const {id,item} of airportViews){
+      if(id.toLowerCase()===q)return [item]
+      if(q.length>=4&&simplify(item.label).includes(q))results.push([-7,item])
+    }
     if(data.motor)for(const {id,item,name,alias} of roadViews){
       if(q===id.toLowerCase())return [item]
       if(q.length>=4&&(name.includes(q)||alias.includes(q)))results.push([name===q||alias===q?-10:-3.4,item])
