@@ -167,7 +167,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function listResults(){
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
-    const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...views,...list.barrios]
+    const found=!category&&query?list.search(query):[]
+    const items:Destination[]=category?matches:found[0]?.cornerTour?found:query?
+      [...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...found]:[...suggested,...views,...list.barrios]
     const trainsOnly=!category&&items.length===40&&items.every(p=>p.train)
     if(trainsOnly)items.push(...terminalViews.map(p=>p.item))
     points=category||query?items:suggested

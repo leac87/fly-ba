@@ -28,7 +28,7 @@ export function curbViews(data:Atlas):Occupied{
     const [x,z,yaw]=signCamera(p)
     const key=hash(Math.floor(x/12),Math.floor(z/12))
     if(!grid.has(key))grid.set(key,[])
-    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:6.42,corner:true})
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.hypot(x-p.x,z-p.z)+2.19,corner:true})
   }
   const transit=subteClearance(data)
   const check:Occupied=(x,z,car)=>{

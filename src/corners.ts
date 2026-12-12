@@ -91,7 +91,11 @@ export function plateText(p:Plate,face:number){
   const forward=p.arm*face>0
   return {start:forward?p.low:p.high,end:forward?p.high:p.low,arrow:p.direction===2?2:p.direction*face}
 }
-export function signCamera(p:Corner,distance=4.23,side=0):NonNullable<Destination['view']>{
+export function signCamera(p:Corner):NonNullable<Destination['view']>{
+  // Keep the station stair and curved storefront together beside the
+  // Obelisco. Step back from the low crown at Caseros and Salta.
+  const [distance,side]=p.u===54.5&&p.v===-4.5?[5.15,1.55]:
+    p.u===-251.5&&p.v===3092?[5.46,-.77]:[4.23,0]
   // Approach across the intersection on the outside bisector. Both panels
   // face the viewer at a similar angle, including at a diagonal crossing.
   const a=p.first.dx+p.second.dx,b=p.first.dz+p.second.dz

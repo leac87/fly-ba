@@ -108,6 +108,7 @@ const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padSta
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 const corners=streetCorners(atlas),tour=ids.includes('ESQUINAS')
+if(tour&&corners.tour.length!==48)throw Error('Missing corner launch')
 for(const p of tour?corners.tour.map(t=>t.p):corners.all){
   const id=cornerId(p)
   if(!tour&&!ids.includes(id))continue
