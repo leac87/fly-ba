@@ -26,7 +26,8 @@ const {destinations}=await moduleFor('sites')
 const {lookouts,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
-const {hit}=await moduleFor('flight')
+const {hit,initial}=await moduleFor('flight')
+const {guide,location,panAngle,cornerPan,pathLength}=await moduleFor('guide')
 const {structures}=await moduleFor('structures')
 const {skyline}=await moduleFor('skyline')
 const {geometry,details}=await moduleFor('sectors')
@@ -116,9 +117,20 @@ for(const [seconds,look,tilt,label] of JSON.parse(process.env.DEPARTURES||'[]'))
   for(let i=0;i<seconds*90;i++)pilot(state,{turn:0,gas:0,lift:0},1/90,false,atlas.elevation)
   selected.push({id:seconds+'s',item:{...airportViews[0].item,label,pose:state,look,tilt,seconds}})
 }
+// Sample the same metre-based path and pan used by the assisted flight.
+if(ids.includes('ROUTE'))for(const metres of [0,97,191,478,926,1240,1550,pathLength+80]){
+  const pose=initial()
+  guide(pose,metres,0,0)
+  const seconds=pose.time=metres/pose.speed
+  const pan=cornerPan(metres),orbit=Number(metres>pathLength)
+  const look=-orbit*1.54-pan*panAngle+.034*Math.exp(-seconds*1.7)
+  const tilt=-.178+.76*pose.pitch-orbit*.31-pan*(.245+.76*pose.pitch)
+  const follow=pose.y<67?Math.min(20,Math.max(8,Math.hypot(pose.x,pose.z)-6)):20
+  selected.push({id:Math.round(metres)+'m',item:{x:pose.x,z:pose.z,label:location(pose),pose,seconds,look,tilt,follow}})
+}
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
-const plane=process.env.DEPARTURES?airplane():null
+const plane=process.env.DEPARTURES||ids.includes('ROUTE')?airplane():null
 const aircraft=new WeakSet()
 if(plane){
   common.add(plane.pivot)
@@ -361,8 +373,9 @@ for(const [n,{item,id}] of selected.entries()){
       if(hit(state,solids)||hit(state,walls,atlas.elevation))throw Error('Aircraft collision at '+item.seconds)
       plane.display(item.seconds,state,false)
       plane.pivot.position.y+=elevation
-      cam.rotation.set(item.tilt,-state.yaw-item.look,0,'YXZ')
-      cam.position.add(new T.Vector3(0,3.72,20).applyQuaternion(cam.quaternion))
+      cam.rotation.set(item.tilt,-state.yaw-item.look,-state.bank*.115,'YXZ')
+      const d=item.follow??20
+      cam.position.copy(plane.pivot.position).add(new T.Vector3(0,.186*d,d).applyQuaternion(cam.quaternion))
     }
   }
   cam.updateMatrixWorld(true)
