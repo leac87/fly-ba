@@ -112,7 +112,7 @@ function walkLine(p:number[],visit:(x:number,z:number,a:number,len:number,index:
 function racing(kit:StructureKit,site:typeof sports[number],near:boolean){
   const horse=site.id==='S25',polo=site.id==='S24'
   for(const [label,line] of site.paths as [string,number[]][]){
-    const turf=label==='turf',cycle=label==='cycle',gantry=label==='gantry',width=turf?21.7:cycle?4.21:label==='pit'?7:13.76
+    const turf=label==='turf'||label==='outer',cycle=label==='cycle',gantry=label==='gantry',width=label==='outer'?16.6:turf?21.7:cycle?4.21:label==='pit'?7:13.76
     walkLine(line,(x,z,a,len,index)=>{
       const b=local(kit,x,z,a)
       if(gantry){
@@ -123,7 +123,7 @@ function racing(kit:StructureKit,site:typeof sports[number],near:boolean){
         return
       }
       if(!near){
-        b(0,.372,0,len+Math.min(len*.46,2.6),.041,width,turf?'#b49271':cycle?'#ab7055':'#51545a')
+        b(0,.372,0,len+Math.min(len*.46,2.6),.041,width,label==='outer'?'#6d954c':turf?'#b49271':cycle?'#ab7055':'#51545a')
         if(!turf)for(const side of [-1,1])b(0,.398,side*(width*.5-.22),len+.2,.022,.16,paper)
       }else if(!cycle&&!turf&&label!=='pit'&&len<48){
         const count=Math.ceil(len/2.52)
@@ -298,6 +298,30 @@ const colours=['#9cb4bf','#275342','#28558c','#145991','#344d72','#467d51','#9bb
 
 export function club(i:number,kit:StructureKit,near:boolean){
   const site=sports[i],{id,ring}=site
+  const field=['S24','S25','S26','S27','S33','S49'].includes(id)
+  if(!near){
+    if(field&&ring)kit.cap(ring,.149,id==='S26'?'#849853':'#8ba951')
+    for(const lawn of site.grass)kit.cap(lawn,.205,'#698a47')
+    for(const p of site.access)walkLine(p,(x,z,a,len)=>kit.box(x,.171,z,len+.93,.046,4.74,'#928f83',a))
+  }
+  for(const p of site.stable){
+    if(!near)kit.cap(p,5.86,'#907158')
+    walkLine([...p,...p.slice(0,2)],(x,z,a,len)=>{
+      const b=local(kit,x,z,a)
+      if(!near){
+        b(0,2.93,0,len,5.86,.23,'#ccae84')
+        b(0,5.74,0,len+.25,.41,1.11,'#885c45')
+      }else{
+        const stalls=Math.floor(len/3.34)
+        for(let bay=0;bay<stalls;bay++){
+          const u=len*((bay+.5)/stalls-.5)
+          b(u,2.25,0,2.52,4.13,.34,'#453e3a')
+          b(u,1.31,0,2.31,2.14,.43,'#896342')
+          for(const s of [-1,1])b(u+s*1.27,2.2,0,.11,4.07,.52,paper)
+        }
+      }
+    })
+  }
   if(site.roof.length)arena(kit,site,near)
   if(site.paths.length||site.stands.length)racing(kit,site,near)
   if(site.roof.length&&id!=='S38')return
