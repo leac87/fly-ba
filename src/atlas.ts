@@ -775,6 +775,7 @@ export function directory(data:Atlas,doors:Doors={}){
       for(const item of intersections(data,names,signNames,left,right))results.push([-9,item])
     }
     if(q==='corrientes 992')results.push([-9,corrientesCorner('Av. Corrientes 992')])
+    if(q==='corrientes 3247')results.push([-9,lookouts[33].item])
     if(/^mc ?donald(?: ?s)?(?: (?:obelisco|corrientes(?: 992)?|carlos pellegrini))?$/.test(q)){
       const id=data.places.findIndex(p=>p[6]===294&&p[7]===40&&p[3]==="McDonald's")
       if(id>=0)results.push([-9,atSite(data,id)])

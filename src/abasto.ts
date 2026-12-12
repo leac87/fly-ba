@@ -209,8 +209,25 @@ function arcade(kit:StructureKit,bay:Arcade,near:boolean){
   }
 }
 
-export function abasto(kit:StructureKit,near:boolean){
+function flatReturn(kit:StructureKit,[h,...ring]:number[]){
+  const xs=ring.filter((_,j)=>j%2===0).map(v=>v/4),zs=ring.filter((_,j)=>j%2===1).map(v=>v/4)
+  const w=Math.max(...xs)-Math.min(...xs),d=Math.max(...zs)-Math.min(...zs)
+  kit.solids.push({x:Math.min(...xs)+w/2,z:Math.min(...zs)+d/2,w,d,h,rotation:0,outline:[0,0,...ring.map(v=>v/2)]})
+  kit.cap(ring,h,'#90877b')
+  for(let j=0;j<xs.length;j++){
+    const k=(j+1)%xs.length
+    const a=Math.atan2(zs[j]-zs[k],xs[k]-xs[j])
+    const {block:b}=face(kit,(xs[j]+xs[k])/2,(zs[j]+zs[k])/2,a)
+    const l=Math.hypot(xs[k]-xs[j],zs[k]-zs[j])
+    b(0,h*.5,-.239,l+.21,h,.427,stone)
+    b(0,1.52,-.211,l+.23,3.04,.438,base)
+    b(0,h-.15,-.019,l+.25,.392,.418,bone)
+    if(l>=4&&Math.abs(a)<.05)for(let i=0;i<6;i++)b((i-2.5)*l/6,9.75,.084,.167,13.2,.242,ash)
+  }
+}
+export function abasto(kit:StructureKit,near:boolean,wings:number[][]){
   if(!near)kit.solids.push(vaultObstacle())
+  if(!near)for(const row of wings)flatReturn(kit,row)
   for(const bay of arcades())arcade(kit,bay,near)
   // Roof plant on the shorter Agüero return, with paired extractor fans.
   const {block:b,post}=face(kit,x0,z0,angle)

@@ -199,6 +199,7 @@ export function marketArt(group:T.Group){
       const sign=(t:number,v=.66,h=3.45,y=1.8)=>print(x+v*Math.sin(a),y,z+v*Math.cos(a),1.244*r,h,1536,t,512,t?204:90,a)
       if(corner){
         print(x+.452*Math.sin(a),1.57,z+.452*Math.cos(a),1.25*r,3.1,side<0?0:768,576,768,224,a)
+        if(side<0)print(x+.677*Math.sin(a),2.43,z+.677*Math.cos(a),3.53,.677,395,615,359,57,a)
       }else if(wing){
         if(side<0&&index===2)sign(0,.666,.72,3.16)
         if(side>0)sign(index===0?498:702,.662,3.25,1.691)
