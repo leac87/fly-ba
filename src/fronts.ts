@@ -98,18 +98,18 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
-export function panels(parent:T.Group,list:Sign[]){
+export type Sign={foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export function panels(parent:T.Group,list:Sign[],ground?:Atlas['elevation']){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
   const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
   for(const s of list)(s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
-  renderSigns(parent,badges,128,128)
-  renderSigns(parent,addresses,96,48)
-  renderSigns(parent,small,256,64)
-  renderSigns(parent,large,512,96)
+  renderSigns(parent,badges,128,128,ground)
+  renderSigns(parent,addresses,96,48,ground)
+  renderSigns(parent,small,256,64,ground)
+  renderSigns(parent,large,512,96,ground)
 }
-function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
+function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atlas['elevation']){
   for(let page=0;page<signs.length;page+=256){
     const slice=signs.slice(page,page+256)
     const cols=8,rows=Math.ceil(slice.length/cols)
@@ -231,7 +231,8 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
       })
     })
     const pos:number[]=[],uv:number[]=[],indices:number[]=[]
-    slice.forEach(({x,y,z,a,width,h},i)=>{
+    slice.forEach(({x,y,z,a,width,h,foundation},i)=>{
+      y+=foundation??ground?.height(x,z)??0
       const dx=Math.cos(a)*width*.5,dz=-Math.sin(a)*width*.5,dy=h*.5
       pos.push(x-dx,y-dy,z-dz,x+dx,y-dy,z+dz,x+dx,y+dy,z+dz,x-dx,y+dy,z-dz)
       const u=(i%cols+.008)/cols,v=1-(Math.floor(i/cols)+.045)/rows,w=.984/cols,r=.91/rows
@@ -245,6 +246,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
     g.setIndex(indices)
     const m=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,alphaTest:.42}))
     m.userData.unique=m.userData.signs=true
+    m.userData.founded=!!ground
     parent.add(m)
   }
 }
@@ -252,7 +254,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
   const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees)
   displays.mount(parent)
-  panels(parent,signs)
+  panels(parent,signs,atlas.elevation)
   return clearFronts(signs,atlas,access)
 }
 
@@ -291,6 +293,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     if(group.length<2||Math.max(...group.map(r=>r[3]))>group.length*9.48)continue
     for(const row of group)shared.set(row[6],group)
   }
+  displays.ground=atlas.elevation
   sidewalk(b,signs,atlas.civic[cell]||[],displays)
   highwayDetails(b,atlas,cell,signs)
   for(const r of roads){
@@ -302,10 +305,11 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const theta=Math.atan2(-r.dz,r.dx)
     const width=Math.min(2.53,Math.max(1.48,.12*name.length))
     const y=r.type===2?3.35:2.79
+    b.foundation=atlas.elevation?.height(x,z)
     b.column(x,y/2+.18,z,.047,y+.36,'#4e5658')
     b.box(x,y,z,width,.428,.089,'#202c36',theta)
     for(const a of [theta,theta+Math.PI]){
-      signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
+      signs.push({foundation:b.foundation,x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0] of layoutRows(rows,atlas,cell)){
@@ -340,11 +344,13 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const tag=simplify(verified!==undefined?kindName:shopTag(name,place?.[2]||'',kindName))
     const shop=!!place||kind>=7||kind===4
     const paint=palette[Math.floor(rng()*palette.length)]
+    const foundation=atlas.elevation?.height(x,z)
+    b.foundation=displays.foundation=foundation
     function block(u:number,y:number,v:number,width:number,height:number,d:number,color:string,rx=0,rz=0){
       if(width>0&&height>0)b.box(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,color,a,rx,rz)
     }
     function sign(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string,subtitle?:string,isSchool=false){
-      signs.push({site,x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
+      signs.push({foundation,site,x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
     }
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
@@ -378,7 +384,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       for(let i=0;i<occupants.length;i++){
         const key=occupants[i][6]
         const u=.473
-        signs.push({x:x+axis*dx-u*dz,z:z+axis*dz+u*dx,y:high-step*(.5+i),a,width:strip,h:step-.029,name:atlas.places[key][3],site:key,theme:i%2?'#e4d4b7':'#293b40',ink:i%2?'#3c3532':'#faf3da'})
+        signs.push({foundation,x:x+axis*dx-u*dz,z:z+axis*dz+u*dx,y:high-step*(.5+i),a,width:strip,h:step-.029,name:atlas.places[key][3],site:key,theme:i%2?'#e4d4b7':'#293b40',ink:i%2?'#3c3532':'#faf3da'})
       }
       continue
     }
@@ -545,7 +551,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         if(!round)block(u,y,depth,.126,bw,bw,base)
         for(const side of [-1,1]){
           const shift=u+side*.074
-          signs.push({x:x+shift*dx-depth*dz,y,z:z+shift*dz+depth*dx,a:a+side*Math.PI/2,width:bw,h:bw,name,theme:base,ink,blade})
+          signs.push({foundation,x:x+shift*dx-depth*dz,y,z:z+shift*dz+depth*dx,a:a+side*Math.PI/2,width:bw,h:bw,name,theme:base,ink,blade})
         }
       }
       if(brand&&!gate&&w>=4){
@@ -615,5 +621,6 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       }
     }
   }
+  b.foundation=displays.foundation=undefined
   return {signs,displays,access}
 }
