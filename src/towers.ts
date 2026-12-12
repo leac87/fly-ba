@@ -71,6 +71,18 @@ for(const {suppress} of offices)for(const [x,z,h] of suppress){
   replaced.get(k)!.add(h)
   distant.add(pair(Math.round(x/8),Math.round(z/8)))
 }
+export function officeEntrance(x:number,z:number){
+  for(const office of offices){
+    if(Math.abs(office.x-x)>82||Math.abs(office.z-z)>82)continue
+    const p=office.layers[0]
+    for(let j=1,k=p.length-2;j<p.length;k=j,j+=2){
+      const ax=p[k]/4,az=p[k+1]/4,dx=p[j]/4-ax,dz=p[j+1]/4-az
+      const t=Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/(dx*dx+dz*dz||1)))
+      if((x-ax-t*dx)**2+(z-az-t*dz)**2<25)return true
+    }
+  }
+  return false
+}
 export function replacedVolume(x:number,z:number,h:number){
   return replaced.get(pair(x*8,z*8))?.has(h*4)
 }
