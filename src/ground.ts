@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Atlas} from './atlas'
 import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
+import {trafficLane} from './bus-service'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
@@ -346,7 +347,8 @@ export function terrain(group:T.Group,data:Atlas){
   return streets
 }
 
-export function roadDetails(b:Batch,roads:Segment[],key:string){
+export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['buses']){
+  const lane=buses&&trafficLane(buses)
   for(const road of roads){
     const {dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir,width,lanes,center}=road
     const x=road.x-dz*center,z=road.z+dx*center
@@ -414,6 +416,7 @@ export function roadDetails(b:Batch,roads:Segment[],key:string){
         const off=side*(width/2-1.09)
         const u=x+dx*d+dz*off,v=z+dz*d-dx*off
         const color=['#b94e45','#d6dad8','#22303d','#a4afb5','#576f83','#f1eddb'][Math.floor(rng()*6)]
+        if(lane?.(u,v,dx,dz))continue
         b.box(u,.4,v,1.82,.45,3.58,'#252a2e',a)
         b.box(u,.9,v,1.88,.78,4.16,color,a)
         b.box(u,1.39,v,1.68,.54,2.67,'#354556',a)
