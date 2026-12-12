@@ -23,7 +23,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
-const {lookouts,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
+const {entrances,lookouts,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit,initial}=await moduleFor('flight')
@@ -102,6 +102,10 @@ const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id
 const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
+for(const {id,item,steps,p} of entrances(atlas)){
+  if(ids.includes(id)||ids.includes('SUBTE')||ids.includes('SUBTE'+p.lines[0]))selected.push({id,item})
+  if(ids.includes(id+'S')||!p.lift&&ids.includes('STEPS'))selected.push({id:id+'S',item:steps})
+}
 if(process.env.ADDRESSES){
   const search=directory(atlas,unpack('doors')).search
   for(const [id,address] of Object.entries(JSON.parse(process.env.ADDRESSES))){
