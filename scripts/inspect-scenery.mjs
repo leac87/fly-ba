@@ -81,6 +81,9 @@ async function drawSurvey(item){
   mesh.geometry.dispose()
 }
 const atlas=unpack('index')
+const {ElevationGrid}=await moduleFor('terrain')
+if(!process.env.FLAT_CITY)atlas.elevation=new ElevationGrid(unpack('terrain'))
+const heightAt=(x,z)=>atlas.elevation?.height(x,z)??0
 atlas.motor=unpack('motor')
 atlas.buses=unpack('colectivos')
 atlas.busways=unpack('busways')
