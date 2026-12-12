@@ -244,10 +244,17 @@ export function unsignedFuel(p:Place){
 function corrientesCorner(label:string):Destination{
   return {x:73.5,z:10,yaw:2.356,entrance:13,label,note:"McDonald’s · Av. Corrientes 992 · Carlos Pellegrini",view:[60,-3,2.18,.298]}
 }
+export function floatingMuseum(p:Place){
+  if(p[2]!=='museum')return
+  if(p[0]===1403&&p[1]===122&&/Corbeta/.test(p[3]))return lookouts[26].item
+  if(p[0]===1429&&p[1]===652&&/Fragata/.test(p[3]))return lookouts[28].item
+}
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
+  const ship=data.port&&floatingMuseum(p)
+  if(ship)return {...ship,site:id}
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const note=p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
