@@ -1,24 +1,72 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
 import {sector} from './atlas'
-import {Batch,random} from './shapes'
+import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
 export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number}
+
+// Use the dominant edge of each block to orient the paving joints.
+// Encoded channels carry asphalt grain, sidewalk tile and natural variation.
+function paving(){
+  const noise=random(1520)
+  const tex=paint(512,512,c=>{
+    const pixels=c.createImageData(512,512)
+    const tiles=Array.from({length:256},()=>noise()*20)
+    for(let j=0;j<512;j++)for(let i=0;i<512;i++){
+      const k=(j*512+i)*4
+      const t=tiles[(j>>5)*16+(i>>5)]
+      const u=i%32,v=j%32
+      const d=Math.min(u,v)
+      const grain=(noise()+noise()+noise()-1.5)*27
+      pixels.data[k]=195+grain+(noise()>.997?45:0)
+      pixels.data[k+1]=(d===0?122:d===1?165:d===2?235:u%8===0||v%8===0?182:207)-t+grain*.4
+      pixels.data[k+2]=194+grain*.86+12*Math.cos(i*pi/32)*Math.sin(j*pi/32)
+      pixels.data[k+3]=255
+    }
+    c.putImageData(pixels,0,0)
+  })
+  tex.colorSpace=T.NoColorSpace
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float finish; varying float surface;\\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\\nsurface=finish;')
+    shader.fragmentShader='varying float surface;\\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      vec3 grain = texture2D(map,vMapUv).rgb;
+      float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
+      diffuseColor.rgb *= 1.0 + (texel-.76) * (surface < 1.5 ? 1.2 : .62);
+    `)
+  }
+  return mat
+}
 
 // Triangulate once, grouped into chunks so the frustum excludes distant districts.
 class Sheet{
   points:number[]=[]
   colors:number[]=[]
   faces:number[]=[]
+  uv:number[]=[]
+  finish:number[]=[]
+  dx=1;dz=0;pattern=0
   tint=new T.Color()
   vertex(x:number,z:number,y:number){
     this.points.push(x,y,z)
+    this.uv.push((x*this.dx+z*this.dz)*.15625,(z*this.dx-x*this.dz)*.15625)
+    this.finish.push(this.pattern)
     this.colors.push(this.tint.r,this.tint.g,this.tint.b)
   }
   polygon(coords:number[],height:number,color:string){
     if(coords.length<6)return
     const pts:T.Vector2[]=[]
+    this.pattern=height===.102?1:2
+    let longest=0
+    this.dx=1;this.dz=0
+    if(this.pattern===1)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
+      const dx=coords[k]-coords[j],dz=coords[k+1]-coords[j+1]
+      const len=Math.hypot(dx,dz)
+      if(len>longest){longest=len;this.dx=dx/len;this.dz=dz/len}
+    }
     this.tint.set(color)
     const start=this.points.length/3
     for(let j=0;j<coords.length;j+=2){
@@ -31,6 +79,8 @@ class Sheet{
   strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string){
     const len=Math.hypot(u-x,v-z)
     if(len<.15)return
+    this.pattern=color==='#c5b4a4'||color==='#d8c9b0'?1:0
+    this.dx=(u-x)/len;this.dz=(v-z)/len
     this.tint.set(color)
     const start=this.points.length/3
     const a=(v-z)/len*w/2,b=(x-u)/len*w/2
@@ -42,6 +92,8 @@ class Sheet{
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
     g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
+    g.setAttribute('finish',new T.Float32BufferAttribute(this.finish,1))
     g.setIndex(this.faces)
     g.computeVertexNormals()
     const mesh=new T.Mesh(g,mat)
@@ -138,7 +190,7 @@ export function terrain(group:T.Group,data:Atlas){
       }
     }
   }
-  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  const mat=paving()
   for(const surface of sheets.values())group.add(surface.mesh(mat))
   shared.mount(group,false,true)
   return streets
@@ -173,6 +225,14 @@ export function roadDetails(b:Batch,roads:Segment[],key:string){
         b.box(u+side*dz*5.35,5.65,v-side*dx*5.35,4.75,.14,.17,'#4e5656',a)
         b.box(u+side*dz*3.5,5.15,v-side*dx*3.5,.52,1.47,.49,'#2a3238',a)
         b.box(u+side*dz*3.5+dx*.28,4.78,v-side*dx*3.5+dz*.28,.24,.24,.09,'#65d59b',a)
+      }
+    }
+    if(type===1||type===2)for(const side of [-1,1]){
+      const off=side*(width/2+.09),m=length*.5
+      if(fits(m)){
+        const u=x+dx*m+dz*off,v=z+dz*m-dx*off
+        b.box(u,.134,v,.23,.19,length-13,'#a49c8d',a)
+        b.box(u-dz*side*.22,.14,v+dx*side*.22,.28,.018,length-13,'#495057',a)
       }
     }
     for(let d=16;d<length-8;d+=30){
