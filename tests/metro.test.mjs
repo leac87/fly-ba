@@ -218,7 +218,13 @@ test('directory plaques use shop numbers on the same block and omit conflicting 
   const door=unpack(sector(shop.x,shop.z))[1].find(r=>r[6]===shop.site)
   assert.equal(door[5],4156)
   assert.equal(data.names[door[7]],'AV. SANTA FE')
-  assert.equal(Object.keys(data.hints).length,17772)
+  assert.equal(Object.keys(data.hints).length,17771)
+  for(const name of ['Via Vaca Carnicería','Verduleria Karim','Vestidos para quince Penelope']){
+    const p=areas.search(name)[0]
+    assert.ok(p.note.endsWith('Map location'),name)
+    assert.equal(data.hints[p.site],undefined)
+    assert.equal(data.posted[p.site],undefined)
+  }
   assert.ok(Object.values(data.posted).filter(n=>n>0).length>=4900)
   for(const [site,n] of Object.entries(data.posted)){
     if(n)assert.ok(data.places[site][4].endsWith(' '+n))
