@@ -5,6 +5,8 @@ import {crowd} from './pedestrians'
 import {subteClearance} from './subte'
 import {mujerAxis} from './puente'
 import {housingRows} from './house-edges'
+import {byParcel} from './home-references'
+import {studiedHouse} from './studied-houses'
 import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
@@ -363,6 +365,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
     }
+    const study=byParcel.get(smp)
+    if(study&&(kind===1&&site<0||study.id===10)&&studiedHouse(study,theta,w,door,block,face,sign,access,x,z,dx,dz))continue
     if(featureParcel(smp)){
       const rio=smp==='43-169-007'
       lobby(block,rio)

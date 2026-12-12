@@ -1,8 +1,8 @@
 import type {Access} from './curb-access.ts'
 import type {Finish} from './displays'
-type Box=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number)=>void
-type Panel=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
-type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string)=>void
+export type Box=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
+export type Panel=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
+export type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string)=>void
 export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number}
 type Style='portico'|'patio'|'chalet'|'hall'|'bandas'|'ladrillo'|'mosaico'|'jardin'
 
