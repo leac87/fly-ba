@@ -412,25 +412,36 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
         b.box(u-dz*side*.22,.14,v+dx*side*.22,.28,.018,length-13,'#495057',a)
       }
     }
+    // Move generated fixtures along their original kerb. A parking space
+    // needs a longer gap than a post and must still clear every bus lane.
     for(let d=16;d<length-8;d+=30){
       const side=rng()<.5?-1:1
       if(!fits(d))continue
       const off=(width/2+.62)*side
-      let px=x+dx*d+dz*off,pz=z+dz*d-dx*off
-      if(occupied?.(px,pz,false)){
-        const delta=[2,-2,4,-4,6,-6].find(q=>d+q>9&&d+q<length-8&&fits(d+q)&&!occupied(px+dx*q,pz+dz*q,false))
-        if(delta){px+=dx*delta;pz+=dz*delta}
+      const px=x+dx*d+dz*off,pz=z+dz*d-dx*off
+      const space=(x:number,z:number,car:boolean)=>{
+        const offsets=car?[0,4,-4,7,10]:[0,2,-2,4,-4,6,-6]
+        return offsets.find(q=>{
+          if(q!==0&&(d+q<=(car?11:9)||d+q>=length-(car?11:8)||!fits(d+q)))return false
+          const u=x+dx*q,v=z+dz*q
+          return !occupied?.(u,v,car)&&!(car&&lane?.(u,v,dx,dz))
+        })
       }
-      b.column(px,3.75,pz,.085,7.5,'#63675f')
-      b.box(px-dz*side,7.45,pz+dx*side,2.26,.088,.13,'#646960',a)
-      b.box(px-2*dz*side,7.42,pz+2*dx*side,.89,.17,.41,'#dedacf',a)
+      const shift=space(px,pz,false)
+      if(shift!==undefined){
+        const u=px+dx*shift,v=pz+dz*shift
+        b.column(u,3.75,v,.085,7.5,'#63675f')
+        b.box(u-dz*side,7.45,v+dx*side,2.26,.088,.13,'#646960',a)
+        b.box(u-2*dz*side,7.42,v+2*dx*side,.89,.17,.41,'#dedacf',a)
+      }
       if(rng()>.43&&width>(!dir?9.1:6.1)&&(!road.cycle||side<0)){
         const off=side*(width/2-1.09)
         const u=x+dx*d+dz*off,v=z+dz*d-dx*off
         const color=['#b94e45','#d6dad8','#22303d','#a4afb5','#576f83','#f1eddb'][Math.floor(rng()*6)]
-        if(lane?.(u,v,dx,dz)||occupied?.(u,v,true))continue
+        const bay=space(u,v,true)
+        if(bay===undefined)continue
         const variant=Math.abs(Math.round(u*35+v*83))%10
-        parkedCar(b,u,v,a+((dir||-side)<0?pi:0),color,variant<5?0:variant<9?1:2)
+        parkedCar(b,u+dx*bay,v+dz*bay,a+((dir||-side)<0?pi:0),color,variant<5?0:variant<9?1:2)
       }
     }
   }
