@@ -48,6 +48,23 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Miradores
+
+Press **F**, keep **All** selected and search **Miradores**. Select a view, then **Open view**. The camera starts at the height shown in the result. Drag to look around, use **Q / E** to descend or rise, and press **V** to take over in the plane. Choosing a flight altitude instead of **View** starts a normal approach.
+
+- [Balconies, façades and roofs](Upper-views.png) covers V01–V16. Try **V03** on Callao, **V06** on Avenida de Mayo, **V08** on Corrientes or **V16** above Villa Santa Rita.
+- [Aerial views](Skyline-views.png) covers V17–V24. Look down 9 de Julio at **V17**, visit La Bombonera at **V18** and El Monumental at **V19**, or see the city from 3,100 m at **V24**.
+
+These previews come from the diagnostic renderer. The labels belong to the guide. Scenery and place search use the same coordinates.
+
+### Upper floors and skyline
+
+The compiler linked 1,212,572 of 1,226,404 building sections to parcel identifiers. The [land-use survey](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo) gives a floor count compatible with the measured height for 570,945 sections. Other counts use height and an estimated floor spacing. The wall classifier compares building edges with the [parcel boundaries](https://data.buenosaires.gob.ar/dataset/parcelas) and street-facing parcel lines. It identifies 441,204 direct street edges, 585,601 possible recessed edges and 698,089 probable shared walls. Edges belong to sections, so several can describe a single façade.
+
+Complete matching entries in [the city’s listed property register](https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf) identify 4,659 parcels with a street or recessed edge. The historic treatment adds pilasters, cornices, ironwork and window mouldings. Other finishes include exposed brick, roller shutters, garages and industrial cladding. Balcony rails, awnings, plants, air conditioners and roof equipment are illustrated. The roof colour classes come from the municipal aerial survey. Material, wear, position of individual details and dates of construction are estimates. Dedicated landmark models can replace these general treatments.
+
+A separate skyline layer uses 32,549 simplified outlines with 20,564 upper tiers. Another 199,618 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
+
 ## Bares notables and sidewalk cafés
 
 [Compare 16 street views](Cafe-views.png). Press **F**, select **All**, search **bares notables** and choose **Street**. Narrow the list with a barrio such as **notables San Telmo**. The 74 historic cafés span 24 barrios. Try **La Poesía** (P2574) for the corner on Chile, **Las Violetas** (P2575) for stained glass and arches, **El Banderín** (P15050) for football pennants or **El Viejo Buzón** (P22790) for the red letterbox. **Bar notable 9 de Julio** separates the café from the avenue and the Subte station.
@@ -166,7 +183,7 @@ pnpm preview
 
 The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
 
-For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. Use `H` to inspect the road approaches and set `TRAFFIC=11.2` for a snapshot of motorway traffic at 11.2 seconds. Use `AEP` to inspect all six airport viewpoints. Use `BUS` to inspect all 230 bus viewpoints, or one identifier such as `BUS3807303` for the 59 toward Munro. Set `BUS_TIME=9` to see the departure after nine seconds. `DEPARTURES` accepts a JSON array of [seconds, look angle, tilt angle, label] entries for the runway experiment. Both angles are in radians. The renderer uses the scene meshes, survey textures and a software rasterizer. Set `STANDARD_SURVEY=1` to compare the original depth grids at A08 and A13. The output omits flight camera motion, distant city backdrop, local car traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
+For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. Use `H` to inspect the road approaches and set `TRAFFIC=11.2` for a snapshot of motorway traffic at 11.2 seconds. Use `AEP` to inspect all six airport viewpoints. Use `BUS` to inspect all 230 bus viewpoints, or one identifier such as `BUS3807303` for the 59 toward Munro. Set `BUS_TIME=9` to see the departure after nine seconds. `DEPARTURES` accepts a JSON array of [seconds, look angle, tilt angle, label] entries for the runway experiment. Both angles are in radians. The renderer uses the scene meshes, survey textures and a software rasterizer. Set `STANDARD_SURVEY=1` to compare the original depth grids at A08 and A13. Use a view code such as `V03` or `V18` for a Miradores launch. Set `HORIZON=1` to include the distant meshes, overview layer and approximate atmospheric haze. The output omits flight camera motion, local car traffic, dynamic shadows and specialized shaders. Check the live game for final appearance and performance.
 
 ## Street details
 
@@ -184,6 +201,8 @@ The [cadastral parcels](https://data.buenosaires.gob.ar/dataset/parcelas) and th
 ## Rebuilding the survey
 
 This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, osmium, OSQP 1.x and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
+
+The wall compiler uses pdfplumber. Save the [listed property annex](https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf) as `.geo/inmuebles-catalogados.pdf`. Recreate `.geo/catalog-words.bin` after changing the PDF and `.geo/wall-register.pkl` after changing parcels, frontage lines or land-use inputs. The column positions depend on this edition of the annex. Regenerate wall, skyline and overview data if the survey ring order or building exclusions change.
 
 Run the following from the project root with the dev server stopped. To stage a survey before updating the public files, the Python compiler and the Node overview, sightline and metro test scripts accept a FLY_OUTPUT directory. The geometry and placement repair steps operate on generated data. Review their counts and update the data tests after a deliberate change of survey vintage.
 
@@ -232,6 +251,9 @@ node --experimental-strip-types scripts/join-fronts.mjs
 node --experimental-strip-types scripts/check-views.mjs --trim
 python scripts/relief.py
 node --experimental-strip-types scripts/detail-audit.mjs
+python scripts/wall_study.py
+node scripts/distant-exclude.mjs
+python scripts/horizon.py
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs
@@ -257,6 +279,8 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
 - `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
+- `walls.bin` follows the order of building sections in each sector. One byte stores use and floor count, followed by two bits of exposure per edge. Unknown classifications keep the procedural fallback.
+- `horizon.bin` supplies three bytes per low-rise sample for angle and dimensions. Its second stream stores a peak, top, base, two palette indexes, corner count and relative quarter-metre coordinates as little-endian signed 16-bit values. Descending peak order keeps upper tiers and bases together across distance cuts.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color. The optional `surface-cck.bin` and `surface-legislatura.bin` store a sharper WebP and one unsigned byte of offset per high-resolution vertex. Add the page offset in centimetres to each value. `python scripts/relief.py --detail` rebuilds those pages. `src/aep.json` stores the airport’s local frame, terminal and hangar outlines, replaced city survey sections, mapped airfield paths and apron polygons.
 - `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/classics.json` stores exposed walls and roof heights for the historic collection. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, `src/gardens.json` stores outdoor scenery and mapped paths, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
 - The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
