@@ -6,9 +6,13 @@ export type District=[string,number,number,...number[]]
 export type Way=[string,...number[]]
 export type Area=[string,string,string,...number[]]
 export type Front=[number,number,number,number,number,number,number,number,number,number,string]
+// 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
+ // 6 stop pole, 7 school crossing, 8 bicycle station.
+export type Civic=[number,number,number,number,string,string]
 export type Tile=[number[][],Front[],number[][]]
 export type Skyline=[number,number,number[]][]
 export interface Atlas{
+  civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
   roads:number[][];blocks:number[][];parks:number[][];tiles:number[][]
   ways:Way[];areas:Area[];grounds:[string,number,number,number,number][]
@@ -140,7 +144,27 @@ function intersections(data:Atlas,names:string[],first:string,second:string){
   }
   return points
 }
+export function stationStops(data:Atlas){
+  const best=new Map<string,{item:Destination;score:number}>()
+  for(const group of Object.values(data.civic))for(const [kind,u,v,angle,name,info] of group){
+    if(kind>2||!name)continue
+    const subte=kind!==2,id=(subte?info[0]:'metro')+name
+    const x=u*.25,z=v*.25,a=angle*.001
+    const score=(kind===1?4:0)+(Math.abs(x)<54&&Math.abs(z)<1170?1:0)
+      +(name==='ACOYTE'&&Math.hypot(x+5081.7,z-1363.5)<6?-8:0)
+    if((best.get(id)?.score??Infinity)<=score)continue
+    const label=(subte?'Subte ':'Metrobus ')+title(name)
+    const note=subte?'Línea '+info[0]+(info.length>1?' · '+info.slice(1).split('').join(' / '):''):info
+    // Approach the entrance at an angle, seeing both the railing and roundel.
+    const forward=subte?7:13,side=kind===0?6.7:2.5
+    const ox=forward*Math.sin(a)-side*Math.cos(a),oz=forward*Math.cos(a)+side*Math.sin(a)
+    const item:Destination={x,z,label,note,yaw:-a,entrance:7,view:[x+ox,z+oz,Math.atan2(-ox,oz),.045]}
+    best.set(id,{item,score})
+  }
+  return [...best.values()].map(p=>p.item)
+}
 export function directory(data:Atlas,doors:Doors={}){
+  const stations=stationStops(data).map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map(p=>simplify(p[3]+' '+p[4]))
   const names=data.names.map(simplify)
   const special:Destination[]=[
@@ -157,6 +181,13 @@ export function directory(data:Atlas,doors:Doors={}){
     for(const item of [...special,...barrios]){
       const k=simplify(item.label)
       if(k.includes(q))results.push([k===q?-10:-3,item])
+    }
+    const words=q.split(' ')
+    for(const {item,text} of stations){
+      if(!words.every(w=>text.includes(w)))continue
+      const name=simplify(item.label),stop=name.replace(/^(subte|metrobus) /,'')
+      const weight=name===q?-8:stop===q?-4.8:/^(subte|metrobus)\b/.test(q)?-3:1
+      results.push([weight+text.length/500,item])
     }
     const address=q.match(/^(.+?) (\d{1,5})$/)
     const corner=q.split(' y ')
@@ -183,7 +214,6 @@ export function directory(data:Atlas,doors:Doors={}){
         if(unique.size>=15)break
       }
     }
-    const words=q.split(' ')
     for(let i=0;i<sites.length;i++){
       const s=sites[i]
       if(!words.every(w=>s.includes(w)))continue
