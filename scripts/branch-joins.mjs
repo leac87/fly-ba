@@ -55,4 +55,5 @@ for(const [k,rows] of groups){
   console.log(k,id,'<-',others.join(','),p[4],p[9]/4)
 }
 console.log('Consolidated',total,'duplicate listings into',Object.keys(data.branchWalls).length,'frontages')
+for(const id of Object.values(redirects))if(redirects[id]!==undefined)throw Error('Chained alias '+id)
 if(process.argv.includes('--apply'))writeFileSync(root+'/index.bin',gzipSync(JSON.stringify(data),{level:9}))

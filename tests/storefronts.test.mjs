@@ -33,7 +33,7 @@ test('closed records, unbranded fuel and pins on the monument do not become inve
   assert.equal(atSite(atlas,16339).label,'Estación de servicio')
   assert.equal(activeListing(atlas.places[40885]),false)
   assert.equal(activeListing(atlas.places[1991]),true)
-  assert.equal(atlas.places.filter((p,i)=>activeListing(p)&&atlas.redirects[i]===undefined).length,47129)
+  assert.equal(atlas.places.filter((p,i)=>activeListing(p)&&atlas.redirects[i]===undefined).length,47097)
 })
 test('all twenty specialist windows have usable artwork and both variants draw',()=>{
   const art=createCanvas(320,320).getContext('2d')

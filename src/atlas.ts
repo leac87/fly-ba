@@ -36,6 +36,8 @@ export interface Atlas{
   homeHints?:Record<string,string>
   homeLifts?:Record<string,number[]>
   retailStart?:number
+  // Original survey span followed by other pins on the same shopfront.
+  branchWalls?:Record<number,[number,number,number,number,...number[]]>
   horizon?:Record<string,[string,string]>
   walls?:Record<string,string>
   buses?:import('./bus-service').Service[]
@@ -510,7 +512,8 @@ export function directory(data:Atlas,doors:Doors={}){
     const key=side?"McDonald's McDonalds Puerto Madero "+side:
       unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
     const bar=notable.get(i)
-    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
+    const aka=data.branchWalls?.[i]?.slice(4).map(id=>data.places[id][3]).join(' ')
+    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:'')+(aka?' '+aka:''))
   })
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.

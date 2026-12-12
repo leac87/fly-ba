@@ -46,6 +46,6 @@ for(const rows of cells.values())for(const f of rows){
   if(archive[id]&&archive[id][0]===archiveKey(chosen))referenceMatches++
 }
 console.log({total,linked,floating,schools,referenceMatches,missed})
-if(total!==43619||linked!==43590||floating!==2||schools!==1814||referenceMatches!==52||missed.length)
+if(total!==43587||linked!==43558||floating!==2||schools!==1814||referenceMatches!==52||missed.length)
   throw Error('Archive selection changed. Check the entrance and parcel references.')
 
