@@ -103,7 +103,8 @@ function measure({frames,step,profile,warm,shots,speed}){
         launch()
         if(speed){
           Object.assign(s,{yaw:-Math.PI/2,y:145,pitch:0,bank:0,speed})
-          if(speed>55)window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}))
+          // Older builds require Shift to hold speed. Current builds coast.
+          if(speed>55&&legacyBoost)window.dispatchEvent(new KeyboardEvent('keydown',{code:'ShiftLeft'}))
           steer(0,s)
         }
       }

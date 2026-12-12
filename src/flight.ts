@@ -23,11 +23,11 @@ export function initial():State {
 export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
 export const minSpeed=15,cruiseLimit=55,boostLimit=800/3.6
 
-// Letting go of Shift eases back to cruise even with the throttle held.
+// W and touch + both reach full speed. Shift only shortens the acceleration
+// time. Keep small throttle adjustments precise at sightseeing speeds.
 export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
-  const acceleration=gas*(boost||speed>cruiseLimit?38:11)-Math.sin(pitch)*2.6
-  const limit=boost?boostLimit:Math.max(cruiseLimit,speed-32*dt)
-  return clamp(speed+acceleration*dt,minSpeed,limit)
+  const power=boost||gas<0&&speed>cruiseLimit ? 38 : 11+19*clamp((speed-27)/(cruiseLimit-27),0,1)
+  return clamp(speed+(gas*power-Math.sin(pitch)*2.6)*dt,minSpeed,boostLimit)
 }
 export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; courts?:number[][]; terrace?:boolean; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
@@ -103,7 +103,9 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   }
   s.bank = approach(s.bank, turn*bankLimit, 4.4+response,dt)
   s.pitch = approach(s.pitch, lift*pitchLimit, 3.2+response,dt)
-  s.speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
+  const speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
+  // Only the automatic turn home needs to bleed off excess speed.
+  s.speed=returning ? Math.min(speed,Math.max(cruiseLimit,s.speed-32*dt)) : speed
   s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*rudder) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed
