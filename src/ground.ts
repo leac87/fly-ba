@@ -2,6 +2,7 @@ import * as T from 'three'
 import type {Atlas} from './atlas'
 import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
+import {parkedCar} from './parked'
 import {trafficLane} from './bus-service'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
@@ -354,7 +355,7 @@ export function terrain(group:T.Group,data:Atlas){
   return streets
 }
 
-export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['buses']){
+export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['buses'],occupied?:(x:number,z:number,car:boolean)=>boolean){
   const lane=buses&&trafficLane(buses)
   for(const road of roads){
     const {dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir,width,lanes,center}=road
@@ -415,7 +416,11 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
       const side=rng()<.5?-1:1
       if(!fits(d))continue
       const off=(width/2+.62)*side
-      const px=x+dx*d+dz*off,pz=z+dz*d-dx*off
+      let px=x+dx*d+dz*off,pz=z+dz*d-dx*off
+      if(occupied?.(px,pz,false)){
+        const delta=[2,-2,4,-4,6,-6].find(q=>d+q>9&&d+q<length-8&&fits(d+q)&&!occupied(px+dx*q,pz+dz*q,false))
+        if(delta){px+=dx*delta;pz+=dz*delta}
+      }
       b.column(px,3.75,pz,.085,7.5,'#63675f')
       b.box(px-dz*side,7.45,pz+dx*side,2.26,.088,.13,'#646960',a)
       b.box(px-2*dz*side,7.42,pz+2*dx*side,.89,.17,.41,'#dedacf',a)
@@ -423,11 +428,9 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
         const off=side*(width/2-1.09)
         const u=x+dx*d+dz*off,v=z+dz*d-dx*off
         const color=['#b94e45','#d6dad8','#22303d','#a4afb5','#576f83','#f1eddb'][Math.floor(rng()*6)]
-        if(lane?.(u,v,dx,dz))continue
-        b.box(u,.4,v,1.82,.45,3.58,'#252a2e',a)
-        b.box(u,.9,v,1.88,.78,4.16,color,a)
-        b.box(u,1.39,v,1.68,.54,2.67,'#354556',a)
-        b.box(u,1.68,v,1.64,.13,2.36,color,a)
+        if(lane?.(u,v,dx,dz)||occupied?.(u,v,true))continue
+        const variant=Math.abs(Math.round(u*35+v*83))%10
+        parkedCar(b,u,v,a+((dir||-side)<0?pi:0),color,variant<5?0:variant<9?1:2)
       }
     }
   }
