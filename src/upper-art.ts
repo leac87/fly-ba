@@ -43,10 +43,57 @@ export function upperArt(c:CanvasRenderingContext2D,rng:()=>number){
   }
   const glass=['#354553','#415360','#4c616e','#596b77','#424853','#5a6b74']
   const blind=['#efe6d0','#bcad91','#94857a','#b0ada2','#f1ede0','#966344']
-  for(let id=16;id<24;id++){
+  for(let id=16;id<28;id++){
     c.save()
     c.translate(id%4*512,Math.floor(id/4)*512)
     c.beginPath();c.rect(0,0,512,512);c.clip()
+    if(id>=24){
+      // Projecting sills, folding shutters, flat awning boxes and mosaic
+      // spandrels around the upper openings of smaller residential blocks.
+      const shutters=id===24,tile=id===25,mosaic=id===26
+      plaster(shutters?'#e1c59f':tile?'#e7d9bf':mosaic?'#c5c3b4':'#dadbd3')
+      const frame=shutters?'#3c5147':tile?'#6b3e2d':mosaic?'#544744':'#efe9de'
+      for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+        c.save();c.translate(j*64,i*64)
+        const x=shutters?15:tile?12:mosaic?9:5,w=64-2*x,y=shutters?8:10,h=shutters?46:35
+        if(mosaic)for(let px=0;px<64;px+=2.5)for(let py=46;py<64;py+=2.5)
+          box(px,py,2.17,2.17,pick(['#718a7f','#667973','#899d90','#617a7e']))
+        if(id===27){
+          box(0,4,64,6,'#918c80');box(0,6,64,3,'#b5ab99')
+          box(0,45,64,4,'#aca494');box(0,48,64,2,'#e9e2ce')
+        }
+        box(x-3,y-2,w+6,h+6,'#eadcc6')
+        box(x-1,y-1,w+2,h+3,frame)
+        box(x+1,y,w-2,h,pick(glass))
+        for(const edge of [x+1,x+w-7])for(let k=0;k<3;k++)box(edge+2*k,y,1.5,h,'#eee2d092')
+        box(x+w/2-1,y,2,h,frame)
+        box(x,y+9,w,1.6,frame)
+        if(shutters){
+          for(const side of [-1,1]){
+            const closed=rng()<.22
+            const a=closed?(side<0?x:x+w/2):(side<0?x-9:x+w),s=closed?w/2:9
+            box(a,y,s,h,frame)
+            for(let k=1;k<h;k+=2)box(a+1,y+k,s-2,.82,'#ced6b795')
+            box(a,y+h*.63,s,2,frame)
+          }
+        }else{
+          const drop=rng()<.28?h:3+Math.floor(rng()*18)
+          box(x,y,w,drop,tile?'#956548':pick(blind))
+          for(let k=1;k<drop;k+=2)box(x,y+k,w,.76,'#33291775')
+          box(x-2,y-3,w+4,3.5,frame)
+        }
+        if(tile)for(let t=0;t<64;t+=5){
+          box(t,0,5,5,'#914730');box(t+1,0,2,4,'#cb7b52')
+          box(t,5,5,1.2,'#53291c65')
+        }
+        box(x-4,y+h+3,w+8,3,'#48342a77')
+        box(x-4,y+h+1,w+8,2,'#efe6cf')
+        c.restore()
+      }
+      stains()
+      c.restore()
+      continue
+    }
     const heritage=id===18||id===19,red=id===20,factory=id===22
     if(id===17||red||factory)brick('#b8977b',['#a0593f','#ab6146','#b06849','#b07056','#a26351'],id===17?6:5,2.5)
     else plaster(id===16?'#c9bfb0':id===18?'#e4cfac':id===19?'#eae2cd':id===23?'#bcb3a2':'#e7e0ce')
