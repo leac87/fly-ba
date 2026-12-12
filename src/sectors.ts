@@ -167,7 +167,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
         new T.Color(hues[type]).multiplyScalar(.77+rng()*.44),a)
     }
   }
-  frontages(g,b,tile[1],atlas)
+  frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
   b.mount(g)
   return g
