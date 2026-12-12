@@ -57,7 +57,7 @@ const viewpoints:Record<string,Destination['view']>={
   L36:[-3476,-2691,-2.815,.144],L39:[-6015,-5144,.181,.069],L41:[799,1916,.311,.037],
   L45:[-2427,547,1.432,.119],L46:[-813,625,-1.465,.092]
 }
-// Stand on the playing surface or apron and look toward the far end.
+// Stand on the playing surface or apron and look toward the net or goal.
 function sideline(site:Landmark):Destination['view']{
   if(!site.courts?.length)return
   const pitch=site.courts.filter(([sport,,,,w,d])=>w>=4&&d>=8&&!/athletics|multi;football/.test(sport)&&(sport!=='track'||site.id==='S34'))
@@ -68,8 +68,9 @@ function sideline(site:Landmark):Destination['view']{
   const w=tennis?width/Math.max(1,Math.round(width/18)):width
   const d=tennis?depth/Math.max(1,Math.round(depth/36)):depth
   const u=(w-width)*.5+w*(pool?.31:kind==='track'?.455:.24)
-  const v=(d-depth)*.5+d*(pool?.56:kind==='track'?.144:.342)
-  const yaw=-a-(kind==='track'?.18:Math.atan2(w*.245,d*.57))
+  const downCourt=pool||kind==='track'||tennis||kind==='equestrian'
+  const v=(d-depth)*.5+d*(pool?.56:kind==='track'?.144:downCourt?.342:.246)
+  const yaw=downCourt?-a-(kind==='track'?.18:Math.atan2(w*.245,d*(tennis?.358:.57))):-a-Math.PI+Math.atan2(w*.24,d*.234)
   return [x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v,yaw,pool?-.087:.029]
 }
 export function destinations(picks:Destination[]){
