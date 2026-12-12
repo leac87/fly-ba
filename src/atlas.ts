@@ -46,6 +46,7 @@ export interface Atlas{
   posted:Record<number,number>
   profiles:number[][]
   rail:Railway[]
+  trackside?:import('./track').Trackside
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
   roads:number[][];blocks:number[][];parks:number[][];tiles:number[][]
@@ -110,7 +111,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;train?:[number,number];bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -447,6 +448,14 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^(?:estaciones de tren|trenes|trains|railways)$/.test(q))return trainStations
+    const train=q.match(/^t(\d\d?)$/)
+    if(train&&trainStations[+train[1]-1])return [trainStations[+train[1]-1]]
+    const branch=q.match(/^(?:trenes|tren|ferrocarril) (.+)$/)
+    if(branch){
+      const hits=trainStations.filter(t=>simplify(t.note.slice(7))===branch[1])
+      if(hits.length)return hits
+    }
     const stand=q.match(/^(?:puestos?|canillitas?|fl0[1-9]|pd0[1-9]|fl10|pd10)(?: |$)/)
     if(stand){
       const words=q.replace(/^(?:puestos?)\s*(?:de )?/,'').replace(/^canillitas/,'canillita').split(' ')
