@@ -5,7 +5,8 @@ export const prints=[
   'volante','especiales','frutas','pan',
   'gaseosas','heladera','chocolates','snacks',
   'mostrador','helados','golosinas','turnos',
-  'compras','ofertas','almacen','recetas'
+  'compras','ofertas','almacen','recetas',
+  'acceso','online','bienvenido','agua','bebidas'
 ] as const
 export type Print=typeof prints[number]
 const milk='#fff6e7',white='#ffffff',teal='#125f61',navy='#162b4a',red='#cc2437',sun='#ffc739'
@@ -52,6 +53,25 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
     oval(x+s*.21,y-s*.95,s*.54,s*.16,'#39804b',-.42)
   }
   box(0,0,256,256,milk)
+  if(kind==='bienvenido'||kind==='acceso'||kind==='online'){
+    if(kind==='bienvenido'){
+      box(0,0,256,256,'#cecac0')
+      line(128,127,229,4,navy,700,34,'BIENVENIDO')
+    }else if(kind==='online'){
+      box(0,0,256,256,red)
+      line(128,88,202,1,white,900,86,'Dia')
+      line(128,165,196,1,white,700,44,'Online')
+    }else{
+      box(0,0,256,256,'#ede9de')
+      oval(45,65,27,40,red);oval(45,65,21,33,white)
+      box(43,41,4,27,red);box(44,61,13,6,red)
+      line(158,41,149,1.5,navy,900,25,'ESTAMOS')
+      line(158,86,149,1.5,navy,900,25,'ABIERTOS')
+      box(15,124,226,3,red)
+      line(128,188,198,1.34,red,700,42,'¡Pasá!','Georgia')
+    }
+    return
+  }
   if(kind==='piel'||kind==='solar'||kind==='belleza'){
     const spf=kind==='solar',rose=kind==='belleza'
     const main=spf?'#ff8427':rose?'#ab3b5e':'#178784'
@@ -156,27 +176,27 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
     line(128,211,201,1,white,900,44,'HELADOS')
     return
   }
-  const fridge=kind==='gaseosas'||kind==='heladera', cosmetics=kind==='perfumeria'
+  const water=kind==='agua',fridge=kind==='gaseosas'||kind==='heladera'||water||kind==='bebidas', cosmetics=kind==='perfumeria'
   const counter=kind==='mostrador'||kind==='golosinas'
   const glass=fridge||cosmetics
-  const color=kind==='heladera'?'#2674c6':cosmetics?teal:kind==='golosinas'?'#e48f20':red
+  const color=water?'#66b8c9':kind==='heladera'?'#2674c6':cosmetics?teal:kind==='golosinas'?'#e48f20':red
   fade(0,0,256,256,glass?['#aecfdf','#2e4754']:['#271f24','#462b21'])
   if(fridge||counter){
     box(0,0,256,36,color)
-    line(128,19,220,1,white,900,21,fridge?'BEBIDAS FRÍAS':kind==='mostrador'?'ALFAJORES':'GOLOSINAS')
+    line(128,19,220,1,white,900,21,water?'AGUA':kind==='bebidas'?'GASEOSAS':fridge?'BEBIDAS FRÍAS':kind==='mostrador'?'ALFAJORES':'GOLOSINAS')
   }
   const n=counter?4:fridge||cosmetics?5:kind==='snacks'?4:6
   const start=fridge||counter?36:4,h=(252-start)/n
   for(let i=0;i<n;i++){
     const y=start+h*(i+1)
-    const count=counter?7:fridge?12:cosmetics?13:kind==='chocolates'?8:9,step=248/count
+    const count=counter?7:fridge?8:cosmetics?13:kind==='chocolates'?8:9,step=248/count
     fade(0,y-h,256,h,['#10112a88','#d6bd861c','#10112288'])
     for(let j=0;j<count;j++){
       const x=4+j*step,d=step*.88
       const group=(i*3+Math.floor(j/3)+(kind==='chocolates'?1:3))%7
-      const t=bright[group]
+      const t=water?['#90ccd2','#27869c','#165b96'][i%3]:kind==='bebidas'?'#bf212c':bright[group]
       if(glass){
-        const tone=cosmetics?pale[group%5]:group===1?'#443434':group===3?'#7bb7c3':group===4?'#497845':'#d28436'
+        const tone=cosmetics?pale[group%5]:water?'#bcdbe6':kind==='bebidas'||group===1?'#443434':group===3?'#7bb7c3':group===4?'#497845':'#d28436'
         bottle(x+d*.5,y-3,d*.87,h*(cosmetics?.76+rng()*.2:.89),tone,t,cosmetics?teal:t,cosmetics&&j%2===1)
       }else{
         const ht=h*(.74+rng()*.143)
