@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {directory,cityDistance,districtAt,atSite,sector,SIZE} from '../src/atlas.ts'
-import {atlasPoint,explore} from '../src/navigation.ts'
+import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
 const source=new URL('../public/metro/',import.meta.url)
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL(name+'.bin',source))))
@@ -110,6 +110,16 @@ test('an exact school search leads to its entrance, with a movable camera and al
   assert.equal(s.y,1.75)
   for(let i=0;i<60;i++)explore(s,1/60,1,1,0,1,-1,false)
   assert.ok(s.y>6&&s.pitch<0&&Math.hypot(s.x-shot.destination.x,s.z-shot.destination.z)<SIZE)
+})
+test('street entrances avoid neighbouring structures across a narrow street',()=>{
+  const target=areas.search('Bolivar 263')[0]
+  const {state}=atlasPoint(target,1.75,data)
+  const blocked=p=>p.x>702
+  assert.ok(blocked(state))
+  clearStreet(state,target,blocked)
+  assert.ok(!blocked(state))
+  assert.ok(state.x>target.x+2)
+  assert.ok(Math.abs(state.yaw+1.579)<.002)
 })
 test('search handles accents, addresses and venues in distant districts',()=>{
   for(const [q,name] of [['nunez','Núñez'],['av. corrientes 992','Corrientes'],['estadio monumental','Estadio Monumental'],['bombonera','La Bombonera']]){
