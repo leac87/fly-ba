@@ -78,7 +78,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 export function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -272,12 +272,13 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     const bar=notable.get(site<0?(returns.get(x4+'/'+z4)??-1):site)
     if(bar&&bar[0]!==1859&&!occupants){
-      cafeFront(bar,site<0,w,h,!h4,block,
+      const doorX=cafeFront(bar,site<0,w,h,!h4,block,
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a),face,
         (u,y,v,width,height,label,bg,ink)=>{
           sign(u,y,v,width,height,label,bg,ink)
           signs[signs.length-1].cafe=bar
         })
+      if(site>=0)signs[signs.length-1].shopBay=[w,doorX]
       continue
     }
     if(occupants){
@@ -380,6 +381,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
+        if(!school&&!gate)signs[signs.length-1].shopBay=[w,doorX]
         if(brand)signs[signs.length-1].brand=brand.id
         else if(!school)signs[signs.length-1].trade=inventory
       }
