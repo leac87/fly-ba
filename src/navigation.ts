@@ -7,6 +7,9 @@ export interface Launch {state:State;scout:boolean;destination:Destination}
 // the closest public street, avoiding a start inside a closed building.
 export function streetView(target:Destination,data:Atlas){
   const site=target.site===undefined?undefined:data.places[target.site]
+  if(target.label==='Obelisco')return {x:0,z:-75,yaw:Math.PI,pitch:.17}
+  if(target.label==='Estadio Monumental'||target.label==='La Bombonera')
+    return {x:target.x,z:target.z,yaw:target.yaw||0,pitch:.115}
   if(site&&site.length>=10){
     const a=site[8]*.001
     const d=Math.min(13,Math.max(6,site[9]/4*.85))
@@ -37,7 +40,7 @@ export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
   if(scout)Object.assign(state,streetView(target,data),{y:1.75,speed:0,bank:0})
   else{
     const yaw=target.yaw??(Math.atan2(-target.x,-target.z)||Math.PI)
-    const distance=height>1000?height*.82:height>400?height*1.15:height*1.76
+    const distance=height>1000?height*.61:height>400?height*1.12:height*2.09
     state.x=target.x-Math.sin(yaw)*distance
     state.z=target.z+Math.cos(yaw)*distance
     state.y=height;state.yaw=yaw;state.pitch=0;state.bank=0
