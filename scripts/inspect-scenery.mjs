@@ -4,7 +4,8 @@ import {createServer} from 'vite'
 import * as T from 'three'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {createCanvas,ImageData,loadImage} from '@napi-rs/canvas'
+import {createCanvas,ImageData,loadImage,Path2D} from '@napi-rs/canvas'
+globalThis.Path2D=Path2D
 // The atlas uses large sign sheets. Keep thumbnail sheets small even if the
 // underlying art is 4K. The in-game texture resolution is unaffected.
 const scale=Number(process.env.TEXTURE_SCALE||.19)
