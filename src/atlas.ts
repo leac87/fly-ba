@@ -108,7 +108,6 @@ export function nearbyAddress(data:Atlas,id:number){
   return title(data.names[road])+(n?' '+n:cross>=0?' y '+title(data.names[cross]):'')
 }
 export function atSite(data:Atlas,id:number,query=''):Destination{
-  id=data.redirects?.[id]??id
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
   const hint=nearbyAddress(data,id)
