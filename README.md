@@ -48,6 +48,14 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Vidrieras
+
+Press **F**, choose **All** and select **Vidrieras**. The [48 stops](RETAIL.md) include one shop in each barrio. Try **Vidrieras Flores**, **Vidrieras Cuenca** or **Vidrieras El Celu**. Choose **Explore at street level** to start outside the shop. Reopen **F** to return to the list. Search without the prefix to find earlier listings as well.
+
+Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensaimada** and the produce crates at **Verdulería Juana**. [View twelve shopping streets](Shopping-views.png) or [compare four streets before and after](Street-upgrade-views.png).
+
+Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,141 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
+
 ## Escuelas por barrio
 
 Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Explore at street level**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street**.
@@ -151,11 +159,11 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,077 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 47,129 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,567 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,619 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. See [Escuelas por barrio](#escuelas-por-barrio) for additional school searches.
 
@@ -173,7 +181,7 @@ Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustra
 
 Press **H** at a school entrance to compare the model with the parcel photographs. At 900 × 570 pixels and above the game stays visible alongside the archive panel. Smaller screens show the photographs in a dialog. Use the arrows to browse the available dates. Escape returns to the same viewpoint.
 
-The archive check covers 42,567 named launch points. Of those, 42,540 have a parcel code. The remaining 27 have an external Street View option. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
+The archive check covers 43,619 named launch points. Of those, 43,592 have a parcel code. The remaining 27 have an external Street View option. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
 
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
@@ -201,12 +209,12 @@ For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs
 
 ## Street details
 
-The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,488 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,484 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
-The 42,567 placement records produce 42,372 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist window types plus separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
+The 43,619 placement records produce 43,424 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
 
 Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/el-ucraniano-que-puso-heavy-metal-en-su-kiosco-de-buenos-aires-y-construyo-un-icono-de-la-ciudad_188051), [Ugi’s](https://www.vice.com/en/article/an-argentinian-pizza-chain-thrives-by-degrading-its-customers-and-itself-on-the-internet/), [Le Blé](https://www.tripadvisor.in/Restaurant_Review-g312741-d8665248-Reviews-Le_Ble-Buenos_Aires_Capital_Federal_District.html), [SportClub](https://puntoclick.com.ar/empresa/sportclub-colegiales) and [Banco Credicoop](https://www.cronista.com/informacion-gral/banco-credicoop-lanza-lineas-de-credito-para-proyectos-de-eficiencia-energetica/). The lettering is drawn by the game. A chain design is shared across its locations. These references do not establish the current appearance of every branch.
 
@@ -226,6 +234,7 @@ python scripts/aerial.py
 python scripts/survey.py
 python scripts/places.py
 python scripts/overture.py
+python scripts/overture.py --secondary
 python scripts/directory.py
 python scripts/bake.py
 node --experimental-strip-types scripts/check-views.mjs --apply
@@ -268,7 +277,10 @@ node --experimental-strip-types scripts/detail-audit.mjs
 python scripts/wall_study.py
 python scripts/school_colors.py
 python scripts/campus_profiles.py
+python scripts/retail.py
+node scripts/retail-fit.mjs --apply
 node scripts/school-views.mjs --apply
+node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 node scripts/distant-exclude.mjs
 python scripts/horizon.py
@@ -282,6 +294,12 @@ pnpm run audit:archives
 pnpm test
 pnpm build
 ```
+
+### Rebuilding shop entrances
+
+Use the CSV files for [pharmacies](https://data.buenosaires.gob.ar/dataset/farmacias), [restaurants](https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos) and [cultural spaces](https://data.buenosaires.gob.ar/dataset/espacios-culturales) at `.geo/farmacias.csv`, `.geo/oferta_gastronomica.csv` and `.geo/espacios-culturales.csv`. Preserve their original encodings. The additional Overture query retains candidates separately in `.geo/overture-candidates.bin`.
+
+The retail scripts use the sector and directory order of this edition. They join active shops to surveyed trades, filter conflicts and test positions against the actual windows, principal panels and buildings. Keep the original snapshots. If the order changes, review the excluded listings, the 48 selected place IDs and the expected counts before regenerating. The intermediate proposals and review file stay in `.geo`. Refit school cameras after any change to commercial fronts. To render all 48 stops and the street sheet again, run `node --experimental-strip-types scripts/retail-report.mjs --render`.
 
 ### Rebuilding school entrances
 
@@ -299,8 +317,8 @@ With the same city snapshot and `.geo/areas_gastronomicas_decks.csv`, set `SIGN_
 
 All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
 
-- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Profiles store right and left curb offsets in decimetres, surface codes and lane counts per section. Zero denotes missing data. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
-- `i_j.bin` covers a sector with 384 m sides. The first four arrays store buildings, frontages, recorded trees and sidewalk polygons. Sidewalks use decimetres. A fifth optional array stores the estimated canopy. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Profiles store right and left curb offsets in decimetres, surface codes and lane counts per section. Zero denotes missing data. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks. From the retailStart index onward, codes 5 to 8 denote an address match with Overture, pharmacies, restaurants or cultural spaces.
+- `i_j.bin` covers a sector with 384 m sides. The first four arrays store buildings, frontages, recorded trees and sidewalk polygons. Sidewalks use decimetres. A fifth optional array stores the estimated canopy. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The first optional integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. For surveyed commercial bays the second optional integer stores twice the resolved door number, or zero if unknown, plus one for a descriptive trade panel. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
 - `colectivos.bin` stores relation ID, line number, destination, color, local service flag and an array of street-level stretches. Each stretch has coordinate pairs followed by stop distances. Both use decimetres. `busways.bin` holds short pavement corrections. The two generated files `src/colectivo-views.json` and `src/bay-offsets.json` define viewpoints and adjustments to roadside furniture.
 - `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
 - `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
