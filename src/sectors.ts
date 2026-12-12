@@ -29,6 +29,7 @@ import {balconies,roofEquipment} from './upper-floors'
 import {cutouts,innerTrim} from './cutouts'
 import {basins,courtPlants,poolSides} from './basins'
 import {natatorioInterior} from './aquatic-centre'
+import {maderoSheet,summerGardens} from './summer'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
@@ -274,6 +275,7 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       const gable=house&&frontGable(house,hip)
       if(gable)rooftops.hip(gable,h+(foundation??0),roof)
     }
+    else if(holes&&maderoSheet(cell,index-1))rooftops.add(path,h+(foundation??0),'#93a9ab',use.industry,0,holes)
     else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2],holes)
     for(let r=-1;r<(holes?.length??0);r++)for(let i=0,ring=r<0?path:holes![r];i<ring.length;i++){
       const a=ring[i],e=ring[(i+1)%ring.length],len=a.distanceTo(e)
@@ -364,6 +366,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   courtPlants(b,atlas.courtFloors?.[cell])
   poolSides(b,atlas,cell)
   if(cell==='-16_18')natatorioInterior(b)
+  summerGardens(b,cell,solids)
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
@@ -464,6 +467,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   }
   parkFurniture(b,atlas.plazas?.[name])
   poolSides(b,atlas,name,true)
+  summerGardens(b,name)
   yield
   b.mount(g,true,true,96)
   return {g,signs}
