@@ -13,6 +13,7 @@ import {Batch,random} from './shapes'
 import {overview} from './overview'
 import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
+import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {balconies,roofEquipment} from './upper-floors'
@@ -122,16 +123,18 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
       outline.push(x*2,z*2)
       low=Math.min(low,z);high=Math.max(high,z);left=Math.min(left,x);right=Math.max(right,x)
     }
-    const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
+    const x=(left+right)/2,z=(low+high)/2,measured=p[0]/4,w=right-left,d=high-low
+    const hall=rocaHall(x,z,measured),h=hall?17.2:measured
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
     if(replacedSection(p,x,z,h,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
-    solids.push({x,z,w,d,h,rotation:0,outline,elevation})
+    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation})
     const levels=floors(h,elevation),kind=elevation?.kind??0
-    rooftops.add(path,h,roof,kind,p[2])
+    if(hall)pediment(g)
+    else rooftops.add(path,h,roof,kind,p[2])
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
@@ -171,9 +174,10 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
 export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
+  const dressed=dressedEdges(atlas,tile[1])
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
-    if(!p||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
+    if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
     const trim=kind===use.listed?'#e0d0b3':style>=8&&style<=10&&kind!==use.apartments?'#b1cedb':'#e7dac7'
     for(let j=2;j<p.length;j+=2){
@@ -183,6 +187,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
       if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
+      if(dressed(u,v,dx,dz,len))continue
       if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
