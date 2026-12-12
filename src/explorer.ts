@@ -12,6 +12,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const dialog=el('explorer') as HTMLDialogElement
   const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
   const search=el('search') as HTMLInputElement,results=el('results')
+  const placeholder=search.placeholder
   const go=el('go') as HTMLButtonElement,takeoff=el('takeoff') as HTMLButtonElement
   const visit=el('visit') as HTMLButtonElement,stairs=el('stairs') as HTMLButtonElement
   const list=directory(data)
@@ -42,6 +43,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     return {w,available,ox:l+w/2,oz:available/2}
   }
   function paint(){
+    if(dialog.classList.contains('typing'))return
     const scale=Math.min(devicePixelRatio,2)
     if(width!==innerWidth||h!==innerHeight){
       width=innerWidth;h=innerHeight
@@ -259,6 +261,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(category&&points.length)select(points[0],false)
   })
   search.oninput=listResults
+  // The compatibility mousedown from a tap can blur the field before
+  // click. Keep the result under the finger until select() closes the keys.
+  results.onmousedown=e=>{if(dialog.classList.contains('typing'))e.preventDefault()}
   search.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}
   }
@@ -351,6 +356,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function show(){
     if(dialog.open)return
+    search.placeholder=touch()?'Search the city':placeholder
     open();dialog.showModal()
     const detail=choice.lookout?.startsWith('D')
     const rooftop=choice.lookout?.startsWith('J')
@@ -371,11 +377,12 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function keyboard(){
     const view=window.visualViewport
     const typing=touch()&&document.activeElement===search&&view&&view.height<innerHeight-80
+    const wasTyping=dialog.classList.contains('typing')
     dialog.classList.toggle('typing',!!typing)
     if(typing){
       dialog.style.setProperty('--visible-height',view.height+'px')
       dialog.style.setProperty('--visible-top',view.offsetTop+'px')
-    }
+    }else if(wasTyping&&dialog.open)paint()
   }
   search.addEventListener('focus',keyboard)
   search.addEventListener('blur',keyboard)
