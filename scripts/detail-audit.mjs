@@ -2,6 +2,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync} from 'node:fs'
 import {sites,grounds,collections} from '../src/sites.ts'
 import {club,sports} from '../src/clubs.ts'
+import {architecture,classic} from '../src/architecture.ts'
 import {tower,offices} from '../src/towers.ts'
 import {stadium} from '../src/stadium.ts'
 import {writeFileSync} from 'node:fs'
@@ -50,17 +51,18 @@ function measure(list,draw){
     const kit={box(x,y,z,w,h,d,...args){
       assert.ok(w>0&&h>0&&d>0,id)
       add(x,y,z,w,h,d,...args)
-    },column:add,foliage:add,logo:add,cap:add,solids:[]}
+    },column:add,spire:add,oval:add,foliage:add,logo:add,cap:add,solids:[]}
     draw(i,kit,false)
     const distant=n
     draw(i,kit,true)
     return {id,previous,total:n,distant,solids:kit.solids}
   })
 }
+export const historicCounts=()=>measure(architecture,classic)
 export const towerCounts=()=>measure(offices,tower)
 export const clubCounts=()=>measure(sports,club)
 export function report(){
-  const metrics=[...stadiumCounts(),...towerCounts(),...clubCounts()]
+  const metrics=[...stadiumCounts(),...towerCounts(),...clubCounts(),...historicCounts()]
   const laser=JSON.parse(gunzipSync(readFileSync('public/metro/heritage.bin')))
   const ids={casa:'A01',congreso:'A02',colon:'A03',catedral:'A04',cabildo:'A05',cck:'A08',legislatura:'A13',dique:'Dique 3'}
   const lines=['# Buenos Aires flight collection','',
