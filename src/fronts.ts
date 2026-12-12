@@ -1,3 +1,5 @@
+import {pedestrian} from './pedestrians'
+import {subteClearance} from './subte'
 import {mujerAxis} from './puente'
 import {housingRows} from './house-edges'
 import * as T from 'three'
@@ -281,6 +283,7 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
 export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
   const signs:Sign[]=[],displays=new Displays(),access=curbAccess(trees)
   const indoor=new Map<string,Front[]>()
+  const subway=subteClearance(atlas)
   for(const r of rows){
     const i=r[6],p=atlas.places[i]
     if(!p||p[5]===1||p[5]>=5||p[2]==='fuel'||!activeListing(p)||atlas.redirects[i]!==undefined||r[3]>30)continue
