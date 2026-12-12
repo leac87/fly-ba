@@ -5,7 +5,8 @@ import {gunzipSync} from 'node:zlib'
 import {createCanvas} from '@napi-rs/canvas'
 import {counterWindows,counterType} from '../src/counters.ts'
 import {prints,drawPrint} from '../src/counter-art.ts'
-import {directory,sector,simplify} from '../src/atlas.ts'
+import {directory,sector,simplify,districtAt} from '../src/atlas.ts'
+import stores from '../src/store-index.json' with {type:'json'}
 import {shopStyle} from '../src/shops.ts'
 
 test('chain variants match only the relevant businesses',()=>{
@@ -103,4 +104,30 @@ test('each merged branch uses contiguous bays at one door and both codes still f
     }
   }
   assert.equal(merged.size,34)
+})
+
+test('all named counter windows can be found by barrio and trade in Explore',()=>{
+  const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
+  const index=directory(data),seen=new Set()
+  const route=index.search('Comercios')
+  assert.equal(new Set(route.map(p=>districtAt(data,p.x,p.z)[0])).size,48)
+  assert.equal(route.length,48)
+  for(const [area,l] of Object.entries(stores)){
+    assert.equal(route.find(p=>p.site===l.stop)?.shopTour,'Comercios')
+    for(const [kind,prefix] of [['farmacia','Farmacias'],['kiosco','Kioscos'],['autoservicio','Supermercados']]){
+      const query=prefix+' '+area,results=index.search(query)
+      assert.deepEqual(new Set(results.map(p=>p.site)),new Set(l[kind]),query)
+      for(const item of results){
+        assert.equal(item.shopTour,query)
+        assert.equal(districtAt(data,item.x,item.z)[0],area)
+        assert.ok(!seen.has(item.site))
+        seen.add(item.site)
+      }
+    }
+  }
+  assert.equal(seen.size,3093)
+  for(const [query,id] of [['Comercios Cabildo 1848',1898],['Kioscos Palermo Santa Fe',8799],
+    ['Supermercados Riobamba 1014',2133],['Comercios Corrientes 1974',2142]]){
+    assert.ok(index.search(query).some(p=>p.site===id),query)
+  }
 })
