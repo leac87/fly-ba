@@ -13,9 +13,10 @@ def survey_airport():
         u=x+2930;v=z+5096
         return abs(.791*u+.612*v)<1620 and abs(.612*u-.791*v)<530
     reader=osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.KeyFilter(
-        'aeroway','aerodrome','man_made','building','tower:type','airmark','amenity','tourism','building:part'))
+        'aeroway','aerodrome','man_made','building','tower:type','airmark','amenity','tourism','building:part','highway'))
     for row in reader:
         if row.is_relation():continue
+        if row.tags.get('highway') and row.tags.get('highway')!='service':continue
         if row.is_node():
             q=project(row.location.lon,row.location.lat)
             if not near(*q):continue
