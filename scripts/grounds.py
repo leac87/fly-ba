@@ -61,6 +61,15 @@ def compile_sports():
                 a+=math.pi/2
                 if (eye.x-x)*math.sin(a)+(eye.y-z)*math.cos(a)>0:a+=math.pi
                 obj['stands'].append([x,z,round(a,5),w,l,int(t.get('height','0'))])
+                proxy=dict(x=x,z=z,ring=p)
+                _,pieces=parts(proxy)
+                for geom,record in pieces:
+                    if geom.intersection(g).area<.55*geom.area:continue
+                    x1,z1,x2,z2=geom.bounds
+                    bounds=[int((x1+x2)*4),int((z1+z2)*4),record[0]]
+                    if bounds not in obj['suppress']:
+                        obj['suppress'].append(bounds)
+                        obj['previous']+=former([(geom,record)])
         print(id,len(obj['stands']),len(obj['paths']),len(obj['suppress']),obj['previous']) if obj['stands'] or obj['roof'] else None
         collection[id]=obj
     (root/'src/grounds.json').write_text(json.dumps(collection,separators=(',',':')),encoding='utf8')
