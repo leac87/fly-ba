@@ -1,4 +1,4 @@
-import {readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {districtAt,roofViews} from '../src/atlas.ts'
@@ -60,7 +60,7 @@ assert.ok(fitted>20000)
 const fmt=n=>n.toLocaleString('en-US')
 console.log({candidates,merged,fitted,garage,areas:areas.size,approaches:Object.keys(approach).length})
 const packed=JSON.stringify(approach)+'\n'
-if(readFileSync('src/garden-approaches.json','utf8')!==packed)writeFileSync('src/garden-approaches.json',packed)
+if(!existsSync('src/garden-approaches.json')||readFileSync('src/garden-approaches.json','utf8')!==packed)writeFileSync('src/garden-approaches.json',packed)
 const report=['# Casas y jardines','',
   'Open **F → Tejados** and select a stop. Switch between the sidewalk and a view over the block. Press **H** on the street for the municipal parcel archive, a short field note and a link to Street View. The photos require an internet connection. The modeled façades work offline.','',
   '[Compare the façades](Casas-comparacion.html) · [Street views](Tejados-calle.png) · [Above the block](Tejados.png)','',
