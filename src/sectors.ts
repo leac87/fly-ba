@@ -485,7 +485,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   yield
-  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation)
+  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation,tile[2])
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
   yield

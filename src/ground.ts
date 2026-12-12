@@ -13,6 +13,7 @@ import paths from './path-curbs.json'
 import {eachBank} from './estuary'
 import {cabildoCrossing} from './belgrano'
 import {boedoSidewalk,pavementDetail,sidewalkStyle} from './vereda'
+import {fitTreeBeds,treeBedArt,type TreeBed} from './tree-beds'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
@@ -69,6 +70,7 @@ function paving(){
   stones.colorSpace=T.NoColorSpace
   stones.wrapS=stones.wrapT=T.RepeatWrapping
   stones.anisotropy=4
+  const beds=paint(768,512,c=>treeBedArt(c,random(1691)))
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
   const poolClock={value:0}
   mat.onBeforeRender=()=>{poolClock.value=performance.now()*.001}
@@ -76,12 +78,16 @@ function paving(){
     shader.vertexShader='attribute float finish; varying float surface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nsurface=finish;')
     shader.uniforms.pavingBlocks={value:stones}
+    shader.uniforms.treePits={value:beds}
     shader.uniforms.poolClock=poolClock
-    shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; varying float surface;\n'+pavementDetail+'\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; uniform sampler2D treePits; varying float surface;\n'+pavementDetail+'\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
       vec2 grainWidth=fwidth(vMapUv);
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      if(surface>7.5||abs(surface-1.)<.5||abs(surface-5.)<.5){
+      if(surface>10.5){
+        diffuseColor.rgb*=texture2D(treePits,vMapUv).rgb;
+        texel=.76;
+      }else if(surface>7.5||abs(surface-1.)<.5||abs(surface-5.)<.5){
         texel=.76;
         if(dot(vViewPosition,vViewPosition)<6400.){
           float weight=1.-smoothstep(41.,80.,length(vViewPosition));
@@ -167,6 +173,17 @@ export class Sheet{
       this.faces.push(j-2,j+1,j-1,j-2,j,j+1)
     }
   }
+  bed({x,z,dx,dz,w,d,variant}:TreeBed){
+    this.pattern=11
+    this.tint.set('#ffffff')
+    const base=this.points.length/3
+    for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
+      this.vertex(x+(w*dx*u-d*dz*v)/2,z+(w*dz*u+d*dx*v)/2,.261)
+      this.uv[this.uv.length-2]=(variant%3+.5+.492*u)/3
+      this.uv[this.uv.length-1]=1-(Math.floor(variant/3)+.5+.492*v)/2
+    }
+    this.faces.push(base,base+1,base+2,base,base+2,base+3)
+  }
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
@@ -190,12 +207,14 @@ export class Sheet{
 }
 
 let pavementMaterial:T.MeshLambertMaterial|undefined
-export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation']){
+export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation'],trees:number[][]=[]){
   if(!walks?.length)return
   const sheet=new Sheet()
+  const streets:number[][]=[]
   for(const p of walks){
     const sx=p[0]/10,sz=p[1]/10
     if(Math.abs(sx)<68&&Math.abs(sz)<1150||cabildoCrossing(sx,sz))continue
+    streets.push(p)
     const boedo=boedoSidewalk(p)
     if(boedo){
       sheet.polygon(boedo.tiles,.239,'#9b6959',.1,8)
@@ -219,6 +238,7 @@ export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation
       sheet.strip(x,z,u,v,.104,.244,'#aca497')
     }
   }
+  fitTreeBeds(streets,trees,bed=>sheet.bed(bed))
   if(sheet.points.length){
     cuts?.apply(sheet)
     if(grid)refineGrade(sheet,grid)

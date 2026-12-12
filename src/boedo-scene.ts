@@ -205,7 +205,15 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
     box(0,1.727,.246,w,3.116,.178,tint)
     if(cafe){
       sign(-.21,3.78,.537,3.672,.914,'Café Martínez','#8b8e8f','martinez',true)
-      window(-.09,1.674,.36,6.26,2.766,'coffee')
+      // Separate sheets keep the espresso machine, tables and light shades
+      // in proportion behind the six window frames.
+      window(-1.66,1.674,.36,3.135,2.766,'cafeteria',true)
+      window(1.48,1.674,.36,3.135,2.766,'cafeteria')
+      for(const u of [-2.88,-2.455,1.819,2.254]){
+        post(u,2.854,.479,.017,.39,iron)
+        oval(u,2.643,.476,.14,.07,.099,'#c79052')
+        oval(u,2.606,.483,.113,.047,.092,'#f1daad')
+      }
       for(let i=-3;i<=3;i++)box(i*1.053-.09,1.661,.414,.059,2.761,.093,wood)
       for(const y of [.408,2.59,2.891])box(-.1,y,.427,6.391,.078,.101,black)
       for(const u of [-3.258,3.066]){
