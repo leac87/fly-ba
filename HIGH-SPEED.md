@@ -2,6 +2,32 @@
 
 Hold **Shift + W** in flight for up to **165 m/s (594 km/h)**. Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 55 m/s ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
 
+## Full HD results on December 12, 2026
+
+**The median run had 18 intervals above 100 ms, down from 131. The city was ready at the forward probe on all 2,820 frames, up from 2,606.** The median average frame rate increased from 14.29 to 20.01 FPS. The 100× goal for overall smoothness remains unmet. The earlier [guided test](PERFORMANCE.md) covers a slower route and a different starting build. The two results cannot be multiplied.
+
+| Fast replay | FPS | Excess delay (ms) | Frames >50 ms | Frames >100 ms | p99 (ms) | Worst (ms) | Missing ahead |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous 1 | 23.77 | 2914.0 | 204 | 8 | 89.3 | 179.2 | 36 |
+| Updated 1 | 22.23 | 4696.5 | 257 | 14 | 106.3 | 292.5 | 0 |
+| Updated 2 | 17.18 | 13173.7 | 504 | 48 | 150.6 | 516.2 | 0 |
+| Previous 2 | 14.29 | 22234.9 | 646 | 144 | 166.6 | 507.6 | 127 |
+| Previous 3 | 14.22 | 22575.0 | 648 | 131 | 186.8 | 569.4 | 51 |
+| Updated 3 | 20.01 | 7632.0 | 361 | 18 | 109.4 | 553.4 | 0 |
+
+| Median across three runs | Previous | Updated |
+| --- | ---: | ---: |
+| Mean time in scenery update | 3.47 ms | 0.37 ms |
+| Scenery update, 99th percentile | 17.4 ms | 2.2 ms |
+| Game callback, 99th percentile | 43.3 ms | 19.5 ms |
+| Average triangles per frame | 2.20 M | 1.43 M |
+| Median steering input to draw | 42.7 ms | 37.6 ms |
+| Time to first draw | 13.24 s | 12.32 s |
+
+Across all runs, the main-thread scenery update took over 5 ms on **401 frames before and 1 frame after**. This is a count of individual budget overruns in one stage. The more important end-to-end measure, median total excess delay, fell 2.9×. Even after the changes, a frame took 553 ms in one run. Both versions always had the current block ready on this route.
+
+Headless Chrome used an Intel Iris Xe via Direct3D 11 with vertical sync. The table is in execution order. The 1920 × 1080 viewport was unchanged for the previous build. The updated build started at 1920 × 1080 and used the adaptive 1490 × 838 3D viewport for 889–890 frames per run. These are end-user settings. Background GPU activity and free memory varied substantially. The previous version won the first pair for FPS and hitch duration. Repeating the route helped expose this variation. The source snapshots kept the same neighborhood edits and all aircraft positions matched exactly. The later change to rest unfocused launch screens was outside these measurements.
+
 ## What changed
 
 * The game looks up to 3.2 seconds down the flight path. It gives nearby collision shapes, walls and roofs priority over balconies and shops. A worker decompresses tiles, triangulates roofs and prepares wall and normal buffers. The renderer takes ownership of the buffers without copying them. Browsers that block workers use the incremental builder. Collision checks are roughly 65 cm apart at maximum speed.
