@@ -4,7 +4,9 @@ Open **Fly-BA.html**, press **F**, choose **All** and select **Buenos Aires en d
 
 [Browse all 40 WebGL views](Detalle.html) · [Contact sheet D01–D20](Detalle-A.png) · [Contact sheet D21–D40](Detalle-B.png)
 
-In the gallery, use the arrow keys or the list to switch views. Click a picture to enlarge it. **Open view** starts at the pictured camera. **Fly here** sets up a rooftop approach to the same location. Press **Space** to fly. Keep the gallery beside the `dist` folder for the links to work. For example, `Fly-BA.html#D12` opens the door view at Salta 668 and `Fly-BA.html?mode=fly#D12` starts in the plane.
+In the gallery, use the arrow keys or the list to switch views. Click a picture to enlarge it. **Open view** starts at the pictured camera. **Fly here** normally sets up a rooftop approach to the same location. Press **Space** to fly. Keep the gallery beside the `dist` folder for the links to work. For example, `Fly-BA.html#D12` opens the door view at Salta 668 and `Fly-BA.html?mode=fly#D12` starts in the plane.
+
+At **D10**, press **F** and search for **Colegio La Providencia**, **Instituto La Providencia** or **Cochabamba 1414**. **Fly here** approaches the sign in first person at 5 km/h, 3.1 m above the street, and gently stops. **Open view** starts there at rest. Choose **Corner** for the three-line sign facing San José. Press **F** and choose **Entrance** to return to the gate.
 
 ## Pick a starting point
 
@@ -16,7 +18,7 @@ In the gallery, use the arrow keys or the list to switch views. Click a picture 
 | D05, D36 | Estadio Monumental | Start facing the goal, then rise above the bowl to see the aisles, seat lettering and red bands. |
 | D06–D08, D37 | Av. García del Río | Visit number 2666 or follow the median west from Cabildo. Eight landscaped sections lead toward Parque Saavedra. |
 | D09, D38 | Parque Saavedra | Walk through the fair and look down the tree-lined paths from above the entrance. |
-| D10 | Instituto La Providencia | Face the school at Cochabamba 1414, with its arched door, balcony and window grilles. |
+| D10 | Instituto La Providencia | Look for the CLP shield over the steps at Cochabamba 1414. The school wall runs left to San José. The arched wing and recessed chapel are to the right. |
 | D11 | UADE | Look up from Lima at the entrance canopy, angled braces and glass bays. |
 | D12–D14 | Salta between Chile and México | Start at 668 or look along both sides of the street from opposite ends of the block. |
 | D15 | Facultad de Ciencias Económicas | Inspect the Córdoba portico near Junín, its central balcony and the arched windows along both wings. |
@@ -30,6 +32,8 @@ In the gallery, use the arrow keys or the list to switch views. Click a picture 
 | D30–D32, D40 | Constitución | Start at the twin spires, the glass transit hall or the Alberdi monument. Look toward the railway station from above the plaza. |
 
 ## How the scenery was built
+
+The school model uses street-level views of [the Cochabamba entrance](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.6239319,-58.3860799&heading=146&pitch=2&fov=75) and [the corner at San José](https://www.google.com/maps/@-34.6239193,-58.3858115,3a,75y,223.38h,89.56t/data=!3m4!1e1!3m2!1sns9mP3j9WK8H0fErbyLpbQ!2e0) as visual references. The lettering, windows, gates, trees and courtyard are drawn in the game. Dimensions and the spacing of buildings are approximate.
 
 The streets use the city's [land-use survey](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo), parcel frontages, building heights and mapped roads. The two featured apartment entrances use the positions, orientation and available width of the corresponding lots. The façade finishes, balconies, plants and doors are illustrations. Park paths and lake outlines draw on the local [OpenStreetMap](https://www.openstreetmap.org/copyright) extract. The [Saavedra market](https://buenosaires.gob.ar/espacio-publico/paisaje-urbano/ubicaciones-y-horarios) is shown with a representative group of stalls.
 
