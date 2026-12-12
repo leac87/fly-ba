@@ -33,6 +33,7 @@ Optional historic photographs are requested directly from the GCBA USIG service 
 
 © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
 Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, garden paths, bridges, memorial alignments, park furniture, lane counts and surfaces. The artistic details and viewing positions are estimates.
+The colectivo network uses route relations, bus stops, terminus names and colour tags from OpenStreetMap. Paths, stop furniture and lane adjustments are adapted to the street model. The vehicle designs, line colours, destination displays and service timings are illustrations.
 The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
 Road alignments and lane information, selected exit names, toll points, riverbank and dock geometry, and mapped streets, buildings and land use outside the city come from the same OpenStreetMap extract. Heights, support placements, traffic, street signs, portals and gantries are illustrated.
 Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
