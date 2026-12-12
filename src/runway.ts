@@ -12,7 +12,7 @@ export function takeoffPoint(destination:Destination):Launch{
   return {destination,scout:false,state}
 }
 
-export function pilot(s:State,input:Controls,dt:number,returning:boolean){
+export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?:import('./terrain.ts').GroundLevel){
   if(s.runway==='roll'||s.runway==='taxi'){
     if(input.gas<0)s.runway='taxi'
     if(input.gas>0)s.runway='roll'
@@ -36,7 +36,7 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean){
   }
   if(s.runway==='climb'){
     // Clear the runway before releasing bank and pitch to free flight.
-    fly(s,{gas:s.speed<31?.52:0,lift:.49,turn:0},dt,false)
+    fly(s,{gas:s.speed<31?.52:0,lift:.49,turn:0},dt,false,ground)
     if(s.y>16){
       s.runway=undefined
       return 'free'
@@ -44,7 +44,7 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean){
     return
   }
   const prev=s.y
-  fly(s,input,dt,returning)
+  fly(s,input,dt,returning,ground)
   if(prev<wheels||s.y>wheels||!onRunway(s.x,s.z))return
   const aligned=Math.abs(Math.sin(s.yaw-airportYaw))<.217
   if(!aligned||Math.abs(s.bank)>.21||s.pitch<-.189||s.speed>42)return 'hard'
