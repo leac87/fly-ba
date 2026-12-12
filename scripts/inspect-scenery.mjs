@@ -1,0 +1,189 @@
+// Offline diagnostic views of the actual instanced geometry. Software rasterizer,
+// no browser, shadows, animated traffic, scan shader or post-processing.
+import {createServer} from 'vite'
+import * as T from 'three'
+import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {createCanvas,ImageData} from '@napi-rs/canvas'
+globalThis.document={createElement:()=>createCanvas(4,4)}
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
+const {destinations}=await moduleFor('sites')
+const {directory}=await moduleFor('atlas')
+const {highlights,venues,prepareVenues}=await moduleFor('venues')
+const {atlasPoint,clearStreet}=await moduleFor('navigation')
+const {hit}=await moduleFor('flight')
+const {structures}=await moduleFor('structures')
+const {geometry,details}=await moduleFor('sectors')
+const {Batch}=await moduleFor('shapes')
+const {plaza}=await moduleFor('plaza')
+const {landmarks}=await moduleFor('landmarks')
+const {heritage}=await moduleFor('heritage')
+const {terrain}=await moduleFor('ground')
+const {stadiums}=await moduleFor('arena')
+const {corrientes}=await moduleFor('corrientes')
+await server.close()
+const base=process.env.FLY_OUTPUT||'public/metro'
+const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
+const atlas=unpack('index')
+prepareVenues(atlas)
+const places=destinations([...directory(atlas).special,...highlights])
+const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
+const selected=places.filter(({id})=>ids.some(k=>id.startsWith(k)))
+if(!selected.length)throw Error('Pass site IDs or category letters.')
+const B=new Batch(),common=new T.Group(),solids=[]
+const update=structures(common,solids),sport=stadiums(common,solids)
+plaza(common,B)
+landmarks(common,B,solids)
+heritage(common,B,solids)
+venues(common,B,atlas,solids)
+corrientes(common,B,solids)
+B.mount(common)
+const floor=new T.Group()
+const streets=terrain(floor,atlas)
+const loaded=new Map()
+function streetScene(x,z){
+  const near=new T.Group(),walls=[]
+  for(const [i,j] of atlas.tiles){
+    const id=i+'_'+j,d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
+    if(d>(level>2?332:172))continue
+    if(!loaded.has(id)){
+      const tile=unpack(id)
+      const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed)
+      geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
+      loaded.set(id,geo)
+    }
+    const o=loaded.get(id)
+    near.add(o.g);walls.push(...o.solids)
+  }
+  for(const key of loaded.keys())if(loaded.size>10)loaded.delete(key)
+  return {near,walls}
+}
+const W=Number(process.env.VIEW_W||300),H=Math.round(W*.6)
+const files='.geo/views'
+mkdirSync(files,{recursive:true})
+const canvas=createCanvas(W*4,(H+25)*Math.min(6,Math.ceil(selected.length/4))),ctx=canvas.getContext('2d')
+const cam=new T.PerspectiveCamera(54,W/H,.09,2000),frustum=new T.Frustum()
+const light=new T.Vector3(-.48,.74,-.49).normalize()
+const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
+const textures=new WeakMap()
+function texture(map){
+  const source=map?.image
+  if(!source||!source.getContext)return
+  if(!textures.has(source)){
+    const w=source.width,h=source.height
+    textures.set(source,{rgba:source.getContext('2d').getImageData(0,0,w,h).data,w,h})
+  }
+  return textures.get(source)
+}
+const matrix=new T.Matrix4(),meshWorld=new T.Matrix4(),projection=new T.Matrix4(),mvp=new T.Matrix4(),trans=new T.Vector4()
+const sphere=new T.Sphere(),tone=new T.Color(),tint=new T.Color()
+const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3(),normal=new T.Vector3()
+let points=new Float64Array(2048)
+function display(o){
+  if(!o.isMesh||!o.geometry.getAttribute('position'))return
+  const g=o.geometry,mat=o.material,pos=g.attributes.position,uv=g.attributes.uv,colors=g.attributes.color,idx=g.index?.array
+  const tex=texture(mat.map)
+  if(!g.boundingSphere)g.computeBoundingSphere()
+  if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
+  if(!o.isInstancedMesh&&!frustum.intersectsObject(o))return
+  if(points.length<pos.count*5)points=new Float64Array(pos.count*5)
+  for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
+    if(o.isInstancedMesh){
+      o.getMatrixAt(instance,matrix)
+      meshWorld.multiplyMatrices(o.matrixWorld,matrix)
+      sphere.copy(g.boundingSphere).applyMatrix4(meshWorld)
+      if(!frustum.intersectsSphere(sphere)||sphere.center.distanceTo(cam.position)>Math.min(1100+sphere.radius,Math.max(222,sphere.radius*H*4)))continue
+      if(o.instanceColor)o.getColorAt(instance,tone)
+      else tone.copy(mat.color||new T.Color())
+    }else{
+      meshWorld.copy(o.matrixWorld)
+      tone.set(mat.color||0xffffff)
+    }
+    mvp.multiplyMatrices(projection,meshWorld)
+    for(let j=0;j<pos.count;j++){
+      trans.set(pos.getX(j),pos.getY(j),pos.getZ(j),1).applyMatrix4(mvp)
+      const z=1/trans.w,k=j*5
+      points[k]=(trans.x*z+1)*W/2;points[k+1]=(1-trans.y*z)*H/2;points[k+2]=z
+      if(tex&&uv){
+        points[k+3]=uv.getX(j)*z;points[k+4]=(1-uv.getY(j))*z
+      }
+    }
+    for(let j=0;j<(idx?.length??pos.count);j+=3){
+      const A=idx?idx[j]:j,D=idx?idx[j+1]:j+1,E=idx?idx[j+2]:j+2
+      const ia=A*5,ib=D*5,ic=E*5
+      const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
+      if(Math.min(za,zb,zc)<=0||Math.max(za,zb,zc)>11.11)continue
+      const x=points[ia],y=points[ia+1],u=points[ib],v=points[ib+1],s=points[ic],t=points[ic+1]
+      const lo=Math.max(0,Math.ceil(Math.min(x,u,s))),hi=Math.min(W-1,Math.floor(Math.max(x,u,s)))
+      if(lo>hi)continue
+      const low=Math.max(0,Math.ceil(Math.min(y,v,t))),high=Math.min(H-1,Math.floor(Math.max(y,v,t)))
+      if(low>high)continue
+      const det=(v-t)*(x-s)+(s-u)*(y-t)
+      if(Math.abs(det)<.00001||det>0&&mat.side!==T.DoubleSide)continue
+      a.fromBufferAttribute(pos,A).applyMatrix4(meshWorld)
+      b.fromBufferAttribute(pos,D).applyMatrix4(meshWorld)
+      c.fromBufferAttribute(pos,E).applyMatrix4(meshWorld)
+      normal.crossVectors(b.sub(a),c.sub(a)).normalize()
+      let gain=mat.isMeshBasicMaterial?1:.59+.545*Math.max(0,normal.dot(light))+.153*normal.y
+      tint.copy(tone)
+      if(colors&&mat.vertexColors)tint.multiply(new T.Color().fromBufferAttribute(colors,A))
+      tint.multiplyScalar(gain).convertLinearToSRGB()
+      const R=tint.r,G=tint.g,BL=tint.b
+      for(let Y=low;Y<=high;Y++)for(let X=lo;X<=hi;X++){
+        const m=((v-t)*(X-s)+(s-u)*(Y-t))/det
+        if(m<0||m>1)continue
+        const n=((t-y)*(X-s)+(x-s)*(Y-t))/det,r=1-m-n
+        if(n<0||r<0)continue
+        const z=za*m+zb*n+zc*r,at=Y*W+X
+        if(z<=zbuffer[at])continue
+        const k=at*4
+        if(tex&&uv){
+          const U=(points[ia+3]*m+points[ib+3]*n+points[ic+3]*r)/z,V=(points[ia+4]*m+points[ib+4]*n+points[ic+4]*r)/z
+          const i=(Math.min(tex.w-1,Math.max(0,Math.floor(U*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(V*tex.h))))*4
+          if(tex.rgba[i+3]<85)continue
+          pixels[k]=tex.rgba[i]*R;pixels[k+1]=tex.rgba[i+1]*G;pixels[k+2]=tex.rgba[i+2]*BL
+        }else{
+          pixels[k]=R*255;pixels[k+1]=G*255;pixels[k+2]=BL*255
+        }
+        zbuffer[at]=z
+      }
+    }
+  }
+}
+
+let page=1
+for(const [n,{item,id}] of selected.entries()){
+  const {state}=atlasPoint(item,level,atlas)
+  const {near,walls}=streetScene(state.x,state.z)
+  const [fromX,fromZ]=[state.x,state.z]
+  if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)))
+  else while(hit(state,solids)||hit(state,walls))state.y+=12
+  for(let i=0;i<85;i++)update(state,i===0)
+  sport(state)
+  cam.rotation.set(level<2?state.pitch:-.474,-state.yaw,0,'YXZ')
+  cam.position.set(state.x,state.y,state.z)
+  cam.updateMatrixWorld(true)
+  projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
+  frustum.setFromProjectionMatrix(projection)
+  zbuffer.fill(0)
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const k=(y*W+x)*4,g=y/H-.5-Math.tan(cam.rotation.x)
+    pixels[k]=g>0?164:177+105*g;pixels[k+1]=g>0?168:214+86*g;pixels[k+2]=g>0?148:243;pixels[k+3]=255
+  }
+  for(const scene of [near,common,floor]){
+    scene.updateMatrixWorld(true);scene.traverseVisible(display)
+  }
+  const left=(n%4)*W,top=Math.floor(n%24/4)*(H+25)
+  ctx.putImageData(new ImageData(pixels,W,H),left,top)
+  ctx.fillStyle='#18334a';ctx.fillRect(left,top+H,W,25)
+  ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+5,top+H+17,W-10)
+  const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
+  console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
+  if(n%24===23||n===selected.length-1){
+    writeFileSync(files+'/'+(process.env.GROUP||'sites')+'-'+level+'-'+page+'.png',canvas.toBuffer('image/png'))
+    ctx.clearRect(0,0,canvas.width,canvas.height)
+    page++
+  }
+}
+
