@@ -357,7 +357,7 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
   // The municipal frontage point for the school falls on the chapel.
-  if(id===942&&name.includes('DILLON'))return {x:-6918.849,z:897.527,yaw:1.279,
+  if(id===942&&name.includes('DILLON'))return {x:ax/4,z:az/4,yaw:1.279,
     label:'Instituto Monseñor Dillon',note:'Almirante F. J. Seguí 863 · Caballito',site:id}
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const ship=data.port&&floatingMuseum(p)

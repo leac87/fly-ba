@@ -151,6 +151,8 @@ test('the Seguí chapel and school have separate street views, with shared schoo
   for(const key of ['P25122','P36680','Instituto Monseñor Dillon'])
     assert.equal(find.search(key)[0].site,942)
   const [x,z]=atlas.schoolViews[942]
-  assert.ok(Math.abs(Math.hypot(school.x-x,school.z-z)-12.5)<.01)
+  const row=load('-18_2')[1].find(p=>p[6]===942)
+  assert.deepEqual([school.x,school.z],[row[0]/4,row[1]/4])
+  assert.ok(Math.abs(Math.hypot(school.x-x,school.z-z)-12.5)<.12)
   assert.equal(find.search('Seguí 921')[0].label,chapel.label)
 })

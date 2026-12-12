@@ -411,6 +411,7 @@ python scripts/corners.py
 node --experimental-strip-types scripts/branch-joins.mjs --apply
 node --experimental-strip-types scripts/corner-guide.mjs
 python scripts/school_wings.py --apply
+python scripts/dillon_gate.py --apply
 node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs

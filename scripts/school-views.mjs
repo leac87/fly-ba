@@ -49,11 +49,6 @@ const reviewed={"6":[-213.75,-242.22,1.84401,0.379],"15":[-736.93,-1697.26,2.575
 reviewed[562]=[-10452.48,-1743.2,.49686,.23]
 reviewed[356]=[-6419.07,-4997.64,1.2283,.322]
 reviewed[942]=[-6930.82,901.123,1.279,.191]
-// Two secondary listings of the same school at Seguí 863.
-for(const id of [25122,36680]){
-  if(!data.places[id][3].toUpperCase().includes('DILLON'))throw Error('Check the school register at Seguí')
-  data.redirects[id]=942
-}
 const output={},meta={}
 let n=0,same=0
 for(const [i,j] of data.tiles){

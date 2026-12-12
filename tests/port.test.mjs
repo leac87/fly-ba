@@ -56,7 +56,7 @@ test('Dique 4 custom wings take the place of the seven old sections',()=>{
   assert.equal(wet(...item.view),false)
 })
 
-test('the 43,585 directory cameras start on dry ground and boat searches reach both docks',()=>{
+test('the 43,584 directory cameras start on dry ground and boat searches reach both docks',()=>{
   let n=0
   for(const [i,p] of data.places.entries()){
     if(p.length<10||data.redirects?.[i]!==undefined)continue
@@ -64,7 +64,7 @@ test('the 43,585 directory cameras start on dry ground and boat searches reach b
     assert.ok(!wet(v.x,v.z),'camera over water at P'+i)
     n++
   }
-  assert.equal(n,43585)
+  assert.equal(n,43584)
   assert.equal(atSite(data,25265).lookout,'V27')
   assert.equal(atSite(data,25266).lookout,'V29')
   const entries=directory(data).search('mcdonalds puerto madero')

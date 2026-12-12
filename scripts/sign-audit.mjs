@@ -141,7 +141,7 @@ if(!process.env.SIGN_REPORT){
 for(const id of [5578,20241,20245,20250,20252,35562,38830,42929]){
   if(!seen.has(id)||out.some(row=>row[0]===id))throw Error('Check Abasto sign '+id)
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43368||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43367||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
