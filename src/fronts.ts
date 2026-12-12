@@ -180,7 +180,9 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       continue
     }
     if(!h4&&!place)continue
-    if(!h4){
+    // Reserve open railings for set-back schools and other campuses.
+    const gate=!h4&&(school||/park|stadium|club|cementerio|cancha|field|grounds|jardin|sports centre/.test(tag))
+    if(gate){
       for(const side of [-1,1])block(side*(w/2-.14),1.5,0,.23,3,.26,paint)
       block(0,.47,0,w,.68,.16,paint)
       block(0,2.6,0,w,.08,.14,dark)
@@ -191,7 +193,8 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       const base=school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:themes.find(([re])=>re.test(tag))?.[1]||tones[Math.floor(rng()*tones.length)]
       const inventory=merchandise(tag)
       const glassH=Math.min(h-.92,2.64)
-      if(h4){
+      if(!gate){
+        if(!h4)block(0,h/2,-.881,w,h,1.87,paint)
         block(0,h/2,.05,w,h,.24,school?paint:dark)
         const count=Math.max(1,Math.ceil(w/2.72)),bay=w/count
         for(let k=0;k<count;k++){
@@ -251,7 +254,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
           for(let i=1;i<=count;i++)
             sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
         }
-      }else if(h4&&rng()<.39&&w<14&&!/^(mostaza|army|farmacity|banco|bbva|santander|mcdonald|carrefour)\b/.test(tag)){
+      }else if(!gate&&rng()<.39&&w<14&&!/^(mostaza|army|farmacity|banco|bbva|santander|mcdonald|carrefour)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
