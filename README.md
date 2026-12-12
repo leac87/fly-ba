@@ -70,7 +70,7 @@ Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1
 
 Press **F**, choose **All → Tejados** and open a view above one of [16 addresses](TEJADOS.md). Select **Street view** for the same house from the sidewalk. Reopen **F** and select **Above the block** to return. Try **J01** in Saavedra, **J02** in Villa Devoto, **J12** in Villa Luro or **Tejados calle** to start on foot. Use **Q** and **E** to descend and rise.
 
-[Compare four blocks before and after](Tejados-comparacion.html) · [Look down at the rooftops](Tejados.png) · [Stand outside the houses](Tejados-calle.png)
+[Compare four blocks before and after](Tejados-comparacion.html) · [Look down at the rooftops](Tejados.png) · [Stand outside the houses](Tejados-calle.png) · [Compare flight altitudes](Tejados-alturas.png)
 
 The [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea) contributes individual color estimates for 492,377 building sections. For 3,949 low-rise sections, a strong terracotta signal across the footprint suggests a tiled roof. The game fits hipped roofs to the surveyed outline, including valleys at recessed corners. The survey supplies the wall volume. Roof slopes, the additional rise of up to 2.15 m and the roof finishes are estimates. A red terrace can be mistaken for tile. Tiny or obscured sections keep their coarser color sample.
 
