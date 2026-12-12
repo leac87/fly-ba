@@ -38,9 +38,18 @@ def main():
                             suppress.append([int((a+c)*4),int((b+d)*4),r[0]])
                             if not any(q is g for q,row in good):good.append((g,r))
             entries=[(g,r[0]/4) for g,r in good if g.area>4.5 and not (i==27 and r[0]<=22 and centre.intersects(g))]
+            if i==41:
+                # The three broad slabs over Corrientes include the peaks of
+                # the vaults. Retain the two shorter returns and rear annex.
+                for g,h in entries:
+                    if h in (26.25,26.5,34.25) and g.area>2000:
+                        a,b,c,d=g.bounds
+                        suppress.append([int((a+c)*4),int((b+d)*4),int(h*4)])
+                assert len(suppress)==3
             search=sh.STRtree([g for g,h in entries])
             for ordinal,(poly,h) in enumerate(entries):
                 if h<4:continue
+                if i==41 and h in (26.25,26.5,34.25) and poly.area>2000:continue
                 pts=list(sh.orient_polygons(poly,exterior_cw=True).simplify(.34).exterior.coords)
                 for a,b in zip(pts,pts[1:]):
                     L=math.dist(a,b)
