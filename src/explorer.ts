@@ -118,7 +118,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.note.startsWith('Línea '))sub.textContent=p.note
+      if(p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined&&data.places[p.site][4])sub.textContent=data.places[p.site][4]
       button.append(label,sub)
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
