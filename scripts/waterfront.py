@@ -127,7 +127,7 @@ def build(data):
         if not src or any(math.hypot(u/2-x/10,v/2-z/10)<1 for _,x,z,*_ in ships):
             skip.append(idx)
     assert sum(bool(fringe[n][6]) for n in skip)==len(ships)
-    result=dict(rings=rings,ways=ways,areas=areas,cranes=cranes,piers=piers,moles=moles,ships=ships,skip=skip)
+    result=dict(rings=rings,ways=ways,areas=areas,cranes=cranes,piers=piers,moles=moles,ships=ships,skip=skip,yards=[])
     print('features',{k:len(v) for k,v in result.items()},Counter(v[1] for v in cranes))
     print('coast vertices',sum(len(v)//2 for v in rings),'ships',ships)
     return result
