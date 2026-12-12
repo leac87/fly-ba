@@ -25,7 +25,10 @@ export function railPoint(r:Railway,metres:number){
 export interface Deck{
   way:number;ref:string;access?:number[][];path:number[];side:number;island:boolean;cover:number[]
 }
-export interface Trackside{tracks:number[][];skip:number[][]}
+export interface Trackside{
+  tracks:number[][];skip:number[][];cover:number[][];wire:number[]
+  parked:number[][];buffers:number[][];cross:number[][]
+}
 export function deckLength({path:p}:Deck){
   let length=0
   for(let i=3;i<p.length;i+=3)length+=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2])
@@ -62,7 +65,8 @@ export function boardingView(route:Railway,name:string,d:number,deck:Deck){
   const view:[number,number,number,number]=[camera.x,camera.z,yaw,.021]
   const train:[number,number]=[route.relation,d]
   const eye=Number((origin.y+deckHeight(route)+1.75).toFixed(2))
-  const item={label:'Estación '+name,note:'Tren · '+route.line,x:sign.x,z:sign.z,yaw,eye,view,train}
+  const aerial=-origin.yaw+deck.side*(d<135?.466:.622)
+  const item={label:'Estación '+name,note:'Tren · '+route.line,x:sign.x,z:sign.z,yaw:aerial,eye,view,train}
   return {item,sign,signT,t,length}
 }
 export function railStops(routes:Railway[]){
