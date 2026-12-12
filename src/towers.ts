@@ -1,3 +1,4 @@
+import classics from './classics.json' with {type:'json'}
 import extraGrounds from './grounds.json' with {type:'json'}
 import envelopes from './envelopes.json' with {type:'json'}
 import {sites} from './sites.ts'
@@ -66,7 +67,7 @@ export const offices=sites.filter(s=>s.id[0]==='B').map((s,i)=>({
 const replaced=new Map<number,Set<number>>()
 const distant=new Set<number>()
 const pair=(x:number,z:number)=>x*262144+z
-for(const {suppress} of [...offices,...Object.values(extraGrounds)])for(const [x,z,h] of suppress){
+for(const {suppress} of [...offices,...Object.values(extraGrounds),...Object.values(classics)])for(const [x,z,h] of suppress){
   const k=pair(x,z)
   if(!replaced.has(k))replaced.set(k,new Set())
   replaced.get(k)!.add(h)
@@ -93,6 +94,8 @@ export function replacedSkyline(x:number,z:number){
 }
 export interface StructureKit{
   box:Block
+  spire:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
+  oval:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string,r?:number)=>void
   column:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
   foliage:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string)=>void
   cap:(p:number[],height:number,tone:string)=>void
