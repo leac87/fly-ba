@@ -59,6 +59,9 @@ export function detailWindow(item:Relief,base:T.Mesh<T.BufferGeometry,T.MeshBasi
   geometry.setIndex(new T.BufferAttribute(faces,1))
   const mesh=new T.Mesh(geometry,base.material)
   mesh.name=item.id+'-detail'
+  // The patch moves with the viewer and is empty when attached. Its
+  // parent LOD and focus test control visibility, not the initial bounds.
+  mesh.frustumCulled=false
   base.add(mesh)
   mesh.visible=false
   let row=-1,col=-1
