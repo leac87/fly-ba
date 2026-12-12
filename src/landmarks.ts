@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mujerAxis,bridgePoint,deckTop,pivot,rise,lean,piers,stays} from './puente'
 import {Batch,paint,random,panel} from './shapes'
 import type {Solid} from './flight'
 const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f'
@@ -154,7 +155,7 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   }
   // Puente de la Mujer. Build the inclined pylon and each stay in deck coordinates.
   const bridge=new T.Group()
-  bridge.position.set(1484,0,546);bridge.rotation.y=0.044
+  bridge.position.set(mujerAxis.x,0,mujerAxis.z);bridge.rotation.y=mujerAxis.a
   group.add(bridge)
   const beam=(parent:T.Group,from:number[],to:number[],r:number,r2:number,color:string)=>{
     const p=new T.Vector3(...from),q=new T.Vector3(...to),axis=q.clone().sub(p)
