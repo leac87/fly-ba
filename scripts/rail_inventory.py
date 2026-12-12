@@ -3,13 +3,13 @@ from geo import *
 import osmium
 from collections import Counter
 
-store=cache/'rail-inventory.bin'
+store=cache/'rail-inventory-2.bin'
 def inventory():
     if store.exists():return json.load(gzip.open(store))
     features=[]
     routes=json.load(gzip.open(output/'index.bin'))['rail']
     align=sh.MultiLineString([list(zip(r['path'][1::4],r['path'][2::4])) for r in routes])
-    near=align.buffer(230)
+    near=sh.union_all([align.buffer(230),sh.union_all([p for _,p in districts()]).buffer(110)])
     sh.prepare(near)
     for f in osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.KeyFilter('railway','public_transport','building','building:part','amenity','highway','power','barrier','bridge','shelter_type','man_made')):
         if f.is_relation():continue
@@ -24,6 +24,7 @@ def inventory():
             elif t.get('highway') in ('platform','steps','elevator'):k=t.get('highway')
             elif t.get('man_made') in ('bridge','footbridge'):k='bridge'
             else:continue
+        if k not in ('platform','platform_edge','rail','light_rail','tram','train_station','station','roof','transportation','halt','level_crossing','crossing','buffer_stop','signal_box','shelter','steps','elevator'):continue
         if f.is_node():
             p=[project(f.location.lon,f.location.lat)]
         else:
