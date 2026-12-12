@@ -2,9 +2,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {cityDistance,directory} from '../src/atlas.ts'
-import {atlasPoint} from '../src/navigation.ts'
-import {closeViews,detailLink,detailRoute,detailView} from '../src/close-views.ts'
+import {cityDistance,directory,siteLink} from '../src/atlas.ts'
+import {hit} from '../src/flight.ts'
+import {atlasPoint,explore,trunkInView} from '../src/navigation.ts'
+import {closeViews,detailLink,detailRoute,detailView,providenciaCorner} from '../src/close-views.ts'
+import {providenciaTrees} from '../src/providencia.ts'
+import {cornerName,nameplate,schoolLevels} from '../src/providencia-signs.ts'
 import {boulevard,boulevardTree,corridor,featureParcel,upperCorridor} from '../src/corridors.ts'
 import {economics,providencia,uade} from '../src/campus-landmarks.ts'
 import {claretianos,interchange,plazaConstitucion} from '../src/constitucion.ts'
@@ -61,6 +64,56 @@ function geometry(){
   return {solids:[],box:shape,oval:shape,column:shape,spire:shape,foliage:shape,crown:shape,cap(){},
     logo(label,x,y,z,w,h,a){assert.ok(label&&w>0&&h>0&&Number.isFinite(x+y+z+a))},get count(){return count}}
 }
+
+test('La Providencia searches and both directory records lead to the signed Cochabamba gate',()=>{
+  const gate=detailView('D10')
+  for(const q of ['La Providencia','Colegio La Providencia','Colegio de La Providencia','Instituto La Providencia','Cochabamba 1414','D10','P867','P25363'])
+    assert.deepEqual(search(q)[0],gate,q)
+  for(const hash of ['#P867','#P25363'])assert.deepEqual(siteLink(atlas,hash),gate)
+  const row=load('-2_5')[1].find(f=>f[6]===gate.site)
+  assert.deepEqual([row[0]/4,row[1]/4,row[5]],[gate.x,gate.z,1414])
+  assert.deepEqual(atlas.schoolViews[gate.site],gate.view)
+})
+
+test('the slow arrival keeps the gate sign in frame, stops on the saved view and yields to steering',()=>{
+  const k=geometry(),boards=new Map(),trees=providenciaTrees(),gate=detailView('D10')
+  k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,z,w,a})}
+  providencia(k,false)
+  providencia(k,true)
+  assert.equal(boards.get(schoolLevels).name,'JARDIN • PRIMARIO • SECUNDARIO')
+  function inFrame(s,board,aspect){
+    const {x,z,w,a,name}=boards.get(board)
+    assert.equal(name,'COLEGIO LA PROVIDENCIA')
+    const half=Math.tan((aspect<1?63:54)*Math.PI/360)*aspect
+    for(const u of [-w/2,w/2]){
+      const dx=x+Math.cos(a)*u-s.x,dz=z-Math.sin(a)*u-s.z
+      const reach=dx*Math.sin(s.yaw)-dz*Math.cos(s.yaw)
+      assert.ok(Math.abs(dx*Math.cos(s.yaw)+dz*Math.sin(s.yaw))<reach*half)
+    }
+  }
+  inFrame(atlasPoint(providenciaCorner,1.75,atlas).state,cornerName,16/9)
+  for(const [aspect,fps] of [[16/9,30],[16/9,97],[390/844,60]]){
+    const {scout,state:s}=atlasPoint(gate,'entrance',atlas,aspect)
+    assert.ok(scout)
+    assert.equal(s.speed*3.6,5)
+    assert.equal(s.y,3.1)
+    for(let i=0;i<fps*4;i++){
+      assert.equal(hit(s,k.solids),null)
+      assert.ok(!trunkInView(s,trees))
+      inFrame(s,nameplate,aspect)
+      explore(s,1/fps,0,0,0,0,0,false)
+    }
+    const parked=atlasPoint(gate,1.75,atlas,aspect).state
+    assert.ok(Math.hypot(s.x-parked.x,s.z-parked.z)<1e-8)
+    assert.equal(s.speed,0)
+    assert.equal(s.glide,undefined)
+  }
+  const {state:s}=atlasPoint(gate,'entrance',atlas)
+  const {x,z}=s
+  explore(s,.1,1,0,0,0,0,false)
+  assert.deepEqual([s.x,s.z,s.speed,s.glide],[x,z,0,undefined])
+})
+
 test('both sides of Salta and the eight García del Río blocks use mapped frontage positions',()=>{
   const blocks=new Set(),features=[]
   for(const key of ['-1_3','-21_-17','-22_-17','-23_-17','-21_-18','-22_-18','-23_-18']){
