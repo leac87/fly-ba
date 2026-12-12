@@ -107,7 +107,7 @@ test('each merged branch uses contiguous bays at one door and both codes still f
   const load=k=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+k+'.bin')))
   const data=load('index'),index=directory(data)
   const entries=Object.entries(data.branchWalls)
-  assert.equal(entries.length,33)
+  assert.equal(entries.length,35)
   const merged=new Set()
   for(const [key,original] of entries){
     const id=+key,p=data.places[id],aliases=original.slice(4)
@@ -128,7 +128,8 @@ test('each merged branch uses contiguous bays at one door and both codes still f
       merged.add(n)
     }
   }
-  assert.equal(merged.size,34)
+  assert.equal(merged.size,36)
+  assert.deepEqual([data.redirects[32946],data.redirects[43542]],[20921,5435])
 })
 
 test('all named counter windows can be found by barrio and trade in Explore',()=>{
@@ -152,7 +153,7 @@ test('all named counter windows can be found by barrio and trade in Explore',()=
   }
   // Specialist cheese counters have their own windows. M24 kioscos
   // and Tendy markets use the fitted counters, even on convenience pins.
-  assert.equal(seen.size,3102)
+  assert.equal(seen.size,3101)
   assert.ok(seen.has(18205)&&seen.has(22320))
   assert.ok(!seen.has(32747)&&!seen.has(40571))
   for(const [query,id] of [['Comercios Cabildo 1848',1898],['Kioscos Palermo Santa Fe',8799],

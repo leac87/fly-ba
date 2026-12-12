@@ -142,7 +142,7 @@ if(!process.env.SIGN_REPORT){
 for(const id of [5578,20241,20245,20250,20252,35562,38830,42929]){
   if(!seen.has(id)||out.some(row=>row[0]===id))throw Error('Check Abasto sign '+id)
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43367||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43365||metrics['retail matches']!==1052||joinedReturns!==1||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
   // A directory name alone is insufficient. Include only fitted main
@@ -168,7 +168,7 @@ if(process.argv.includes('--write')){
     '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...all.map(row),row(['**Total**',sum]),
     '',
-    'The directory retains 34 old search codes for 33 stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
+    'The directory retains 36 old search codes for 35 stores and banks that were listed more than once. Each group now shares one continuous frontage on the same parcel.',
     '',
     '## Marquesinas',
     '',
