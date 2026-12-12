@@ -96,7 +96,7 @@ test('road cuts retain the pavement around them and leave covered tunnels intact
   assert.ok(Math.abs(patch(BAJO)-58.28)<1e-6)
 })
 test('each exit makes a single named sign, and supports never make signs',async()=>{
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   try{
     const {motorNetwork,highwayDetails}=await server.ssrLoadModule('/src/viaducts.ts')
     const {motorwayTraffic}=await server.ssrLoadModule('/src/motor-traffic.ts')
