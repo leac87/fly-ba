@@ -10,6 +10,7 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 import {prints,drawPrint,type Print} from './counter-art'
+import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
 
 export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room
 const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
@@ -360,7 +361,7 @@ function displays(){
 }
 let printMaterial:T.MeshLambertMaterial|undefined
 let fixedPrintMaterial:T.MeshLambertMaterial|undefined
-const across=5,down=Math.ceil(prints.length/across)
+const across=5,down=Math.ceil((prints.length+schoolPrints.length)/across)
 function counterWindows(){
   if(printAtlas)return glassMaterial(printAtlas)
   const width=256
@@ -370,6 +371,14 @@ function counterWindows(){
       c.translate(i%across*width,Math.floor(i/across)*width)
       c.beginPath();c.rect(0,0,width,width);c.clip()
       drawPrint(c,kind,random(829+i*1977))
+      c.restore()
+    }
+    for(const [n,kind] of schoolPrints.entries()){
+      const i=n+prints.length
+      c.save()
+      c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      schoolPrint(c,kind)
       c.restore()
     }
   })
@@ -416,12 +425,13 @@ export class Displays{
     const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.plane(x,y,z,a,w,h,u,v,.984/cols,.984/rows,glass)
   }
-  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print){
+  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print|SchoolPrint){
     if(w<=.08||h<=.08)return
-    const posters=this.posters??=new Displays(),i=prints.indexOf(kind)
+    const posters=this.posters??=new Displays(),k=prints.indexOf(kind as Print)
+    const i=k>=0?k:prints.length+schoolPrints.indexOf(kind as SchoolPrint)
     posters.ground=this.ground
     posters.foundation=this.foundation
-    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,1)
+    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,Number(k>=0))
   }
   private plane(x:number,y:number,z:number,a:number,w:number,h:number,u:number,v:number,du:number,dv:number,glass:number){
     const base=this.pos.length/3

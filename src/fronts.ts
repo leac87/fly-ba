@@ -141,7 +141,16 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.exit){
+        if(s.letter==='raised'){
+          c.clearRect(0,0,world,64)
+          const line=(text:string,y:number,size:number)=>{
+            c.font='500 '+size+'px Arial'
+            c.fillStyle='#282325';c.fillText(text,center+1.35,y+1.83,world-10)
+            c.fillStyle=s.ink;c.fillText(text,center,y,world-10)
+          }
+          if(s.subtitle)line(s.subtitle,16,24)
+          line(s.name,s.subtitle?46:32,s.subtitle?26:43)
+        }else if(s.exit){
           c.strokeStyle=s.ink;c.lineWidth=1.56;c.strokeRect(5,5,world-10,54)
           const mid=center-s.exit*18,xx=center+s.exit*(center-28)
           c.font='bold '+(s.subtitle?21:28)+'px Arial'

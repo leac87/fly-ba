@@ -5,7 +5,7 @@ import {primaryHeading} from './atlas'
 
 type Block=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
 type Face=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
-export type Letter='enamel'|'relief'|'paint'|'ceramic'|'brass'
+export type Letter='enamel'|'relief'|'paint'|'ceramic'|'brass'|'raised'
 type Board=(u:number,y:number,v:number,w:number,h:number,name:string,bg:string,ink:string,subtitle?:string,style?:Letter)=>void
 type Pillar=(u:number,y:number,v:number,r:number,h:number,color:string)=>void
 type Kit={block:Block;face:Face;board:Board;pillar:Pillar}
