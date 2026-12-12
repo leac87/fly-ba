@@ -183,7 +183,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
   stations(b,atlas,name)
   frontages(g,b,tile[1],atlas,roads,name)
-  roadDetails(b,roads,name)
+  roadDetails(b,roads,name,atlas.buses)
   b.mount(g)
   return g
 }
