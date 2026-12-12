@@ -18,7 +18,6 @@ for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,rows=read(key)[0]
   for(let n=0;n<rows.length;n++){
     const r=rows[n]
-    if(r[0]<19)continue
     let x=Infinity,z=Infinity,u=-Infinity,v=-Infinity
     for(let k=3;k<r.length;k+=2){
       x=Math.min(x,r[k]);z=Math.min(z,r[k+1]);u=Math.max(u,r[k]);v=Math.max(v,r[k+1])
@@ -30,4 +29,4 @@ for(const [i,j] of atlas.tiles){
   }
 }
 writeFileSync('.geo/distant-exclude.json',JSON.stringify(skipped))
-console.log('High and mid-rise building sections with dedicated replacements',count)
+console.log('Survey sections with dedicated replacements',count)
