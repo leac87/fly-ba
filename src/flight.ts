@@ -3,7 +3,7 @@ export const DEG = Math.PI / 180
 export const BLOCK = 124
 export const LIMIT = 790
 export const OFFICE={x:1641,z:644}
-export const HEIGHT_LIMIT = 265
+export const HEIGHT_LIMIT = 3500
 export const OBELISK = 67.5
 export const clamp = (v:number, min:number, max:number) => Math.max(min, Math.min(v, max))
 export const approach = (a:number, b:number, rate:number, dt:number) => a + (b-a)*(1-Math.exp(-rate*dt))
