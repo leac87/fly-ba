@@ -111,7 +111,7 @@ for(const p of views){
   const tr=all.find(t=>t.route[0]===id&&t.part===part)
   const {angle}=poseAt(tr,tr.times[stop+1].d)
   const sin=Math.sin(angle),cos=Math.cos(angle)
-  const [s,a]=[11,3.19]
+  const [s,a]=id===3781501?[10.62,-4.85]:id===375005?[10,2.65]:id===382210?[10.27,2.6]:[11,3.19]
   p[8]=+(x+s*sin-a*cos).toFixed(2)
   p[9]=+(z+s*cos+a*sin).toFixed(2)
   p[10]=+Math.atan2(x+3.05*sin-p[8],p[9]-z-3.05*cos).toFixed(4)
