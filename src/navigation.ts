@@ -39,6 +39,32 @@ export function streetView(target:Destination,data:Atlas){
   return result
 }
 
+// The same footprint test is used for flight and for street launches.
+// Walk back along the viewing ray, then look to either side of a narrow alley.
+export function clearStreet(s:State,target:Destination,blocked:(point:State)=>boolean){
+  if(!blocked(s))return
+  const fromX=s.x,fromZ=s.z
+  const atDoor=target.entrance!==undefined||target.site!==undefined
+  const tryAt=(x:number,z:number)=>{
+    if(blocked({...s,x,z}))return false
+    s.x=x;s.z=z
+    if(atDoor&&Math.hypot(target.x-x,target.z-z)>1){
+      s.yaw=Math.atan2(target.x-x,z-target.z)
+      s.pitch=Math.atan2(1.14,Math.hypot(target.x-x,target.z-z))
+    }
+    return true
+  }
+  if(atDoor){
+    for(let t=.92;t>=.25;t-=.08)if(tryAt(target.x+(fromX-target.x)*t,target.z+(fromZ-target.z)*t))return
+  }
+  for(let d=1;d<=120;d+=d<16?1:4){
+    for(let j=0;j<24;j++){
+      const a=s.yaw+j*Math.PI/12
+      if(tryAt(fromX-Math.sin(a)*d,fromZ+Math.cos(a)*d))return
+    }
+  }
+}
+
 export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
   const state=initial()
   const scout=height<2
