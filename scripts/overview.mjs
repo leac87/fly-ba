@@ -21,9 +21,10 @@ function paint(region){
   for(let x=i*8-1;x<=i*8+8;x++)for(let z=j*8-1;z<=j*8+8;z++){
     const k=x+'_'+z
     if(!grid.has(k))continue
-    const [buildings,,leaves]=load(k)
+    const [buildings,,leaves,,supplement=[]]=load(k)
     for(const row of buildings)lots.push(row)
     for(const row of leaves)trees.push(row)
+    for(const row of supplement)trees.push(row)
   }
   function path(row,dx=0,dz=0){
     c.beginPath()
