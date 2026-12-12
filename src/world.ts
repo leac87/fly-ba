@@ -118,10 +118,20 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
   const target=document.getElementById('target')!
-  let shadowClock=0,refresh=true
+  let shadowClock=0,refresh=true,closeUp=false
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
     if(stream.update(s))refresh=true
-    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>360||refresh&&time-shadowClock>1.15){
+    const detail=scout&&s.y<54
+    if(closeUp!==detail){
+      closeUp=detail
+      Object.assign(sun.shadow.camera,detail?
+        {left:-111,right:111,top:111,bottom:-111}:
+        {left:-1420,right:1420,top:1060,bottom:-1060})
+      sun.shadow.normalBias=detail?.025:.13
+      sun.shadow.camera.updateProjectionMatrix()
+      snap=true
+    }
+    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>(detail?40:360)||refresh&&time-shadowClock>1.15){
       sun.position.set(s.x-1060,1600,s.z-953)
       sun.target.position.set(s.x,0,s.z)
       renderer.shadowMap.needsUpdate=true
