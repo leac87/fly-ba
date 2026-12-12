@@ -69,7 +69,7 @@ for(const [i,j] of atlas.tiles){
     if(!prev||s.width*s.h>prev.width*prev.h)actual.set(s.site,s)
     if(prev)add(metrics,'additional plates')
   }
-  for(const [x,z,a,w,kind,,id,,h] of rows){
+  for(const [x,z,a,w,kind,,id,,h,,parcel] of rows){
     if(id<0||atlas.redirects[id]!==undefined)continue
     if(seen.has(id))throw Error('duplicate '+id)
     seen.add(id)
@@ -99,13 +99,10 @@ for(const [i,j] of atlas.tiles){
       seated.add(id)
     }
     if(s.brand){add(metrics,'brand-specific');t[2]++}
-    if(s.brand&&rows.length&&/\d/.test(address)){
-      const parcel=rows.find(r=>r[6]===id)?.[10]
-      if(parcel){
-        const key=[s.brand,parcel,simplify(address)].join('/')
-        if(!matchingFaces.has(key))matchingFaces.set(key,[])
-        matchingFaces.get(key).push(id)
-      }
+    if(s.brand&&parcel&&/\d/.test(address)){
+      const key=[s.brand,parcel,simplify(address)].join('/')
+      if(!matchingFaces.has(key))matchingFaces.set(key,[])
+      matchingFaces.get(key).push(id)
     }
     if(source===1){add(metrics,'school');t[3]++}
     if(source>=5){add(metrics,'retail matches');t[4]++}
