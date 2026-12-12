@@ -11,6 +11,9 @@ https://buenosaires.gob.ar/gcaba_historico/noticias/la-ciudad-renovo-casi-el-80-
 https://data.buenosaires.gob.ar/es/dataset/elevacion-terreno
 Ground elevations are interpolated from the GCBA contour layer. Terrain is smoothed and adjusted at structures, playing fields, platforms, the airfield and water. Elevations are illustrative.
 https://data.buenosaires.gob.ar/dataset/veredas
+https://data.buenosaires.gob.ar/dataset/sumideros
+Storm inlets use the five GCBA zones. The game registers the footprints against the sidewalk edges and models representative windows and iron grates. Individual sizes, patterns and materials are approximate.
+https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MIGC-MIGC-454-25-ANX-4.pdf
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
 Residential architecture uses spatially checked parcel codes from Áreas de Protección Histórica, the land-use register and color cues from GCBA's 2017 aerial tiles. A heritage review does not establish that an older building or its finishes survive. Door, garage and balcony designs and their exact placement are illustrative.
 https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica
@@ -139,5 +142,8 @@ Pistas y campos · Tracks, field events, golf holes, the covered paths and the s
 https://www.argentina.gob.ar/predios-nacionales/centro-nacional-de-alto-rendimiento-deportivo-cenard
 https://www.palermo.com.ar/assets/upload/app_noticia/file/618__acdd7a7883e5d1564a7eed1b8ebb9da4.pdf#page=8
 https://buenosaires.gob.ar/gcaba_historico/parque-olimpico-0
+
+Av. Boedo 819–831 uses original artwork and geometry based on the street survey and visual checks in Google Maps Street View from October 2025. No Street View images are included.
+https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.622809,-58.416360&heading=265&pitch=4&fov=75
 
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
