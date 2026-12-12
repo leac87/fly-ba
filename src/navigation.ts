@@ -1,4 +1,4 @@
-import {type Atlas,type Destination} from './atlas.ts'
+import {cityDistance,type Atlas,type Destination} from './atlas.ts'
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 
 export interface Launch {state:State;scout:boolean;destination:Destination}
@@ -10,6 +10,11 @@ export function streetView(target:Destination,data:Atlas){
   if(target.label==='Obelisco')return {x:0,z:-75,yaw:Math.PI,pitch:.17}
   if(target.label==='Estadio Monumental'||target.label==='La Bombonera')
     return {x:target.x,z:target.z,yaw:target.yaw||0,pitch:.115}
+  if(target.entrance&&target.yaw!==undefined){
+    const d=clamp(target.entrance*.85,6,13)
+    const yaw=target.yaw
+    return {x:target.x-Math.sin(yaw)*d,z:target.z+Math.cos(yaw)*d,yaw,pitch:Math.atan2(.85,d)}
+  }
   if(site&&site.length>=10){
     const a=site[8]*.001
     const d=Math.min(13,Math.max(6,site[9]/4*.85))
@@ -39,10 +44,21 @@ export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
   const scout=height<2
   if(scout)Object.assign(state,streetView(target,data),{y:1.75,speed:0,bank:0})
   else{
-    const yaw=target.yaw??(Math.atan2(-target.x,-target.z)||Math.PI)
+    let yaw=target.yaw??(Math.atan2(-target.x,target.z)||Math.PI)
     const distance=height>1000?height*.61:height>400?height*1.12:height*2.09
-    state.x=target.x-Math.sin(yaw)*distance
-    state.z=target.z+Math.cos(yaw)*distance
+    // Near the city limits, turn the approach toward the selected address
+    // from inside the city. The normal return assist remains available.
+    for(const step of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
+      const angle=yaw+step*Math.PI/6
+      state.x=target.x-Math.sin(angle)*distance
+      state.z=target.z+Math.cos(angle)*distance
+      if(cityDistance(data,state.x,state.z)<60){yaw=angle;break}
+      if(step===6){
+        yaw=Math.atan2(target.x+5000,1000-target.z)
+        state.x=target.x-Math.sin(yaw)*distance
+        state.z=target.z+Math.cos(yaw)*distance
+      }
+    }
     state.y=height;state.yaw=yaw;state.pitch=0;state.bank=0
     state.speed=height>=700?50:29
   }
