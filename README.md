@@ -310,6 +310,7 @@ node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs
 pnpm run audit:views
 pnpm run audit:curbs
+pnpm run audit:homes
 pnpm run audit:schools
 pnpm run audit:archives
 pnpm test
@@ -334,6 +335,20 @@ The profiles use quarter metres for height and width, then flags for alignment a
 
 ### Rebuilding terrace locations
 
+To render the residential examples in PowerShell, use the same search names and cameras as the game. The C numbers here label the preview only. The render script writes its contact sheet under `.geo/views`. For a rooftop pass use `ALT=135`, `HORIZON=1` and `RANGE=409` in the process environment.
+
+```powershell
+$env:ADDRESSES='{"C01":"Suarez 61","C02":"Humboldt 665","C03":"Helguera 4775","C04":"Jose Leon Cabezon 3431","C05":"Saladillo 1673","C06":"Marcos Paz 4627","C07":"Alberti 151","C08":"Adolfo P. Carranza 2875","C09":"Nazca 4465","C10":"Pilar 1239","C11":"Jose Marti 2924","C12":"Candido Lopez 5933"}'
+$env:GROUP='houseLevels'
+$env:VIEW_W='480'
+$env:SAMPLES='3'
+$env:TEXTURE_SCALE='1'
+$env:RANGE='106'
+$env:VERIFY_VIEWS='1'
+node --expose-gc scripts/inspect-scenery.mjs
+Remove-Item Env:ADDRESSES, Env:GROUP, Env:VIEW_W, Env:SAMPLES, Env:TEXTURE_SCALE, Env:RANGE, Env:VERIFY_VIEWS
+```
+
 With the same city snapshot and `.geo/areas_gastronomicas_decks.csv`, set `SIGN_REPORT` to `.geo/terrace-fronts.json` for a single run of `pnpm run audit:signs`. This exports the fitted storefronts and the adjusted tree positions for `python scripts/terraces.py`. Clear the variable, run that script, then repeat the sign audit to check door clearances. Keep the raw permit file out of the game. The bundled `src/terraces.json` contains only public site IDs, a numeric source category and coordinates in centimetres along and out from the wall. The categories are 0 for illustrative, 1 for a sidewalk grant, 2 for a mapped outdoor seating tag and 3 for a historic café reference. Review the ID crosswalk and corner segments in `src/notables.ts` when replacing the underlying atlas.
 
 ## Data format
@@ -348,7 +363,7 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
 - `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
-- `index.bin` also stores optional residential hints. Each `homeHints` string has one base-36 digit per original frontage in a sector. Bits 0–1 select no match, historical review or a catalogue entry. Bit 2 records predominant red in nine aerial samples inside the street edge. Bits 3–4 distinguish the usual entry, a side wall, a garage-only side or another entry sharing the garage. `homeLifts` stores sorted pairs of row index and outward centimetres. Recompute all three housing scripts after modifying frontage order, using the same aerial cache, survey rings and catalogue as the wall build. The profiles script can read `.geo/areas-de-proteccion-historica.geojson` from disk or use the GeoJSON link in the [dataset metadata](https://data.buenosaires.gob.ar/api/3/action/package_show?id=areas-proteccion-historica) saved to `.geo/areas-proteccion-historica.json`.
+- `index.bin` also stores optional residential hints. Each `homeHints` string has one base-36 digit per original frontage in a sector. Bits 0–1 select no match, historical review or a catalogue entry. Bit 2 records predominant red in nine aerial samples inside the street edge. Bits 3–4 distinguish the usual entry, a side wall, a garage-only side or another entry sharing the garage. `homeLifts` stores sorted pairs of row index and outward centimetres. Recompute all three housing scripts after modifying frontage order, using the same aerial cache, survey rings and catalogue as the wall build. The profiles script can read `.geo/areas-de-proteccion-historica.geojson` from disk or fetch the [municipal GeoJSON](https://cdn.buenosaires.gob.ar/datosabiertos/datasets/secretaria-de-desarrollo-urbano/areas-proteccion-historica/areas-de-proteccion-historica.geojson) when absent.
 - `walls.bin` follows the order of building sections in each sector. One byte stores use and floor count, followed by two bits of exposure per edge. Unknown classifications keep the procedural fallback.
 - `horizon.bin` supplies three bytes per low-rise sample for angle and dimensions. Its second stream stores a peak, top, base, two palette indexes, corner count and relative quarter-metre coordinates as little-endian signed 16-bit values. Descending peak order keeps upper tiers and bases together across distance cuts.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color. The optional `surface-cck.bin` and `surface-legislatura.bin` store a sharper WebP and one unsigned byte of offset per high-resolution vertex. Add the page offset in centimetres to each value. `python scripts/relief.py --detail` rebuilds those pages. `src/aep.json` stores the airport’s local frame, terminal and hangar outlines, replaced city survey sections, mapped airfield paths and apron polygons.
