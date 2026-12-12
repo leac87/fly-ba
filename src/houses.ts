@@ -43,16 +43,22 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   if(h<1.86)return
   const classic=style==='portico',patio=style==='patio',tiled=style==='chalet'
   const garden=style==='jardin',band=style==='bandas',mosaic=style==='mosaico'
+  // The survey says how many homes and garage bays share a facade. For
+  // details it doesn't record, keep a stable finish that survives revisits.
+  const phase=(Math.imul(Math.round(x*4),16777619)^Math.imul(Math.round(z*4),982451653))>>>0
+  const lightwork=!lobby&&!classic&&phase%7<2
+  const glassGate=!classic&&!patio&&!lobby&&gate>2.27&&(phase>>5&7)===1
+  const pale=phase&64?'#e5ded1':'#c6c8bd'
   const alt=rand()<.5
   const pick=(palette:string[])=>palette[Math.floor(rand()*palette.length)]
   const metal=pick(['#263432','#343535','#474139','#28333b','#30302d'])
   const stone=classic?'#b9a78c':patio?'#9d8e77':lobby?'#777674':alt?'#857972':'#976f58'
   const trim=classic||patio?pick(['#e8d8bd','#ded9c9','#e2cdae']):lobby?'#bcb3a6':alt?'#efe4d1':'#d4cabc'
-  const color=classic?'#cbb69b':tiled?'#e8dec5':patio?pick(['#bcc7bd','#b0b7b2','#c59479','#d5ba93','#e3d3b5','#adbfca']):paint
+  const color=classic?'#cbb69b':tiled?['#e8dec5','#efeadd','#c99c80','#e3d2b3'][phase>>8&3]:patio?pick(['#bcc7bd','#b0b7b2','#c59479','#d5ba93','#e3d3b5','#adbfca']):paint
   const border=w*.5
   const dw=Math.min(gate?w-gate-.93:w-.38,lobby?2.14:garden?1.06:classic?1.35:1.02+rand()*.21)
   const dh=Math.min(h-.36,lobby?2.77:classic?3.24:patio?2.79:2.28+rand()*.18)
-  const central=!garden&&!gate&&w>=6.54&&(lobby||classic&&rand()<.33)
+  const central=!garden&&!gate&&w>=6.54&&(lobby||classic&&rand()<.33||!classic&&(phase>>8&7)<(multi?2:3))
   const entry=central?0:-border+dw*.5+Math.min(.46,(w-dw)*.28)
   const garage=border-gate*.5-.21
   const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,rand()<.51?1:-1)
@@ -79,14 +85,23 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
       block(u,1.42,v+.03,.048,.059,.025,'#b6a480')
     }
   }
-  const gateFinish:Finish=classic||patio?'porton':tiled||style==='ladrillo'?'cochera':'listones'
+  const gateFinish:Finish=glassGate||classic||patio?'porton':lightwork?'metal':
+    (phase>>9&7)===1?'shutter':tiled||style==='ladrillo'?'cochera':'listones'
   const makeGarage=(high:number)=>{
     if(!gate)return
     access.reserve(x+side*garage*dx,z+side*garage*dz,dx,dz,gate)
     block(garage,high*.5+.144,.18,gate,high,.119,metal)
     const bays=gate>4.72?2:1
     for(let i=0;i<bays;i++){
-      face(garage+gate*((i+.5)/bays-.5),high*.5+.144,.249,gate/bays-.082,high-.086,gateFinish,alt||i>0)
+      const center=garage+gate*((i+.5)/bays-.5)
+      face(center,high*.5+.144,.249,gate/bays-.082,high-.086,gateFinish,lightwork||alt||i>0)
+      if(glassGate){
+        for(let j=0;j<=4;j++)block(center+gate/bays*(j/4-.5),high*.5+.144,.283,.064,high,.056,pale)
+        for(const y of [.24,.69,high+.095])block(center,y,.283,gate/bays,.079,.058,pale)
+      }else if(gateFinish==='metal'){
+        block(center,high-.138,.269,gate/bays-.17,.264,.029,'#394749')
+        for(let j=-3;j<=3;j++)block(center+j*gate/bays*.123,high-.138,.29,.038,.266,.049,pale)
+      }
     }
     block(garage,high+.166,.264,gate+.13,.117,.31,stone)
     block(garage,.145,.343,gate,.069,.67,'#a39789')
@@ -117,7 +132,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     return
   }
   block(0,h*.5,.043,w,h-.024,.183,color)
-  if(classic||lobby||style==='ladrillo'){
+  if(classic||lobby||style==='ladrillo'||tiled&&(phase>>8&3)===2){
     coating(-border,border,h*.5,h-.042,.142,classic?'simil':lobby?'tiles':'brick')
   }
   const base=classic?.73:patio?.61:mosaic?.92:band?.41:.53
@@ -166,6 +181,13 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     }
   }
   block(entry,top+.044,.246,dw+.274,.123,.286,trim)
+  if(!classic&&!band&&!lobby&&!tiled&&w>3.25&&top<h-.19&&(central||phase%4===1)){
+    // Shallow folded awning with a rolled edge and two wall brackets.
+    const span=dw+Math.min(.57,entry*2+w-dw-.091)
+    block(entry,top+.042,.534,span,.067,.852,alt?stone:pale,.243)
+    block(entry,top-.058,.938,span,.074,.06,metal)
+    for(const sign of [-1,1])block(entry+sign*span*.421,top-.191,.481,.043,.053,.633,metal,-.624)
+  }
   const info=entry+dw*.5+.32
   if(info<border-.19&&(!gate||info<garage-gate*.5-.177)){
     plate(info,Math.min(1.92,h-.29),.177)
@@ -207,11 +229,23 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
         if(classic)block(u,low+wh+.061,.434,.156,.244,.157,stone)
       }else if(band)block(u,low+wh,.292,width+.162,.156,.446,trim)
       // Low iron guards with a projecting sill. The transom remains open.
-      const guard=wh*(classic?.386:patio?.607:.89)
+      const guard=wh*(classic?.386:patio&&!lightwork?.607:lightwork?.955:.89)
       const bars=Math.min(13,Math.max(3,Math.floor(width/.192)))
-      for(let j=0;j<bars;j++)block(u+width*((j+.5)/bars-.5),low+guard*.5,.389,.032,guard,.04,metal)
-      block(u,low+guard,.391,width+.079,.051,.071,metal)
-      block(u,low+guard*.8,.391,width+.021,.028,.046,metal)
+      const iron=lightwork?pale:metal
+      if(!classic&&!patio&&(phase>>13&3)===0){
+        for(let j=0;j<=6;j++)block(u,low+guard*j/6,.391,width,.041,.054,iron)
+        for(const s of [-1,0,1])block(u+s*width*.498,low+guard*.5,.386,.043,guard,.057,iron)
+      }else{
+        for(let j=0;j<bars;j++)block(u+width*((j+.5)/bars-.5),low+guard*.5,.389,.032,guard,.04,iron)
+        block(u,low+guard,.391,width+.079,.051,.071,iron)
+        block(u,low+guard*(lightwork?.47:.8),.391,width+.021,.028,.046,iron)
+      }
+      if(!classic&&width>1.012&&(phase>>15&7)===2){
+        const roll=wh*(.42+.18*(i%3))
+        block(u,low+wh-roll*.5,.312,width-.052,roll,.035,pale)
+        for(let j=.081;j<roll;j+=.081)block(u,low+wh-j,.334,width-.051,.013,.016,'#948e82')
+        block(u,low+wh-roll,.335,width-.038,.045,.046,trim)
+      }
       if(width>1.16&&rand()<.29){
         const pot=rand()<.5?'#b26849':'#82604d'
         block(u,low+.139,.5,width*.66,.187,.199,pot)
