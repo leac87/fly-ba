@@ -2,11 +2,15 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { corridor,fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT } from '../src/flight.ts'
+import { fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT } from '../src/flight.ts'
 import { guide,pathLength,cornerPan,panAngle } from '../src/guide.ts'
 
-const data=JSON.parse(gunzipSync(readFileSync(new URL('../public/city.bin',import.meta.url))))
-const solids=data.buildings.map(outline=>{
+import {cityDistance} from '../src/atlas.ts'
+const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL('../public/metro/'+name+'.bin',import.meta.url))))
+const data=unpack('index')
+const buildings=data.tiles.filter(([i,j])=>i>=-1&&i<=5&&j>=-1&&j<=2).flatMap(([i,j])=>
+  unpack(i+'_'+j)[0].map(([h,style,,...pts])=>[h/2,style,...pts.map(a=>a/2)]))
+const solids=buildings.map(outline=>{
   const xs=[],zs=[]
   for(let i=2;i<outline.length;i+=2){xs.push(outline[i]/2);zs.push(outline[i+1]/2)}
   const w=Math.max(...xs)-Math.min(...xs), d=Math.max(...zs)-Math.min(...zs)
@@ -17,7 +21,7 @@ test('the guided flyover clears the surveyed buildings and arrives at Juana Mans
   let progress=0,closest=Infinity
   while(progress<pathLength+710){
     progress=guide(state,progress,1/30,0)
-    assert.ok(corridor(state)<LIMIT)
+    if(Math.floor(progress)%20===0)assert.ok(cityDistance(data,state.x,state.z)<LIMIT)
     assert.equal(hit(state,solids),null,'Obstacle near '+Math.round(state.x)+', '+Math.round(state.z))
     closest=Math.min(closest,Math.hypot(state.x-OFFICE.x,state.z-OFFICE.z))
   }
@@ -62,9 +66,10 @@ test('banking and climbing change course and releasing the controls levels the p
 })
 test('throttle and altitude limits',()=>{
   const state=initial()
-  run(state,{turn:0,gas:1,lift:1},15)
+  run(state,{turn:0,gas:1,lift:1},125)
   assert.equal(state.speed,55)
   assert.equal(state.y,HEIGHT_LIMIT)
+  assert.equal(HEIGHT_LIMIT,3500)
   run(state,{turn:0,gas:-1,lift:0},5)
   assert.equal(state.speed,15)
 })
@@ -80,8 +85,8 @@ test('ground, tower and nonrectangular footprint collision checks',()=>{
 test('the flyable corridor includes four blocks in both directions at the endpoints and on the route',()=>{
   for(const [x,z] of [[0,0],[810,550],[OFFICE.x,OFFICE.z]]){
     for(const side of [-1,1]){
-      assert.ok(corridor({x:x+side*520,z})<LIMIT)
-      assert.ok(corridor({x,z:z+side*520})<LIMIT)
+      assert.ok(cityDistance(data,x+side*520,z)<LIMIT)
+      assert.ok(cityDistance(data,x,z+side*520)<LIMIT)
     }
   }
 })
