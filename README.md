@@ -66,6 +66,16 @@ Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensai
 
 Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,141 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
 
+## Comercios
+
+Press **F**, choose **All** and select **Comercios** for one shop in each of the 48 barrios. Try **Farmacias Caballito**, **Kioscos Palermo Santa Fe**, **Supermercados Riobamba 1014** or **Comercios Corrientes 1974**. Select a result and choose **Explore at street level**. Reopen **F** to return to your results.
+
+Look for the paired arches and online pickup panel on Riobamba, the neighboring grocers on Corrientes and the drinks fridges on Santa Fe. [See sixteen street views](Locales.png) or follow the [first](Comercios-A.png) and [second](Comercios-B.png) halves of the route.
+
+The [street audit](STOREFRONTS.md) counts 10,358 grocery, pharmacy and kiosco windows with 3,091 named locations. The game interprets the remaining surveyed uses with trade signs and illustrations. Businesses with an explicit upper-floor address can use a shared entrance with a lobby plaque. We combined 34 duplicate branch listings on contiguous parts of the same wall. The original IDs still resolve to the shared entrance.
+
+Street View comparisons include [Farmacity, Cabildo 1848](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.564599%2C-58.454614&heading=235&pitch=2&fov=85), [Farmacity, Corrientes 3202](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604069%2C-58.410554&heading=221&pitch=2&fov=85), [Día, Riobamba 1014](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.597097%2C-58.394754&heading=294&pitch=2&fov=85), [Día, Santa Fe 4550](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.579062%2C-58.424907&heading=235&pitch=2&fov=85), [Carrefour Express and Día, Corrientes 1974–1978](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604525%2C-58.394769&heading=177&pitch=2&fov=85), [El Jevi, Santa Fe 5064](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.576806%2C-58.431190&heading=200&pitch=2&fov=85). These are dated visual references. The game draws its own signs, stock and interiors. Other branches share illustrated designs, and the survey sometimes places a door or shop on an estimated wall.
+
 ## Puestos de flores y diarios
 
 Press **F**, select **All** and search for **Puestos**. These [20 street views](Puestos-views.png) include the flower counter in Palermo (**FL09**), the newsstand in San Telmo (**PD06**) and a kiosk near McDonald’s in Almagro (**PD09**). Try **Puestos de flores**, **Canillitas** or **Puestos de diarios Recoleta**. [Compare the earlier models](Kiosk-upgrade-views.png).
@@ -116,7 +126,7 @@ A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers
 
 The selection matches 74 entries from the [city’s cultural spaces register](https://data.buenosaires.gob.ar/dataset/espacios-culturales) to existing locations. Café Tortoni keeps its dedicated model. The other 73 use a new family of fronts with individual names and palettes, shared interiors and selected custom details. Lettering, colors, window divisions and furniture are artistic interpretations. The records span different years. See the [city guide to bares notables](https://turismo.buenosaires.gob.ar/es/article/bares-notables) for background.
 
-The city has 4,707 outdoor tables at 2,123 game locations in all 48 barrios. Of these locations, 584 match [OpenStreetMap](https://www.openstreetmap.org/copyright) outdoor seating tags, 298 match an address with a [sidewalk dining permit](https://data.buenosaires.gob.ar/dataset/permisos-uso-espacio-publico-area-gastronomica) covering December 12, 2026 and five use historic café references. The remaining 1,236 are illustrative café, bar and ice cream terraces. Furniture is placed on mapped sidewalks with space for the door, trees, fixed kiosks and a walking path. Exact seating, patrons, parked vehicles and the continued operation of each establishment are unverified.
+The city has 4,701 outdoor tables at 2,121 game locations in all 48 barrios. Of these locations, 583 match [OpenStreetMap](https://www.openstreetmap.org/copyright) outdoor seating tags, 298 match an address with a [sidewalk dining permit](https://data.buenosaires.gob.ar/dataset/permisos-uso-espacio-publico-area-gastronomica) covering December 12, 2026 and five use historic café references. The remaining 1,235 are illustrative café, bar and ice cream terraces. Furniture is placed on mapped sidewalks with space for the door, trees, fixed kiosks and a walking path. Exact seating, patrons, parked vehicles and the continued operation of each establishment are unverified.
 
 ## Calesitas and neighborhood parks
 
@@ -206,7 +216,7 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 47,129 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 47,095 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
@@ -216,7 +226,7 @@ In the 48 barrios, the game draws 215,899 pedestrian entrances from 254,242 hous
 
 The [heritage dataset](https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica) and municipal catalogue identify 10,395 housing fronts with catalogue matches. Another 109,476 match parcels flagged for review under [Ley 3056](https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188). These are historical design cues. They do not establish current legal status, age or appearance. A [municipal case study](https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2) informed the simulated stone, ironwork and carved trim. Red tones in the 2017 aerial survey suggest tiled details for 21,589 fronts. These hints overlap the other groups. About 142,000 upper wall segments match a nearby residential frontage by direction, depth and extent. Unmatched walls use the building’s usual finish.
 
-There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,619 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,585 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. See [Escuelas por barrio](#escuelas-por-barrio) for additional school searches.
 
@@ -234,7 +244,7 @@ Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustra
 
 Press **H** at a school entrance to compare the model with the parcel photographs. At 900 × 570 pixels and above the game stays visible alongside the archive panel. Smaller screens show the photographs in a dialog. Use the arrows to browse the available dates. Escape returns to the same viewpoint.
 
-The archive check covers 43,619 named launch points. Of those, 43,590 have a parcel code, 27 have an external Street View option and the two museum ships open to their dockside views. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
+The archive check covers 43,585 named launch points. Of those, 43,556 have a parcel code, 27 have an external Street View option and the two museum ships open to their dockside views. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
 
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
@@ -276,7 +286,7 @@ People on the sidewalks and quays have varied clothing, postures and accessories
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
-The 43,619 placement records produce 43,422 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
+The 43,585 placement records produce 43,376 named signs in the regular street layer. The other three municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
 
 Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/el-ucraniano-que-puso-heavy-metal-en-su-kiosco-de-buenos-aires-y-construyo-un-icono-de-la-ciudad_188051), [Ugi’s](https://www.vice.com/en/article/an-argentinian-pizza-chain-thrives-by-degrading-its-customers-and-itself-on-the-internet/), [Le Blé](https://www.tripadvisor.in/Restaurant_Review-g312741-d8665248-Reviews-Le_Ble-Buenos_Aires_Capital_Federal_District.html), [SportClub](https://puntoclick.com.ar/empresa/sportclub-colegiales) and [Banco Credicoop](https://www.cronista.com/informacion-gral/banco-credicoop-lanza-lineas-de-credito-para-proyectos-de-eficiencia-energetica/). The lettering is drawn by the game. A chain design is shared across its locations. These references do not establish the current appearance of every branch.
 
@@ -350,6 +360,7 @@ python scripts/home_returns.py
 python scripts/waterfront.py
 python scripts/port_yards.py
 python scripts/corners.py
+node --experimental-strip-types scripts/branch-joins.mjs --apply
 node --experimental-strip-types scripts/corner-guide.mjs
 node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs

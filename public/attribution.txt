@@ -111,4 +111,12 @@ McDonald's at Dique 3 has both an avenue and a dock frontage. The scene combines
 https://www.totalmedios.com/nota/19248/mcdonalds-inauguro-un-nuevo-local-en-puerto-madero
 https://buscatuescuela.buenosaires.gob.ar/establecimientos/show-establecimientos/2521
 
+Visual references for Comercios (Google Maps Street View). The game uses original artwork and does not include panorama images.
+Farmacity, Cabildo 1848 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.564599%2C-58.454614&heading=235&pitch=2&fov=85
+Farmacity, Corrientes 3202 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604069%2C-58.410554&heading=221&pitch=2&fov=85
+Día, Riobamba 1014 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.597097%2C-58.394754&heading=294&pitch=2&fov=85
+Día, Santa Fe 4550 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.579062%2C-58.424907&heading=235&pitch=2&fov=85
+Carrefour Express and Día, Corrientes 1974–1978 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604525%2C-58.394769&heading=177&pitch=2&fov=85
+El Jevi, Santa Fe 5064 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.576806%2C-58.431190&heading=200&pitch=2&fov=85
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
