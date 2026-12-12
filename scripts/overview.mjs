@@ -6,6 +6,7 @@ import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {roofPaint,roofShape} from '../src/roof-profile.ts'
 import {courtyardColors,walkCourts} from '../src/patio-data.ts'
+import {halls} from '../src/olympic-park.ts'
 
 const root=process.env.FLY_OUTPUT||join('public','metro'),dest=join(root,'overview')
 mkdirSync(dest,{recursive:true})
@@ -116,11 +117,12 @@ function paint(region){
     }
   }
   for(const [h,,, ...p] of Object.values(atlas.basins||{}))if(h)polygon(p,'#45afbd')
-  // The custom aquatic centre remains visible when the far ground fades in.
-  c.save()
-  c.translate(-5976.8,7282.2);c.rotate(-.1045)
-  c.fillStyle='#9cb4c0';c.fillRect(-65,-32.5,130,65)
-  c.restore()
+  for(const [x,z,a,w,d] of [[-5976.8,7282.2,.1045,130,65],...halls]){
+    c.save()
+    c.translate(x,z);c.rotate(-a)
+    c.fillStyle='#9cb4c0';c.fillRect(-w/2,-d/2,w,d)
+    c.restore()
+  }
   c.fillStyle='#21313b66'
   for(const [u,v,h] of trees){
     c.beginPath();c.arc(u/2+h*.47,v/2+h*.41,Math.min(6,1+h*.23),0,Math.PI*2);c.fill()

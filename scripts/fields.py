@@ -137,6 +137,13 @@ def golf(atlas,ways,pts):
             pin=sh.Point(w[-1])
             tee=sh.Point(w[0])
             assert any(t.get('golf')=='pin' and pin.distance(sh.Point(pos))<.1 for t,pos in pts.values())
+            # Palermo hole 1 (way 953045250) ends on its named tee.
+            # The opposite end is inside green 1561770976, by the second tee.
+            if (j==1109 and any(g.contains(tee) for g in shapes[1])
+                    and any(g.distance(pin)<2 for g in shapes[2])):
+                w=w[::-1]
+                pin,tee=tee,pin
+                counts['reoriented']+=1
             pins.append([round(v*4) for v in w[-1]])
             u=np.array(w[-1])-np.array(w[-2]);u/=np.linalg.norm(u)
             v=np.array([-u[1],u[0]])
@@ -165,10 +172,12 @@ def golf(atlas,ways,pts):
         water=[poly(p,.5) for t,s,n,*p in atlas['areas'] if t=='water' and len(p)>=6 and lot.intersects(poly(p,.5))]
         built=[q for q,*_ in neighbours(lot)]
         safe=lot.buffer(-.41).difference(sh.union_all(water+built).buffer(.94))
+        teeRoom=safe.difference(sh.union_all(shapes[1]).buffer(.8))
         surfaces=[]
         for kind,rows in sorted(shapes.items()):
             for g in rows:
-                for piece in sh.get_parts(snap(g.buffer(0).intersection(safe).simplify(.21))):
+                limit=teeRoom if kind==2 else safe
+                for piece in sh.get_parts(snap(g.buffer(0).intersection(limit).simplify(.21))):
                     if piece.geom_type!='Polygon' or piece.area<2:continue
                     counts[kind]+=1
                     surfaces.append([kind,shape(piece),*[shape(h) for h in [sh.Polygon(r) for r in piece.interiors]]])
