@@ -8,8 +8,6 @@ def collect():
     for site in sites:
         anchor=sh.Point(site['x'],site['z'])
         p=shape(site['ring'],4).buffer(8) if 'ring' in site else anchor.buffer(95)
-        if site['id']=='L17':p=anchor.buffer(1280)
-        if site['id']=='L28':p=anchor.buffer(425)
         if site['id']=='L07':p=anchor.buffer(154)
         if site['id']=='L06':p=anchor.buffer(340)
         polys.append(p)
