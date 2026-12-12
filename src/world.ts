@@ -24,6 +24,9 @@ import {Batch,random} from './shapes'
 import {airplane} from './plane'
 import {OFFICE,approach,initial,type State,type Solid} from './flight'
 
+// Keep the original metres per shadow texel over the nearby blocks.
+const flightShadow={left:-710,right:710,top:530,bottom:-530}
+const streetShadow={left:-111,right:111,top:111,bottom:-111}
 function atmosphere(scene:T.Scene){
   const sky=new T.Group()
   const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
@@ -84,8 +87,8 @@ function atmosphere(scene:T.Scene){
   sun.target.position.set(800,0,305)
   scene.add(sun.target)
   sun.castShadow=true
-  sun.shadow.mapSize.set(4096,4096)
-  Object.assign(sun.shadow.camera,{near:10,far:4040,left:-1420,right:1420,top:1060,bottom:-1060})
+  sun.shadow.mapSize.set(2048,2048)
+  Object.assign(sun.shadow.camera,{near:10,far:4040,...flightShadow})
   sun.shadow.bias=-0.000046
   sun.shadow.normalBias=0.13
   sun.shadow.camera.updateProjectionMatrix()
@@ -123,7 +126,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const buildings=structures(city,solids,batch.cuts)
   heritage(city,batch,solids)
   belgrano(city,solids,batch)
-  const survey=surveyMeshes(city,reliefs)
+  const survey=surveyMeshes(city,reliefs,renderer)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const flow=motorwayTraffic(city,data,vehicleModel)
@@ -148,7 +151,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   // tiles load. Otherwise a turn can block on a new shader mid-flight.
   const programs=renderer.compileAsync(scene,camera)
   async function warm(s:State){
-    await Promise.all([programs,stream.warm(s)])
+    await Promise.all([programs,survey.ready,stream.warm(s)])
   }
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
@@ -172,14 +175,16 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const detail=scout&&s.y<54
     if(closeUp!==detail){
       closeUp=detail
-      Object.assign(sun.shadow.camera,detail?
-        {left:-111,right:111,top:111,bottom:-111}:
-        {left:-1420,right:1420,top:1060,bottom:-1060})
+      const resolution=detail?4096:2048
+      sun.shadow.map?.dispose()
+      sun.shadow.map=null
+      sun.shadow.mapSize.set(resolution,resolution)
+      Object.assign(sun.shadow.camera,detail?streetShadow:flightShadow)
       sun.shadow.normalBias=detail?.025:.13
       sun.shadow.camera.updateProjectionMatrix()
       snap=true
     }
-    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>(detail?40:360)||refresh&&time-shadowClock>1.15){
+    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>(detail?40:155)||refresh&&time-shadowClock>(detail?1.15:2.5)){
       sun.position.set(s.x-1060,1600+h,s.z-953)
       sun.target.position.set(s.x,h,s.z)
       renderer.shadowMap.needsUpdate=true

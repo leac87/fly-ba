@@ -40,12 +40,20 @@ export function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
     return mesh
 }
 
-export function surveyMeshes(group:T.Group,records:Relief[]){
+export function surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRenderer){
+  const uploads:Promise<void>[]=[]
   const loader=new T.TextureLoader()
   const updates:((position:T.Vector3,direction:T.Vector3)=>void)[]=[]
   const direction=new T.Vector3()
   for(const item of records){
-    const map=loader.load('data:image/webp;base64,'+item.map)
+    // Decode the eight shared maps before flight. A texture first seen in
+    // a bank would otherwise block that frame on image decode and upload.
+    const map=new T.Texture()
+    uploads.push(loader.loadAsync('data:image/webp;base64,'+item.map).then(source=>{
+      map.image=source.image
+      map.needsUpdate=true
+      renderer.initTexture(map)
+    }))
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=4
     const material=new T.MeshBasicMaterial({map,alphaTest:.42,side:T.DoubleSide})
@@ -100,11 +108,12 @@ export function surveyMeshes(group:T.Group,records:Relief[]){
     group.add(lod)
   }
   const local=new T.Vector3()
-  return (camera:T.Camera,terrainHeight=0)=>{
+  function update(camera:T.Camera,terrainHeight=0){
     local.copy(camera.position)
     local.y-=terrainHeight
     camera.getWorldDirection(direction)
     for(const update of updates)update(local,direction)
   }
+  return Object.assign(update,{ready:Promise.all(uploads)})
 }
 

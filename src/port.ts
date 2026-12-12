@@ -52,6 +52,6 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
     }
     body(0,0,43,width,1.58)
   }
-  furniture.mount(group,true,true,480)
+  furniture.mount(group)
   return tide
 }

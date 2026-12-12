@@ -146,7 +146,7 @@ export class Batch {
     }
     this.packs.forEach((materials,geom)=>materials.forEach((pack,mat)=>{
       const {matrices,colors,casting}=pack
-      if(cellSize&&colors.length>=3*650){
+      if(cellSize&&colors.length>=3*9000){
         mountCells(parent,geom,mat,pack,cellSize,shadow&&casting,receive)
         return
       }
