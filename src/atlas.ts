@@ -149,6 +149,29 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [1614,1122,-.84,-.51,114,"Dique 2 · Azucena Villaflor"],
   [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"]
 ]
+// Sight lines across the escarpment and the southern slopes. Show the
+// change over 100 m along the direction of view, using the actual game grid.
+const inclines:[number,number,number,number,string][]=[
+  [978.99,-27.45,-1.5987,0.034,'Av. Corrientes 300'],
+  [-514.43,-1735.28,0.866,-0.067,'Av. Callao 1900'],
+  [-96,-1588.89,-2.6894,0.034,'Libertad 1500'],
+  [-5295.5,-4389.32,0.7299,-0.067,'Av. Federico Lacroze 1900'],
+  [-5480.58,-4652.33,0.9948,-0.067,'Zabala 1700'],
+  [-5818.59,-5040.23,-2.148,0.034,'La Pampa 1700'],
+  [1131,2049.87,-1.5784,0.034,'Av. San Juan 200'],
+  [-7562.15,3484.31,-2.2306,-0.067,'Gregorio de Laferrere 2800']
+]
+export function gradeViews(data:Atlas){
+  const ground=data.elevation
+  return inclines.map(([x,z,yaw,pitch,label],i)=>{
+    const id='G'+String(i+1).padStart(2,'0')
+    const grade=ground?ground.height(x+100*Math.sin(yaw),z-100*Math.cos(yaw))-ground.height(x,z):0
+    const note=id+(ground?' · '+(grade>0?'Sube ':'Baja ')+Math.abs(grade).toFixed(1)+' m en 100 m':' · Pendientes')
+    const item:Destination={lookout:id,x,z,eye:1.75,yaw,label,view:[x,z,yaw,pitch],note}
+    return {id,item}
+  })
+}
+
 export const terminalViews: {id:string;item:Destination}[]=[
   {id:'T26F',item:{x:-55.2,z:2681.4,yaw:2.991,eye:1.75,lookout:'T26F',
     label:'Constitución · Av. Brasil',note:'T26F · Fachada de la estación',view:[-62.63,2639.48,2.991,.248]}},
@@ -455,6 +478,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^(?:barrancas y pendientes|pendientes|cuestas|desniveles|slopes|terrain)$/.test(q))return gradeViews(data).map(p=>p.item)
+    const grade=q.match(/^g0?([1-8])$/)
+    if(grade)return [gradeViews(data)[Number(grade[1])-1].item]
     if(/^(?:estaciones de tren|trenes|trains|railways)$/.test(q))return trainStations
     if(/^(?:terminales|terminales de tren|fachadas ferroviarias|estaciones historicas)$/.test(q))return terminalViews.map(p=>p.item)
     if(/^(?:t26f|(?:estacion )?(?:plaza )?constitucion (?:frente|fachada|brasil))$/.test(q))return [terminalViews[0].item]
