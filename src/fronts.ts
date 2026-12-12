@@ -39,6 +39,7 @@ import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {discSigns,localProfile} from './local-shops'
 import {fitStore,recoletaCafe} from './local-fronts'
 import {charcasDoors} from './charcas'
+import {bakeryReturns,danielCorner} from './shop-corners'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {shopJoinery} from './shop-joinery'
@@ -357,6 +358,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     // Purpose-built campuses and portals keep their directory records.
     if(site===867||site===25276||site===22204||site===14933)continue
     const record=atlas.places[site]
+    if(smp==='5-016-033B'&&site<0&&road===754&&x4===-2930)continue
     if(record&&atlas.port&&floatingMuseum(record))continue
     const place=record&&activeListing(record)?record:undefined
     if(place&&interiorLocation(place))continue
@@ -406,6 +408,12 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a),
         (u,y,v,r,h,tint)=>b.column(x+u*dx-v*dz,y,z+u*dz+v*dx,r,h,tint))
     }
+    if(site===13886&&smp==='15-128-034A'){
+      danielCorner(b,signs,displays,x,z,a,w)
+      patio()
+      continue
+    }
+    if(site===9969&&smp==='5-016-033B')bakeryReturns(b,signs,displays)
     const bar=notable.get(site<0?(returns.get(x4+'/'+z4)??-1):site)
     if(bar&&bar[0]!==1859&&!occupants){
       const doorX=cafeFront(bar,site<0,w,h,!h4,block,

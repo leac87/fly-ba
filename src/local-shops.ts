@@ -104,6 +104,11 @@ export function roundShop(c:Ctx,id:string,x:number,y:number){
 }
 
 export function localPanel(c:Ctx,id:string,width:number,site?:number){
+  if(id==='pan'){
+    const {word}=paint(c)
+    ;['pan','del','nuestro'].forEach((s,i)=>word(s,width/2,17+i*15,18,width-9,white,script,'italic'))
+    return true
+  }
   if(id==='charcasGlass'){
     const {word,box,dot}=paint(c)
     c.save()
