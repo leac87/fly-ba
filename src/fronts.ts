@@ -231,7 +231,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
           }else{
             const entry=k===Math.floor(count/2)
             const doorPanel=entry&&count>1&&inventory!=='lounge'
-            const display=doorPanel?'lobby':inventory
+            const display=doorPanel?'aisle':inventory
             face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,(k%2===0)!==(site%3===0))
             block(u,.264,.291,bay-.21,.201,.081,base)
             block(u,glassH-.047,.301,bay-.29,.041,.087,'#efc682')
@@ -251,7 +251,8 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       block(0,sy,.39,signWidth+.05,.97,.31,base)
       block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
       block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
-      if(door>0&&w>3.4)sign(w/2-.285,1.91,.389,.44,.23,String(door),'#223343','#faf6eb')
+      const posted=atlas.posted?.[site]??door
+      if(posted>0&&w>3.4)sign(w/2-.325,1.91,.531,.463,.24,String(posted),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
