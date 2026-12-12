@@ -109,8 +109,8 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   s.bank = approach(s.bank, turn*bankLimit, 4.4+response,dt)
   s.pitch = approach(s.pitch, lift*pitchLimit, 3.2+response,dt)
   const speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
-  // Only the automatic turn home needs to bleed off excess speed.
-  s.speed=returning ? Math.min(speed,Math.max(cruiseLimit,s.speed-32*dt)) : speed
+  // Keep enough speed to get back inside the map even when braking mid-climb.
+  s.speed=returning ? clamp(speed,minTurnSpeed,Math.max(cruiseLimit,s.speed-32*dt)) : speed
   s.yaw += (9.81*Math.tan(s.bank)/Math.max(s.speed,minTurnSpeed) + s.bank*rudder) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed
