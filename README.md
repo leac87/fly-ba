@@ -66,6 +66,16 @@ Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensai
 
 Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,141 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
 
+## Tejados
+
+Press **F**, choose **All → Tejados** and open a view above one of [16 addresses](TEJADOS.md). Select **Street view** for the same house from the sidewalk. Reopen **F** and select **Above the block** to return. Try **J01** in Saavedra, **J02** in Villa Devoto, **J12** in Villa Luro or **Tejados calle** to start on foot. Use **Q** and **E** to descend and rise.
+
+[Compare four blocks before and after](Tejados-comparacion.html) · [Look down at the rooftops](Tejados.png) · [Stand outside the houses](Tejados-calle.png)
+
+The [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea) contributes individual color estimates for 492,377 building sections. For 3,949 low-rise sections, a strong terracotta signal across the footprint suggests a tiled roof. The game fits hipped roofs to the surveyed outline, including valleys at recessed corners. The survey supplies the wall volume. Roof slopes, the additional rise of up to 2.15 m and the roof finishes are estimates. A red terrace can be mistaken for tile. Tiny or obscured sections keep their coarser color sample.
+
+The game also shows 84,903 open surfaces on 79,559 housing parcels after subtracting buildings and excluding the street approaches. Green patches suggest 15,795 gardens. The 51,277 dividing wall segments follow shared parcel boundaries. Their height, material, planting and the appearance of the remaining patios are illustrative. Large trees and custom landmarks can suppress details. These are historical survey estimates.
+
 ## Comercios
 
 Press **F**, choose **All** and select **Comercios** for one shop in each of the 48 barrios. Try **Farmacias Caballito**, **Kioscos Palermo Santa Fe**, **Supermercados Riobamba 1014** or **Comercios Corrientes 1974**. Select a result and choose **Explore at street level**. Reopen **F** to return to your results.
@@ -226,7 +236,7 @@ In the 48 barrios, the game draws 215,899 pedestrian entrances from 254,242 hous
 
 The [heritage dataset](https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica) and municipal catalogue identify 10,395 housing fronts with catalogue matches. Another 109,476 match parcels flagged for review under [Ley 3056](https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188). These are historical design cues. They do not establish current legal status, age or appearance. A [municipal case study](https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2) informed the simulated stone, ironwork and carved trim. Red tones in the 2017 aerial survey suggest tiled details for 21,589 fronts. These hints overlap the other groups. About 142,000 upper wall segments match a nearby residential frontage by direction, depth and extent. Unmatched walls use the building’s usual finish.
 
-There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,585 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,172 frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 43,585 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. See [Escuelas por barrio](#escuelas-por-barrio) for additional school searches.
 
@@ -263,6 +273,7 @@ pnpm test
 pnpm run audit:views
 pnpm run audit:curbs
 pnpm run audit:homes
+pnpm run audit:roofs
 pnpm run audit:schools
 pnpm run audit:archives
 pnpm run audit:subte
@@ -293,6 +304,8 @@ Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/
 The [cadastral parcels](https://data.buenosaires.gob.ar/dataset/parcelas) and the land-use survey constrain 225 service forecourts. There are 189 linked directory records, including 22 with no station brand, plus 36 survey-only sites. The canopy dimensions, pump lanes, graphics and shop placement are estimates. The local detail layer opens 370 low building sections that would seal off the canopies. Distant tiles retain the original survey massing.
 
 ## Rebuilding the survey
+
+Install [py_straight_skeleton 0.1.0](https://pypi.org/project/py_straight_skeleton/) for the roof geometry pass. It runs during preparation only.
 
 This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, pyproj, osmium, OSQP 1.x and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
 
@@ -371,6 +384,11 @@ node --experimental-strip-types scripts/subte-guide.mjs
 python scripts/terrain.py
 python scripts/terrain-audit.py
 node scripts/distant-exclude.mjs
+python scripts/roof_survey.py
+python scripts/patios.py --register
+python scripts/patios.py
+node --experimental-strip-types scripts/patio-edges.mjs --apply
+pnpm run audit:roofs
 python scripts/horizon.py
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
@@ -420,6 +438,9 @@ Remove-Item Env:ADDRESSES, Env:GROUP, Env:VIEW_W, Env:SAMPLES, Env:TEXTURE_SCALE
 With the same city snapshot and `.geo/areas_gastronomicas_decks.csv`, set `SIGN_REPORT` to `.geo/terrace-fronts.json` for a single run of `pnpm run audit:signs`. This exports the fitted storefronts and the adjusted tree positions for `python scripts/terraces.py`. Clear the variable, run that script, then repeat the sign audit to check door clearances. Keep the raw permit file out of the game. The bundled `src/terraces.json` contains only public site IDs, a numeric source category and coordinates in centimetres along and out from the wall. The categories are 0 for illustrative, 1 for a sidewalk grant, 2 for a mapped outdoor seating tag and 3 for a historic café reference. Review the ID crosswalk and corner segments in `src/notables.ts` when replacing the underlying atlas.
 
 ## Data format
+
+- `rooftops.bin` follows the footprint order in each sector. Bits 0 through 4 select a paint color and bits 5 and 6 select a slope estimate. The additional ridge vertices are millimetre offsets from the first surveyed corner. Facets start on a wall edge.
+- `patios.bin` stores signed 16-bit coordinates in 5 cm increments relative to the sector origin. Each header stores the point count in the low byte and feature class in the high byte. Class 0 is a dividing wall, 1–7 are surfaces and 8–9 are planting points.
 
 - `plazas.bin` stores park and sports features keyed by 384 m sectors. Each row starts with its type, quarter-metre X and Z and angle in milliradians. Court dimensions and basins use decimetres. Play surface polygons use quarter metres. A final 1 on a playground item indicates an inferred placement. The derived cameras are in `src/plaza-views.json`. When changing the OSM extract, refresh the intermediate `.geo/park-furniture.json.gz` before running both park scripts. The reviewed school transfers in `scripts/school-gates.json` use the current survey and directory IDs.
 
