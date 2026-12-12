@@ -189,7 +189,7 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
   const start=fridge||counter?36:4,h=(252-start)/n
   for(let i=0;i<n;i++){
     const y=start+h*(i+1)
-    const count=counter?7:fridge?8:cosmetics?13:kind==='chocolates'?8:9,step=248/count
+    const count=counter?9:fridge?8:cosmetics?13:kind==='almacen'?17+i%4:kind==='chocolates'?15:11,step=248/count
     fade(0,y-h,256,h,['#10112a88','#d6bd861c','#10112288'])
     for(let j=0;j<count;j++){
       const x=4+j*step,d=step*.88
@@ -198,6 +198,8 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
       if(glass){
         const tone=cosmetics?pale[group%5]:water?'#bcdbe6':kind==='bebidas'||group===1?'#443434':group===3?'#7bb7c3':group===4?'#497845':'#d28436'
         bottle(x+d*.5,y-3,d*.87,h*(cosmetics?.76+rng()*.2:.89),tone,t,cosmetics?teal:t,cosmetics&&j%2===1)
+      }else if(kind==='almacen'&&i%2===0){
+        bottle(x+d*.5,y-4,d*.93,h*(.75+rng()*.141),i===0?'#715041':'#594c33',t,'#95703c')
       }else{
         const ht=h*(.74+rng()*.143)
         box(x,y-ht,d,ht-3,t,3)
@@ -216,4 +218,10 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
     for(const x of [119,134])box(x,121,4,58,'#98aab1')
   }
   if(glass)fade(0,0,256,256,['#baddf929','#ffffff0a','#2225454a'],false)
+  if(!counter){
+    fade(0,0,256,256,['#14273646','#24374824','#06162959'])
+    c.save();c.transform(1,0,-.31,1,31,0)
+    for(const x of [8,139,238])box(x,0,35,256,'#a9d3e61e')
+    c.restore()
+  }
 }

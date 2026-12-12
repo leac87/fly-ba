@@ -50,7 +50,7 @@ const colors:Partial<Record<Group,string[][]>>={
   coffee:[['#342726',bone],['#273938','#edcf87'],['#96493b','#fff1cd']],
   bread:[['#9b4632',bone],['#f7d988','#542b1c'],['#53312b','#ffe5ac'],['#305454',bone]],
   produce:[['#38603b','#ffe3a4'],['#efce64','#164c3d'],['#206651',bone],['#eee2bf','#215a31']],
-  health:[['#167253','#fffdf3'],['#fffdf3','#136554'],['#165953','#edfae1']],
+  health:[['#167253','#fffdf3'],['#fffdf3','#136554'],['#165953','#edfae1'],['#e2efea','#114761'],['#176982','#ffffff']],
   lottery:[['#106095','#fffdf3'],['#16467a','#edf8ff']],
   dining:[['#962d2d',bone],['#2a4b43',bone],['#302a2a','#f1d18c'],['#f0d7af','#782c29']],
   cloth:[['#24282e','#e9b788'],['#d8c6a7',charcoal],['#633044',bone]],
@@ -103,6 +103,11 @@ function mark(c:Ctx,key:Group){
     case 'optic':
       ring(10,3,8.86,7.9);ring(-10,3,8.86,7.9);path(-2,1,2,1);path(-20,-1,-15,-10);path(20,-1,15,-10);break
     case 'health':c.fillRect(-16,-5,32,10);c.fillRect(-5,-16,10,32);break
+    case 'counter':
+      path(-17,-4,-13,14,13,14,17,-4,-17,-4)
+      path(-10,-3,-4,-15);path(10,-3,4,-15)
+      for(const u of [-7,0,7])path(u,1,u,9)
+      break
     case 'home':path(-18,0,0,-15,18,0,13,0,13,14,-13,14,-13,0,-18,0);c.fillRect(-4,2,8,12);break
     case 'books':
       for(const s of [-1,1])path(0,14,0,-10,s*15,-15,s*15,9,0,14);break

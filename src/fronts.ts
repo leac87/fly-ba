@@ -463,15 +463,21 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       const inventory=merchandise(tag,verified===undefined?place?.[2]:undefined)
       const variant=Math.abs(x4*29+z4*127)
       const seed=Math.imul(Math.floor(x4*31)+Math.floor(z4*13),2654435761)>>>0
-      const card=verified===undefined?undefined:shopCard(kindName,seed)
+      const use=place?.[2]
+      const namedTrade=use==='pharmacy'?'FARMACIA Y PERFUMERIA':use==='supermarket'?'SUPERMERCADO':
+        use==='kiosk'||use==='convenience'&&inventory==='kiosk'?'KIOSCO':''
+      const card=shopCard(verified!==undefined?kindName:!brand?namedTrade:'',seed)
       const color=themes.find(([re])=>re.test(tag))
       const trade=card&&shopPalette(card)||tradeColors(inventory,Math.round(variant))
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const ink=brand?.ink||trade?.[1]||color?.[2]||(base==='#c3ad87'?'#2c211c':'#fff7dc')
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
-      const glassH=school?Math.max(2.37,Math.min(h-.92,2.64)):Math.min(h-.92,wide?3.02:2.64)
-      const counter=!school&&!gate&&w>=1.56&&glassH>=1.71&&!terraces[site]?
+      const nominal=school?Math.max(2.37,Math.min(h-.92,2.64)):Math.min(h-.92,wide?3.02:2.64)
+      const counter=!school&&!gate&&w>=1.56&&nominal>=1.71&&!terraces[site]?
         counterType(brand?.id,place?.[2]||'',kindName,inventory):undefined
+      // The raised pavement takes 24 cm from the opening. At the lowest
+      // one-storey premises let the sign box rise above the roof parapet.
+      const glassH=counter?Math.max(2.359,nominal):nominal
       const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
       const middle=Math.floor(count/2)
       const doorIndex=site===1898?count-1:site===2746?Math.min(1,count-1):
