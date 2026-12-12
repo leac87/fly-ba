@@ -2,7 +2,7 @@
 // and deck elevation. Distances and positions are in game metres.
 export interface Railway{
   line:string;relation:number;path:number[]
-  stations:[string,number,number,number][]
+  stations:[string,number,number,number,number?,number?][]
 }
 
 export function railPoint(r:Railway,metres:number){
@@ -24,18 +24,18 @@ export function railStops(routes:Railway[]){
   const seen=new Set<string>()
   const stops=[]
   for(const r of routes){
-    for(const [name,d,side,length] of r.stations){
+    for(const [name,d,side,length,offset=0,direction=-1] of r.stations){
       const id=r.line+'/'+name
       if(seen.has(id))continue
       seen.add(id)
-      const loc=railPoint(r,d)
+      const loc=railPoint(r,d+offset)
       const a=loc.yaw-side*Math.PI/2
       const x=loc.x+4.16*side*loc.dz,z=loc.z-4.16*side*loc.dx
       const far=loc.y>2
-      const forward=far?19:9.32,along=far?23:12.75
+      const forward=far?19:9.32,along=-direction*(far?23:12.75)
       const ox=forward*Math.sin(a)-along*loc.dx,oz=forward*Math.cos(a)-along*loc.dz
       const eye:[number,number,number,number]=[x+ox,z+oz,Math.atan2(-ox,oz),Math.atan2(loc.y+1.65,Math.hypot(ox,oz))]
-      stops.push({name,route:r,d,side,length,loc,angle:a,
+      stops.push({name,route:r,d,side,length,offset,loc,angle:a,
         item:{label:'Estación '+name,note:'Tren · '+r.line,x,z,yaw:-a,entrance:13,view:eye}})
     }
   }
