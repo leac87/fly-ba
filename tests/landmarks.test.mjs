@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {sites,grounds,collections,destinations,matchSites} from '../src/sites.ts'
-import {atlasPoint} from '../src/navigation.ts'
+import {atlasPoint,clearStreet,trunkInView} from '../src/navigation.ts'
 import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
 import {guide,pathLength} from '../src/guide.ts'
@@ -11,6 +11,17 @@ import {initial} from '../src/flight.ts'
 import {iconCounts,gardenCounts,historicCounts,stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('street cameras step clear of trunks and keep the sign in view',()=>{
+  const s={...initial(),x:276.74,z:580.15,y:1.75,yaw:0}
+  const tree=[[554,1160,24,3]],target={x:276.74,z:569,site:0}
+  assert.ok(trunkInView(s,tree))
+  clearStreet(s,target,point=>trunkInView(point,tree))
+  assert.equal(trunkInView(s,tree),false)
+  assert.ok(s.z<579.1&&s.z>575)
+  assert.equal(s.yaw,0)
+  assert.equal(trunkInView(s,[[554,1148,13,4]]),true)
+  assert.equal(trunkInView(s,[[562,1148,13,4]]),false)
+})
 test('the 50 outdoor sites add detail, leave room for exploration and clear the guide',()=>{
   const models=[...iconCounts(),...gardenCounts()]
   assert.deepEqual(models.map(p=>p.id).sort(),sites.slice(150).map(s=>s.id))
