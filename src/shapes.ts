@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type {Excavation} from './excavation'
 
 export function random(seed:number){
   return () => {
@@ -36,6 +37,29 @@ type Pack={ matrices:number[], colors:number[], casting:boolean }
 // Draw thousands of repeated details with one call for each shape and material.
 export class Batch {
   foundation?:number
+  cuts?:Excavation
+  private paving={points:[] as number[],faces:[] as number[],colors:[] as number[],uv:[] as number[],finish:[] as number[]}
+  // Only hand-built low slabs above a shaft need individual vertices.
+  // Preserve the vertical outer faces of raised curbs as well as the top.
+  private perforate(x:number,y:number,z:number,w:number,h:number,d:number,ry:number,color:T.ColorRepresentation){
+    if(!this.cuts||y<0||y>.56||this.foundation!==undefined||h>.65)return false
+    const c=Math.cos(ry),s=Math.sin(ry)
+    if(!this.cuts.overlaps(x,z,(Math.abs(c*w)+Math.abs(s*d))/2,(Math.abs(c*d)+Math.abs(s*w))/2))return false
+    const p=this.paving,start=p.points.length/3,t=new T.Color(color)
+    const add=(u:number,v:number,a:number)=>{
+      p.points.push(x+u*c+v*s,a,z+v*c-u*s)
+      p.colors.push(t.r,t.g,t.b);p.uv.push(0,0);p.finish.push(0)
+    }
+    const loop=[[-w/2,-d/2],[-w/2,d/2],[w/2,d/2],[w/2,-d/2]]
+    for(const [u,v] of loop)add(u,v,y)
+    p.faces.push(start,start+1,start+2,start,start+2,start+3)
+    if(h>0)for(let j=0;j<4;j++){
+      const [u,v]=loop[j],[a,b]=loop[(j+1)%4],i=p.points.length/3
+      add(u,v,y);add(u,v,y-h);add(a,b,y-h);add(a,b,y)
+      p.faces.push(i,i+1,i+2,i,i+2,i+3)
+    }
+    return true
+  }
   private packs=new Map<T.BufferGeometry,Map<T.Material,Pack>>()
   add(shape:T.BufferGeometry, x:number,y:number,z:number, w:number,h:number,d:number, color:T.ColorRepresentation, ry=0,rx=0,rz=0, mat:T.Material=stone, casting=true) {
     if(this.foundation!==undefined&&(mat===stone||mat===bright)){
@@ -55,6 +79,7 @@ export class Batch {
     pack.colors.push(tint.r,tint.g,tint.b)
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,ry=0,rx=0,rz=0){
+    if(this.cuts&&!rx&&!rz&&this.perforate(x,y+h/2,z,w,h,d,ry,color))return
     // Narrow curb beds, medians and long station edges need intermediate
     // vertices on hills. Leave tilted beams, verticals and roofs alone.
     if(rx===0&&rz===0&&y>=-1&&y<1.25&&h<=1.6&&Math.max(w,d)>21){
@@ -72,6 +97,7 @@ export class Batch {
     }
   }
   ground(x:number,z:number,w:number,d:number,color:T.ColorRepresentation,level=0.04,ry=0){
+    if(this.cuts&&this.perforate(x,level,z,w,0,d,ry,color))return
     if(Math.max(w,d)>18){
       this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.add(flat,u,level,v,a,b,1,color,ry,-Math.PI/2,0,stone,false))
       return
@@ -91,6 +117,23 @@ export class Batch {
     this.add(cone,x,y,z,r,h,r,color)
   }
   mount(parent:T.Object3D,shadow=true,receive=true){
+    const p=this.paving
+    if(p.faces.length&&this.cuts){
+      this.cuts.apply(p,.56)
+      if(p.faces.length){
+        const g=new T.BufferGeometry()
+        g.setAttribute('position',new T.Float32BufferAttribute(p.points,3))
+        g.setAttribute('color',new T.Float32BufferAttribute(p.colors,3))
+        g.setIndex(p.faces)
+        g.computeVertexNormals()
+        const mesh=new T.Mesh(g,new T.MeshLambertMaterial({vertexColors:true}))
+        mesh.userData.unique=true
+        mesh.name='Pavement · Subte'
+        mesh.receiveShadow=receive
+        parent.add(mesh)
+      }
+      this.paving={points:[],faces:[],colors:[],uv:[],finish:[]}
+    }
     this.packs.forEach((materials,geom)=>materials.forEach(({matrices,colors,casting},mat)=>{
       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
       if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
