@@ -5,7 +5,7 @@ import {Batch,paint,random} from './shapes.ts'
 // with open water to the left, including the island's interior boundary.
 export interface Port{
   rings:number[][];ways:number[];areas:number[];skip:number[]
-  cranes:number[][];piers:number[][];moles:number[][];ships:number[][]
+  yards:number[];cranes:number[][];piers:number[][];moles:number[][];ships:number[][]
 }
 export function basin(rings:number[][]){
   const points=rings.map(row=>{
