@@ -70,31 +70,31 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
     assert.ok(!cells.has(key))
     cells.add(key)
     const [parts,rows,growth,walks,canopy=[]]=unpack(key)
-      const wings=data.schoolWings[key]||[]
-      assert.equal(wings.length%2,0)
-      for(let k=0;k<wings.length;k+=2){
-        const i=wings[k],id=wings[k+1]
-        assert.ok(i>=0&&i<parts.length&&Number.isInteger(i)&&(!k||i>wings[k-2]))
-        assert.equal(data.schoolFacades[id][6],1)
-        assert.ok(parts[i][0]>=11&&parts[i][0]<=122)
-        wingCounts.set(id,(wingCounts.get(id)||0)+1)
-      }
-      const line=data.treeRows[key]||[],used=new Set()
-      assert.equal(line.length%3,0)
-      for(let k=0;k<line.length;k+=3){
-        const index=line[k],x=line[k+1]*.1,z=line[k+2]*.1
-        const [u,v,h]=growth[index]
-        assert.ok(!used.has(index)&&h>=4)
-        assert.equal(sector(x,z),key)
-        assert.ok(growth.some(([a,b],n)=>n<index&&a===u&&b===v))
-        assert.ok(Math.hypot(x-u*.5,z-v*.5)<33)
-        assert.ok(walks.some(p=>contains(p,0,x*5,z*5)))
-        assert.ok(!parts.some(p=>contains(p,3,x*2,z*2)))
-        for(let j=0;j<k;j+=3)assert.ok(Math.hypot(line[j+1]*.1-x,line[j+2]*.1-z)>4.47)
-        treeDistricts.add(districtAt(data,x,z)[0])
-        used.add(index)
-        added++
-      }
+    const wings=data.schoolWings[key]||[]
+    assert.equal(wings.length%2,0)
+    for(let k=0;k<wings.length;k+=2){
+      const i=wings[k],id=wings[k+1]
+      assert.ok(i>=0&&i<parts.length&&Number.isInteger(i)&&(!k||i>wings[k-2]))
+      assert.equal(data.schoolFacades[id][6],1)
+      assert.ok(parts[i][0]>=11&&parts[i][0]<=122)
+      wingCounts.set(id,(wingCounts.get(id)||0)+1)
+    }
+    const line=data.treeRows[key]||[],used=new Set()
+    assert.equal(line.length%3,0)
+    for(let k=0;k<line.length;k+=3){
+      const index=line[k],x=line[k+1]*.1,z=line[k+2]*.1
+      const [u,v,h]=growth[index]
+      assert.ok(!used.has(index)&&h>=4)
+      assert.equal(sector(x,z),key)
+      assert.ok(growth.some(([a,b],n)=>n<index&&a===u&&b===v))
+      assert.ok(Math.hypot(x-u*.5,z-v*.5)<33)
+      assert.ok(walks.some(p=>contains(p,0,x*5,z*5)))
+      assert.ok(!parts.some(p=>contains(p,3,x*2,z*2)))
+      for(let j=0;j<k;j+=3)assert.ok(Math.hypot(line[j+1]*.1-x,line[j+2]*.1-z)>4.47)
+      treeDistricts.add(districtAt(data,x,z)[0])
+      used.add(index)
+      added++
+    }
     if(canopy.length)coveredByAerial++
     for(const [u,v,h,type] of canopy){
       assert.equal(type,0)
