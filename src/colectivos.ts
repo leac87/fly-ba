@@ -240,7 +240,7 @@ export function colectivos(group:T.Group,routes:Service[]){
   const m=new T.Matrix4(),open=new T.Matrix4()
   let visit:BusView|undefined,epoch=0
   function focus(target:BusView|undefined,time:number){visit=target;epoch=time}
-  function update(time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean){
+  function update(time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean,scout=false){
     let drawn=0,close=0
     far.count=0
     const local:Coach[]=[]
@@ -249,7 +249,7 @@ export function colectivos(group:T.Group,routes:Service[]){
       const {x,z,angle,trip}=p
       const dx=s.x-x,dz=s.z-z
       const sin=Math.sin(angle),cos=Math.cos(angle)
-      if(s.y<3.45&&Math.abs(dx*sin+dz*cos)<6.28&&Math.abs(dx*cos-dz*sin)<1.46)continue
+      if(scout&&s.y<3.45&&Math.abs(dx*sin+dz*cos)<6.28&&Math.abs(dx*cos-dz*sin)<1.46)continue
       // Keep off-screen buses in the traffic simulation.
       local.push(p)
       if(inView&&!inView(x,1.8,z,7))continue

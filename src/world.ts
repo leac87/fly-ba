@@ -299,8 +299,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
-    vehicles(time,s,bus.update(time,s,inView),inView)
-    flow(time,s,inView)
+    vehicles(time,s,bus.update(time,s,inView,scout),inView,scout)
+    flow(time,s,inView,scout)
     sky.position.set(camera.position.x,0,camera.position.z)
     clouds.visible=s.y<490
     // Beyond this distance exponential fog transmits under 0.04% of
