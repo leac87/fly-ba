@@ -15,6 +15,7 @@ const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lou
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=14,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
+let fixedMaterial:T.MeshLambertMaterial|undefined
 function displays(){
   const size=288
   if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
@@ -373,6 +374,8 @@ function displays(){
 // One mesh per sector, shared material. Add depth with door frames, railings,
 // cornices and awnings in front of these illustrated window and masonry panels.
 export class Displays{
+  foundation?:number
+  ground?:import('./terrain').GroundLevel
   pos:number[]=[]
   indices:number[]=[]
   uv:number[]=[]
@@ -382,6 +385,7 @@ export class Displays{
     const i=types.indexOf(kind)+(alt?types.length:0)
     const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
     const base=this.pos.length/3
+    y+=this.foundation??this.ground?.height(x,z)??0
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
     const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
@@ -397,7 +401,8 @@ export class Displays{
     g.setAttribute('pane',new T.Float32BufferAttribute(this.pane,1))
     g.setIndex(this.indices)
     g.computeVertexNormals()
-    const m=new T.Mesh(g,material??=displays())
+    const m=new T.Mesh(g,this.ground?(fixedMaterial??=displays()):(material??=displays()))
+    m.userData.founded=!!this.ground
     m.userData.unique=m.receiveShadow=true
     group.add(m)
   }
