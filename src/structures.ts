@@ -21,7 +21,7 @@ function build(spec:Structure,solids:Solid[],near:boolean){
     box:(...args)=>b.box(...args),
     column:(...args)=>b.column(...args),
     spire:(...args)=>b.spire(...args),
-    oval:(...args)=>b.oval(...args),
+    oval:(x,y,z,w,h,d,tone,ry,rx,rz)=>b.oval(x,y,z,w,h,d,tone,ry,undefined,rx,rz),
     foliage:(...args)=>b.crown(...args),
     cap(p,y,tone){
       const path:T.Vector2[]=[]
