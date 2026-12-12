@@ -1,5 +1,5 @@
 import {atlasPoint, type Launch} from './navigation'
-import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title} from './atlas'
+import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
 import type {State} from './flight'
@@ -108,18 +108,22 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const h=document.createElement('h3');h.textContent=text;results.append(h)
     }
     heading(!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
-    const seen=new Set<string>()
+    const seen:Destination[]=[]
     items.forEach((p,i)=>{
       if(!query&&i===suggested.length)heading('All 48 barrios')
-      const id=simplify(p.label)+Math.round(p.x/60)+'_'+Math.round(p.z/60)
-      if(seen.has(id))return
-      seen.add(id)
+      const labelKey=simplify(p.label)
+      if(seen.some(s=>simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
+        !(s.note.startsWith('Línea ')&&s.note!==p.note)))return
+      seen.push(p)
       const button=document.createElement('button')
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
       if(p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
-      if(query&&p.site!==undefined&&data.places[p.site][4])sub.textContent=data.places[p.site][4]
+      if(query&&p.site!==undefined){
+        const hint=nearbyAddress(data,p.site)
+        sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
+      }
       button.append(label,sub)
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
