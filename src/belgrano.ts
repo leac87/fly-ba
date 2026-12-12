@@ -134,6 +134,7 @@ export function belgrano(parent:T.Group,solids:Solid[]){
   // Coloured pedestrian crossings and separated colectivo lanes.
   b.ground(0,1,25.1,211,'#50565e',.236)
   for(const side of [-1,1]){
+    for(const d of [-1,1])b.ground(side*14.593,d*59+4,4.047,82,'#afa99e',.21)
     b.ground(1,side*14+4,24.6,4.16,'#568bae',.261)
     for(let i=-10;i<=12;i+=2)b.ground(i+.25,side*14+4,1.06,4.16,'#eee9dd',.272)
     b.ground(side*1.79,4,3.17,23.61,'#ae4a45',.257)
@@ -154,8 +155,6 @@ export function belgrano(parent:T.Group,solids:Solid[]){
     b.box(u,2.73,v,2.39,.22,4.27,'#305040')
     for(let k=-6;k<=6;k++)b.box(u-Math.sign(u)*1.01,1.44,v+k*.28,.08,2.16,.077,'#5c7566')
   }
-  for(const x of [13.48,14.54])for(let j=0;j<30;j++)b.box(x,1,18+j*.34,.055,1.54,.054,slate)
-  b.box(14.01,1.76,23,1.12,.056,10.4,slate)
   for(const [u,v,w,d,h] of [[-21.6,16,8.26,9.6,4.3],[-25.6,15.33,5.6,13.2,4.28],[-20.4,26,5.81,9.7,15.7]]){
     solids.push({x:X+c*u+s*v,z:Z-s*u+c*v,w,d,h,rotation:angle})
   }
