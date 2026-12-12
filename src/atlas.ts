@@ -1,4 +1,5 @@
 import {streetCorners,atCorner} from './corners.ts'
+import storeIndex from './store-index.json' with {type:'json'}
 import {closeViews} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
@@ -524,6 +525,34 @@ export function directory(data:Atlas,doors:Doors={}){
   const signNames=names.map((s,i)=>data.corners?.names[i]?simplify(data.corners.names[i]):s)
   const cornerList=streetCorners(data)
   const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
+  const shops=Object.entries(storeIndex).map(([name,lists])=>({name,area:simplify(name),lists}))
+  // Start with one example per barrio. With a location or shop name,
+  // use all the named windows actually drawn in that category.
+  function stores(text:string,q:string):Destination[]|undefined{
+    const parts=q.match(/^(comercios|farmacias|kioscos|kioskos|supermercados|autoservicios)(?: (?:de |en )?(.+))?$/)
+    if(!parts||!data.branchWalls)return
+    const [,route,term='']=parts
+    const group=route==='farmacias'?'farmacia':route.startsWith('kios')?'kiosco':route==='comercios'?undefined:'autoservicio'
+    const exact=shops.some(s=>s.area===term),words=term.split(' ')
+    const results:Destination[]=[]
+    for(const {name,area,lists} of shops){
+      if(exact&&area!==term)continue
+      const ids=group?lists[group]:term?[...lists.farmacia,...lists.kiosco,...lists.autoservicio]:[lists.stop]
+      if(!ids.length)continue
+      for(const id of term?ids:[ids[0]]){
+        const p=data.places[id]
+        if(!p||data.redirects[id]!==undefined)continue
+        if(term&&!exact){
+          const tags=simplify(name+' '+p[3]+' '+p[4]+' '+nearbyAddress(data,id))
+          if(!words.every(word=>tags.includes(word)))continue
+        }
+        const item=atSite(data,id)
+        results.push({...item,note:name+' · '+item.note,shopTour:text})
+      }
+    }
+    if(term)results.sort((a,b)=>a.note.localeCompare(b.note,'es',{numeric:true}))
+    if(results.length||route==='comercios'||exact)return results
+  }
   const barrioCorners=new Map<string,typeof cornerList.all>()
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
@@ -605,6 +634,8 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     const walk=q.match(/^(?:vidrieras|shop tour)(?: (.+))?$/)
     if(walk)return shopWalk(walk[1]||'',text)
+    const commerce=stores(text,q)
+    if(commerce)return commerce
     const sameGate=schoolAliases.get(simplify(text))
     if(sameGate!==undefined)return [atSite(data,sameGate)]
     // Location references from the diagnostic sheets refer to this atlas.
