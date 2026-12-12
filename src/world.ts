@@ -145,12 +145,20 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
 
   const quality=new FlightResolution()
   let native=1,scale=1
-  function sizeBuffer(){
-    renderer.setDrawingBufferSize(innerWidth,innerHeight,native*scale)
+  // A live drawing-buffer resize can stall until all GPU work finishes.
+  // Keep it allocated and stretch only the bottom-left viewport instead.
+  function setViewport(){
+    const w=Math.floor(innerWidth*native*scale),h=Math.floor(innerHeight*native*scale)
+    renderer.setViewport(0,0,w/native,h/native)
+    renderer.setScissor(0,0,w/native,h/native)
+    renderer.setScissorTest(scale!==1)
+    canvas.style.transformOrigin='bottom left'
+    canvas.style.transform=scale===1?'':`scale(${canvas.width/w},${canvas.height/h})`
   }
   function resize(){
     native=Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight)))
-    sizeBuffer()
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,native)
+    setViewport()
     camera.aspect=innerWidth/innerHeight
     camera.fov=camera.aspect<1?63:54
     camera.updateProjectionMatrix()
@@ -182,7 +190,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   let shadowClock=0,refresh=true,closeUp=false
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
     const resolution=quality.sample(performance.now(),!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
-    if(resolution!==scale){scale=resolution;sizeBuffer()}
+    if(resolution!==scale){scale=resolution;setViewport()}
     const h=height(s.x,s.z)
     if(stream.update(s))refresh=true
     if(sport(s))refresh=true

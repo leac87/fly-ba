@@ -63,6 +63,7 @@ function measure({frames,step,profile,warm,shots,speed}){
   }
   console.error=(...args)=>post({error:args.map(a=>a?.stack??a).join(' ')})
   const times=[],draws=[],uploads=[]
+  const viewport={copy(v){this.width=v.z;this.height=v.w}}
   let n=-warm-1,last,mark,row,info
   let steering='',sent=0,priorBank=0
   function steer(i,s){
@@ -148,7 +149,9 @@ function measure({frames,step,profile,warm,shots,speed}){
     end(renderer,s){
       this.tick('render')
       const {calls,triangles}=renderer.info.render
-      Object.assign(row,{width:renderer.domElement.width,height:renderer.domElement.height,calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
+      renderer.getViewport(viewport)
+      const ratio=renderer.getPixelRatio()
+      Object.assign(row,{width:Math.round(viewport.width*ratio),height:Math.round(viewport.height*ratio),calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
       if(speed&&n>=0){
         row.speed=s.speed
         if(sent&&s.bank!==priorBank){
@@ -158,7 +161,12 @@ function measure({frames,step,profile,warm,shots,speed}){
         steer(n+1,s)
       }
       if(n===-warm)info.startup=performance.now()
-      if(shots.includes(n))post({frame:n,shot:renderer.domElement.toDataURL()})
+      if(shots.includes(n)){
+        const shot=document.createElement('canvas')
+        shot.width=row.width;shot.height=row.height
+        shot.getContext('2d').drawImage(renderer.domElement,0,shot.height-renderer.domElement.height)
+        post({frame:n,shot:shot.toDataURL()})
+      }
     }
   }
 }
