@@ -1,3 +1,4 @@
+import {shellPoint} from './petals.ts'
 import {mujerAxis,bridgePoint,spans,piers,pivot,stays,deckTop} from './puente.ts'
 import inventory from './gardens.json' with {type:'json'}
 import {fountain} from './fountains.ts'
@@ -87,14 +88,16 @@ function flower(kit:StructureKit,near:boolean){
       post(0,18.284,2,.45,.746,'#e2c775')
       b(0,4.663,1.466,1.199,7.673,1.1,steel,0,.462)
     }else{
-      // Profile ribs use the same ellipsoid as the aluminium shells.
-      function xyz(t:number,u:number):Vec{
-        const h=11.624*Math.sin(t),v=1.47*Math.cos(t)*Math.cos(u)
-        return point(x,z,a,5.11*Math.cos(t)*Math.sin(u),11.4+h*Math.cos(.57)-v*Math.sin(.57),6+h*Math.sin(.57)+v*Math.cos(.57))
-      }
-      for(let i=0;i<12;i++){
-        const u=tau*i/12
-        for(let k=-9;k<9;k++)girder(kit,xyz(k*pi/18,u),xyz((k+1)*pi/18,u),.044,.046,i%3?'#92a8ae':'#edf1e9')
+      const sheet=(t:number,u:number,outer=true)=>point(x,z,a,...shellPoint(t,u,outer))
+      for(const side of [true,false]){
+        for(let i=-4;i<=4;i++){
+          const edge=Math.abs(i)===4
+          if(edge&&!side)continue
+          for(let m=-12;m<12;m++)girder(kit,sheet(m*pi/24,i/4,side),sheet((m+1)*pi/24,i/4,side),edge?.086:.026,edge?.093:.044,edge?'#f2f6ff':'#627d8b')
+        }
+        for(let j=-5;j<=5;j++)for(let i=-8;i<8;i++){
+          girder(kit,sheet(j*pi/12,i/8,side),sheet(j*pi/12,(i+1)/8,side),.028,.032,'#8ca5ad')
+        }
       }
       for(let k=0;k<7;k++)post(0,1.131+k*.596,2,.369,.109,slate)
     }

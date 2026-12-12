@@ -1,3 +1,4 @@
+import {steelFlower} from './steel-flower'
 import * as T from 'three'
 import {Batch,paint,panel} from './shapes'
 import {airportViews,type Atlas,type Destination} from './atlas'
@@ -107,20 +108,13 @@ export function venues(group:T.Group,b:Batch,data:Atlas,solids:Solid[]){
   }
   b.add(bowl,px,10,pz,21,3.72,21,'#365465')
   for(const h of [8.1,11.8])b.add(bowl,px,h,pz,23,.83,23,ivory)
-  b.oval(px,11.9,pz,17.9,16.9,17.9,'#a9c4cd')
-  const dome=new T.Mesh(new T.IcosahedronGeometry(17.99,4),new T.MeshBasicMaterial({color:'#e1e6dd',wireframe:true}))
-  dome.position.set(px,11.5,pz);dome.scale.y=.96;group.add(dome)
+  const dome=new T.Mesh(new T.SphereGeometry(1,72,24,0,2*pi,0,pi/2),new T.MeshPhongMaterial({color:'#9cbcca',shininess:45}))
+  dome.position.set(px,11.69,pz);dome.scale.set(17.996,17.08,17.996)
+  dome.castShadow=true;dome.receiveShadow=true;group.add(dome)
   solids.push({x:px,z:pz,w:32,d:32,h:28,rotation:0})
   // Floralis Genérica in its reflecting pool.
   b.add(bowl,-1017,.34,-2499,26,.34,26,'#4591a1')
-  for(let i=0;i<6;i++){
-    const a=i*pi/3
-    const petal=new T.Mesh(new T.SphereGeometry(1,18,12),new T.MeshPhongMaterial({color:i%2?'#a7c9d8':'#dce2dd',shininess:85}))
-    petal.scale.set(5.1,11.6,1.45)
-    petal.position.set(-1017+6*Math.sin(a),11.4,-2499+6*Math.cos(a))
-    petal.rotation.set(.57,a,0,'YXZ')
-    petal.castShadow=true;group.add(petal)
-  }
+  steelFlower(group)
   for(let k=0;k<6;k++)b.column(-1017+Math.sin(k*1.047)*2,9,-2499+Math.cos(k*1.047)*2,.25,18,'#918d74')
   // Retiro clock tower.
   const x=779,z=-1241
