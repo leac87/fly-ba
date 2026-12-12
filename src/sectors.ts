@@ -172,7 +172,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   }
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
-  raisedSidewalks(g,tile[3]||[])
+  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
   stations(b,atlas,name)
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
