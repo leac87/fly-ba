@@ -56,11 +56,12 @@ def compile_schools(data):
         district=dist.pop() if len(dist)==1 else 0
         # Never infer the district from a barrio or copy a neighbouring number.
         principal=''
+        original=-1
         no=0
         aliases=[]
         if len(primary)==1:
             principal=' '.join(primary[0]['nombre'].split())
-            assert principal in names
+            original=names.split(' / ').index(principal)
             matching={num:title for a,b,num,title in osm if math.hypot(x-a,z-b)<85 and similar(title,principal)>=.79}
             records=set()
             for r in register:
@@ -79,7 +80,7 @@ def compile_schools(data):
             if any(str(t['cue'])==r['cue'] and str(t['anx'])==r['anexo'] for t in rows):
                 for alt in (r['nombre_est'],r['nombre_loc']):
                     if alt and norm(alt) not in norm(names) and alt not in aliases:aliases.append(alt)
-        details[i]=[style,principal,no,district,' '.join(aliases)]
+        details[i]=[style,principal,no,district,' '.join(aliases),original]
     for pair,ids in numbers.items():
         if len(ids)>1:
             for i in ids:details[i][2]=0
