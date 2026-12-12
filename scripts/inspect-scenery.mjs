@@ -105,7 +105,7 @@ const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).fi
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const {id,item,steps,p} of entrances(atlas)){
   if(ids.includes(id)||ids.includes('SUBTE')||ids.includes('SUBTE'+p.lines[0]))selected.push({id,item,accessSite:p})
-  if(ids.includes(id+'S')||!p.lift&&ids.includes('STEPS'))selected.push({id:id+'S',item:steps})
+  if(ids.includes(id+'S')||!p.lift&&ids.includes('STEPS'))selected.push({id:id+'S',item:steps,down:p})
 }
 if(process.env.ADDRESSES){
   const search=directory(atlas,unpack('doors')).search
@@ -360,7 +360,7 @@ function display(o){
 
 const identity=new T.Matrix4()
 let page=1
-for(const [n,{item,id,accessSite}] of selected.entries()){
+for(const [n,{item,id,accessSite,down}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
   if(item.pose)Object.assign(state,item.pose)
   const {near,walls,trees}=streetScene(state.x,state.z,state.y)
@@ -420,6 +420,20 @@ for(const [n,{item,id,accessSite}] of selected.entries()){
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
   ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+8,top+height+17,width-16)
   const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
+  if(accessCheck&&down){
+    // Probe the sloping treads at three depths. The stepped surface and
+    // moving combs can sit at different heights at the same coordinate.
+    const p=down,dx=Math.cos(p.angle),dz=-Math.sin(p.angle)
+    let visible=0
+    for(const distance of [.79,2.55,4.36])for(const v of [-.51,-.25,.24,.51]){
+      const u=-2.79+distance
+      const x=p.x+u*dx-v*dz,z=p.z+u*dz+v*dx
+      trans.set(x,heightAt(x,z)+.17-3.23*distance/5.58,z,1).applyMatrix4(projection)
+      const ix=Math.round((1+trans.x/trans.w)*W/2),iy=Math.round((1-trans.y/trans.w)*H/2)
+      if(ix>=0&&ix<W&&iy>=0&&iy<H&&Math.abs(1/zbuffer[iy*W+ix]-trans.w)<.87)visible++
+    }
+    console.log('Treads',id,visible,'of 12')
+  }
   if(accessCheck&&accessSite){
     // Project a 5×3 grid inside each entrance panel. Compare with the
     // rendered depth of scenery in front, including other props and signs.
