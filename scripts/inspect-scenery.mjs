@@ -32,7 +32,8 @@ const {Batch}=await moduleFor('shapes')
 const {plaza}=await moduleFor('plaza')
 const {landmarksAndScreens}=await moduleFor('city')
 const {belgrano}=await moduleFor('belgrano')
-const {streets:median}=await moduleFor('streets')
+const {motorwayTraffic}=await moduleFor('motor-traffic')
+const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {terrain}=await moduleFor('ground')
 const {stadiums}=await moduleFor('arena')
@@ -64,12 +65,13 @@ median(common,B)
 B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
+const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
 function streetScene(x,z){
-  const near=new T.Group(),walls=[],trees=[]
+  const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||172)
   for(const [i,j] of atlas.tiles){
     const id=i+'_'+j,d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
-    if(d>(level>2?332:172))continue
+    if(d>(level>2?332:stateRange))continue
     if(!loaded.has(id)){
       const tile=unpack(id)
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
@@ -213,6 +215,7 @@ for(const [n,{item,id}] of selected.entries()){
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
+  flow?.(Number(process.env.TRAFFIC),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   cam.position.set(state.x,state.y,state.z)
   cam.updateMatrixWorld(true)
