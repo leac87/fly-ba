@@ -1,0 +1,196 @@
+import {atlasPoint, type Launch} from './navigation'
+import {directory,districtAt,cityDistance,type Atlas,type Destination,title} from './atlas'
+import {highlights} from './venues'
+import {chart,el,mapScale,mapX,mapZ} from './hud'
+import type {State} from './flight'
+import {clamp} from './flight'
+
+export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>void,travel:(launch:Launch)=>Promise<void>){
+  const dialog=el('explorer') as HTMLDialogElement
+  const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
+  const search=el('search') as HTMLInputElement,results=el('results')
+  const go=el('go') as HTMLButtonElement
+  const list=directory(data)
+  const suggested=[...list.special,...highlights]
+  const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
+  let choice:Destination=suggested[0],height=135,loading=false
+  let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
+  const root=document.querySelector('.finder')!
+  const layout=()=>{
+    const box=root.getBoundingClientRect(),compact=innerWidth<720
+    const l=compact?0:box.right
+    const w=innerWidth-l,available=compact?box.top:innerHeight
+    return {w,available,ox:l+w/2,oz:available/2}
+  }
+  function paint(){
+    const scale=Math.min(devicePixelRatio,2)
+    if(width!==innerWidth||h!==innerHeight){
+      width=innerWidth;h=innerHeight
+      map.width=Math.round(width*scale);map.height=Math.round(h*scale)
+    }
+    const {ox,oz}=layout()
+    const sx=(u:number)=>ox+(u-x)*zoom,sz=(v:number)=>oz+(v-z)*zoom
+    const c=ctx
+    c.setTransform(scale,0,0,scale,0,0)
+    c.fillStyle='#182e40';c.fillRect(0,0,width,h)
+    c.drawImage(chart,sx(-mapX),sz(-mapZ),chart.width/mapScale*zoom,chart.height/mapScale*zoom)
+    c.lineWidth=1;c.strokeStyle='#abd5e653'
+    c.textBaseline='middle';c.textAlign='center'
+    function caption(name:string,px:number,py:number,size:number,color:string){
+      c.font='700 '+size+'px "DM Sans Variable",sans-serif'
+      c.strokeStyle='#122b40';c.lineWidth=3.4;c.lineJoin='round';c.strokeText(name,px,py)
+      c.fillStyle=color;c.fillText(name,px,py)
+    }
+    const districts=data.districts
+    for(const [name,u,v,...p] of districts){
+      const selected=name===districtAt(data,choice.x,choice.z)?.[0]
+      c.beginPath()
+      for(let j=0;j<p.length;j+=2)c.lineTo(sx(p[j]/2),sz(p[j+1]/2))
+      c.closePath()
+      if(selected){c.fillStyle='#ffcb421e';c.fill()}
+      c.strokeStyle=selected?'#ffcf48bb':'#a3cee341'
+      c.lineWidth=selected?1.7:.8;c.stroke()
+    }
+    const drawn:{left:number;right:number;y:number}[]=[]
+    for(const [name,u,v] of districts){
+      const px=sx(u),py=sz(v),size=zoom<.03?10:zoom<.09?12:14
+      const left=px-name.length*size*.27,right=px+name.length*size*.27
+      if(drawn.some(r=>Math.abs(r.y-py)<size+5&&left<r.right+5&&right>r.left-5))continue
+      drawn.push({left,right,y:py})
+      caption(name,px,py,size,'#d3e2e9')
+    }
+    if(zoom>.26){
+      const seen=new Set<number>()
+      for(const [id,type,,,,,...p] of data.roads){
+        if(type<2&&zoom<.77||seen.has(id))continue
+        const u=sx((p[0]+p[p.length-2])/4),v=sz((p[1]+p[p.length-1])/4)
+        if(u<0||v<0||u>width||v>h||drawn.some(d=>Math.abs(d.y-v)<32&&u+40>d.left&&u-40<d.right))continue
+        seen.add(id);drawn.push({left:u-50,right:u+50,y:v})
+        caption(title(data.names[id]),u,v,11,'#acbecb')
+      }
+    }
+    const plane=current()
+    c.save();c.translate(sx(plane.x),sz(plane.z));c.rotate(plane.yaw)
+    c.fillStyle='#ecf8ff';c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,6);c.lineTo(-8,9);c.closePath();c.fill()
+    c.restore()
+    for(const p of suggested){
+      c.fillStyle='#f9f5dc';c.beginPath();c.arc(sx(p.x),sz(p.z),2.9,0,2*Math.PI);c.fill()
+    }
+    const a=sx(choice.x),b=sz(choice.z)
+    c.fillStyle='#ffcc36';c.strokeStyle='#152737';c.lineWidth=2
+    c.beginPath();c.arc(a,b,7,0,Math.PI*2);c.fill();c.stroke()
+    c.strokeStyle='#ffcf49';c.lineWidth=1.4;c.beginPath();c.arc(a,b,13,0,Math.PI*2);c.stroke()
+    if(zoom>.06)caption(choice.label.slice(0,44),a,b-27,14,'#ffdd6b')
+  }
+  function fit(){
+    const {w,available}=layout()
+    x=-4900;z=1020;zoom=Math.min(w/20700,available/21800)
+    paint()
+  }
+  function select(item:Destination,move=true){
+    choice=item
+    el('chosen').textContent=item.label
+    const barrio=districtAt(data,item.x,item.z)?.[0]
+    el('chosenInfo').textContent=[barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
+    if(move){
+      x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:.52
+      if(innerWidth<720)search.blur()
+    }
+    paint()
+  }
+  function listResults(){
+    const query=search.value.trim()
+    const items=(query?[...highlights.filter(p=>p.label.toLowerCase().includes(query.toLowerCase())),...list.search(query)]:[...suggested,...list.barrios])
+    results.replaceChildren()
+    function heading(text:string){
+      const h=document.createElement('h3');h.textContent=text;results.append(h)
+    }
+    heading(!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    const seen=new Set<string>()
+    items.forEach((p,i)=>{
+      if(!query&&i===suggested.length)heading('All 48 barrios')
+      const id=p.label+Math.round(p.x/60)+'_'+Math.round(p.z/60)
+      if(seen.has(id))return
+      seen.add(id)
+      const button=document.createElement('button')
+      const label=document.createElement('span'),sub=document.createElement('small')
+      label.textContent=p.label
+      sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
+      if(query&&p.site!==undefined&&data.places[p.site][4])sub.textContent=data.places[p.site][4]
+      button.append(label,sub)
+      button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
+      results.append(button)
+    })
+    results.scrollTop=0
+  }
+  search.oninput=listResults
+  search.onkeydown=e=>{
+    if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}
+  }
+  function zoomBy(factor:number,px?:number,py?:number){
+    const {ox,oz}=layout()
+    const next=clamp(zoom*factor,.009,3.5)
+    if(px!==undefined&&py!==undefined){x+=(px-ox)*(1/zoom-1/next);z+=(py-oz)*(1/zoom-1/next)}
+    zoom=next;paint()
+  }
+  map.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY<0?1.33:.75,e.clientX,e.clientY)}
+  let pan:{px:number;py:number;x:number;z:number}|undefined
+  map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);pan={px:e.clientX,py:e.clientY,x,z}}
+  map.onpointermove=e=>{if(pan){x=pan.x-(e.clientX-pan.px)/zoom;z=pan.z-(e.clientY-pan.py)/zoom;paint()}}
+  map.onlostpointercapture=()=>{pan=undefined}
+  map.onpointerup=e=>{
+    if(!pan)return
+    const moved=Math.hypot(e.clientX-pan.px,e.clientY-pan.py)
+    pan=undefined
+    if(moved>5)return
+    const {ox,oz}=layout()
+    const u=x+(e.clientX-ox)/zoom,v=z+(e.clientY-oz)/zoom
+    if(cityDistance(data,u,v)>100)return
+    const point=suggested.find(p=>Math.hypot(p.x-u,p.z-v)<Math.min(140,10/zoom))
+    select(point||{x:u,z:v,label:districtAt(data,u,v)?.[0]||'Buenos Aires',note:'Map location'},false)
+  }
+  el('mapPlus').onclick=()=>zoomBy(1.7)
+  el('mapMinus').onclick=()=>zoomBy(.59)
+  el('fitMap').onclick=fit
+  levels.forEach(btn=>btn.onclick=()=>{
+    levels.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
+    height=Number(btn.dataset.level)
+    go.textContent=height<2?'Explore at street level':'Fly here'
+  })
+  function leave(){
+    if(loading)return
+    dialog.close();close()
+  }
+  el('closeMap').onclick=leave
+  dialog.oncancel=e=>{e.preventDefault();leave()}
+  go.onclick=async()=>{
+    if(loading)return
+    loading=go.disabled=true
+    go.textContent='Preparing scenery…'
+    try{
+      await travel(atlasPoint(choice,height,data))
+      dialog.close()
+    }catch(error){
+      console.error(error)
+      el('chosenInfo').textContent='Scenery could not load. Try again.'
+    }finally{
+      loading=go.disabled=false
+      go.textContent=height<2?'Explore at street level':'Fly here'
+    }
+  }
+  function show(){
+    if(dialog.open)return
+    open();dialog.showModal()
+    search.value='';listResults()
+    if(initial){initial=false;fit()}
+    select(choice,false)
+    if(innerWidth>=720)search.focus()
+    else el('closeMap').focus()
+  }
+  window.addEventListener('resize',()=>{if(dialog.open)paint()})
+  el('openMap').onclick=show
+  el('pauseMap').onclick=show
+  const radar=document.querySelector<HTMLElement>('.radar')!
+  radar.onclick=show;radar.onkeydown=e=>{if(e.key==='Enter')show()}
+  return {show,dialog}
+}
