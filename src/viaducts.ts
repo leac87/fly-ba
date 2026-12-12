@@ -39,7 +39,40 @@ class Deck{
 
 type Feature={link:Link;d:number;kind:'board'|'gate'|'light'|'pier';side:number;legend:string}
 type Local={solids:Solid[];pieces:[Link,number][];items:Feature[]}
-type Network={roads:Link[];architecture:T.Group;chunks:{x:number;z:number;g:T.Group}[];local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
+type Network={trees:TreeClearance;roads:Link[];architecture:T.Group;chunks:{x:number;z:number;g:T.Group}[];local:Map<string,Local>;excavate:Excavation;skip:Set<number>;minor:Set<number>}
+// Trees geocoded to a nearby parcel or inferred from an older photo can
+// grow straight through a newer deck. Give low shrubs under bridges room.
+class TreeClearance{
+  grid=new Map<number,[Link,number][]>()
+  constructor(roads:Link[]){
+    for(const r of roads){
+      if(r.flags&TUNNEL)continue
+      const margin=r.width/2+5
+      for(let k=1;k<r.p.length;k++){
+        const a=r.p[k-1],b=r.p[k]
+        for(let i=Math.floor((Math.min(a.x,b.x)-margin)/40);i<=Math.floor((Math.max(a.x,b.x)+margin)/40);i++)
+          for(let j=Math.floor((Math.min(a.z,b.z)-margin)/40);j<=Math.floor((Math.max(a.z,b.z)+margin)/40);j++){
+            const key=i*2048+j
+            if(!this.grid.has(key))this.grid.set(key,[])
+            this.grid.get(key)!.push([r,k])
+          }
+      }
+    }
+  }
+  clear(x:number,z:number,h:number){
+    const list=this.grid.get(Math.floor(x/40)*2048+Math.floor(z/40))
+    if(!list)return true
+    for(const [r,k] of list){
+      const a=r.p[k-1],b=r.p[k],dx=b.x-a.x,dz=b.z-a.z
+      const t=Math.max(0,Math.min(1,((x-a.x)*dx+(z-a.z)*dz)/(dx*dx+dz*dz)))
+      const y=a.y+t*(b.y-a.y)
+      if(y>h+2.15)continue
+      const radius=r.width/2+(y<2?.24:Math.min(3.8,h*.217))
+      if((x-a.x-dx*t)**2+(z-a.z-dz*t)**2<radius*radius)return false
+    }
+    return true
+  }
+}
 const cache=new WeakMap<Atlas,Network>()
 export function motorNetwork(atlas:Atlas){
   const known=cache.get(atlas)
@@ -93,7 +126,7 @@ export function motorNetwork(atlas:Atlas){
     add(x,z).solids.push({x,z,w:w*.5,d:d*.5,h:h*.25,rotation:a*.001})
   }
   const chunks:Network['chunks']=[]
-  const network={roads,local,architecture,chunks,excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
+  const network={roads,local,architecture,chunks,trees:new TreeClearance(roads),excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
   cache.set(atlas,network)
   return network
 }
@@ -101,7 +134,7 @@ function at(p:RoadPoint,u:number,h:number):Coord{return [p.x+p.nx*u,p.y+h,p.z+p.
 
 export function viaducts(group:T.Group,atlas:Atlas){
   const batches=new Map<string,{deck:Deck;b:Batch}>()
-  const {roads,local,architecture,chunks}=motorNetwork(atlas)
+  const {roads,local,architecture,chunks,trees}=motorNetwork(atlas)
   chunks.length=0
   group.add(architecture)
   function region(x:number,z:number){
@@ -217,6 +250,7 @@ export function viaducts(group:T.Group,atlas:Atlas){
   }
   const green=['#789448','#697d42','#54794d','#899b57','#627e41']
   for(const [u,v,h] of atlas.fringe?.trees||[]){
+    if(!trees.clear(u*.5,v*.5,h))continue
     const x=u*.5,z=v*.5,{b}=region(x,z),r=h*.308
     b.box(x,h*.32,z,.236,h*.68,.231,'#745b47')
     b.crown(x,h*.714,z,r,r*1.12,r,green[Math.abs(u+v)%green.length],x)
