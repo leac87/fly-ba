@@ -69,7 +69,7 @@ function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
     cuts.apply(s,.56)
     tops.indices=s.faces
   }
-  if(tops.indices.length)tops.mount(group)
+  if(tops.indices.length)tops.mount(group).name='Structure · Polygons'
   b.mount(group,!near)
   return group
 }

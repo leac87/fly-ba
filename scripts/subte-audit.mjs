@@ -13,6 +13,12 @@ const {terrain,raisedSidewalks}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {ElevationGrid}=await moduleFor('terrain')
 const {entrances}=await moduleFor('atlas')
+const {stairCuts}=await moduleFor('subte')
+const {Batch}=await moduleFor('shapes')
+const {corrientes}=await moduleFor('corrientes')
+const {belgrano}=await moduleFor('belgrano')
+const {streets}=await moduleFor('streets')
+const {structures}=await moduleFor('structures')
 await server.close()
 const unpack=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')))
 const data=unpack('index')
@@ -41,11 +47,12 @@ const occluded=new Set()
 let surfaces=0
 function check(mesh){
   const g=mesh.geometry
-  if(!g?.attributes.finish)return
+  if(!g?.attributes.finish&&mesh.name!=='Pavement · Subte'&&mesh.name!=='Structure · Polygons')return
   surfaces++
   const pos=g.attributes.position.array,ids=g.index.array
   for(let k=0;k<ids.length;k+=3){
     const a=3*ids[k],b=3*ids[k+1],c=3*ids[k+2]
+    if(pos[a+1]>.56)continue
     const x=pos[a],z=pos[a+2],u=pos[b],v=pos[b+2],l=pos[c],w=pos[c+2]
     const det=(u-x)*(w-z)-(l-x)*(v-z)
     if(Math.abs(det)<1e-7)continue
@@ -72,6 +79,17 @@ for(const [i,j] of data.tiles){
   const g=new T.Group()
   raisedSidewalks(g,unpack(id)[3]||[],cuts,data.elevation)
   g.children.forEach(check)
+}
+const custom=new T.Group(),b=new Batch(),solids=[]
+b.cuts=stairCuts(data)
+corrientes(custom,b,solids)
+belgrano(custom,solids,b)
+streets(custom,b)
+b.mount(custom)
+const update=structures(custom,solids,b.cuts)
+for(const {p} of gates.filter(({p})=>[27,153,2].includes(p.key))){
+  for(let i=0;i<80;i++)update({...p,y:1.75},i===0)
+  custom.traverse(check)
 }
 console.log({openings:gates.length,points:points.length,surfaces,obstructions:[...occluded]})
 assert.equal(gates.length,333)
