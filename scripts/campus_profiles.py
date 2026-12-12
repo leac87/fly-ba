@@ -62,6 +62,19 @@ def programs(records):
 
 def build():
     atlas=load('index')
+    # At JII 13 the disconnected address pin faces a second wing only
+    # 2.5 m away. Use that wing's street edge and mark the gate approximate.
+    tile=load('-20_23')
+    door=next(r for r in tile[1] if r[6]==1577)
+    listing=atlas['places'][1577]
+    assert listing[3:5]==['JII 13 DE 21','Roca, Cnel. Av. 5830']
+    u,v=-30667,36714
+    dx,dz=-22,20
+    assert any([u,v,u+dx,v+dz]==r[j:j+4] for r in tile[0] for j in range(3,len(r),2))
+    door[:3]=[u+dx//2-1,v+dz//2-1,round(math.atan2(-dz,dx)*1000)]
+    door[8]=16
+    listing[6:]=[*door[:4],65,1]
+    packed(output/'-20_23.bin',tile)
     sites={int(id) for id in atlas['schools']}
     aliases=json.loads((here/'school-aliases.json').read_bytes())
     watch=sites|{k for k,*_ in aliases}

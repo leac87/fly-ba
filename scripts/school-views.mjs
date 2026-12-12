@@ -110,7 +110,7 @@ for(const [i,j] of data.tiles){
   }
 }
 console.log('Evaluated',n,'updated',Object.keys(output).length,'kept default',same)
-if(n!==1811||same>25)throw Error('Unexpected school profile count or missed viewpoints')
+if(n!==1811||same!==0)throw Error('Unexpected school profile count or missed viewpoints')
 if(process.argv.includes('--apply')){
   data.schoolViews=output
   writeFileSync(base+'/index.bin',gzipSync(JSON.stringify(data),{level:6,mtime:0}))
