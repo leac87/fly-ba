@@ -4,7 +4,7 @@ import {decode} from './atlas.ts'
 // ring, beginning with the edge from its first vertex to the second.
 export const use={unknown:0,house:1,apartments:2,industry:3,office:4,civic:5,garage:6,listed:7}
 export const edge={open:0,boundary:1,street:2,recessed:3}
-export type Elevation={bytes:Uint8Array;offset:number;kind:number;levels:number}
+export type Elevation={homes?:Uint8Array;bytes:Uint8Array;offset:number;kind:number;levels:number}
 export function elevations(encoded?:string){
   const bytes=encoded?decode(encoded):undefined
   let start=0
@@ -44,6 +44,6 @@ export function finish(style:number,role:number,kind:number,h:number){
   return style
 }
 export function bays(length:number,style:number){
-  const spacing=style===22?4.41:style===18||style===19?2.86:style===21?3.36:3.15
+  const spacing=style===22?4.41:style===18||style===19||style===24?2.86:style===21?3.36:3.15
   return Math.max(1,Math.round(length/spacing))
 }
