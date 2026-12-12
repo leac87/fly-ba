@@ -9,7 +9,7 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,hm
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages}=await load('fronts')
 const {separateTrees}=await load('sectors')
-const {trunkInView,streetView}=await load('navigation')
+const {trunkInView,streetView,clearOfDocks}=await load('navigation')
 const {atSite,contains}=await load('atlas')
 const {reference}=await load('education')
 await server.close()
@@ -77,7 +77,7 @@ for(const [i,j] of data.tiles){
       if(score>=cost)continue
       const x=Math.round((u+dx*d+dz*t)*100)/100,z=Math.round((v+dz*d-dx*t)*100)/100
       const yaw=Math.atan2(u-x,z-v),range=Math.hypot(u-x,v-z)
-      if(blocked(x,z)||trunkInView({x,z,yaw},trees))continue
+      if(!clearOfDocks(data,x,z)||blocked(x,z)||trunkInView({x,z,yaw},trees))continue
       let blockedSight=false
       for(let k=0;k<1;k+=.028){
         if(blocked(x+(u-x)*k,z+(v-z)*k)||Math.hypot((goal.x-x)*(1-k),(goal.z-z)*(1-k))>.62&&
