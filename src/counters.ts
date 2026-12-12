@@ -67,10 +67,12 @@ function riobamba({block:b,window,print,w}:Shop){
     }
   }
   b(0,1.984,.343,1.25,2.91,.231,stone)
-  b(0,1.764,.483,1.035,.581,.079,cream)
+  b(0,1.764,.483,1.035,.637,.079,cream)
+  print(0,1.764,.529,1.018,.624,'acceso')
   b(0,3.102,.473,1.139,1.103,.162,red)
   b(w*.437,1.66,.433,.449,.104,.081,shade)
   b(w*.437,2.359,.369,.603,.59,.131,red)
+  print(w*.437,2.359,.439,.575,.568,'online')
   for(const x of [-.593,.593]){
     b(x,3.787,.481,.059,.046,.561,dark)
     b(x,3.764,.799,.237,.137,.149,dark,-.41)
@@ -83,7 +85,12 @@ function entryDoor(s:Shop,x:number,accent:string){
   const door=Math.min(bay-.125,small?1.43:2.307)
   const frame=small?'#363330':brand==='farmacity'?white:steel
   const high=Math.max(1.91,top-.378)
-  window(x,high*.5+.141,.248,bay-.116,high+.041,pharmacy?'pharmacy-aisle':small?'kiosk':'aisle',!!(seed&8))
+  window(x,high*.5+.141,.248,bay-.116,high+.041,pharmacy?'pharmacy-aisle':'aisle',!!(seed&8))
+  if(s.count===1){
+    const span=Math.min(.55,bay*.278),y=Math.min(top-.48,1.56)
+    s.print(x-bay*.29,y,.285,span,span*1.22,pharmacy?'turnos':'volante')
+  }
+  if(s.site===2746)s.print(x,high+.166,.429,door,.299,'bienvenido')
   const slide=!small&&door>1.59
   for(const side of [-1,1]){
     const u=x+side*door*.5
@@ -107,9 +114,9 @@ function pharmacyBay(s:Shop,x:number,index:number,accent:string){
   const {site,brand,block:b,top,bay,print,window,seed}=s
   const city=brand==='farmacity',featured=site===1898||site===1887
   const span=bay-.138,h=top-.393
-  const broad=city&&(index===0||index===1&&featured)||!brand&&(seed+index)%5===2
+  const broad=city&&index===(s.entry===0?1:0)||!brand&&(seed+index)%5===2
   if(broad){
-    const type:Print=site===1898||site===1887?'solar':(index+seed)%2?'piel':'belleza'
+    const type:Print=featured?'solar':(index+seed)%2?'piel':'belleza'
     print(x,h*.5+.152,.276,span,h-.073,type)
     for(const k of [-1,1])b(x+k*(span-.072)/2,h*.5+.167,.322,.056,h,.089,white)
   }else{
@@ -132,12 +139,12 @@ function groceryBay(s:Shop,x:number,index:number,accent:string){
   const {block:b,window,print,brand,site,seed,bay,top}=s
   const dark=site===2142||site===28001||site===2746
   const frame=dark?'#403c38':brand==='carrefour'?'#889893':shade
-  const span=bay-.135,r=(seed>>>9)+index*5
+  const span=bay-.135,r=(seed>>>9)+index
   const mural=brand!=='dia'&&!dark&&r%5===0
   if(mural)print(x,top*.5+.125,.273,span,top-.211,r%2?'frutas':'pan')
   else{
     window(x,top*.5+.135,.257,span,top-.155,'market',r%2===1)
-    const posted=brand||r%4!==1
+    const posted=site===2142?index===0:site===28001||r%4!==1
     if(posted){
       const w=Math.min(span*.8,site===2142?.845:1.421),h=Math.min(1.524,top-1.052,w*1.444)
       const u=x+(r%2?1:-1)*Math.min((span-w)*.27,.166),y=1.433
@@ -158,16 +165,18 @@ function groceryBay(s:Shop,x:number,index:number,accent:string){
 
 function kioskBay(s:Shop,x:number,index:number,accent:string){
   const {seed,site,brand,block:b,print,bay,top,entry,count}=s
-  const left=index<entry,drink=(seed%2===0?left:!left)||site===8799&&index>1
+  const last=count-1
+  const fridge=site===8799?last:seed%2===0&&entry!==0||entry===last?0:last
+  const drink=index===fridge
   const frame=brand==='jevi'?'#2f53a4':brand==='open'?'#68212e':shade
   const high=top-.173,span=bay-.115
   if(drink){
     const n=span>1.79?2:1
     for(let i=0;i<n;i++){
       const u=x+span*((i+.5)/n-.5),v=span/n
-      const blue=(seed+index+i)%2===0
+      const blue=site===8799||(seed+index+i)%2===0
       b(u,.175+high*.5,.308,v-.025,high,.212,blue?'#244686':'#962530')
-      print(u,.179+high*.5,.424,v-.135,high-.113,blue?'heladera':'gaseosas')
+      print(u,.179+high*.5,.424,v-.135,high-.113,blue?i?'agua':'heladera':'gaseosas')
       b(u+.08,1.135,.46,.035,.577,.069,steel)
     }
     if((site===8799||seed%4===0)&&count>2){
@@ -181,6 +190,13 @@ function kioskBay(s:Shop,x:number,index:number,accent:string){
     return
   }
   print(x,high*.5+.181,.254,span,high,index%2?'snacks':'chocolates')
+  const service=entry===0?(fridge===1?2:1):(fridge===entry-1?entry+1:entry-1)
+  if(count>1&&index!==service){
+    b(x,.44,.327,span,.438,.258,frame)
+    b(x,.72,.321,span,.061,.229,steel)
+    b(x,high*.5+.181,.31,.054,high,.115,frame)
+    return
+  }
   const width=span-.044
   b(x,.697,.441,width,.944,.441,frame)
   print(x,.676,.672,width-.056,.741,seed%2?'mostrador':'golosinas')
