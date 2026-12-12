@@ -5,7 +5,7 @@ import {simplify,type Destination} from './atlas.ts'
 
 export type Ground=[string,number,number,number,number,number]
 export type Landmark={id:string,x:number,z:number,label:string,alias?:string,ring?:number[],
-  box?:[number,number,number,number,number],height?:number,levels?:number,courts?:Ground[]}
+  box?:[number,number,number,number,number],height?:number,levels?:number,courts?:Ground[],oldSurfaces?:number}
 export const sites=rows as Landmark[]
 export const collections:Record<string,string>={A:'Architecture',B:'Towers & offices',S:'Sports',L:'Landmarks'}
 export const grounds=sites.filter(s=>s.id>='S01'&&s.id<='S20')
