@@ -1,32 +1,40 @@
-import {angleDelta,approach,clamp,fly,initial,type State,type Controls} from './flight.ts'
+import {angleDelta,clamp,fly,initial,minSpeed,type State,type Controls} from './flight.ts'
 import {airportX,airportZ,airportYaw,onRunway} from './aep-frame.ts'
 import type {Destination} from './atlas.ts'
 import type {Launch} from './navigation.ts'
 
-// The yellow aeroplane's wheels reach 1.483 m below its origin. Seat them
-// on the painted strip. These speeds and assists belong to the arcade game.
-const wheels=1.483+.404
 export function takeoffPoint(destination:Destination):Launch{
-  const state:State={...initial(),x:airportX(383,0),z:airportZ(383,0),y:wheels,
+  const state:State={...initial(),x:airportX(383,0),z:airportZ(383,0),y:0,
     yaw:airportYaw,pitch:0,bank:0,speed:0,time:0,runway:'roll'}
   return {destination,scout:false,state}
 }
 
 export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?:import('./terrain.ts').GroundLevel){
-  if(s.runway==='roll'||s.runway==='taxi'){
-    if(input.gas<0)s.runway='taxi'
-    if(input.gas>0)s.runway='roll'
-    const power=s.runway==='roll'
-    s.speed=clamp(s.speed+(power?(input.gas>0?5.9:4.65):input.gas<0?-8.7:-2.94)*dt,0,55)
-    const reverse=Math.cos(s.yaw-airportYaw)<0
-    const desired=airportYaw+(reverse?Math.PI:0)
-    const steer=clamp(angleDelta(s.yaw,desired),-.185,.185)
-    s.yaw+=(steer*2.44+input.turn*.087)*dt*Math.min(1,s.speed/3)
-    s.pitch=approach(s.pitch,0,7,dt)
-    s.bank=approach(s.bank,0,7,dt)
+  if(s.y===0&&s.runway!=='climb'){
+    // On the street the pilot steers freely. Only Aeroparque holds a
+    // centreline and keeps accelerating after the throttle is released.
+    const strip=!!s.runway
+    const gas=returning?1:input.gas
+    if(strip&&gas)s.runway=gas<0?'taxi':'roll'
+    if(!strip&&s.speed>=minSpeed&&(returning||input.lift>0&&gas>=0||gas>0&&input.lift===0&&s.speed>=25)){
+      s.pitch=.22
+      fly(s,input,dt,returning,ground)
+      return 'takeoff'
+    }
+    const power=s.runway==='roll'||gas>0
+    const drag=(gas<0?8.7:2.94)+Math.max(0,s.speed-42)*.7
+    s.speed=Math.max(0,s.speed+(power?(gas>0?5.9:4.65):-drag)*dt)
+    let steer=input.turn*Math.min(1.25,13/Math.max(1,s.speed))
+    if(strip){
+      const desired=airportYaw+(Math.cos(s.yaw-airportYaw)<0?Math.PI:0)
+      steer=clamp(angleDelta(s.yaw,desired),-.185,.185)*2.44+input.turn*.087
+    }
+    s.yaw+=steer*dt*Math.min(1,s.speed/3)
+    s.pitch=s.bank=0
     s.x+=Math.sin(s.yaw)*dt*s.speed
     s.z-=Math.cos(s.yaw)*dt*s.speed
-    s.y=wheels;s.time+=dt
+    s.time+=dt
+    if(!strip)return
     if(!onRunway(s.x,s.z))return 'overrun'
     if(power&&s.speed>=25){
       s.runway='climb'
@@ -43,11 +51,13 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?
     }
     return
   }
-  const prev=s.y
   fly(s,input,dt,returning,ground)
-  if(prev<wheels||s.y>wheels||!onRunway(s.x,s.z))return
-  const aligned=Math.abs(Math.sin(s.yaw-airportYaw))<.217
-  if(!aligned||Math.abs(s.bank)>.21||s.pitch<-.189||s.speed>42)return 'hard'
-  s.y=wheels;s.pitch=0;s.bank=0;s.runway='taxi'
+  if(s.y>0)return
+  if(onRunway(s.x,s.z)){
+    const aligned=Math.abs(Math.sin(s.yaw-airportYaw))<.217
+    if(!aligned||Math.abs(s.bank)>.21||s.pitch<-.189||s.speed>42)return 'hard'
+    s.runway='taxi'
+  }
+  s.pitch=s.bank=0
   return 'landing'
 }
