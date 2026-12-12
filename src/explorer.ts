@@ -111,7 +111,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const seen=new Set<string>()
     items.forEach((p,i)=>{
       if(!query&&i===suggested.length)heading('All 48 barrios')
-      const id=p.label+Math.round(p.x/60)+'_'+Math.round(p.z/60)
+      const id=simplify(p.label)+Math.round(p.x/60)+'_'+Math.round(p.z/60)
       if(seen.has(id))return
       seen.add(id)
       const button=document.createElement('button')
