@@ -327,7 +327,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
     // Purpose-built campuses and portals keep their directory records.
-    if(site===867||site===25276||site===22204||site===14933||smp==='12-051-017'||smp==='43-169-007')continue
+    if(site===867||site===25276||site===22204||site===14933)continue
     const record=atlas.places[site]
     if(record&&atlas.port&&floatingMuseum(record))continue
     const place=record&&activeListing(record)?record:undefined
@@ -362,6 +362,12 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     }
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
+    }
+    if(featureParcel(smp)){
+      const rio=smp==='43-169-007'
+      lobby(block,rio)
+      sign(0,3.607,1.969,1.57,.351,rio?'2666':'668','#324141','#f8edd8')
+      continue
     }
     function patio(){
       seating(site,block,

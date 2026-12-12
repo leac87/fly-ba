@@ -23,6 +23,7 @@ import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
 import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
+import {corridor,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs} from './roofs'
 import {frontageSteps,signPages,type Sign} from './fronts'
@@ -301,7 +302,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
-      if(dressed(u,v,dx,dz,len))continue
+      if(dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
       if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
@@ -335,6 +336,13 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
   yield
+  for(const row of tile[1]){
+    const x=row[0]/4,z=row[1]/4
+    if(!corridor(x,z,row[2]/1000))continue
+    b.foundation=atlas.elevation?.height(x,z)
+    upperCorridor(b,row)
+  }
+  b.foundation=undefined
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
   // A painted crossing can project past the modeled curb onto the stairs.
   b.cuts=stairCuts(atlas)
