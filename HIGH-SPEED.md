@@ -1,8 +1,12 @@
 # Fast flight over Buenos Aires
 
-Hold **Shift + W** in flight for up to **165 m/s (594 km/h)**. Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 55 m/s ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
+Hold **Shift + W** in flight for up to **800 km/h** (222.22 m/s). Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 198 km/h ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
 
-## Playable settings
+## Manual steering
+
+Slow down before a tight turn. At lower speeds the plane banks and pitches more quickly, holds steeper angles, and levels out sooner when you let go. These effects taper continuously with airspeed. At 97 km/h, half a second of full left or right input from level flight turns the plane about 27°, up from 11°. At 800 km/h the same input changes heading by about 5°. The runway climb, automatic return and guided route keep their existing steering.
+
+## Earlier measurements at 594 km/h
 
 The final source ran the 5.17 km route at **29.58 FPS**, starting at 1920 × 1080 and rendering 893 of 940 frames at 1490 × 838. The HUD stayed at full resolution. Every sampled block was loaded beneath the plane and ahead of it. Compared with the previous fixed 1080p run on identical flight positions, the number of frame intervals over 50 ms fell from **203 to 16** (12.7× fewer), and time beyond that threshold fell from **2877.4 to 360.3 ms** (8.0× less). One frame took 160.2 ms. The 99th percentile was 59.6 ms and the slowest measured steering response was 45.7 ms.
 
@@ -104,7 +108,7 @@ Run these PowerShell commands in the project root. Close GPU-intensive backgroun
 
 ```powershell
 $env:WINDOW_SIZE='1936,1175'
-$env:SPEED=165
+$env:SPEED='max'
 $env:RESULT='fast.json'
 pnpm benchmark
 
@@ -118,6 +122,6 @@ Remove-Item Env:WINDOW_SIZE, Env:SPEED, Env:FRAMES, Env:STEP, Env:RESULT
 
 Set `LOCK_RES=1` to force full resolution. Set `PROFILE=1` for draw and upload diagnostics or `SHOTS=80,240` for saved frames in `.geo/`. Both add overhead and were off during comparisons. The default with no environment overrides is the separate [guided-flight benchmark](PERFORMANCE.md). Pass a source snapshot path to `node scripts/benchmark.mjs` to compare against a previous build.
 
-Each run has 45 warmup frames. The test immediately turns west from the starting area at 145 m and holds the selected speed through alternating left and right inputs. The old version gets the same speed ceiling and collision steps inside the test only. The ordinary fast route has 940 measured frames at 33⅓ ms simulated per frame, covering 5.17 km. The 600-frame stress route covers 9.9 km at 100 ms per step, the largest simulation step allowed. Wall-clock frame intervals are measured independently of those steps. The stress route tests a much larger movement between updates.
+Each run has 45 warmup frames. The test immediately turns west from the starting area at 145 m and holds the selected speed through alternating left and right inputs. The ordinary fast route has 940 measured frames at 33⅓ ms simulated per frame, covering 6.96 km at 800 km/h. The 600-frame stress route covers 13.33 km at 100 ms per step, the largest simulation step allowed. Wall-clock frame intervals are measured independently of those steps. Use `$env:SPEED=165` for the earlier 594 km/h distances of 5.17 and 9.9 km. Numeric speeds are in metres per second.
 
 Coverage counts frames without a detailed building mesh at the current location or at a point 1.25 seconds straight ahead, where survey data exists. A skyline can still be visible. This does not check every object on screen. Steering latency starts at a synthetic key event and ends when the first changed bank is submitted for drawing. It excludes physical input and display latency. A frame interval is the elapsed time between animation callbacks. Excess delay sums only the portion of each interval beyond 50 ms. CPU timings include time spent waiting inside renderer calls.

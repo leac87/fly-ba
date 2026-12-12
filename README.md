@@ -227,7 +227,7 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 | W / S | Throttle | Move forward or backward |
 | A / D | Bank | Move sideways |
 | Q / E | | Descend or rise |
-| Shift | Hold with W for up to 594 km/h. Release Shift to ease back to normal speed. | Move faster |
+| Shift | Hold with W for up to 800 km/h. Release Shift to ease back to normal speed. | Move faster |
 | Drag | Look around | Turn the camera |
 | C | Chase, cockpit or wide angle | Return to the plane |
 | V | Go to street level | Return to the plane |
@@ -237,6 +237,8 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 | G | Toggle or restart the guided route | Restart the guided route |
 | Space / Esc | Start, pause or resume | Pause or resume |
 | R | Reset to the Obelisco | Reset to the Obelisco |
+
+Slow down with **S** for tight turns and quick climbs or dives. The faster you fly, the more gradual the response to the same steering input. **W** alone tops out at 198 km/h.
 
 On touchscreens, use the left stick to steer or walk and drag the scenery to look around. The + and − controls change speed in flight and height on foot. The camera button returns to flight. Tap the small radar to open the city map.
 
@@ -280,7 +282,7 @@ If the road or path order changes, run `node --experimental-strip-types scripts/
 
 Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient for normal development.
 
-See [fast flight and stress tests](HIGH-SPEED.md) for the 594 km/h replay, camera response and graphics settings.
+See [fast flight and stress tests](HIGH-SPEED.md) for the 800 km/h replay, camera response and graphics settings.
 
 Run `pnpm benchmark` for the [guided flight performance test](PERFORMANCE.md). It launches a separate headless Chrome or Edge instance and measures the route from the Obelisco into the first orbit over Puerto Madero. Set `CHROME_PATH` if your browser is installed elsewhere.
 
