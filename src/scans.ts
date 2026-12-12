@@ -8,10 +8,9 @@ export interface Relief {
   w:number;h:number;cols:number;rows:number
   depth:number[];map:string
 }
-export function surveyMeshes(group:T.Group,records:Relief[]){
-  const loader=new T.TextureLoader()
-  for(const item of records){
-    const {x,z,angle,w,h,cols,rows,depth}=item
+function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
+    const {x,z,angle,w,h,depth}=item
+    const rows=Math.ceil((item.rows-1)/step)+1,cols=Math.ceil((item.cols-1)/step)+1
     const vertices=new Float32Array(rows*cols*3)
     const uvs=new Float32Array(rows*cols*2)
     const index:number[]=[]
@@ -19,7 +18,8 @@ export function surveyMeshes(group:T.Group,records:Relief[]){
       const k=j*cols+i,u=i/(cols-1),v=1-j/(rows-1)
       vertices[3*k]=(u-.5)*w
       vertices[3*k+1]=v*h
-      vertices[3*k+2]=depth[k]/100
+      const ix=Math.round(u*(item.cols-1)),iy=Math.round((1-v)*(item.rows-1))
+      vertices[3*k+2]=depth[iy*item.cols+ix]/100
       uvs[2*k]=u;uvs[2*k+1]=v
       if(i+1<cols&&j+1<rows)index.push(k,k+cols,k+1,k+1,k+cols,k+cols+1)
     }
@@ -27,14 +27,28 @@ export function surveyMeshes(group:T.Group,records:Relief[]){
     geometry.setAttribute('position',new T.BufferAttribute(vertices,3))
     geometry.setAttribute('uv',new T.BufferAttribute(uvs,2))
     geometry.setIndex(index)
-    const map=loader.load('data:image/webp;base64,'+item.map)
-    map.colorSpace=T.SRGBColorSpace
-    map.anisotropy=4
-    const mesh=new T.Mesh(geometry,new T.MeshBasicMaterial({map,alphaTest:.42,side:T.DoubleSide}))
+    const mesh=new T.Mesh(geometry,material)
     mesh.name=item.id
     mesh.position.set(x,0,z)
     mesh.rotation.y=angle*Math.PI/180
-    group.add(mesh)
+    return mesh
+}
+
+export function surveyMeshes(group:T.Group,records:Relief[]){
+  const loader=new T.TextureLoader()
+  for(const item of records){
+    const map=loader.load('data:image/webp;base64,'+item.map)
+    map.colorSpace=T.SRGBColorSpace
+    map.anisotropy=4
+    const material=new T.MeshBasicMaterial({map,alphaTest:.42,side:T.DoubleSide})
+    const lod=new T.LOD()
+    lod.position.set(item.x,item.h/2,item.z)
+    for(const [stride,range] of [[1,0],[3,154],[7,460]]){
+      const mesh=relief(item,material,stride)
+      mesh.position.sub(lod.position)
+      lod.addLevel(mesh,range,.1)
+    }
+    group.add(lod)
   }
 }
 
