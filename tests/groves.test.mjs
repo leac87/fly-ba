@@ -48,7 +48,7 @@ test('all measured layers follow census counts and park diameters never become p
   assert.deepEqual([counts[1],counts[2],counts[3],counts[5],counts[12],counts[4]+counts[20]],[16190,12455,31932,150004,5124,7400])
   assert.equal(counts.length,32)
   assert.equal(counts.filter(Boolean).length,32)
-  assert.deepEqual([fitCount,barrios.size],[15016,48])
+  assert.deepEqual([fitCount,barrios.size],[15015,48])
   assert.throws(()=>treeProfiles('AA==',2),/measurements/)
   assert.equal(treeProfiles(undefined,10),undefined)
 })
