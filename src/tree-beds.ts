@@ -1,6 +1,8 @@
+import {inPark,bedLevel,trunkRadius} from './tree-forms.ts'
+
 // Fit an opening to the tree's final position, after the bank, shop and
 // street-sign clearance passes. Only the street census is eligible.
-export type TreeBed={x:number;z:number;dx:number;dz:number;w:number;d:number;variant:number}
+export type TreeBed={x:number;z:number;dx:number;dz:number;w:number;d:number;variant:number;level:number}
 type Patch={ring:number[];dx:number;dz:number}
 
 function contains(p:number[],x:number,z:number){
@@ -35,7 +37,8 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
     }
   }
   const fitted=new Map<number,TreeBed[]>()
-  for(const [u,v,height,type] of trees){
+  for(const [u,v,height,type,,profile=0] of trees){
+    if(inPark(profile))continue
     const sx=u*5,sz=v*5
     const nearby=buckets.get(bucket(sx,sz))
     if(!nearby)continue
@@ -43,13 +46,14 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
     if(!patch)continue
     const {dx,dz,ring}=patch
     const seed=Math.abs(Math.round(u*31+v*71))
-    const radius=type===4?3.4:Math.max(.93,Math.min(4.59,(height*.88+.88)*.29))
-    const half=Math.min(8.65,4.42+radius*.91)
-    const variant=type===1?4:seed%13===2&&radius<2.15?5:seed%4
+    const radius=10*trunkRadius(height,type,profile)
+    const half=Math.min(10.2,4.86+radius*.91)
+    const level=bedLevel(profile)
+    const variant=type===1?4:seed%13===2&&radius<1.73&&level<2?5:seed%4
     // Reduce the cross-street dimension first. A tree closer to the
     // kerb than to the wall may need an asymmetric opening.
     for(const scale of [1,.81,.67]){
-      const a=half*Math.max(.8,scale),b=Math.max(radius+.79,half*scale*.898)
+      const a=Math.max(radius+1.11,half*Math.max(.8,scale)),b=Math.max(radius+1.11,half*scale*.898)
       let cx=sx,cz=sz
       const fits=()=>{
         for(const t of [-a,0,a])for(const s of [-b,b])
@@ -57,7 +61,7 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
         return true
       }
       if(!fits()){
-        const shift=b-radius-.65
+        const shift=b-radius-1.07
         if(shift<=0||variant===5)continue
         cx=sx-dz*shift;cz=sz+dx*shift
         if(!fits()){
@@ -81,7 +85,7 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
         const co=Math.cos(yaw*.001),si=Math.sin(yaw*.001)
         return Math.abs(rx*co-rz*si)<.88+w*.55&&Math.abs(rx*si+rz*co)<.57+d*.55
       }))continue
-      const bed={x,z,dx,dz,w,d,variant}
+      const bed={x,z,dx,dz,w,d,variant,level}
       const key=i*32768+j,group=fitted.get(key)
       if(group)group.push(bed)
       else fitted.set(key,[bed])

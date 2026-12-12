@@ -178,16 +178,33 @@ export class Sheet{
       this.faces.push(j-2,j+1,j-1,j-2,j,j+1)
     }
   }
-  bed({x,z,dx,dz,w,d,variant}:TreeBed){
+  bed({x,z,dx,dz,w,d,variant,level}:TreeBed){
+    const y=level===2?.358:.261
     this.pattern=11
     this.tint.set('#ffffff')
     const base=this.points.length/3
-    for(const [u,v] of [[-1,-1],[-1,1],[1,1],[1,-1]]){
-      this.vertex(x+(w*dx*u-d*dz*v)/2,z+(w*dz*u+d*dx*v)/2,.261)
+    const corners=[[-1,-1],[-1,1],[1,1],[1,-1]]
+    for(const [u,v] of corners){
+      this.vertex(x+(w*dx*u-d*dz*v)/2,z+(w*dz*u+d*dx*v)/2,y)
       this.uv[this.uv.length-2]=(variant%3+.5+.492*u)/3
       this.uv[this.uv.length-1]=1-(Math.floor(variant/3)+.5+.492*v)/2
     }
     this.faces.push(base,base+1,base+2,base,base+2,base+3)
+    // Raised planteras get a vertical concrete edge. For a recessed pit
+    // only draw the shadow line, leaving the solid pavement underneath.
+    if(level===1||!level)return
+    this.pattern=0
+    this.tint.set(level===2?'#8c8176':'#463929')
+    for(let n=0;n<4;n++){
+      const k=this.points.length/3
+      for(const [j,step] of [[n,0],[n+1,0],[n+1,1],[n,1]]){
+        const [u,v]=corners[j%4]
+        const scale=level===2?1:step?.783:.887
+        this.vertex(x+scale*(w*dx*u-d*dz*v)/2,z+scale*(w*dz*u+d*dx*v)/2,
+          level===2?(step?y:.226):y+.005)
+      }
+      this.faces.push(k,k+1,k+3,k+1,k+2,k+3)
+    }
   }
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
