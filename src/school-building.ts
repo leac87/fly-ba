@@ -91,7 +91,8 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
   }
   function plaques(y:number,depth:number,signWidth:number,mode:Letter,sub=heading){
     const bg=mode==='paint'?wall:mode==='relief'?trim:mode==='ceramic'?'#f2e6c7':mode==='brass'?'#c9ab76':'#213953'
-    const ink=mode==='paint'?(type==='brick'||type==='panel'||mural?'#fff3dd':iron):mode==='relief'?'#584332':mode==='ceramic'?sash:mode==='brass'?'#352e21':chalk
+    const light=parseInt(wall.slice(1,3),16)*.299+parseInt(wall.slice(3,5),16)*.587+parseInt(wall.slice(5,7),16)*.114
+    const ink=mode==='paint'?(light<139?'#fff3dd':'#203448'):mode==='relief'?'#493627':mode==='ceramic'?'#1a445c':mode==='brass'?'#352e21':chalk
     const height=Math.max(.47,Math.min(.89,signWidth/5.95))
     block(0,y,depth-.077,signWidth+.088,height+.07,.13,mode==='paint'?wall:mode==='relief'?trim:iron)
     board(0,y,depth,signWidth,height,label,bg,ink,sub,mode)
@@ -190,7 +191,7 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
       }
       pillar(x,14.79,1.387,.493,1.014,'#a3947d')
       block(x,14.308,1.386,1.17,.38,.393,trim)
-      if(j%2===0)face(x,4.872,.628,2.387,4.42,'academy-door')
+      if(j%2===0)face(x,4.872,.654,2.387,4.42,'academy-door')
       else for(const y of [4.75,6.39]){
         block(x,y,.643,.139,1.391,.242,iron)
         block(x,y+.765,.789,.411,.743,.371,iron)
@@ -198,7 +199,7 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
       }
     }
     for(let j=0;j<71;j++)block(.1+(j-35)*.285,16.91,1.893,.149,.251,.569,'#95866e')
-    plaques(8.879,.688,8.59,'relief')
+    plaques(8.317,.787,8.59,'relief')
     sharedNames(5.42,1.866,2.73)
     doorNumber(-5.33,1.877)
     flag(0,20.862,1.127)
@@ -333,7 +334,11 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
   const nameW=Math.min(w-.177,Math.max(portal+.775,Math.min(8.486,Math.max(label.length,heading.length)*.209)))
   const y=top+Math.max(.497,Math.min(.648,nameW/10))
   const z=old?.857:.753
-  plaques(y,z,nameW,letters)
+  if(id!==562)plaques(y,z,nameW,letters)
+  if(id===562){
+    block(0,5.441,.609,portal+.883,6.41,.258,'#573a4a')
+    plaques(5.676,.794,portal+.497,'enamel')
+  }
   if(old&&h>6.29&&w>6.1){
     for(const s of [-1,1]){
       const x=s*(portal*.5+.412)
