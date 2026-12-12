@@ -199,6 +199,9 @@ export function terrain(group:T.Group,data:Atlas){
   floor(-36000,minZ,36000+minX,maxZ-minZ)
   floor(maxX,minZ,26000-maxX,maxZ-minZ)
   for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
+  // Include the 9 de Julio backing on the same cut pass as the sidewalks.
+  for(let x=-66;x<66;x+=12)for(let z=-1500;z<1500;z+=20)
+    sheet(x,z).strip(x+6,z,x+6,z+20,12,-.03,'#59636b')
   // Roads and land use immediately outside the municipal survey. The
   // shore and the surveyed city remain above this contextual layer.
   for(const [kind,...path] of data.fringe?.areas||[]){
