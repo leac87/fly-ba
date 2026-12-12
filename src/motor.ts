@@ -4,6 +4,7 @@
 export const RAMP=1,BRIDGE=2,TUNNEL=4,CUT=8,BANK=16,BAJO=32,URBAN=64,BOTH=128
 export type MotorData={
   names:string[]
+  water:number[][]
   links:number[][]
   skip:number[]
   minor:number[]
