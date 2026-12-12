@@ -1,4 +1,4 @@
-import {diagonalAngle as A,onDiagonal} from './diagonal'
+import {diagonalAngle as A,onDiagonal} from './diagonal.ts'
 import type {Atlas} from './atlas'
 import type {Batch} from './shapes'
 import type {Sign} from './fronts'
@@ -239,10 +239,53 @@ function island(b:Batch,solids:Solid[]){
   }
 }
 
+function intersection(b:Batch){
+  const {box,at,tube}=frame(b)
+  const stripe=(u:number,v:number,a:number,d:number)=>{
+    const n=Math.round(Math.hypot(a-u,d-v)/1.08)
+    const angle=A+Math.atan2(a-u,d-v)
+    for(let k=0;k<n;k++){
+      const t=(k+.5)/n,p=at(u+(a-u)*t,v+(d-v)*t)
+      b.ground(p.x,.211,p.z,3.13,.511,'#ebe8df',.212,angle)
+    }
+  }
+  stripe(4.1,5.66,-6.5,25.29)
+  stripe(65.3,5.19,75.15,25.22)
+  stripe(27.69,-.375,32.28,3.085)
+  stripe(46.57,2.61,54.17,-1.83)
+  stripe(36.09,-1.61,31.69,-6.04)
+  stripe(43.89,-2.66,50.34,-7.33)
+  for(const [u,v] of [[-8.48,20.29],[76.71,10.53]]){
+    box(u,.208,v,.411,.019,9.1,ivory)
+  }
+  for(const sign of [-1,1]){
+    const u=sign===1?4.49:73.53,v=sign===1?4.07:26.4
+    tube(u,2.978,v,.102,5.63,iron)
+    tube(u,.56,v,.178,.641,iron)
+    box(u,5.689,v+sign*2.338,.139,.127,4.788,iron)
+    box(u,5.09,v+sign*.664,.12,1.941,.12,iron,.767*sign)
+    for(const n of [1.05,4.31]){
+      const light=frame(b,u,v+sign*n,A-sign*Math.PI/2)
+      light.box(0,5.138,0,.479,1.297,.318,black)
+      for(let i=0;i<3;i++){
+        const y=5.54-.41*i
+        light.oval(0,y,.174,.147,.147,.043,i===2?'#63e998':'#211f1f')
+        light.box(0,y+.17,.277,.346,.05,.268,black)
+      }
+    }
+  }
+  for(const [u,v] of [[8.56,21.4],[49.41,10.16],[79.28,20.39]]){
+    const d=v>16?1:-1
+    box(u,.193,v,2.74,.025,.204,ivory)
+    for(const edge of [-1,1])box(u+d*.82,.193,v+edge*.235,1.18,.027,.172,ivory,0,0)
+  }
+}
+
 export function diagonalShell(b:Batch,solids:Solid[],data:Atlas){
   shellTower(b,solids,data)
   avenueOffices(b,data)
   island(b,solids)
+  intersection(b)
 }
 
 

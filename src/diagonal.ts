@@ -21,14 +21,22 @@ export function diagonalClear(x:number,z:number){
   const {u,v}=diagonalCoordinates(x,z)
   return u> -5&&u<22&&v>0&&v<8.54||u>27&&u<50&&v> -2&&v<8.42
 }
+// Three non-orthogonal intersections meet at a small pedestrian refuge.
+// Reserve their end markings for the fitted crossings in diagonal-scene.
+export function diagonalCrossing(x:number,z:number){
+  if(x<305||x>380||z<208||z>282)return false
+  const {u,v}=diagonalCoordinates(x,z)
+  return Math.hypot(u-10.35,v-15.95)<.74||Math.hypot(u-59.47,v-16.15)<.74||
+    Math.hypot(u-42.44,v+7.95)<.74
+}
 export function districtFront(lot:string,road:number){
   return lot==='1-073-000'||lot==='1-010A-008B'&&(road===843||road===875)||
     lot==='1-011-009B'&&road===843||lot==='1-003A-001'&&road===843
 }
 export function diagonalView(id:number,x:number,z:number):[number,number,number,number]|undefined{
   if(x<320||x>390||z<226||z>295)return
-  const pose=id===15577?[3.4,11.83,7.43,.2,.123]:id===11485?[34.12,10.1,25.71,-1.8,.19]:
-    id===41774?[42.1,16.5,25.58,-1.62,.698]:id===37361?[21,10.7,24,30.28,.477]:undefined
+  const pose=id===15577?[.59,10.97,6.54,.2,.131]:id===11485?[34.12,10.1,25.71,-1.8,.19]:
+    id===41774?[42.1,16.5,25.58,-1.62,.663]:id===37361?[21,10.7,24,30.28,.346]:undefined
   if(!pose)return
   const [u,v,a,b,pitch]=pose,from=onDiagonal(u,v),at=onDiagonal(a,b)
   return [from.x,from.z,Math.atan2(at.x-from.x,from.z-at.z),pitch]

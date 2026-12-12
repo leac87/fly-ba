@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {diagonalCrossing} from './diagonal'
 import type {Atlas} from './atlas'
 import {refineGrade} from './grade'
 import {playfields} from './fields'
@@ -576,6 +577,7 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
     if(high||type===0||length<22)continue
     for(const end of [0,1]){
       if(end===0&&!first||end===1&&!last)continue
+      if(key==='0_0'&&diagonalCrossing(road.x+dx*length*end,road.z+dz*length*end))continue
       const crossing=end===0?road.crossStart:road.crossEnd
       if(!crossing&&!((end===0?lightAtStart:lightAtEnd)))continue
       const setback=Math.min(length*.45,Math.max(5.3,(crossing||4)+2.13))
