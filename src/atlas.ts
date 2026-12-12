@@ -28,6 +28,7 @@ export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
   homeHints?:Record<string,string>
+  homeLifts?:Record<string,number[]>
   retailStart?:number
   horizon?:Record<string,[string,string]>
   walls?:Record<string,string>
