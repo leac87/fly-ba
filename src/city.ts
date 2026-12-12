@@ -12,7 +12,7 @@ export async function loadCity():Promise<Survey>{
   return new Response(res.body.pipeThrough(new DecompressionStream('gzip'))).json()
 }
 
-class Surfaces {
+export class Surfaces {
   vertices:number[]=[]
   colors:number[]=[]
   indices:number[]=[]
@@ -33,6 +33,7 @@ class Surfaces {
     geo.computeVertexNormals()
     const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}))
     m.receiveShadow=m.castShadow=true
+    m.userData.unique=true
     group.add(m)
   }
 }
