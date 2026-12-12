@@ -48,6 +48,14 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Escuelas por barrio
+
+Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Explore at street level**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street**.
+
+[Preview twelve entrances](School-views.png) or open the [guide to 53 schools](SCHOOLS.md) for the 48 stops and five more locations. Look for the steps and medallions of Presidente Roca on Libertad, the brick wings of Otto Krause on Paseo Colón and the painted street wall of Martín Fierro on Arregui. I used [historical municipal photographs](https://servicios.usig.buenosaires.gob.ar/) dated 1996–2010 for 52 of the designs and an [exterior photograph of Otto Krause](https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/) for the other one. The sources show selected portions of each property. The present-day entrance and paint can differ.
+
+Of the 1,814 campus profiles, 1,330 match a surveyed building edge. The others use an estimated entrance. The renderer uses 1,811 fitted street views alongside three existing custom locations. For 571 further entrances, a broad color family comes from an archived parcel image. The estimation can pick up neighboring walls, sky or shadows. Where the evidence is sparse, the game uses an illustrated gate or shared entrance. The registry provides names, district numbers and programs. A group of programs can share a building. Merging 52 duplicate signs preserved the old search names and P numbers.
+
 ## Miradores
 
 Press **F**, keep **All** selected and search **Miradores**. Select a view, then **Open view**. The camera starts at the height shown in the result. Drag to look around, use **Q / E** to descend or rise, and press **V** to take over in the plane. Choosing a flight altitude instead of **View** starts a normal approach.
@@ -143,13 +151,13 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,129 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,077 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,619 named placement records, 4,364 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,567 named placement records, 4,351 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
-The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. Most schools use one of several generated gate designs.
+The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. See [Escuelas por barrio](#escuelas-por-barrio) for additional school searches.
 
 The directory also recognizes combinations like **Havanna Belgrano**. A result labeled **Near** has a nearby street, crossing or surveyed parcel for orientation. **Map only** indicates a location without a matched frontage. The street archive refers to a parcel that may contain several shops. Business door numbers can differ from the parcel record. We use a stated number when it matches the street and block and withhold conflicting numbers. A recent shop may be missing or may have replaced a business listed here. The game uses 55 custom shop and service station sign styles and additional generic treatments. The mapped attraction category is excluded from retail signs. Public entrances such as museums, libraries, clinics and places of worship have separate plaque and doorway designs. The façades, typography and signboards are illustrations, and no affiliation with the businesses is implied.
 
@@ -187,12 +195,12 @@ For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs
 
 ## Street details
 
-The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,489 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,488 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
-The 42,619 placement records produce 42,424 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist window types plus separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
+The 42,567 placement records produce 42,372 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist window types plus separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
 
 Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/el-ucraniano-que-puso-heavy-metal-en-su-kiosco-de-buenos-aires-y-construyo-un-icono-de-la-ciudad_188051), [Ugi’s](https://www.vice.com/en/article/an-argentinian-pizza-chain-thrives-by-degrading-its-customers-and-itself-on-the-internet/), [Le Blé](https://www.tripadvisor.in/Restaurant_Review-g312741-d8665248-Reviews-Le_Ble-Buenos_Aires_Capital_Federal_District.html), [SportClub](https://puntoclick.com.ar/empresa/sportclub-colegiales) and [Banco Credicoop](https://www.cronista.com/informacion-gral/banco-credicoop-lanza-lineas-de-credito-para-proyectos-de-eficiencia-energetica/). The lettering is drawn by the game. A chain design is shared across its locations. These references do not establish the current appearance of every branch.
 
@@ -252,6 +260,10 @@ node --experimental-strip-types scripts/check-views.mjs --trim
 python scripts/relief.py
 node --experimental-strip-types scripts/detail-audit.mjs
 python scripts/wall_study.py
+python scripts/school_colors.py
+python scripts/campus_profiles.py
+node scripts/school-views.mjs --apply
+node --experimental-strip-types scripts/school-report.mjs
 node scripts/distant-exclude.mjs
 python scripts/horizon.py
 node scripts/overview.mjs
@@ -262,6 +274,12 @@ pnpm run audit:curbs
 pnpm test
 pnpm build
 ```
+
+### Rebuilding school entrances
+
+The school scripts use the same survey, land-use, heritage, education and place snapshots. The date and authorship of the 52 municipal references are recorded in `scripts/school-records.json`. Keep `scripts/school-aliases.json`, the reviewed positions and `src/school-references.json` in sync with the place IDs and street coordinates. Recheck these mappings before changing editions. The color pass requests one small archive image per eligible parcel with a delay between requests. Only coarse numerical statistics are cached in `.geo/school-colour-stats`. Reuse this cache for repeat builds. Changes to the archive can affect the results of a fresh run.
+
+The profiles use quarter metres for height and width, then flags for alignment and heritage, followed by the color family, program and school use. School cameras store X and Z in metres and yaw and pitch in radians. Run `pnpm run audit:schools` after changing a gate, sign or adjacent wall. It compares the stored cameras with a fresh fit against nearby buildings, trees and street furniture. A fit cannot guarantee a clear view past every object or vehicle.
 
 ### Rebuilding terrace locations
 
