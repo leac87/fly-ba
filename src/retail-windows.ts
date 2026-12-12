@@ -1,6 +1,6 @@
 // Each vignette is drawn once and shared by the entire city. The models
 // provide glazing bars, projecting canopy, sill, shutter rails and trim.
-export const shopScenes=['dress','denim','rail','tailor','bolts','jewels','handbags','notions','frames','sweets','dry-goods','baskets','ticket','antiques','travel','dance'] as const
+export const shopScenes=['dress','denim','rail','tailor','bolts','jewels','handbags','notions','frames','sweets','dry-goods','baskets','ticket','antiques','travel','dance','print','lighting','party','music'] as const
 export type ShopScene=typeof shopScenes[number]
 type Ctx=CanvasRenderingContext2D
 const ink='#20242b',brass='#d8ac63',cream='#f4e4c3'
@@ -148,6 +148,76 @@ export function shoppingWindow(c:Ctx,kind:ShopScene,rand:()=>number,alt:boolean)
       box(x,y,91,115,timber);box(x+4,y+4,83,107,brass);box(x+6,y+6,79,103,cream)
       box(x+12,y+14,67,87,pick());oval(x+44,y+41,17,18,pick())
       poly(pick(),x+12,y+65,x+51,y+73,x+79,y+48,x+79,y+101,x+12,y+101)
+    }
+  }else if(kind==='print'){
+    for(let i=0;i<5;i++){
+      const x=i*64
+      box(x+4,41,56,75,cream);box(x+8,44,48,31,pick())
+      for(let y=80;y<109;y+=6)box(x+11,y,21+rand()*29,3,ink)
+    }
+    for(const [x,n] of [[18,1],[174,.82]]){
+      c.save();c.translate(x,280);c.scale(n,n)
+      box(0,-122,119,122,'#c7cac6')
+      box(4,-103,117,42,'#21313b')
+      box(12,-70,102,8,cream)
+      box(-12,-138,131,16,'#657178')
+      box(69,-144,38,26,ink);box(75,-139,25,17,'#568fa0')
+      for(let r=-56;r<0;r+=18){
+        box(1,r,117,2,ink);box(51,r+2,19,5,'#434746')
+      }
+      c.restore()
+    }
+    for(let j=0;j<16;j++)box(231,292-j*5,86,5,pick())
+    ledge(289)
+  }else if(kind==='lighting'){
+    box(0,0,320,320,'#1e1920bf')
+    for(let j=0;j<4;j++){
+      const x=41+79*j,y=66+((j+Number(alt))%2)*39
+      edge(ink,3,x,0,x,y)
+      const glow=c.createRadialGradient(x,y+31,3,x,y+32,75)
+      glow.addColorStop(0,'#ffcc85cd');glow.addColorStop(1,'#ffdd6200')
+      c.fillStyle=glow;c.fillRect(x-78,y-47,156,156)
+      oval(x,y+32,12,15,cream)
+      poly(pick(),x-13,y,x+13,y,x+35,y+30,x-35,y+30)
+      oval(x,y+30,35,6,'#fff8c8')
+    }
+    for(let j=0;j<3;j++){
+      const x=54+107*j,y=179+rand()*30
+      oval(x,276,28,7,ink)
+      box(x-4,y,8,93,brass)
+      poly(cream,x-25,y,x+25,y,x+43,y+49,x-43,y+49)
+      box(x-43,y+46,86,4,brass)
+    }
+    ledge(282)
+  }else if(kind==='music'){
+    for(let j=0;j<4;j++){
+      const x=j*79+41
+      c.save();c.translate(x,j%2*21);c.rotate(rand()*.1-.05)
+      const paint=pick([brass,'#922a20',ink,'#a35e32'])
+      box(-5,64,10,112,ink);box(-8,50,16,24,paint)
+      oval(0,161,25,26,paint);oval(0,198,34,30,paint)
+      oval(0,170,11,11,cream);oval(0,170,9,9,ink)
+      box(-16,196,32,7,ink)
+      for(let k=-1;k<=1;k++)edge('#fef7e78c',1,k*3,59,k*4,199)
+      c.restore()
+      box(x-38,251,75,46,ink)
+      box(x-33,262,65,28,'#463f41')
+      for(let t=0;t<6;t++)oval(x-22+9*t,257,2,2,cream)
+    }
+    ledge(295)
+  }else if(kind==='party'){
+    for(let j=0;j<9;j++){
+      const x=15+j*37,y=62+rand()*55
+      edge(cream,1.2,x,y+22,160,256)
+      oval(x,y,25,32,pick());oval(x-9,y-13,6,9,'#ffffff66')
+    }
+    for(const y of [215,284]){
+      for(let j=0;j<7;j++){
+        const x=6+j*45,h=31+rand()*20
+        box(x,y-h,37,h,pick());box(x-2,y-h,41,8,pick());box(x+13,y-h,7,h,cream)
+        oval(x+11,y-h-5,9,5,cream,.43);oval(x+24,y-h-5,9,5,cream,-.43)
+      }
+      ledge(y)
     }
   }else if(kind==='antiques'){
     // Wood case clock, gilt frames and an opaline reading lamp.
