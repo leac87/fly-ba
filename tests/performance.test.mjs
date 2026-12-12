@@ -83,6 +83,36 @@ async function withScenery(testScene){
   }
 }
 
+test('full bays stay inside all 32 atlas finishes, including blind wall edges',()=>withScenery(async server=>{
+  const {Walls}=await server.ssrLoadModule('/src/facades.ts')
+  for(let slot=0;slot<32;slot++){
+    const walls=new Walls()
+    walls.wall(0,0,200,0,180,slot,1)
+    const {t}=walls.pack()
+    assert.equal(t.length,8)
+    for(let j=0;j<t.length;j+=2){
+      const index=Math.floor(t[j]*4)+4*Math.floor((1-t[j+1])*8)
+      assert.equal(index,slot)
+    }
+    assert.ok(t[4]-t[0]>.248&&t[1]-t[3]>.123)
+  }
+}))
+
+test('walking under the Boedo canopy retains aircraft collision at the same height',()=>withScenery(async server=>{
+  const {boedoShell}=await server.ssrLoadModule('/src/boedo-scene.ts')
+  const {boedoOrigin,boedoRow}=await server.ssrLoadModule('/src/boedo.ts')
+  const solids=[]
+  boedoShell(new Batch(),solids,{})
+  const check=localHit(solids)
+  for(const u of [-3,0,3]){
+    const at={...initial(),...boedoOrigin(boedoRow[2],u,3.38),y:1.75}
+    assert.equal(check(at,true),null)
+    assert.equal(check(at),'Building')
+    assert.equal(check({...at,y:2.7},true),'Building')
+    assert.equal(check({...at,y:4.2}),null)
+  }
+}))
+
 test('compact pavement keeps unit normals, discrete finishes and the original coordinates',()=>withScenery(async server=>{
   const {raisedSidewalks}=await server.ssrLoadModule('/src/ground.ts')
   const city=new T.Group()
