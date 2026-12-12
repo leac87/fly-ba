@@ -78,8 +78,15 @@ Press **F**, keep **All** selected and search **Miradores**. Select a view, then
 
 - [Balconies, façades and roofs](Upper-views.png) covers V01–V16. Try **V03** on Callao, **V06** on Avenida de Mayo, **V08** on Corrientes or **V16** above Villa Santa Rita.
 - [Aerial views](Skyline-views.png) covers V17–V24. Look down 9 de Julio at **V17**, visit La Bombonera at **V18** and El Monumental at **V19**, or see the city from 3,100 m at **V24**.
+- [Puerto y río](Puerto-views.png) covers V25–V32. Search **Puerto y río** or **Waterfront** to get just these eight views. Start above Puerto Nuevo at **V25** and the Dique 4 marina at **V26**. At pavement level see the Corbeta Uruguay at **V27**, the old cranes at **V28** and the Fragata Presidente Sarmiento at **V29**. For the trip south try Puente de la Mujer at **V30**, Azucena Villaflor at **V31** and the mouth of the Riachuelo at **V32**.
 
 These previews come from the diagnostic renderer. The labels belong to the guide. Scenery and place search use the same coordinates.
+
+### The waterfront
+
+The river, port basins and four connected docks share a single water surface. The inventory includes 36 cranes, 98 piers, nine breakwaters and four floating structures from [OpenStreetMap](https://www.openstreetmap.org/copyright). Five road crossings have raised decks and sloping approaches. The old rails and crane details draw on the [city’s account of Puerto Madero](https://buenosaires.gob.ar/gcaba_historico/laciudad/barrios/puerto-madero). Hull proportions use the naval museum specifications for [Corbeta Uruguay](https://www.argentina.gob.ar/armada/museos/buque-uruguay) and [Fragata Presidente Sarmiento](https://www.argentina.gob.ar/armada/museos/buque-presidente-sarmiento). Use either ship name in Explore to start at its quay.
+
+The cargo yards take colour and spacing cues from the [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea). Yard heights, container placement, dock hardware, ship fittings, bridge grades, colours and which berths are occupied are artistic estimates. The three freighters and the small yachts illustrate the scale of the port. The shader adds wind ripples and changes water colour across the docks and estuary.
 
 ### Upper floors and skyline
 
@@ -301,6 +308,8 @@ node scripts/school-views.mjs --apply
 python scripts/home_profiles.py
 python scripts/home_alignment.py
 python scripts/home_returns.py
+python scripts/waterfront.py
+python scripts/port_yards.py
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 node scripts/distant-exclude.mjs
@@ -363,6 +372,7 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 - `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
 - `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
+- The `port` section of `index.bin` uses decimetres and milliradians. The waterfront script reads `.geo/ba.osm.pbf`, the motorway riverbank cache and the fringe buildings. Regenerate `.geo/port-features.bin` when updating the source extract. Run the yards script after each waterfront rebuild to populate the container rows from the aerial cache.
 - `index.bin` also stores optional residential hints. Each `homeHints` string has one base-36 digit per original frontage in a sector. Bits 0–1 select no match, historical review or a catalogue entry. Bit 2 records predominant red in nine aerial samples inside the street edge. Bits 3–4 distinguish the usual entry, a side wall, a garage-only side or another entry sharing the garage. `homeLifts` stores sorted pairs of row index and outward centimetres. Recompute all three housing scripts after modifying frontage order, using the same aerial cache, survey rings and catalogue as the wall build. The profiles script can read `.geo/areas-de-proteccion-historica.geojson` from disk or fetch the [municipal GeoJSON](https://cdn.buenosaires.gob.ar/datosabiertos/datasets/secretaria-de-desarrollo-urbano/areas-proteccion-historica/areas-de-proteccion-historica.geojson) when absent.
 - `walls.bin` follows the order of building sections in each sector. One byte stores use and floor count, followed by two bits of exposure per edge. Unknown classifications keep the procedural fallback.
 - `horizon.bin` supplies three bytes per low-rise sample for angle and dimensions. Its second stream stores a peak, top, base, two palette indexes, corner count and relative quarter-metre coordinates as little-endian signed 16-bit values. Descending peak order keeps upper tiers and bases together across distance cuts.
