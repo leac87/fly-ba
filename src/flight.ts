@@ -19,7 +19,7 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; elevation?:import('./elevations.ts').Elevation }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
@@ -32,12 +32,14 @@ function inside(x:number,z:number,path:number[]) {
   }
   return odd
 }
-export function hit(s:State, solids:Solid[]):Crash | null {
+export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').GroundLevel):Crash | null {
   if (s.y < 1.5) return 'Street'
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
   if (s.y < OBELISK+0.9 && Math.max(Math.abs(s.x), Math.abs(s.z)) < radius + 1.6) return 'Obelisco'
+  const altitude=ground?s.y+ground.height(s.x,s.z):s.y
   for (const b of solids) {
-    if (s.y > b.h+0.9 || b.minY!==undefined&&s.y<b.minY-0.9) continue
+    const y=ground&&b.foundation!==undefined?altitude-b.foundation:s.y
+    if (y > b.h+0.9 || b.minY!==undefined&&y<b.minY-0.9) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){
