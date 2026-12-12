@@ -14,6 +14,8 @@ https://data.buenosaires.gob.ar/dataset/manzanas
 https://data.buenosaires.gob.ar/dataset/parcelas
 https://data.buenosaires.gob.ar/dataset/espacios-verdes
 https://data.buenosaires.gob.ar/dataset/espacios-culturales
+https://data.buenosaires.gob.ar/dataset/permisos-uso-espacio-publico-area-gastronomica
+Historic café names were matched to the cultural registry. Some outdoor seating locations draw on sidewalk permits for the listed addresses and OpenStreetMap outdoor_seating tags. Furniture layouts and diners are illustrative.
 https://data.buenosaires.gob.ar/dataset/calesitas
 The cultural registry and plaza records help identify neighborhood carousels. Positions, ride sizes and operations reflect a mix of eras.
 https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
