@@ -1,6 +1,6 @@
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -21,7 +21,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   suggested.splice(4,0,airportViews[0].item)
   const rides=busViews.filter(v=>[3807303,2499200,14176475,19481773].includes(v.item.bus![0])).map(v=>v.item)
   const parks=carouselViews.filter(v=>['C36','C40','C55','C58'].includes(v.id)).map(v=>v.item)
-  suggested.push(...parks,...rides)
+  const bars=[2575,3988,15050,5013].map(id=>atSite(data,id))
+  suggested.push(...bars,...parks,...rides)
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
@@ -142,6 +143,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     items.forEach((p,i)=>{
+      if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
       if(!category&&!query&&i===suggested.length)heading('All 48 barrios')
