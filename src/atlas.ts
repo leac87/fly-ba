@@ -25,7 +25,7 @@ export async function unpack<T>(file:string):Promise<T>{
   const element=typeof document==='undefined'?null:document.getElementById('metro-'+file)
   const stream=element
     ?new Blob([decode(element.textContent!)]).stream()
-    :await fetch('/metro/'+file+'.bin').then(res=>{if(!res.ok||!res.body)throw Error('Missing city sector '+file);return res.body})
+    :await fetch('/metro/'+file+'.bin').then(res=>{if(!res.ok||!res.body||res.headers.get('content-type')?.includes('text/html'))throw Error('Missing scenery file '+file);return res.body})
   return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
 }
 export function contains(p:(number|string)[],start:number,x:number,z:number){
