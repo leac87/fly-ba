@@ -46,6 +46,9 @@ add('todomoda','todomoda|todo moda','fashion_accessories clothing_store','#faf7f
 add('isadora','isadora','clothes fashion_accessories cosmetics jewelry fashion_accessories_store fashion_boutique','#262328','#dbbb83','handbags','glass')
 add('brozziano','brozziano|brozziano empanadas','fast_food bakery food_and_beverage_store fast_food_restaurant convenience_store','#232226',white,'empanadas','tile')
 add('tostado','tostado|tostado cafe club|tostado obelisco|tostado corrientes','cafe restaurant coffee_shop','#252426',white,'cafeteria','timber')
+add('teaconnection','tea connection','restaurant cafe tea','#514237',white,'cafeteria','canvas')
+add('milanesa','club milanesa','restaurant','#3c302a',white,'comedor','timber')
+add('frappe','frappe|vinoteca frappe','wine alcohol wine_store liquor_store beer_wine_spirits_store','#9b1735',white,'wine','glass')
 
 export function localMatch(key:string,category:string){
   const entry=directory.get(key)
@@ -140,6 +143,14 @@ export function localPanel(c:Ctx,id:string,width:number,site?:number){
   const type=(str:string,size:number,color=ink,font=sans,style='bold')=>word(str,0,34,size,span,color,font,style)
   const spaced=(str:string,y:number,size:number,color=ink)=>word(str.split('').join(' '),0,y,size,span-35,color)
   switch(id){
+    case 'teaconnection':
+      type('tea connection',35,ink,sans,'normal');break
+    case 'milanesa':
+      word('EL CLUB DE LA',0,18,17,span,ink,serif)
+      word('MILANESA',0,41,31,span,ink,serif,'900');break
+    case 'frappe':
+      word('FRAPPÉ',0,26,38,span,white,serif,'normal')
+      spaced('WINE STORE',51,10);break
     case 'vitalcer':
       for(let j=0;j<3;j++){
         c.beginPath();c.ellipse(-span*.349+7*j,26,5,11,(j-1)*.65,0,Math.PI*2)

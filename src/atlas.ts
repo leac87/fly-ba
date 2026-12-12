@@ -627,7 +627,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
   const shops=Object.entries(storeIndex).map(([name,lists])=>({name,area:simplify(name),lists}))
   const signWalk=[13886,9969,43166,22612,13884,25073,34087,19873,13174,17249,14757,2983,14497,2051,32747,30149]
-  const mounted=Object.entries(installedSigns).map(([name,ids])=>({name,key:simplify(name),ids}))
+  const mounted=Object.entries(installedSigns).map(([name,ids])=>({key:simplify(name),ids}))
   function marquesinas(text:string,term:string){
     const result:Destination[]=[]
     const match=mounted.find(row=>row.key===term)
@@ -640,7 +640,9 @@ export function directory(data:Atlas,doors:Doors={}){
     else if(match)match.ids.forEach(add)
     else for(const {ids,key} of mounted){
       for(const id of ids){
-        const record=sites[id]+' '+key
+        const p=data.places[id]
+        if(!p)continue
+        const record=simplify(p[3]+' '+(data.posted?.[id]===0?'':p[4]))+' '+key
         if(words.every(word=>record.includes(word)))add(id)
       }
     }
@@ -904,6 +906,7 @@ export function directory(data:Atlas,doors:Doors={}){
       for(const item of intersections(data,names,signNames,left,right))results.push([-9,item])
     }
     if(q==='corrientes 992')results.push([-9,corrientesCorner('Av. Corrientes 992')])
+    if(q==='charcas 2601'&&data.places[13886]?.[4]==='Charcas 2601')results.push([-9,atSite(data,13886)])
     if(q==='corrientes 3247')results.push([-9,lookouts[33].item])
     if(/^mc ?donald(?: ?s)?(?: (?:obelisco|corrientes(?: 992)?|carlos pellegrini))?$/.test(q)){
       const id=data.places.findIndex(p=>p[6]===294&&p[7]===40&&p[3]==="McDonald's")

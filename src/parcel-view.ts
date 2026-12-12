@@ -14,7 +14,8 @@ export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number,data
   const market=focus!==undefined&&data?.places[focus]&&marketTenant(data.places[focus])
   const ax=Math.sin(s.yaw),az=-Math.cos(s.yaw)
   function consider(rows:Front[]){
-    for(const f of rows){
+    for(const original of rows){
+      const f=original[10]==='15-128-034A'?charcasFront(original):original
       // Both floating museum records were snapped to unrelated land
       // parcels by the original address lookup. Never return these walls.
       if(f[6]>=0&&data?.port&&data.places[f[6]]&&floatingMuseum(data.places[f[6]]))continue

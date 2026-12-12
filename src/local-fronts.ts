@@ -46,8 +46,9 @@ export function fitStore(p:Fittings,w:number,h:number,bay:number,entry:number,b:
     }
   }
   if(joinery==='canvas'&&h>=2.415){
-    b(0,h-.005,.916,w-.067,.061,1.154,base,.155)
-    b(0,h-.184,1.489,w-.061,.191,.052,base)
+    const cloth=id==='teaconnection'?'#a5b590':base
+    b(0,h-.005,.916,w-.067,.061,1.154,cloth,.155)
+    b(0,h-.184,1.489,w-.061,.191,.052,cloth)
     b(0,h-.251,1.521,w-.059,.021,.015,cream)
     for(const s of [-1,1])b((w-.204)*s/2,h-.259,.903,.037,.071,1.185,aluminium,-.254)
   }else if(joinery==='metal'||joinery==='enamel'){
