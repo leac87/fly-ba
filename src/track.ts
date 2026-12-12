@@ -67,7 +67,7 @@ export function railStops(routes:Railway[]){
   const seen=new Set<string>()
   const stops=[]
   for(const r of routes){
-    for(const [name,d,side,length,offset=0,direction=-1] of r.stations){
+    for(const [name,d,side,length,offset=0] of r.stations){
       const id=r.line+'/'+name
       if(seen.has(id))continue
       seen.add(id)
