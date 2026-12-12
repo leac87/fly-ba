@@ -3,8 +3,8 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|WindowStyle
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes]
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|WindowStyle
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry']
 const rows=Math.ceil(types.length*2/8)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
@@ -64,7 +64,7 @@ function displays(){
           box(j*95-3,38,9,224,wood)
           box(j*95+6,38,3,224,'#130f1366')
         }
-        if(i%types.length>=20)specialWindow(c,kind as WindowStyle,rng,i>=types.length)
+        if(i%types.length>=20&&kind!=='entry')specialWindow(c,kind as WindowStyle,rng,i>=types.length)
         if(market||cafe){
           const rows=cafe?3:kind==='grocer'?4:5
           for(let row=0;row<rows;row++){
@@ -112,6 +112,37 @@ function displays(){
           }
           box(18,268,284,37,'#817764')
           box(12,263,296,7,'#d5ba96')
+        }
+        if(kind==='entry'){
+          const warm=i<types.length
+          box(0,0,320,320,warm?'#6b4f3a':'#53616c')
+          box(77,72,166,139,warm?'#362621':'#273340')
+          box(85,88,90,83,warm?'#8d6e50':'#667e84')
+          box(92,94,76,70,warm?'#524133':'#444f5a')
+          box(94,94,2,69,'#dcc9a9')
+          box(185,93,44,88,'#201f25')
+          box(75,162,192,50,warm?'#7f543a':'#60666a')
+          box(71,162,202,4,'#eeddbf')
+          for(let j=1;j<17;j++)box(77+j*10,167,3,42,'#100e1c50')
+          box(0,211,320,109,warm?'#8b7156':'#797e7b')
+          for(const y of [216,226,244,271,309])box(0,y,320,1.6,'#29252a6b')
+          for(let j=-4;j<=4;j++){
+            c.strokeStyle='#2e2d2c88';c.lineWidth=1.5;c.beginPath()
+            c.moveTo(160+j*32,211);c.lineTo(160+j*74,320);c.stroke()
+          }
+          for(const side of [-1,1]){
+            c.save();c.translate(160,0);c.scale(side,1)
+            for(let j=0;j<4;j++){
+              const x=78+j**1.55*14,y=63-j**1.55*8,bottom=218+j**1.55*14
+              box(x,y,19+j*4,bottom-y,warm?'#422d25':'#40454c')
+              box(x+4,y+6,13+j*4,bottom-y-11,warm?'#624436':'#5e696b')
+              box(x+3,y,2,bottom-y,'#e6ccaa65')
+            }
+            for(let j=0;j<3;j++)oval(41+j*23,62-j*j*12,6+j*3,2+j,'#fff9df')
+            c.restore()
+          }
+          box(40,278,240,40,'#322e28')
+          for(let x=45;x<279;x+=4)box(x,279,1,38,'#adaca22f')
         }
         if(kind==='aisle'){
           // One-point perspective with a tiled floor and staggered shelves.
