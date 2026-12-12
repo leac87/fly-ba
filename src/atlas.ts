@@ -212,6 +212,7 @@ export function directory(data:Atlas,doors:Doors={}){
         item.label='Escuela Nº '+school[2]+' D.E. '+school[3]+' · '+item.label
         results.push([-12,item])
       }
+      if(primary[2]||results.length)return results.filter(r=>r[0]===-12).map(r=>r[1])
     }
     for(const {item,text} of stations){
       if(!words.every(w=>w.length===1?text.split(' ').includes(w):text.includes(w)))continue
