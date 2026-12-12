@@ -242,7 +242,8 @@ function display(o){
         const k=at*4
         if(tex&&uv){
           const U=(points[ia+3]*m+points[ib+3]*n+points[ic+3]*r)/z,V=(points[ia+4]*m+points[ib+4]*n+points[ic+4]*r)/z
-          const i=(Math.min(tex.w-1,Math.max(0,Math.floor(U*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(V*tex.h))))*4
+          const texU=mat.map.wrapS===T.RepeatWrapping?U-Math.floor(U):U
+          const i=(Math.min(tex.w-1,Math.max(0,Math.floor(texU*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(V*tex.h))))*4
           if(tex.rgba[i+3]<(mat.alphaTest?mat.alphaTest*255:85))continue
           pixels[k]=tex.rgba[i]*R;pixels[k+1]=tex.rgba[i+1]*G;pixels[k+2]=tex.rgba[i+2]*BL
         }else{
