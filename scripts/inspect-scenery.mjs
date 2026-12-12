@@ -36,6 +36,8 @@ const {landmarksAndScreens}=await moduleFor('city')
 const {belgrano}=await moduleFor('belgrano')
 const {calesitas}=await moduleFor('calesitas')
 const {colectivos}=await moduleFor('colectivos')
+const {railways}=await moduleFor('railways')
+const {railStops}=await moduleFor('track')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
@@ -90,7 +92,8 @@ const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
+const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
+const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 if(process.env.ADDRESSES){
   const search=directory(atlas,unpack('doors')).search
@@ -125,6 +128,7 @@ B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
 const buses=selected.some(p=>p.item.bus)?colectivos(floor,atlas.buses):null
+const rail=process.env.RAIL_TIME||ids.some(id=>/^T(?:RAINS|\d+)$/.test(id))?railways(floor,atlas.rail):null
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
 const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
@@ -321,6 +325,7 @@ for(const [n,{item,id}] of selected.entries()){
   parks(Number(process.env.RIDE_TIME||0),state)
   airfield(Number(process.env.TRAFFIC||0),state,item.seconds===undefined)
   flow?.(Number(process.env.TRAFFIC),state)
+  rail?.(Number(process.env.RAIL_TIME||0),state)
   buses?.focus(item.bus,0)
   buses?.update(Number(process.env.BUS_TIME||0),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
