@@ -7,6 +7,10 @@ https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
 https://data.buenosaires.gob.ar/dataset/veredas
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
+Residential architecture uses spatially checked parcel codes from Áreas de Protección Histórica, the land-use register and color cues from GCBA's 2017 aerial tiles. A heritage review does not establish that an older building or its finishes survive. Door, garage and balcony designs and their exact placement are illustrative.
+https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica
+https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188
+https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2
 Parcel identifiers in the municipal Listado de Inmuebles Catalogados inform the choice of historic ornament. Building finishes, balcony details, roof textures and equipment are illustrations.
 https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf
 https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d
