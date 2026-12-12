@@ -612,14 +612,12 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         const skin=['#aa7051','#e8b595','#c38463','#da946c'][Math.floor(rng()*4)]
         const coat=['#395568','#a5614e','#2c414f','#898675','#adb9b1','#ad804e'][Math.floor(rng()*6)]
         const px=x+u*dx-v*dz,pz=z+u*dz+v*dx
-        b.oval(px,1.233,pz,.24,.37,.153,coat,a)
-        b.oval(px,1.694,pz,.13,.167,.139,skin,a)
-        b.oval(px,1.788,pz,.136,.105,.15,'#44302c',a)
-        for(const s of [-1,1]){
-          block(u+s*.095,.61,v,.138,.822,.18,slate,.098*s)
-          block(u+s*.095,.213,v+.067-.044*s,.137,.13,.276,'#29272a')
-          block(u+s*.226,1.175,v,.103,.54,.136,coat,-.14*s)
-          block(u+s*.226,.851,v-s*.04,.074,.13,.093,skin)
+        if(!subway(px,pz,.46)&&!trees.some(([u,v])=>(u*.5-px)**2+(v*.5-pz)**2<.58)){
+          const seed=(x4*997+z4*47)>>>0
+          const hair=['#211f20','#615349','#493027','#8c7960'][seed%4]
+          b.foundation=undefined
+          pedestrian(b,px,pz,.24,a+(seed%3===0?0:seed%2?1.35:-1.35),.876+(seed%89)*.00187,seed,coat,skin,hair,seed%3!==0)
+          b.foundation=foundation
         }
       }
     }
