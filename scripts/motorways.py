@@ -109,7 +109,15 @@ def grades(coords,arcs,end,cross):
         loss.append([(j,c*w) for j,c in coeff]);targets.append(v*w)
     def smooth(i,j,k,d1,d2):
         want([(i,1/d1),(j,-1/d1-1/d2),(k,1/d2)],0,154*math.sqrt(28/(d1+d2)))
-    for i in range(n):constrain([(i,1)],-7.6,27)
+    depress=set()
+    for a in arcs:
+        if a['flags']&(32|8|4):depress.update(a['nodes'])
+    # Allow a short vertical transition on the connecting ways at tunnel mouths.
+    portals=set(depress)
+    for a in arcs:
+        if a['nodes'][0] in portals or a['nodes'][-1] in portals:
+            depress.update(a['nodes'])
+    for i in range(n):constrain([(i,1)],-7.6 if i in depress else .36,27)
     for a in arcs:
         nodes,dl,f=a['nodes'],a['lengths'],a['flags']
         level=a['layer']
