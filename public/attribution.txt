@@ -23,6 +23,9 @@ The cultural registry and plaza records help identify neighborhood carousels. Po
 https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
 https://data.buenosaires.gob.ar/dataset/arbolado-espacios-verdes
 https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo
+https://data.buenosaires.gob.ar/dataset/farmacias
+https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos
+Some storefronts combine land-use records with Overture listings or the city's pharmacy, restaurant and cultural directories. A trade such as "Ferretería" on its own indicates the surveyed activity. Tenant dates, sign designs and window contents are approximate.
 https://data.buenosaires.gob.ar/dataset/establecimientos-educativos
 Includes Establecimientos Educativos and Padrón de Establecimientos Educativos. School numbers combine the local register with matched OpenStreetMap names.
 Storefronts and signs are artistic interpretations. Business names and trademarks belong to their respective owners.
@@ -67,4 +70,3 @@ https://buenosaires.gob.ar/gcaba_historico/noticias/edificio-de-la-escuela-presi
 https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/
 
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
-
