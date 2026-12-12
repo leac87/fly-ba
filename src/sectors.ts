@@ -3,6 +3,7 @@ import {airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
 import {rides,rideRoof} from './roundabouts'
 import {trunkInView} from './navigation'
+import {parcelPicker} from './parcel-view'
 import {stations,canopyVolume} from './forecourts'
 import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
@@ -337,25 +338,12 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     return null
   }
-  function visibleFront(s:State){
-    let front:Front|undefined,best=Infinity
-    const ax=Math.sin(s.yaw),az=-Math.cos(s.yaw)
+  function visibleFront(s:State,focus?:number){
+    const view=parcelPicker(s,focus)
     for(const [id,tile] of loaded){
-      if(distance(id,s.x,s.z)>64)continue
-      for(const f of tile.tile[1]){
-        if(!f[10])continue
-        const x=f[0]/4-s.x,z=f[1]/4-s.z
-        const depth=ax*x+az*z
-        if(depth<.7||depth>50)continue
-        const lateral=Math.abs(az*x-ax*z)
-        if(lateral>Math.min(16,depth*.53+2))continue
-        const facing=-ax*Math.sin(f[2]/1000)-az*Math.cos(f[2]/1000)
-        if(facing<.1)continue
-        const score=depth*.22+Math.max(0,lateral-f[3]/8)*2+lateral+6*(1-facing)
-        if(score<best){front=f;best=score}
-      }
+      if(distance(id,s.x,s.z)<=64)view.consider(tile.tile[1])
     }
-    return front
+    return view.selected()
   }
   function obstructed(s:State){
     for(const [id,{tile}] of loaded){
