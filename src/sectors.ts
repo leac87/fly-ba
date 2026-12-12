@@ -15,6 +15,7 @@ import {overview} from './overview'
 import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
+import {foundationDepth} from './terrain'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
@@ -205,6 +206,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const foundation=atlas.elevation?.height(x,z)
     solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation,foundation})
     b.foundation=walls.foundation=foundation
+    walls.skirt=foundation===undefined?0:foundationDepth(w,d)
     const levels=floors(h,elevation),kind=elevation?.kind??0
     if(hall)pediment(g)
     else rooftops.add(path,h+(foundation??0),roof,kind,p[2])
@@ -212,7 +214,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
       if(style===16||len<1.15||h<2.7){
-        const skirt=foundation===undefined?0:2.5
+        const skirt=walls.skirt
         b.box((a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
         continue
       }
