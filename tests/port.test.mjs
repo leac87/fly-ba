@@ -1,0 +1,94 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {basin,eachBank} from '../src/estuary.ts'
+import {berths} from '../src/cargo.ts'
+import {directory} from '../src/atlas.ts'
+import {Batch} from '../src/shapes.ts'
+import {cranes} from '../src/port-cranes.ts'
+import {ships} from '../src/port-ships.ts'
+
+const data=JSON.parse(gunzipSync(readFileSync('public/metro/index.bin')))
+const port=data.port
+function wet(x,z){
+  let inside=false
+  for(const p of port.rings)for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+    const a=p[i+1],b=p[j+1]
+    if((a>10*z)!==(b>10*z)&&10*x<p[i]+(p[j]-p[i])*(10*z-a)/(b-a))inside=!inside
+  }
+  return inside
+}
+test('one port surface preserves both shores and the reserve, with no reversed or missing triangles',()=>{
+  const geometry=basin(port.rings)
+  const p=geometry.attributes.position,idx=geometry.index.array
+  let expected=0,actual=0
+  for(const ring of port.rings)for(let i=0,j=ring.length-2;i<ring.length;j=i,i+=2)
+    expected+=(ring[j]*ring[i+1]-ring[j+1]*ring[i])*.005
+  for(let i=0;i<idx.length;i+=3){
+    const [a,b,c]=idx.slice(i,i+3)
+    const area=((p.getZ(b)-p.getZ(a))*(p.getX(c)-p.getX(a))-
+      (p.getX(b)-p.getX(a))*(p.getZ(c)-p.getZ(a)))*.5
+    assert.ok(area>0)
+    actual+=area
+  }
+  assert.ok(Math.abs(expected-actual)<1)
+  for(const [x,z] of [[0,0],[1378,154],[1493,241],[2325,3376],[1553,135]])assert.ok(!wet(x,z))
+  for(const [x,z] of [[1488,587],[2544,3482],[1459,184],[3700,-700]])assert.ok(wet(x,z))
+  for(const i of port.areas)assert.equal(data.areas[i][0],'water')
+  for(const i of port.ways)assert.equal(data.ways[i][0],'river')
+  geometry.dispose()
+})
+
+test('no bank at the mouth of the Riachuelo or through the centre of a lock',()=>{
+  for(const [x,z,r] of [[2544,3482,73],[1468,228,9],[1502,998,9],[1530.5,1648,9],[1435,-534,10],[1691,2299,9]]){
+    assert.ok(wet(x,z))
+    eachBank(port,(a,b,u,v)=>{
+      const dx=u-a,dz=v-b
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)))
+      assert.ok(Math.hypot(x-a-t*dx,z-b-t*dz)>r,'unexpected internal edge at '+x+','+z)
+    })
+  }
+})
+
+test('cargo yards stay out of the basins and all three berths stay on water',()=>{
+  const c=Math.cos(.045),s=Math.sin(.045)
+  function verify(u,v,w,d,water){
+    for(const i of [-.5,0,.5])for(const j of [-.5,0,.5]){
+      const a=u+w*i,b=v+d*j
+      assert.equal(wet(a*c+b*s,b*c-a*s),water)
+    }
+  }
+  for(const row of berths)verify(...row,true)
+  let count=0
+  for(let i=0;i<port.yards.length;i+=3){
+    const [u,v,packed]=port.yards.slice(i,i+3)
+    assert.ok((packed&7)>=1&&(packed&7)<=4&&(packed>>3)<=7)
+    verify(u*.1,v*.1,12.13,2.42,false)
+    count+=packed&7
+  }
+  assert.equal(port.yards.length/3,1302)
+  assert.equal(count,3062)
+})
+
+test('quayside cranes stand on land and floating replacements have one matching obstacle',()=>{
+  const fringe=JSON.parse(gunzipSync(readFileSync('public/metro/fringe.bin')))
+  const solids=[],b=new Batch()
+  ships(b,solids,port)
+  cranes(b,solids,port)
+  assert.equal(port.cranes.length,36)
+  assert.equal(port.piers.length,98)
+  for(const [,,x,z] of port.cranes)assert.ok(!wet(x*.1,z*.1))
+  for(const [,x,z] of port.ships){
+    assert.ok(wet(x*.1,z*.1))
+    const old=port.skip.filter(i=>{
+      const [u,v]=fringe.buildings[i]
+      return Math.hypot(u/2-x/10,v/2-z/10)<1
+    })
+    assert.equal(old.length,1)
+    assert.equal(solids.filter(p=>Math.hypot(p.x-x/10,p.z-z/10)<.5&&p.minY===0).length,1)
+  }
+  for(const item of directory(data).search('Puerto y río')){
+    assert.ok(!solids.some(p=>p.h>=item.eye&&Math.hypot(p.x-item.x,p.z-item.z)<Math.min(p.w,p.d)/2))
+  }
+})
