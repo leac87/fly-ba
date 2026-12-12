@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {FlightResolution} from './flight-resolution'
+import {FlightResolution,mobileGraphics,pixelRatio} from './flight-resolution'
 import {FlightView} from './flight-view'
 import {heritage} from './heritage'
 import {belgrano} from './belgrano'
@@ -30,6 +30,7 @@ import {OFFICE,approach,initial,type State,type Solid} from './flight'
 // Keep the original metres per shadow texel over the nearby blocks.
 const flightShadow={left:-710,right:710,top:530,bottom:-530}
 const streetShadow={left:-111,right:111,top:111,bottom:-111}
+const flightShadowSize=mobileGraphics?1024:2048
 function atmosphere(scene:T.Scene){
   const sky=new T.Group()
   const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
@@ -91,7 +92,7 @@ function atmosphere(scene:T.Scene){
   sun.target.position.set(800,0,305)
   scene.add(sun.target)
   sun.castShadow=true
-  sun.shadow.mapSize.set(2048,2048)
+  sun.shadow.mapSize.set(flightShadowSize,flightShadowSize)
   Object.assign(sun.shadow.camera,{near:10,far:4040,...flightShadow})
   sun.shadow.bias=-0.000046
   sun.shadow.normalBias=0.13
@@ -157,7 +158,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     canvas.style.transform=scale===1?'':`scale(${canvas.width/w},${canvas.height/h})`
   }
   function resize(){
-    native=Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight)))
+    native=pixelRatio(innerWidth,innerHeight,window.devicePixelRatio)
     renderer.setDrawingBufferSize(innerWidth,innerHeight,native)
     setViewport()
     camera.aspect=innerWidth/innerHeight
@@ -207,7 +208,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     setViewport()
   }
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
-    const resolution=quality.sample(performance.now(),!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
+    const resolution=quality.sample(performance.now(),mobileGraphics?s.time>0:!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
     if(resolution!==scale){scale=resolution;setViewport()}
     const h=height(s.x,s.z)
     if(stream.update(s))refresh=true
@@ -217,7 +218,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const detail=scout&&s.y<54
     if(closeUp!==detail){
       closeUp=detail
-      const resolution=detail?4096:2048
+      const resolution=flightShadowSize*(detail?2:1)
       sun.shadow.map?.dispose()
       sun.shadow.map=null
       sun.shadow.mapSize.set(resolution,resolution)
@@ -241,15 +242,17 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     flags(time)
     railwayTraffic(time,s)
     motion(time,s)
-    chaseView.update(s,dt,snap,reduced.matches)
+    const touch=document.documentElement.classList.contains('touch')
+    const narrow=touch?1-T.MathUtils.smoothstep(camera.aspect,.45,1):0
+    chaseView.update(s,dt,snap,reduced.matches,touch)
     const response=chaseView.speed
-    yaw=snap?s.yaw:approach(yaw,s.yaw,7.4+response*7,dt)
+    yaw=snap?s.yaw:approach(yaw,s.yaw,7.4+response*7+narrow*4,dt)
     pitch=snap?s.pitch:approach(pitch,s.pitch,6.3+response*6,dt)
     roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
     const near=scout?.09:cockpit?.24:s.y<13?.35:s.y>650?4:1.2
-    const fov=chaseView.fov(portrait,mode,scout)
+    const fov=chaseView.fov(portrait,mode,scout,narrow)
     if(camera.near!==near||Math.abs(camera.fov-fov)>.002){
       camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()
     }
@@ -266,15 +269,18 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       camera.rotateX(-0.084+elevate)
     }else{
       const distance=mode===0?20:36
-      const chase=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
-      // Keep even the wide camera on this side of the monument during a low pass.
-      const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6)):chase
+      const chase=distance*Math.max(1,(.9-.10*narrow)/camera.aspect)
+      const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
+      // A long portrait boom needs to shorten only when it lines up with
+      // the monument. Otherwise the plane's wings would fill the screen.
+      const clearance=Math.abs(s.x*Math.cos(angle)+s.z*Math.sin(angle))
+      const extra=touch?chase*T.MathUtils.smoothstep(clearance,6,24):0
+      const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6+extra)):chase
       const aerial=T.MathUtils.smoothstep(s.y,160,1350)
       const rooftop=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
-      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)
-      const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
+      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05:0)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
-      displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
+      displacement.set(0,follow*(touch?.112:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
       // Separate the sight line from the chase boom. Manual glances
       // and the guided tour retain their authored framing.
