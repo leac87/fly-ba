@@ -180,9 +180,13 @@ export function streets(group:T.Group,b:Batch){
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.
-export function vehicleModel(color:string,taxi:boolean,distant=false){
+export function vehicleModel(color:string,taxi:boolean,distant=false,painted?:T.BufferGeometry[]){
   const parts:T.BufferGeometry[]=[]
   function part(shape:T.BufferGeometry,x:number,y:number,z:number,shade:string){
+    if(painted&&shade===color){
+      painted.push(shape.translate(x,y,z))
+      return
+    }
     const c=new T.Color(shade)
     const count=shape.attributes.position.count
     const colors=new T.BufferAttribute(new Float32Array(count*3),3)
@@ -245,37 +249,39 @@ export function vehicleModel(color:string,taxi:boolean,distant=false){
 export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
-  const vehicle:{lane:number; speed:number; offset:number; color:string; taxi:boolean; side:number; street?:StreetCar}[]=[]
+    .map((shade,i)=>({color:new T.Color(shade),taxi:i<3}))
+  const vehicle:{lane:number; speed:number; offset:number; color:T.Color; taxi:boolean; side:number; street?:StreetCar}[]=[]
   for(const s of [-1,1])for(let i=1;i<9;i++){
     const num=27
     for(let j=0;j<num;j++){
-      const color=cars[Math.floor(10*rng())]
+      const paint=cars[Math.floor(cars.length*rng())]
       vehicle.push({offset:((j+rng()*0.56)/num-0.5)*1100,side:s,
         lane:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
-        speed:9.5+(i%5)*1.13,color,taxi:color==='#ffc332'||color==='#ffbf24'})
+        speed:9.5+(i%5)*1.13,...paint})
     }
   }
   const pool=Array.from({length:440},()=>{
-    const color=cars[Math.floor(rng()*cars.length)],street=new StreetCar()
-    vehicle.push({speed:0,side:1,offset:0,lane:0,color,taxi:color.startsWith('#ff'),street})
+    const street=new StreetCar()
+    vehicle.push({speed:0,side:1,offset:0,lane:0,...cars[Math.floor(rng()*cars.length)],street})
     return street
   })
   const update=streetFlow(streets,pool)
-  const batches=new Map<string,typeof vehicle>()
-  for(const v of vehicle){
-    if(!batches.has(v.color))batches.set(v.color,[])
-    batches.get(v.color)!.push(v)
-  }
+  // Paint and fixed trim share a single transform buffer. Two silhouettes
+  // at two distances cost at most eight calls, regardless of paint variety.
   const material=new T.MeshLambertMaterial({vertexColors:true})
-  const fleets=Array.from(batches.values(),list=>{
-    const {color,taxi}=list[0]
+  const enamel=new T.MeshLambertMaterial()
+  const fleets=[false,true].map(taxi=>{
+    const list=vehicle.filter(v=>v.taxi===taxi)
     function fleet(distant:boolean){
-      const body=new T.InstancedMesh(vehicleModel(color,taxi,distant),material,list.length)
-      body.frustumCulled=false
-      body.receiveShadow=true
-      body.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      group.add(body)
-      return body
+      const panels:T.BufferGeometry[]=[]
+      const trim=new T.InstancedMesh(vehicleModel('#ffffff',taxi,distant,panels),material,list.length)
+      const paint=new T.InstancedMesh(mergeGeometries(panels),enamel,list.length)
+      trim.frustumCulled=paint.frustumCulled=false
+      trim.receiveShadow=paint.receiveShadow=true
+      trim.instanceMatrix=paint.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      paint.instanceColor=new T.InstancedBufferAttribute(new Float32Array(list.length*3),3).setUsage(T.DynamicDrawUsage)
+      group.add(trim,paint)
+      return {trim,paint}
     }
     return {body:fleet(false),far:fleet(true),list}
   })
@@ -289,7 +295,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     // while flying along the central avenue.
     const center=Math.max(-550,Math.min(550,s.z))
     for(const {body,far,list} of fleets){
-      body.count=far.count=0
+      body.paint.count=far.paint.count=0
       for(const v of list){
         let x:number,z:number,a:number
         if(v.street){
@@ -305,7 +311,10 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         const y=v.street?.y??0
         const detour=landing?.avoid(v,x,y,z,a,v.street?.speed??v.speed)
         if(detour){x=detour.x;z=detour.z;a=detour.angle}
-        if(!inView(x,1,z,3.4))continue
+        if(!inView(x,y+1,z,3.4)){
+          if(v.street)v.street.waiting=false
+          continue
+        }
         // Only clear the eye itself when walking. The chase camera sits
         // behind the aircraft and can still see the car underneath it.
         if(scout&&s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
@@ -314,12 +323,19 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         if(v.street)v.street.waiting=blocked
         else if(blocked)v.offset-=dt*v.speed
         transform.makeRotationY(a).setPosition(x,y,z)
-        const fleet=(x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far
+        const fleet=((x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far).paint
+        fleet.setColorAt(fleet.count,v.color)
         fleet.setMatrixAt(fleet.count++,transform)
       }
-      for(const mesh of [body,far]){
-        mesh.visible=mesh.count>0
-        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
+      for(const {trim,paint} of [body,far]){
+        trim.count=paint.count
+        trim.visible=paint.visible=paint.count>0
+        if(!paint.visible)continue
+        for(const attr of [paint.instanceMatrix,paint.instanceColor!]){
+          attr.clearUpdateRanges()
+          attr.addUpdateRange(0,paint.count*attr.itemSize)
+          attr.needsUpdate=true
+        }
       }
     }
   }
