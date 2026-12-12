@@ -4,7 +4,7 @@ import {gunzipSync} from 'node:zlib'
 const text=path=>readFileSync(path,'utf8')
 const asset=(path,mime)=>'data:'+mime+';base64,'+readFileSync('dist'+path).toString('base64')
 const notices=['three','@fontsource/barlow','@fontsource-variable/dm-sans']
-  .map(name=>name+'\n\n'+text('node_modules/'+name+'/LICENSE')).join('\n\n')+'\n\n'+text('public/attribution.txt')
+  .map(name=>name+'\n\n'+text('node_modules/'+name+'/LICENSE')).join('\n\n')+'\n\n'+['attribution','CDLA-Permissive-2.0','Apache-2.0','ODbL-1.0'].map(n=>text('public/'+n+'.txt')).join('\n\n')
 writeFileSync('dist/third-party.txt',notices)
 const html=text('dist/index.html')
   .replaceAll('/wing.svg',asset('/wing.svg','image/svg+xml'))
