@@ -9,8 +9,7 @@ export type Reference=[number,string,string,string,string,string,number,number,s
 export const reviewed=references as Reference[]
 export const reference=new Map(reviewed.map(r=>[r[0],r]))
 export const districtSchools=reviewed.slice(0,48).map(r=>r[0])
-// Inscription positions on the cadastral rings. Keep the original street
-// number and frontage row intact for search, parcel photos and rebuilding.
+// Exact midpoints on the cadastral rings, before address pin rounding.
 export const schoolFocal=new Map<number,[number,number,number]>([
   [356,[-6406.5,-5002.125,-1.0015]],
   [562,[-10447.5,-1752.375,-.2054]]

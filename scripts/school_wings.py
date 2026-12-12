@@ -11,8 +11,33 @@ from wall_study import canonical
 def load(key):
     return json.load(gzip.open(output/(key+'.bin')))
 
+def entrances(atlas,apply):
+    # The address register is unmodified. Move the *display* pin and its
+    # frontage link together to the observed wall on the same parcel.
+    from campus_profiles import measure
+    for id,cell,smp,x,z in [(356,'-17_-14','25-017-005',-25626,-20008),
+                            (562,'-28_-5','71-059-012',-41790,-7010)]:
+        tile=load(cell)
+        src,=filter(lambda f:f[6]==id,tile[1])
+        dst,=filter(lambda f:f[:2]==[x,z] and f[10]==smp,tile[1])
+        assert src[10]==smp and dst[6] in (-1,id)
+        p=atlas['places'][id]
+        shape=measure(dst,[(h,r) for lot,h,r in pickle.loads((cache/f'survey/{cell}.b2').read_bytes()) if lot==smp])
+        assert shape[2]==1 and shape[0]==dst[8]
+        if not apply:
+            assert p[6:10]==dst[:4] and src is dst
+            assert atlas['schoolFacades'][str(id)][:3]==shape
+        else:
+            if src is not dst:
+                src[6]=-1
+                dst[6]=id
+                packed(output/(cell+'.bin'),tile)
+            p[6:10]=dst[:4]
+            atlas['schoolFacades'][str(id)][:3]=shape
+
 def build():
     atlas=load('index')
+    entrances(atlas,'--apply' in sys.argv)
     cells=[f'{i}_{j}' for i,j,*_ in atlas['tiles']]
     profiles={int(i):p for i,p in atlas['schoolFacades'].items()}
     # These have independent structural models and painted elevations.
