@@ -5,8 +5,28 @@ import {gunzipSync} from 'node:zlib'
 import {createCanvas} from '@napi-rs/canvas'
 import {stallPanel,stallPanels} from '../src/press-rack.ts'
 import {puesto} from '../src/puestos.ts'
+import {directory,stallViews,districtAt} from '../src/atlas.ts'
+import {atlasPoint} from '../src/navigation.ts'
 
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
+test('Puestos opens the selected kiosks with a camera facing the correct stand',()=>{
+  const db=directory(data)
+  const records=Object.values(data.civic).flat()
+  assert.equal(db.search('Puestos').length,20)
+  assert.equal(db.search('Puestos de flores').length,10)
+  assert.equal(db.search('Puestos de diarios').length,10)
+  assert.equal(db.search('Puestos de diarios San Telmo')[0].lookout,'PD06')
+  assert.equal(db.search('Canillitas').length,10)
+  for(const {item,id} of stallViews){
+    assert.equal(db.search(id)[0].lookout,id)
+    assert.ok(item.label.endsWith(districtAt(data,item.x,item.z)?.[0]))
+    assert.ok(records.some(([k,u,v])=>k===(id.startsWith('FL')?3:4)&&u===4*item.x&&v===4*item.z))
+    const {state:s}=atlasPoint(item,1.75,data)
+    const d=Math.hypot(s.x-item.x,s.z-item.z)
+    assert.equal(s.y,1.75)
+    assert.ok(Math.hypot(s.x+d*Math.sin(s.yaw)-item.x,s.z-d*Math.cos(s.yaw)-item.z)<.001)
+  }
+})
 test('the vendor models retain every stall in the furniture layer within 17 m of its original game position',()=>{
   const old=JSON.parse(readFileSync('scripts/stand-pins.json'))
   const rows=Object.values(data.civic).flat().filter(([k])=>k===3||k===4)
