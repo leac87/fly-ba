@@ -55,7 +55,10 @@ export function prepareMap(data:Atlas){
   c.fillStyle='#374e5f'
   for(const p of data.districts)polygon(p,3)
   c.fillStyle='#233d50'
-  for(const p of data.blocks)polygon(p)
+  for(const p of data.blocks){
+    if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
+    polygon(p)
+  }
   c.fillStyle='#436e61'
   for(const p of data.parks)polygon(p)
   c.fillStyle='#225974'
@@ -110,11 +113,18 @@ function minimap(s:State){
     c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
     c.fillRect(mx-8,my+10,16,3)
   }
-  const remaining=Math.hypot(OFFICE.x-s.x,OFFICE.z-s.z)
-  const destination=Math.atan2(OFFICE.x-s.x,s.z-OFFICE.z)-s.yaw
-  const mx=Math.sin(destination)*Math.min(156,remaining*scale),my=-Math.cos(destination)*Math.min(156,remaining*scale)
-  circle(mx,my,17,'#167ab0','white',4)
-  c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)
+  const target=guided?OFFICE:goal
+  if(target){
+    const remaining=Math.hypot(target.x-s.x,target.z-s.z)
+    const destination=Math.atan2(target.x-s.x,s.z-target.z)-s.yaw
+    const mx=Math.sin(destination)*Math.min(156,remaining*scale),my=-Math.cos(destination)*Math.min(156,remaining*scale)
+    circle(mx,my,guided?17:10,guided?'#167ab0':gold,'white',4)
+    if(guided){c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)}
+    else if(remaining*scale>165){
+      c.save();c.translate(mx,my);c.rotate(destination)
+      c.fillStyle=gold;c.beginPath();c.moveTo(-8,-10);c.lineTo(0,-22);c.lineTo(8,-10);c.fill();c.restore()
+    }
+  }
   c.restore()
   const nx=-158*Math.sin(s.yaw-2.86*DEG),ny=-158*Math.cos(s.yaw-2.86*DEG)
   circle(nx,ny,23,'#102639ee')
@@ -125,7 +135,7 @@ function minimap(s:State){
 }
 export function instruments(s:State){
   el('speed').textContent=Math.round(s.speed*3.6).toString()
-  el('alt').textContent=Math.round(s.y).toString()
+  el('alt').textContent=s.y<3?s.y.toFixed(2):Math.round(s.y).toString()
   const aim=guided?OFFICE:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires'
