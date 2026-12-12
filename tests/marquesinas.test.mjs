@@ -44,8 +44,9 @@ test('all mounted brands are reachable by barrio, including the curated walk',()
       seen.add(item.site)
     }
   }
-  assert.equal(seen.size,4071)
-  assert.equal(seen.size+secondary.size,4084)
+  assert.equal(seen.size,4072)
+  assert.equal(seen.size+secondary.size,4085)
+  assert.ok(seen.has(15577),'Café Martínez on Diagonal Norte')
   assert.deepEqual(db.search('Marquesinas Calzarte Boedo').map(p=>p.site),[20551])
   for(const ids of sameBranch)for(const id of ids){
     const p=data.places[id]
