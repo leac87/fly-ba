@@ -3,7 +3,7 @@ import storeIndex from './store-index.json' with {type:'json'}
 import roofStops from './roof-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
-import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
+import {districtSchools,schoolTitle,schoolFocal,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
 import {rides} from './roundabouts.ts'
@@ -335,6 +335,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   let selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
   if(p[5]===1)selection=selection.replace(/^[- ]+/,'')
+  const focal=p[5]===1&&schoolFocal.get(id)
+  if(focal)return {x:focal[0],z:focal[1],yaw:-focal[2],label:title(selection),note,site:id}
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:unsignedFuel(p)?'Estación de servicio':title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{

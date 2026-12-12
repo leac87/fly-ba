@@ -9,6 +9,12 @@ export type Reference=[number,string,string,string,string,string,number,number,s
 export const reviewed=references as Reference[]
 export const reference=new Map(reviewed.map(r=>[r[0],r]))
 export const districtSchools=reviewed.slice(0,48).map(r=>r[0])
+// Inscription positions on the cadastral rings. Keep the original street
+// number and frontage row intact for search, parcel photos and rebuilding.
+export const schoolFocal=new Map<number,[number,number,number]>([
+  [356,[-6406.5,-5002.125,-1.0015]],
+  [562,[-10447.5,-1752.375,-.2054]]
+])
 const shades=['','#ebe5d9','#c3bbb0','#aa5743','#c99189','#d59b78','#dfbc78','#d5bd98','#7baca9','#637e9d']
 const walls=['#ebe0ca','#d7c0a1','#e7e3d9','#b8c2c0','#dacfbe','#d8b8a5','#d3d4be','#d2c6ab']
 const bases=['#675042','#8c7464','#4d606f','#506f5a','#876044','#785352','#567178','#6d4344']

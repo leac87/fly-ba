@@ -24,6 +24,7 @@ import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
 import {schoolBuilding,type Letter} from './school-building'
+import {schoolStreet} from './school-streets'
 import {reference} from './education'
 import {dwelling} from './residential'
 import {curbAccess} from './curb-access'
@@ -427,6 +428,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     }
     const plan=atlas.schoolFacades?.[site]
     if(campus&&plan){
+      if(schoolStreet(site,b,displays,atlas,signs))continue
       // Use only the portion of the wall kept by the shared-door allocator.
       // A reviewed, continuous wall can continue past the old 18 m shop cap.
       const full=reference.has(site)&&plan[2]&&plan[6]
