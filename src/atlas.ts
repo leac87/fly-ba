@@ -5,6 +5,7 @@ import {rides} from './roundabouts.ts'
 import stopAdjustments from './bay-offsets.json' with {type:'json'}
 import vendors from './puesto-views.json' with {type:'json'}
 import curbs from './colectivo-views.json' with {type:'json'}
+import {access,portals,type Access} from './subte.ts'
 import {railStops,type Railway} from './track.ts'
 
 // Positions in the world are metres from the Obelisco. Survey polygons use
@@ -367,6 +368,21 @@ export function stopPlacement(kind:number,u:number,v:number,angle:number){
   if(move&&!move.length)return
   return {x:move?.[0]??u*.25,z:move?.[1]??v*.25,a:angle*.001,median:false,compact:!!move?.[2]}
 }
+function gateView(p:Access,steps=false):Destination{
+  const {x,z,eyeX,eyeZ,angle,lift,lines,id,station}=p
+  const dx=Math.cos(angle),dz=-Math.sin(angle)
+  const number=lines[0]+' · '+station+' · Boca '+p.number
+  const type=lift?'Ascensor':p.mixed?'Fija y mecánica':p.mechanical?'Mecánica':p.flags&1?'Escalera':'Acceso'
+  const yaw=Math.atan2(x-eyeX,eyeZ-z)
+  const view:Destination['view']=steps&&!lift?
+    [x-4.174*dx,z-4.174*dz,Math.atan2(dx,-dz),-.72]:
+    [eyeX,eyeZ,Math.atan2(x-eyeX-(lift?0:1.46)*dx,eyeZ-z+(lift?0:1.46)*dz),.021]
+  return {x,z,label:number,view,yaw,entrance:7,lookout:id,eye:1.75,note:id+' · '+type+' · '+p.to}
+}
+export function entrances(data:Atlas){
+  return portals(data).map(p=>({id:p.id,item:gateView(p),steps:gateView(p,true),p})).sort((a,b)=>
+    a.p.lines[0].localeCompare(b.p.lines[0])||a.p.station.localeCompare(b.p.station,'es')||a.p.number-b.p.number)
+}
 export function stationStops(data:Atlas){
   const best=new Map<string,{item:Destination;score:number}>()
   for(const group of Object.values(data.civic||{}))for(const [kind,u,v,angle,name,info] of group){
@@ -375,7 +391,8 @@ export function stationStops(data:Atlas){
     const point=stopPlacement(kind,u,v,angle)
     if(!point)continue
     const {x,z,a}=point
-    const score=(kind===1?4:0)+(Math.abs(x)<54&&Math.abs(z)<1170?1:0)
+    const gate=subte&&access([kind,u,v,angle,name,info])
+    const score=(gate&&gate.way?-.5:0)+(gate&&gate.exit?2:0)+(kind===1?4:0)+(Math.abs(x)<54&&Math.abs(z)<1170?1:0)
       +(name==='ACOYTE'&&Math.hypot(x+5081.7,z-1363.5)<6?-8:0)
     if((best.get(id)?.score??Infinity)<=score)continue
     const label=(subte?'Subte ':'Metrobus ')+title(name)
@@ -384,6 +401,13 @@ export function stationStops(data:Atlas){
     const forward=subte?7:13,side=kind===0?6.7:2.5
     const ox=forward*Math.sin(a)-side*Math.cos(a),oz=forward*Math.cos(a)+side*Math.sin(a)
     const item:Destination={x,z,label,note,yaw:-a,entrance:7,view:[x+ox,z+oz,Math.atan2(-ox,oz),.045]}
+    if(gate){
+      const approach=gateView(gate)
+      item.view=approach.view
+      item.label='Subte '+gate.station
+      item.lookout=gate.id
+      item.eye=1.75
+    }
     best.set(id,{item,score})
   }
   return [...best.values()].map(p=>p.item)
@@ -452,6 +476,7 @@ export function directory(data:Atlas,doors:Doors={}){
       return p?[{...p,site:+key,raw,kind:simplify(p.type).replace('escuela ','')}]:[]
     }))
   const trainStations=railStops(data.rail||[]).map((p,i)=>({...p.item,trainCode:'T'+String(i+1).padStart(2,'0')}))
+  const subway=entrances(data)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
     if(!activeListing(p))return ''
@@ -478,6 +503,20 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    const gate=q.match(/^u0*(\d{1,3})(?: (escalera|stairs))?$/)
+    if(gate){
+      const record=subway.find(g=>g.p.key===+gate[1])
+      if(record)return [gate[2]?record.steps:record.item]
+    }
+    const stopLine=q.match(/^subte(?: linea)?(?: ([abcdeh]))?$/)
+    if(stopLine)return stations.filter(t=>t.item.label.startsWith('Subte ')&&(!stopLine[1]||t.item.note[6]?.toLowerCase()===stopLine[1])).map(t=>t.item)
+    const query=q.match(/^(bocas?|escaleras|ascensores)(?: de)?(?: subte)?(?: (.+))?$/)
+    if(query){
+      const text=query[2]||''
+      const hits=subway.filter(({p})=>!(query[1]==='ascensores'&&!p.lift||query[1]==='escaleras'&&p.lift)&&
+        (!text||text.length===1&&p.lines[0].toLowerCase()===text||text.length>1&&simplify(p.station+' '+p.address).includes(text)))
+      if(hits.length)return hits.map(t=>query[1]==='escaleras'?t.steps:t.item)
+    }
     if(/^(?:barrancas y pendientes|pendientes|cuestas|desniveles|slopes|terrain)$/.test(q))return gradeViews(data).map(p=>p.item)
     const grade=q.match(/^g0?([1-8])$/)
     if(grade)return [gradeViews(data)[Number(grade[1])-1].item]
