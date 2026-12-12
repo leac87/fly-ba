@@ -1,5 +1,5 @@
 import {atlasPoint, type Launch} from './navigation'
-import {directory,districtAt,cityDistance,type Atlas,type Destination,title} from './atlas'
+import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title} from './atlas'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
 import type {State} from './flight'
@@ -11,6 +11,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const search=el('search') as HTMLInputElement,results=el('results')
   const go=el('go') as HTMLButtonElement
   const list=directory(data)
+  let doors:Promise<void>|undefined
   const suggested=[...list.special,...highlights]
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
   let choice:Destination=suggested[0],height=135,loading=false
@@ -101,7 +102,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function listResults(){
     const query=search.value.trim()
-    const items:Destination[]=(query?[...highlights.filter(p=>p.label.toLowerCase().includes(query.toLowerCase())),...list.search(query)]:[...suggested,...list.barrios])
+    const items:Destination[]=(query?[...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...list.barrios])
     results.replaceChildren()
     function heading(text:string){
       const h=document.createElement('h3');h.textContent=text;results.append(h)
@@ -183,6 +184,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(dialog.open)return
     open();dialog.showModal()
     search.value='';listResults()
+    doors??=unpack<Doors>('doors').then(rows=>{
+      list.loadDoors(rows)
+      if(dialog.open&&/\d/.test(search.value))listResults()
+    }).catch(()=>{doors=undefined})
     if(initial){initial=false;fit()}
     select(choice,false)
     if(innerWidth>=720)search.focus()
