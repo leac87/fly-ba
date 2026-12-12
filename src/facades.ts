@@ -93,6 +93,7 @@ function makeAtlas() {
 let facadeMaterial:T.MeshLambertMaterial|undefined
 export class Walls {
   foundation?:number
+  skirt=0
   private positions:number[]=[]
   private colors:number[]=[]
   private indices:number[]=[]
@@ -107,7 +108,7 @@ export class Walls {
     this.positions.push(ax,floor+h,az,ax,floor,az,bx,floor,bz,bx,floor+h,bz)
     // Extend just the masonry below the sill. Keep every window level.
     if(this.foundation!==undefined&&!baseY){
-      this.positions.push(ax,floor-2.5,az,bx,floor-2.5,bz)
+      this.positions.push(ax,floor-this.skirt,az,bx,floor-this.skirt,bz)
       this.indices.push(base+1,base+4,base+2,base+2,base+4,base+5)
     }
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
