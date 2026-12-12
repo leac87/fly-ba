@@ -298,6 +298,8 @@ async function run(){
 }
 run().catch(err=>{
   console.error(err)
-  el('load').textContent='Could not start the flight. Check that WebGL 2 is enabled and reload.'
+  el('load').textContent=String(err).includes('WebGL')?
+    'Could not start the flight. Check that WebGL 2 is enabled and reload.':
+    'The city data could not load. Reload the page or open the complete Fly-BA.html file.'
 })
 
