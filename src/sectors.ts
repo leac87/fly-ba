@@ -186,8 +186,10 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
   const roofscape=overview(parent,data)
-  const valid=new Set(data.tiles.map(([i,j])=>key(i,j)))
-  const edges=motorNetwork(data).local
+  const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
+  const valid=new Set(survey)
+  const {local:edges,chunks}=motorNetwork(data)
+  for(const [id,part] of edges)if(part.pieces.length||part.items.length)valid.add(id)
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=new Map<string,T.InstancedMesh>()
   const cube=new T.BoxGeometry(),transform=new T.Matrix4()
@@ -231,6 +233,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   }
   let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0
   function request(id:string){
+    if(!survey.has(id))return Promise.resolve<Tile>([[],[],[]])
     let task=loading.get(id)
     if(!task){
       task=unpack<Tile>(id).catch(error=>{loading.delete(id);throw error})
@@ -268,6 +271,8 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     roofscape(s)
     const range=s.y>845?-200:s.y>550?410:665
     const farRange=2600+Math.min(10000,s.y*5.1)
+    // Do not render streets and background blocks hidden in distant fog.
+    for(const {x,z,g} of chunks)g.visible=Math.hypot(x-s.x,z-s.z)<farRange+1160
     for(const [id,o] of loaded){
       const d=distance(id,s.x,s.z)
       if(d>range+160){
