@@ -66,6 +66,23 @@ export function ironwork(index:number,kit:StructureKit,near:boolean){
       }
       grille(x,12.616,1.652,6.54)
     }
+    for(let j=-3;j<=3;j++){
+      const t=j*.263,u=3.796*Math.sin(t),v=3.796*Math.cos(t)-1.943
+      const balcony=face(kit,x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a),a+t)
+      for(let k=0;k<5;k++){
+        const y=14.335+k*3.305
+        for(let n=-3;n<=3;n++){
+          balcony.block(n*.131,y-.732,1.041,.022,.675,.042,k===0?white:metal)
+          balcony.block(n*.131,y-.501,1.065,.052,.052,.041,k===0?white:gold,0,0,pi/4)
+        }
+        for(const e of [-1,1]){
+          balcony.block(e*.473,y,.928,.103,2.151,.278,white)
+          balcony.block(e*.474,y+1.01,.961,.158,.196,.302,white)
+          for(let n=-2;n<=2;n++)balcony.block(e*.454,y+n*.366,1.08,.091,.074,.091,white)
+        }
+        for(let n=-3;n<=3;n++)balcony.block(n*.139,y-1.402,1.011,.072,.131,.111,white)
+      }
+    }
     // The display counters are set into the flanking bays of the shop.
     const binding=['#8f4137','#bd7041','#827942','#465e6b','#784645','#d8b685','#756656','#41625c']
     for(const k of [-2,-1,1,2]){
@@ -104,6 +121,12 @@ export function ironwork(index:number,kit:StructureKit,near:boolean){
       b(u,4.103,2.858,.062,.068,.04,gold,0,0,pi/4)
     }
     for(const u of [-6.75,-3.724,0,3.724,6.75]){
+      for(let j=0;j<24;j++){
+        const t=(j+.5)*pi/48
+        b(u,3.081+Math.sin(t)*.832,1.905-.832*Math.cos(t),.055,.059,.067,green,0,pi/2-t)
+        b(u,3.081+Math.sin(t)*.704,1.905-.704*Math.cos(t),.043,.05,.058,gold,0,pi/2-t)
+        if(j%3===0)b(u,3.081+Math.sin(t)*.767,1.905-.767*Math.cos(t),.051,.138,.047,green,0,t-pi/2)
+      }
       for(let k=0;k<12;k++){
         const t=k*pi/6
         for(let j=-3;j<=3;j++){
