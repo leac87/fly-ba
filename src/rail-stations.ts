@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {terminalFront} from './rail-terminals'
 import {Batch,paint,random} from './shapes'
 import {deckPoint,deckHeight,deckLength,railStops,type Deck,type Railway} from './track'
 import type {State,Solid} from './flight'
@@ -425,6 +426,7 @@ export function stationScenes(city:T.Group,routes:Railway[],solids:Solid[]){
     const g=new T.Group(),close=new T.Group(),b=new Batch(),near=new Batch()
     g.add(close);city.add(g)
     const shed=hall(stop,b,near,solids)
+    if(shed)terminalFront(stop,g,b,near,clock,solids)
     const art=stationArt(stop)
     const sign=new T.MeshBasicMaterial({map:art.map}),chart=new T.MeshLambertMaterial({map:art.chart})
     stop.decks.forEach((p,i)=>platform(stop,p,i,b,near,shed,sign,chart,clock,solids))
