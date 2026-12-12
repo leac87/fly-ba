@@ -1,3 +1,4 @@
+import {streetCorners,atCorner} from './corners.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
@@ -114,7 +115,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;train?:[number,number];trainCode?:string;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;cornerTour?:string;airport?:boolean;park?:boolean;train?:[number,number];trainCode?:string;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -351,6 +352,17 @@ function intersections(data:Atlas,names:string[],first:string,second:string){
       const u=r[j],v=r[j+1]
       const id=meet.get(key(u,v))
       if(id===undefined||id===r[0]||points.some(p=>Math.hypot(p.x-u/2,p.z-v/2)<55))continue
+      const p=streetCorners(data).nodes.get(u/2+'/'+v/2)
+      if(p&&(p.first.road===id&&p.second.road===r[0]||p.second.road===id&&p.first.road===r[0])){
+        const item=atCorner(p)
+        const label=p.first.road===id?item.label:p.second.name+' y '+p.first.name
+        // Keep the wider historic view of the Cabildo shopfront. The
+        // Esquinas route and E code always open on the paired name boards.
+        if(u!==-13302||v!==-9928){
+          points.push({...item,label,note:'Intersection'})
+          continue
+        }
+      }
       const view:Destination['view']=u===-13302&&v===-9928?[-6638.5,-4966.2,-2.097,.09]:undefined
       points.push({x:u/2,z:v/2,label:title(data.names[id])+' y '+title(data.names[r[0]]),note:'Intersection',road:id,view})
     }
@@ -496,6 +508,9 @@ export function directory(data:Atlas,doors:Doors={}){
   for(const [id,bar] of notable)if(sites[id])historicNames.set(simplify(bar[2]),id)
   const districts=data.districts.map(d=>({d,name:simplify(d[0])})).sort((a,b)=>b.name.length-a.name.length)
   const names=data.names.map(simplify)
+  const cornerList=streetCorners(data)
+  const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
+  const local=new Map<string,typeof cornerList.all>()
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
     {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:1.57},
@@ -504,8 +519,38 @@ export function directory(data:Atlas,doors:Doors={}){
   ]
   const barrios=data.districts.map(([label,x,z])=>({label,x,z,note:'Barrio'}))
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
-    const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
+    const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    const pair=q.match(/^e(\d{1,5})$/)
+    if(pair){
+      const p=cornerList.all[Number(pair[1])-1]
+      if(p)return [atCorner(p,districtAt(data,p.x,p.z)?.[0])]
+    }
+    const route=q.match(/^(?:esquinas|nomencladores|street signs)(?: (?:de )?(.+))?$/)
+    if(route&&routes.length){
+      const term=route[1]||''
+      const barrio=districts.find(({name})=>term===name||term.startsWith(name+' '))
+      if(!term)return routes.map(item=>({...item,cornerTour:text}))
+      const needle=barrio?term.slice(barrio.name.length).trim():term
+      let options=cornerList.all
+      if(barrio){
+        if(!local.has(barrio.name)){
+          const featured=cornerList.tour.find(t=>t.barrio===barrio.d[0])?.p
+          const inside=options.filter(p=>contains(barrio.d,3,p.x,p.z))
+          const rank=(p:typeof inside[number])=>Number(p.signal)+Number(p.first.avenue)+Number(p.second.avenue)+(p===featured?10:0)
+          local.set(barrio.name,inside.sort((a,b)=>rank(b)-rank(a)))
+        }
+        options=local.get(barrio.name)!
+      }
+      const items:Destination[]=[]
+      for(const p of options){
+        if(needle&&!names[p.first.road].includes(needle)&&!names[p.second.road].includes(needle))continue
+        const label=barrio?.d[0]||districtAt(data,p.x,p.z)?.[0]
+        items.push({...atCorner(p,label),cornerTour:text})
+        if(items.length===48)break
+      }
+      if(items.length)return items
+    }
     const gate=q.match(/^u0*(\d{1,3})(s| escalera| stairs)?$/)
     if(gate){
       const record=subway.find(g=>g.p.key===+gate[1])

@@ -156,7 +156,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
-    el('chosenInfo').textContent=item.park||/^C\d\d ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street to see the bus':
+    el('chosenInfo').textContent=item.park||/^(?:C\d\d|E\d{5}) ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street to see the bus':
       [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
       x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:item.lookout?.startsWith('G')?.94:.52
@@ -177,7 +177,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const h=document.createElement('h3');h.textContent=text;results.append(h)
     }
     const walk=items[0]?.shopTour,tour=walk||items[0]?.schoolTour
-    heading(category?collections[category]+' · '+items.length:walk?'Vidrieras · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    const corners=items[0]?.cornerTour
+    heading(corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?'Vidrieras · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     function routeButton(name:string,detail:string){
@@ -198,6 +199,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
+      if(!category&&!query&&i===5&&data.corners)
+        routeButton('Esquinas','48 barrios · Try “Esquinas Flores” or “Corrientes y Pellegrini”')
       if(!category&&!query&&i===5&&data.retailStart!==undefined)
         routeButton('Vidrieras','48 barrios · Try “Vidrieras Flores”')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
@@ -229,7 +232,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
-      if(tour&&p.site===choice.site)button.classList.add('current')
+      if(tour&&p.site===choice.site||corners&&p.lookout===choice.lookout)button.classList.add('current')
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
     })
@@ -307,9 +310,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
-    category='';search.value=choice.schoolTour?'Escuelas por barrio':choice.shopTour||''
+    category='';search.value=choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     listResults()
-    if(choice.schoolTour||choice.shopTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()
