@@ -11,6 +11,10 @@ export function shopTag(name:string,category:string,parcel:string){
 // A named tenant's type takes precedence over words in its trading name.
 // In particular a barrio or surname such as Flores is not a florist.
 const specialty:Record<string,Finish>={
+  fabric:'bolts',fabric_store:'bolts',sewing:'notions',wool:'notions',
+  jewelry:'jewels',jewellery:'jewels',jewelry_store:'jewels',watches:'jewels',
+  leather:'handbags',bag:'handbags',leather_goods_store:'handbags',luggage_store:'handbags',
+  art_gallery:'frames',art:'frames',lottery:'ticket',candy_store:'sweets',
   hairdresser:'salon',barber:'salon',hair_salon:'salon',beauty_salon:'salon',beauty:'salon',nail_salon:'salon',
   car_repair:'workshop',tyres:'workshop',automotive_repair:'workshop',car_wash:'workshop',motorcycle_repair:'workshop',
   furniture:'furniture',furniture_store:'furniture',bed:'furniture',interior_decoration:'furniture',
@@ -37,6 +41,18 @@ export function merchandise(tag:string,category=''):Finish{
   if(/^sport ?club\b/.test(tag))return 'fitness'
   if(/^fravega\b/.test(tag))return 'electronics'
   if(Object.hasOwn(specialty,category))return specialty[category]
+  if(/\b(?:joyeria|relojeria|bijouterie|jewel(?:ry|lery))\b/.test(tag))return 'jewels'
+  if(/\b(?:marroquineria|carteras|handbags)\b/.test(tag))return 'handbags'
+  if(/\b(?:telas venta|blanqueria|fabric store|textiles)\b/.test(tag))return 'bolts'
+  if(/\b(?:merceria|botoneria|hilos y lanas)\b/.test(tag))return 'notions'
+  if(/\b(?:galeria de arte|marqueria|art gallery)\b/.test(tag))return 'frames'
+  if(/\b(?:golosinas|caramelos)\b/.test(tag))return 'sweets'
+  if(/\b(?:dietetica|dietetic|health food store)\b/.test(tag))return 'dry-goods'
+  if(/\b(?:loteria|lottery)\b/.test(tag))return 'ticket'
+  if(/\b(?:articulos de limpieza|bazar)\b/.test(tag))return 'baskets'
+  if(/\b(?:productos veterinarios|alimentos para mascotas)\b/.test(tag))return 'pets'
+  if(/\b(?:manicuria|estetica corporal|depilacion)\b/.test(tag))return 'salon'
+  if(/\b(?:rotiseria|empanadas)\b/.test(tag))return 'coffee'
   if(/\b(?:peluqueria|barberia|barber|hairdresser|hair salon|beauty salon|salon de belleza)\b/.test(tag))return 'salon'
   if(/\b(?:car repair|automotive repair|gomeria|tyres|taller mecanico|taller automotor|lavadero de autos|chapa y pintura)\b/.test(tag))return 'workshop'
   if(/\b(?:muebles|colchones|muebleria)\b/.test(tag))return 'furniture'

@@ -442,12 +442,17 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           }else{
             const entry=k===doorIndex
             let display=glazing(inventory,entry,count)
+            if(display==='clothes'){
+              const styles:Finish[]=['dress','tailor','denim','rail']
+              display=styles[(seed+Math.floor(k*.75))%styles.length]
+            }
             if(display==='coffee'){
               if(/pizz|pizzer|ugi s|ugis|tomasso|kentucky/.test(tag))display='pizza'
               else if(/parrill|asador|steakhouse|grill/.test(tag))display='grill'
               else if(/fast food|comida rapida|mostaza|mcdonald|burger king/.test(tag))display='counter'
             }
-            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,((wide||k<doorIndex?k:k-1)%2===0)!==(variant%3===0))
+            const flip=inventory==='clothes'?((seed>>>9)+k)%2===1:((wide||k<doorIndex?k:k-1)%2===0)!==(variant%3===0)
+            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,flip)
             if(inventory==='workshop')continue
             block(u,.264,.291,bay-.21,.201,.081,base)
             block(u,glassH-.047,.301,bay-.29,.041,.087,'#efc682')
@@ -456,8 +461,14 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
               for(const side of [-1,1])block(u+side*.123,1.28,.407,.044,.53,.109,'#d3c09f')
               block(u,.184,.422,bay-.08,.067,.389,'#948e82')
             }else{
-              block(u,glassH*.806,.322,bay-.21,.063,.072,base)
-              block(u,.62,.352,bay-.21,.064,.178,base)
+              if(inventory==='clothes'||inventory==='handbags'||inventory==='jewels'){
+                block(u,.338,.359,bay-.21,.252,.199,base)
+                block(u,.468,.372,bay-.21,.026,.236,'#c6a978')
+                for(const side of [-1,1])block(u+side*bay*.463,glassH*.5+.118,.343,.033,glassH,.071,'#a99374')
+              }else{
+                block(u,glassH*.806,.322,bay-.21,.063,.072,base)
+                block(u,.62,.352,bay-.21,.064,.178,base)
+              }
             }
           }
         }
