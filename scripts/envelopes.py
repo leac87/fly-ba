@@ -42,7 +42,7 @@ def former(polys):
                 if style in (4,5,6,12,14) and d>6:count+=max(0,math.floor(h/3.32+.5)-2)*2
     return count
 # Height used when no roof elevation is mapped. Includes mechanical crowns.
-fallback={1:160,11:103,12:92,26:96,28:92.33,34:78,37:71,38:79,44:129,45:36,47:22,48:32,49:22,50:20}
+fallback={1:160,11:103,12:92,26:96,28:92.33,34:78,37:71,38:79,41:56,44:129,45:36,47:22,48:32,49:22,50:20}
 def build():
     objects={}
     for n,s in enumerate(sites[50:100],1):
@@ -86,7 +86,7 @@ def build():
             for ratio,w,d in [(.21,1,1),(.87,.87,.85),(.95,.78,.79),(1,.64,.72)]:
                 layer(height*ratio,scale(area,w,d))
         else: layer(height,area)
-        objects[s['id']]=dict(suppress=bounds,layers=layers,previous=former(keep) if n!=9 else 0)
+        objects[s['id']]=dict(suppress=bounds,layers=layers,previous=former(keep) if n!=9 else 472)
     (root/'src/envelopes.json').write_text(json.dumps(objects,ensure_ascii=False,separators=(',',':')),encoding='utf8')
     for k,e in objects.items():
         if e['previous']>200 or len(e['layers'])>1 or len(e['suppress'])==0:print(k,e['previous'],[l[0] for l in e['layers']])
