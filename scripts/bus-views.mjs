@@ -55,14 +55,16 @@ for(const [key,stops] of [...candidates].sort()){
     const sin=Math.sin(angle),cos=Math.cos(angle)
     const matching=near.some(([k,u,v,,name])=>(k===5||k===6)&&name.split(/\D+/).includes(''+line)&&Math.hypot(u/4-x,v/4-z)<12.5)
     const prefer=id===3807303&&Math.abs(x)<6&&Math.abs(z+190)<8
+    const median=Math.abs(x)<7&&Math.abs(z)>147&&Math.abs(z)<1130
     const fits=[]
-    for(const [along,across] of [[11.6,5.3],[10.9,4.1],[12,3.34],[12.5,6.1],[12.6,-5.3]]){
+    for(const [along,across] of median?[[11.9,3.02],[11.5,-4]]:[[11.6,5.3],[10.9,4.1],[12,3.34],[12.5,6.1],[12.6,-5.3]]){
       const u=x+along*sin-across*cos,v=z+along*cos+across*sin
       const yaw=Math.atan2(x+2.5*sin-u,v-z-2.5*cos)
       if(trunkInView({x:u,z:v,yaw},closeTrees))continue
       const clutter=near.some(([kind,a,b])=>{
         const dx=a/4-u,dz=b/4-v
         const side=Math.abs(dx*Math.cos(yaw)+dz*Math.sin(yaw)),ahead=dx*Math.sin(yaw)-dz*Math.cos(yaw)
+        if(kind===2&&median)return false
         const width=kind===6||kind===7?.35:kind===5?2.7:2
         return ahead>=-width&&ahead<6.4&&side<width+.28*ahead
       })
