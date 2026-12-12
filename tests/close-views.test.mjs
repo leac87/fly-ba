@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {cityDistance,directory} from '../src/atlas.ts'
 import {atlasPoint} from '../src/navigation.ts'
 import {closeViews,detailRoute,detailView} from '../src/close-views.ts'
-import {boulevard,corridor,featureParcel,upperCorridor} from '../src/corridors.ts'
+import {boulevard,boulevardTree,corridor,featureParcel,upperCorridor} from '../src/corridors.ts'
 import {economics,providencia,uade} from '../src/campus-landmarks.ts'
 import {claretianos,interchange,plazaConstitucion} from '../src/constitucion.ts'
 import {macro,manso} from '../src/corporate.ts'
@@ -72,6 +72,9 @@ test('both sides of Salta and the eight García del Río blocks use mapped front
   }
   assert.deepEqual(features.sort((a,b)=>a-b),[668,2666])
   assert.equal(boulevard.length,8)
+  const [x,z]=boulevardTree(-7720,-6518)
+  assert.ok(Math.abs(z+6522+(x+7695)*.185)>3)
+  assert.equal(boulevardTree(-7720,-6529),undefined)
   for(const side of [-1,1])for(const block of ['Salta',0,1,2,3,4,5,6,7])
     assert.ok(blocks.has(block+'/'+side),block+'/'+side)
 })

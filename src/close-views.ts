@@ -42,7 +42,7 @@ const shots:Shot[]=[
   ['D36','El Monumental · Desde el aire','Núñez',-5921,-6786,-6015,-6662,.65,-.53,'River Plate',98],
   ['D37','García del Río · Desde Cabildo','Eje del bulevar',-7958,-6473,-7782,-6506,-1.755,-.369,'Saavedra',58],
   ['D38','Parque Saavedra · Arboleda','Acceso desde el bulevar',-8562,-6368,-8458,-6401,-1.82,-.363,'Feria',48],
-  ['D39','Recoleta · Bóvedas','Calles del cementerio',-1027,-1859,-1045,-1911,-2.66,-.58,'Cementerio de la Recoleta',12],
+  ['D39','Recoleta · Bóvedas','Calles del cementerio',-1072,-1859,-1045,-1911,-2.66,-.58,'Cementerio de la Recoleta',12],
   ['D40','Constitución · Desde el aire','Plaza y estación de trenes',-102,2510,-76,2358,-3.01,-.395,'Plaza Constitución',75],
 ]
 export const closeViews=shots.map(([id,label,note,x,z,cx,cz,yaw,pitch,alias='',eye])=>{
