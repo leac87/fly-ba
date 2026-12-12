@@ -27,13 +27,13 @@ const circuits:Record<number,[number,string,number]>={
 }
 export type Segment=Profile & {crossStart:number;crossEnd:number;x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean}
 
-// Use the dominant edge of each block to orient the paving joints.
-// Encoded channels carry asphalt grain, sidewalk tile and natural variation.
 let treeSheet:T.Texture|undefined
 export function treeBedTexture(){
   return treeSheet??=paint(768,512,c=>treeBedArt(c,random(1691)))
 }
 
+// Use the dominant edge of each block to orient the paving joints.
+// Encoded channels carry asphalt grain, sidewalk tile and natural variation.
 function paving(){
   const noise=random(1520)
   const tex=paint(512,512,c=>{

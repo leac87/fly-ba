@@ -11,6 +11,7 @@ https://buenosaires.gob.ar/gcaba_historico/noticias/la-ciudad-renovo-casi-el-80-
 https://data.buenosaires.gob.ar/es/dataset/elevacion-terreno
 Ground elevations are interpolated from the GCBA contour layer. Terrain is smoothed and adjusted at structures, playing fields, platforms, the airfield and water. Elevations are illustrative.
 https://data.buenosaires.gob.ar/dataset/veredas
+The game estimates tree bed locations from the street tree census and available sidewalk space. Soil, edges, slatted covers and paving finishes are illustrative.
 https://data.buenosaires.gob.ar/dataset/sumideros
 Storm inlets use the five GCBA zones. The game registers the footprints against the sidewalk edges and models representative windows and iron grates. Individual sizes, patterns and materials are approximate.
 https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MIGC-MIGC-454-25-ANX-4.pdf
