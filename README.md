@@ -48,6 +48,14 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Bares notables and sidewalk cafés
+
+[Compare 16 street views](Cafe-views.png). Press **F**, select **All**, search **bares notables** and choose **Street**. Narrow the list with a barrio such as **notables San Telmo**. The 74 historic cafés span 24 barrios. Try **La Poesía** (P2574) for the corner on Chile, **Las Violetas** (P2575) for stained glass and arches, **El Banderín** (P15050) for football pennants or **El Viejo Buzón** (P22790) for the red letterbox. **Bar notable 9 de Julio** separates the café from the avenue and the Subte station.
+
+The selection matches 74 entries from the [city’s cultural spaces register](https://data.buenosaires.gob.ar/dataset/espacios-culturales) to existing locations. Café Tortoni keeps its dedicated model. The other 73 use a new family of fronts with individual names and palettes, shared interiors and selected custom details. Lettering, colors, window divisions and furniture are artistic interpretations. The records span different years. See the [city guide to bares notables](https://turismo.buenosaires.gob.ar/es/article/bares-notables) for background.
+
+The city has 4,707 outdoor tables at 2,123 game locations in all 48 barrios. Of these locations, 584 match [OpenStreetMap](https://www.openstreetmap.org/copyright) outdoor seating tags, 298 match an address with a [sidewalk dining permit](https://data.buenosaires.gob.ar/dataset/permisos-uso-espacio-publico-area-gastronomica) covering December 12, 2026 and five use historic café references. The remaining 1,236 are illustrative café, bar and ice cream terraces. Furniture is placed on mapped sidewalks with space for the door, trees, fixed kiosks and a walking path. Exact seating, patrons, parked vehicles and the continued operation of each establishment are unverified.
+
 ## Calesitas and neighborhood parks
 
 [See 20 views of the new scenery](Neighborhood-views.png). Press **F**, choose **All** and search for **calesitas**. Select **Street** at **C36** for the two-level Carrousel Siglo XVIII, **C40** for Parque Las Heras, **C55** for Parque Lezama or **C58** for Parque Rivadavia. Try **Calesita Elsa** in Belgrano or **Calesita Tatín** in Parque Chacabuco. The map shows the search matches. Move closer to see the horses, cars, biplanes, ducks, carriages and small painted panels. The ring by the entrance is a nod to the [sortija](https://www.buenosaires123.com.ar/paseos/calesitas.html).
@@ -227,6 +235,10 @@ pnpm run audit:views
 pnpm test
 pnpm build
 ```
+
+### Rebuilding terrace locations
+
+With the same city snapshot and `.geo/areas_gastronomicas_decks.csv`, set `SIGN_REPORT` to `.geo/terrace-fronts.json` for a single run of `pnpm run audit:signs`. This exports the fitted storefronts and the adjusted tree positions for `python scripts/terraces.py`. Clear the variable, run that script, then repeat the sign audit to check door clearances. Keep the raw permit file out of the game. The bundled `src/terraces.json` contains only public site IDs, a numeric source category and coordinates in centimetres along and out from the wall. The categories are 0 for illustrative, 1 for a sidewalk grant, 2 for a mapped outdoor seating tag and 3 for a historic café reference. Review the ID crosswalk and corner segments in `src/notables.ts` when replacing the underlying atlas.
 
 ## Data format
 
