@@ -50,7 +50,7 @@ export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').Grou
   for (const b of solids) {
     const y=ground&&b.foundation!==undefined?altitude-b.foundation:s.y
     // A pedestrian can pass under low awnings that would catch the plane.
-    if (y > b.h+0.9+(b.roof?.rise??0) || b.minY!==undefined&&y<b.minY-(walking?.19:.9)) continue
+    if (y > b.h+0.9+(b.roof?.rise??0) || b.minY!==undefined&&y<b.minY-(walking ? .19 : .9)) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){

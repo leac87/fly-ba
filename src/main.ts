@@ -162,17 +162,18 @@ async function run(){
   function toggleScout(){
     s.runway=undefined
     if(scout){
+      scout=false
       s.y=Math.max(130,s.y)
       while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
-      s.speed=29;s.pitch=0;scout=false
+      s.speed=29;s.pitch=0
       toast('Free flight')
     }else{
       const focus:Destination=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
       Object.assign(s,streetView(focus,data),{y:focus.eye??1.75,speed:0,bank:0})
       if(focus.train)trainFocus(focus.train,time)
+      scout=true
       clearStreet(s,focus,blockedView)
       rememberDoor(focus)
-      scout=true
       toast(touchUI()?'Street level · Drag above to look':'Street level · Drag to look · Q / E for height')
     }
     release()
