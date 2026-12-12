@@ -11,6 +11,7 @@ from functools import lru_cache
 data=json.loads(gzip.decompress((output/'index.bin').read_bytes()))
 P=data['places']
 fronts={r[0]:r for r in json.loads((cache/'terrace-fronts.json').read_bytes())['out']}
+shifted=json.loads((cache/'terrace-fronts.json.trees').read_bytes())
 # Public street scenes used for the historic café artwork, including
 # La Biela, Bar Británico, El Preferido, La Poesía and El Federal.
 historic={1982,2736,14273,2574,3988,4717,15117,3971,20553,2575,3758}
@@ -71,7 +72,8 @@ valid={tuple(r[:2]) for r in data['tiles']}
 def tile(i,j):
     if (i,j) not in valid:return [],[],[]
     t=json.load(gzip.open(output/f'{i}_{j}.bin'))
-    return t[3],t[0],t[2]+(t[4] if len(t)>4 else [])
+    trees=[[x/50,z/50] for x,z in shifted[f'{i}_{j}']]
+    return t[3],t[0],trees+(t[4] if len(t)>4 else [])
 
 def local_geometry(x,z):
     frames={key(x+a,z+b) for a in (-16,16) for b in (-16,16)}
