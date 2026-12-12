@@ -67,12 +67,16 @@ function paint(region){
       else if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
     }
     const banks=atlas.treeBanks?.[k]
+    const off=atlas.fields?.exclude[k]
+    const blocked=([x,z])=>off?.some(([u,v])=>u===x&&v===z)
     for(const row of leaves){
+      if(blocked(row))continue
       const bank=banks?.find(p=>p[0]===row[0]&&p[1]===row[1])
       if(!bank)trees.push(row)
       else if(bank.length===4)trees.push([bank[2],bank[3],row[2],row[3]])
     }
-    for(const row of supplement)trees.push(row)
+    for(const row of supplement)if(!blocked(row))trees.push(row)
+    for(const row of atlas.fields?.crowns[k]||[])trees.push(row)
     for(const row of atlas.islandTrees?.[k]||[])trees.push(row)
   }
   function path(row,dx=0,dz=0){

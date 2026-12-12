@@ -113,6 +113,8 @@ function railTrees(atlas:Atlas,cell:string){
 }
 export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   const banks=atlas.treeBanks?.[cell]
+  const off=atlas.fields?.exclude[cell]
+  const blocked=(x:number,z:number)=>off?.some(([u,v])=>u===x&&v===z)
   // The street-tree projection happens after the pavement fit. A census
   // point a few metres away can otherwise land inside the vendor's counter.
   const stalls=(atlas.civic[cell]||[]).flatMap(([kind,u,v,t])=>kind===3||kind===4?
@@ -136,6 +138,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   const trees:number[][]=[]
   for(const tree of tile[2]){
     const [u,v,h,type]=tree
+    if(blocked(u,v))continue
     const id=u+'/'+v
     if(seen.has(id))continue
     seen.add(id)
@@ -221,7 +224,9 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     const trim=nearPost(x,z,canopy,true)||h<9
     trees.push([x*2,z*2,h,type,trim?1:0])
   }
-  if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
+  if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76)&&!blocked(u,v))
+  const field=atlas.fields?.crowns[cell]
+  if(field)trees.push(...field)
   const islands=atlas.islandTrees?.[cell]
   if(islands)trees.push(...islands)
   tile[2]=trees

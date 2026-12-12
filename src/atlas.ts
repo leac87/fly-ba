@@ -53,6 +53,7 @@ export interface Atlas{
   islands?:Record<number,number[][]>
   treeBanks?:Record<string,number[][]>
   islandTrees?:Record<string,number[][]>
+  fields?:import('./fields').PlayingFields
   walls?:Record<string,string>
   rooftops?:import('./roof-profile').RoofAtlas
   patios?:import('./patio-data').PatioAtlas

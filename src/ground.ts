@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
 import {refineGrade} from './grade'
+import {playfields} from './fields'
 import {cutouts,roofFaces} from './cutouts'
 import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
@@ -78,7 +79,11 @@ function paving(){
     shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      if(surface>5.5){
+      if(surface>6.5){
+        float cut=sin(vMapUv.x*3.53);
+        float bands=smoothstep(-.12,.12,cut)-.5;
+        texel=.76+.36*(grain.b-.76)+.116*bands*(1.-smoothstep(350.,1250.,length(vViewPosition)));
+      }else if(surface>5.5){
         // Two waves riding over a tiled floor. Fade the fine bright
         // crests before they turn into flicker at cruising altitude.
         vec2 uv=vMapUv*6.4;
@@ -100,7 +105,7 @@ function paving(){
 }
 
 // Triangulate once, grouped into chunks so the frustum excludes distant districts.
-class Sheet{
+export class Sheet{
   points:number[]=[]
   colors:number[]=[]
   faces:number[]=[]
@@ -120,7 +125,7 @@ class Sheet{
     this.pattern=finish??(height===.102?1:2)
     let longest=0
     this.dx=1;this.dz=0
-    if(this.pattern===1||this.pattern===5)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
+    if(this.pattern===1||this.pattern===5||this.pattern===7)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
       const dx=coords[k]-coords[j],dz=coords[k+1]-coords[j+1]
       const len=Math.hypot(dx,dz)
       if(len>longest){longest=len;this.dx=dx/len;this.dz=dz/len}
@@ -157,7 +162,7 @@ class Sheet{
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
-    // Pavement uses a fixed palette, unit normals and six finish IDs.
+    // Pavement uses a fixed palette, unit normals and eight finish IDs.
     // Keep world coordinates and the continuous paving UVs at full precision.
     const rgb=new Uint8Array(this.colors.length)
     for(let i=0;i<rgb.length;i++)rgb[i]=Math.round(this.colors[i]*255)
@@ -342,6 +347,7 @@ export function terrain(group:T.Group,data:Atlas){
   const terraces=new Sheet()
   for(const [idx,[kind,sport,,...p]] of data.areas.entries()){
     if(basins.has(idx))continue
+    if(data.fields&&(data.fields.events[idx]||(idx===1431||idx===1432)&&sport==='field_hockey'&&p.length===8))continue
     const x=p[0]/2,z=p[1]/2
     if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
     const s=sheet(x,z)
@@ -408,6 +414,7 @@ export function terrain(group:T.Group,data:Atlas){
     }
   }
   const spans=new Batch(),covers=new Set(data.motor?.covers)
+  if(data.fields)playfields(data.fields,data.areas,spans,sheet)
   const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   for(const [ri,[id,type,low,high,dir,cycle,...p]] of data.roads.entries()){
     if(motor.skip.has(ri))continue
