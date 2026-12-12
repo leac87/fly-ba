@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {createCanvas} from '@napi-rs/canvas'
+import {upperHouses,housingRows} from '../src/house-edges.ts'
+import {use} from '../src/elevations.ts'
 import {homePlan,house} from '../src/houses.ts'
 import {homePlate,homePlates} from '../src/home-art.ts'
 import {curbAccess} from '../src/curb-access.ts'
@@ -65,6 +67,24 @@ test('return walls do not repeat one property entrance or double-count GP_Q',()=
     assert.equal(panels.some(t=>['pasillo','zaguan','tablero','vidrio','porter'].includes(t)),entry)
     assert.equal(panels.some(t=>['cochera','porton','listones'].includes(t)),drive)
   }
+})
+
+test('match a parallel upper wall while leaving a neighbouring storefront clear',()=>{
+  const rows=[[0,0,0,35,1,129,-1,6,22,0,'1-002-001',67]]
+  const atlas={homeHints:{test:'2'},homeLifts:{test:[0,100]}}
+  const placed=housingRows(rows,atlas,'test')
+  assert.equal(placed[0][1],4)
+  assert.equal(placed[0][13],2)
+  assert.equal(rows[0][1],0)
+  assert.equal(rows[0].length,12)
+  const match=upperHouses(rows,atlas,'test')
+  assert.equal(match(0,1,1,0,8.66,use.apartments),19)
+  assert.equal(match(0,1,0,1,8.66,use.apartments),0)
+  assert.equal(match(10,1,1,0,8.66,use.apartments),0)
+  assert.equal(match(0,1,1,0,8.66,use.office),0)
+  rows.push([8,4,0,14,4,125,77,6,22,0,'1-002-001'])
+  atlas.homeHints.test='20'
+  assert.equal(upperHouses(rows,atlas,'test')(0,1,1,0,8.66,use.apartments),0)
 })
 
 test('all housing panels and their alternates draw distinct opaque artwork',()=>{
