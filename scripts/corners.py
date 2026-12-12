@@ -35,6 +35,11 @@ def spelling(names):
             t=mapped[norm(s)]
             if t.startswith('Avenida ') and len(t)>21:t='Av. '+t[8:]
             result[i]=t
+    # Strip references to former names and alley entrance addresses.
+    captions={'PASAJE VALLE(ARGERICH 500)':'Pasaje Valle','AV.LA RABIDA (S)':'Av. La Rábida Sur',
+              'LAVAYSSE B (EX FRAG. BENITO CORREA)':'Lavaysse B','LUCHTER (SUR)':'Luchter Sur'}
+    for i,s in enumerate(names):
+        if s.upper() in captions:result[i]=captions[s.upper()]
     return result
 
 def geometry(atlas):
@@ -98,7 +103,11 @@ def junctions(data,info):
     for i,r in enumerate(data['roads']):
         kind=info[i][3]
         if r[1]>=3 or not r[3] or i in omit or kind in ('PASAJE PARTICULAR','SENDERO','CALLE PASAJE PARTICULAR'):continue
-        if data['names'][r[0]].upper().startswith(('SIN NOMBRE','BAJADA ','SUBIDA ','TUNEL ','ACCESO ')):continue
+        name=data['names'][r[0]].upper()
+        # Directory locators for unnamed alleys and proposed names are
+        # valuable for address search but are not public sign lettering.
+        if re.search(r'SIN NOMBRE|\(NO OF|^PJE\.? *(?:PART\.|\()',name):continue
+        if name.startswith(('SIN NOMBRE','BAJADA ','SUBIDA ','TUNEL ','ACCESO ')):continue
         for j in (6,-2):
             t=arm(i,r,j==6,data['profiles'][i])
             if t:edges[r[j],r[j+1]].append(t)
