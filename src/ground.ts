@@ -267,6 +267,9 @@ export function terrain(group:T.Group,data:Atlas){
     if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
     sheet(p[0]/2,p[1]/2).polygon(p,.102,'#b3aa9b')
   }
+  for(const [kind,...p] of data.trackside?.cover||[]){
+    sheet(p[0]/2,p[1]/2).polygon(p,.107+kind*.003,['#a19983','#8d9f5e','#80945d','#9c8c73'][kind])
+  }
   for(const p of data.parks){
     const x=p[0]/2,z=p[1]/2
     if(Math.abs(x)<65&&Math.abs(z)<1170)continue
