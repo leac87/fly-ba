@@ -12,6 +12,7 @@ import {roadProfile,type Profile} from './roadProfile'
 import paths from './path-curbs.json'
 import {eachBank} from './estuary'
 import {cabildoCrossing} from './belgrano'
+import {boedoSidewalk,pavementDetail,sidewalkStyle} from './vereda'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
@@ -76,10 +77,17 @@ function paving(){
       '#include <begin_vertex>\nsurface=finish;')
     shader.uniforms.pavingBlocks={value:stones}
     shader.uniforms.poolClock=poolClock
-    shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; varying float surface;\n'+pavementDetail+'\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
+      vec2 grainWidth=fwidth(vMapUv);
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      if(surface>6.5){
+      if(surface>7.5||abs(surface-1.)<.5||abs(surface-5.)<.5){
+        texel=.76;
+        if(dot(vViewPosition,vViewPosition)<6400.){
+          float weight=1.-smoothstep(41.,80.,length(vViewPosition));
+          texel=mix(.76,vereda(vMapUv,surface,grain,grainWidth),weight);
+        }
+      }else if(surface>6.5){
         float cut=sin(vMapUv.x*3.53);
         float bands=smoothstep(-.12,.12,cut)-.5;
         texel=.76+.36*(grain.b-.76)+.116*bands*(1.-smoothstep(350.,1250.,length(vViewPosition)));
@@ -125,7 +133,7 @@ export class Sheet{
     this.pattern=finish??(height===.102?1:2)
     let longest=0
     this.dx=1;this.dz=0
-    if(this.pattern===1||this.pattern===5||this.pattern===7)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
+    if(this.pattern===1||this.pattern===5||this.pattern>=7)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
       const dx=coords[k]-coords[j],dz=coords[k+1]-coords[j+1]
       const len=Math.hypot(dx,dz)
       if(len>longest){longest=len;this.dx=dx/len;this.dz=dz/len}
@@ -162,7 +170,7 @@ export class Sheet{
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
-    // Pavement uses a fixed palette, unit normals and eight finish IDs.
+    // Pavement uses a fixed palette, unit normals and byte-sized finish IDs.
     // Keep world coordinates and the continuous paving UVs at full precision.
     const rgb=new Uint8Array(this.colors.length)
     for(let i=0;i<rgb.length;i++)rgb[i]=Math.round(this.colors[i]*255)
@@ -185,13 +193,17 @@ let pavementMaterial:T.MeshLambertMaterial|undefined
 export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation']){
   if(!walks?.length)return
   const sheet=new Sheet()
-  const colors=['#b7ac9d','#aca9a4','#c7bfaf','#bdb4aa','#c9c1ac','#aba7a0','#b59989','#b8b2a6']
   for(const p of walks){
     const sx=p[0]/10,sz=p[1]/10
     if(Math.abs(sx)<68&&Math.abs(sz)<1150||cabildoCrossing(sx,sz))continue
-    const seed=Math.abs(p[0]*11+p[1]*37)
-    const tint=colors[seed%colors.length]
-    sheet.polygon(p,.239,tint,.1,seed%3?1:5)
+    const boedo=boedoSidewalk(p)
+    if(boedo){
+      sheet.polygon(boedo.tiles,.239,'#9b6959',.1,8)
+      sheet.polygon(boedo.curb,.239,'#a7a39d',.1,5)
+    }else{
+      const {tint,finish}=sidewalkStyle(p[0],p[1])
+      sheet.polygon(p,.239,tint,.1,finish)
+    }
     // Joined slabs at sidewalk height with a worn border, vertical curb
     // faces and a thin gutter that follows the survey's corner radii.
     for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
