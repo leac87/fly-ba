@@ -38,6 +38,9 @@ function sector(i,j){
   }
   return cache.get(id)
 }
+// Street-level checks of nearby scenery, including railings and awnings
+// on the opposite side of the road. x, z, yaw and pitch are in world units.
+const reviewed={"6":[-213.75,-242.22,1.84401,0.379],"15":[-736.93,-1697.26,2.57599,0.148],"126":[911,1924.06,-0.2897,0.26],"150":[-844.68,2805.03,-1.40401,0.05965],"195":[-1850.77,846.82,-0.3627,0.22584],"539":[-10127.45,-6223.74,-0.30901,0.21322],"731":[-8315.88,9381.19,-0.779,0.05853],"877":[-855.3,866.48,2.02451,0.28719]}
 const output={},meta={}
 let n=0,same=0
 for(const [i,j] of data.tiles){
@@ -102,7 +105,7 @@ for(const [i,j] of data.tiles){
     }
     n++
     if(!pick){same++;continue}
-    output[id]=pick
+    output[id]=reviewed[id]||pick
     meta[id]=[cost.toFixed(3),pos.x,pos.z,board.x,board.z,board.y]
   }
 }
