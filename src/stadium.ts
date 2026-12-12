@@ -124,11 +124,23 @@ export function stadium(index:number,kit:Kit,near:boolean){
   function gate(x:number,z:number,r:number,w:number,h:number,entrance:boolean){
     const {block,banner}=bay(x,z,r)
     if(!near){
-      block(0,h/2,0,w+.2,h,1.25,cement)
-      block(0,h*.76,.7,w+.2,h*.19,.43,main)
+      block(0,h/2,0,w+.2,h,1.25,boca?main:cement)
+      block(0,h*.76,.7,w+.2,h*.19,.43,boca?gold:river?red:main)
       block(0,h-.1,.12,w+.16,.34,2.4,light)
-      block(0,h/2,.93,.61,h+.41,1.38,cement)
+      block(0,h/2,.93,.61,h+.41,1.38,boca?blue:cement)
+      if(river||boca){
+        for(const l of [.31,.58]){
+          block(0,h*l,1.5,w+.18,.62,2.3,boca?gold:white)
+          block(0,h*l+1.14,2.55,w+.18,.79,.21,boca?main:red)
+        }
+      }
       return
+    }
+    if(river||boca){
+      for(const l of [.31,.58]){
+        for(let i=-4;i<=4;i++)block(i*w/9,h*l+.76,2.55,.073,1.12,.069,steel)
+        block(0,h*l+1.63,2.55,w+.1,.094,.087,steel)
+      }
     }
     const dh=Math.min(3.52,h*.58)
     block(0,dh/2,.69,w*.79,dh,.19,coal)
@@ -199,7 +211,8 @@ export function stadium(index:number,kit:Kit,near:boolean){
         const baseColor=river?(t===1?'#727378':stripe?red:'#505660'):boca?((i>8&&i<15)?light:main):i%10===0?light:main
         section(back,(x,z,r,w,aisle,k)=>{
           const {block,seat,simple}=bay(x,z,r)
-          const col=river&&t===2&&Math.abs(i-((k*1.45+4)%30))<2&&Math.abs(Math.sin(r))>.73?red:baseColor
+          const col=river&&t===2&&Math.abs(Math.sin(r))>.68?
+            (Math.abs(i-14-z*Math.sign(x)*.184)<2.8?red:'#555963'):baseColor
           if(!near){
             // At long range each group of treads reads as a single bank.
             if(i%4===0){
@@ -260,12 +273,28 @@ export function stadium(index:number,kit:Kit,near:boolean){
           }
         }
       }
+      if(!near){
+        for(let m=-6;m<=6;m++){
+          box(45.27,15.56,m*8.65,.74,30.65,.65,blue)
+          if(m%3===0)box(45.62,15.56,m*8.65,1.18,30.7,2.15,main)
+        }
+        for(const h of [4,12.9,22.11,29.81])box(45.68,h,0,1.32,.92,112,gold)
+        for(let j=0;j<8;j++)box(45.06,5.84+j*3.04,0,.35,1.99,111,glass)
+      }else{
+        sign('CLUB ATLÉTICO BOCA JUNIORS',46.47,16,0,43,3.2,pi/2,gold,main)
+        for(let j=-8;j<=8;j++)box(45.23,2,j*6.25,.6,3.75,4.85,coal)
+      }
       if(near)sign('BOCA JUNIORS',34.85,30.25,0,30,2.04,-pi/2,gold,blue)
       for(const side of [-1,1]){
         if(!near){
           box(27,(y+.9)/2,side*(halfZ+back-1),18,y+.9,2,main)
           box(35.3,(y+.9)/2,side*(halfZ+(front+back)/2),1.2,y+.9,back-front+1,blue)
           wall(27,side*(halfZ+(front+back)/2),18,back-front,y,0)
+          for(const l of [6,16,27]){
+            box(27,l,side*(halfZ+back+.17),18,.87,.48,gold)
+            box(36.02,l,side*(halfZ+(front+back)/2),.55,.87,back-front,gold)
+            for(let j=-2;j<=2;j++)box(27+j*3.3,l+3.16,side*(halfZ+back+.09),2.46,3.55,.29,glass)
+          }
         }
         for(let i=0;i<rows.length;i++){
           const {radius,y:base}=levels[i]
@@ -378,6 +407,39 @@ export function stadium(index:number,kit:Kit,near:boolean){
       }
     }
   }
+  // End curves connect the lower terraces to the long side stands.
+  if([2,3,4,12].includes(index)){
+    for(const sx of [-1,1])for(const sz of [-1,1]){
+      const radius=Math.min(sx>0?depths[1]:depths[3],sz>0?depths[0]:depths[2])
+      if(radius===0)continue
+      const rows=Math.floor(radius/.79)
+      for(let j=0;j<8;j++){
+        const r=Math.atan2(sx,sz)+sx*sz*((j+.5)/8-.5)*pi/2
+        const dx=Math.sin(r),dz=Math.cos(r)
+        const at=(d:number)=>bay(sx*W+dx*d,sz*D+dz*d,r)
+        const end=radius+5.7
+        if(!near){
+          const h=rows*.4+1
+          at(end).block(0,h/2,0,end*.206,h,1.1,cement)
+          at(end).block(0,h-.37,0,end*.206,.83,1.56,main)
+          wall(sx*W+dx*(radius/2+6),sz*D+dz*(radius/2+6),end*.19,radius,h,r)
+        }
+        for(let i=0;i<rows;i++){
+          const d=6+i*.79,w=d*.197,y=1.06+i*.409
+          const {block,seat,simple}=at(d)
+          const tone=i>rows*.37&&i<rows*.61?light:main
+          if(!near){if(i%3===0)simple(0,y-.32,.67,w+.54,1.38,2.72,tone,0,-.475);continue}
+          block(0,y-.22,0,w+.11,.45,.88,tone)
+          const n=Math.floor(w/.516)
+          for(let k=0;k<n;k++){
+            const u=w*((k+.5)/n-.5)
+            if(j%3!==1||Math.abs(u)>.55)seat(u,y,0,tone)
+            else block(u,y+.04,0,.53,.12,.81,cement)
+          }
+        }
+      }
+    }
+  }
   if(!tennis){
     const H=river?39:boca?37:Math.max(17,Math.max(...depths)*.63+7)
     const L=river?8:boca?6:4
@@ -412,6 +474,10 @@ export function inGround(site:Landmark,x:number,z:number){
   if(site.id==='S19')return Math.abs(u)<34&&Math.abs(v)<41
   if(site.id==='S20')return Math.abs(u)<56&&Math.abs(v)<70
   const [s0,s1,s2,s3]=clubs[Number(site.id.slice(1))-1][4]
+  if(['S03','S04','S05','S13'].includes(site.id)){
+    const radius=Math.min(u>0?s1:s3,v>0?s0:s2)
+    if(radius>0&&Math.hypot(Math.max(0,Math.abs(u)-w/2),Math.max(0,Math.abs(v)-l/2))<radius+5)return true
+  }
   return Math.abs(v)<l/2+4&&Math.abs(u)<w/2+7+(u>0?s1:s3)||
     Math.abs(u)<w/2+4&&Math.abs(v)<l/2+7+(v>0?s0:s2)
 }
