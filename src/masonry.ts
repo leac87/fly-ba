@@ -1,7 +1,7 @@
 import type {Block} from './stadium.ts'
 import type {StructureKit} from './towers.ts'
 const pi=Math.PI,stone='#dbcab1',plaster='#efdfbf',cream='#f2e5ce',ash='#ad9784',iron='#313f45',glass='#41535b',dark='#273137',brass='#b28c4e'
-export function face(kit:StructureKit,x:number,z:number,a:number,offset=0){
+export function face(kit:Pick<StructureKit,'box'|'column'>,x:number,z:number,a:number,offset=0){
   const c=Math.cos(a),s=Math.sin(a)
   const block:Block=(u,y,v,w,h,d,col,r=0,rx=0,rz=0)=>kit.box(x+u*c+(v+offset)*s,y,z-u*s+(v+offset)*c,w,h,d,col,a+r,rx,rz)
   function post(u:number,y:number,v:number,r:number,h:number,col:string){
