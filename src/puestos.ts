@@ -19,6 +19,8 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
   // Pressed steel panels, a folded roof edge and a light below the awning.
   box(0,1.25,-.751,w,2.18,.124,dark)
   box(0,.54,-.058,w,.72,1.446,color)
+  // The pavement mesh has small gaps and several spot elevations.
+  box(0,.069,-.014,w+.039,.298,1.635,'#928b80')
   box(0,.212,-.048,w+.018,.11,1.49,shadow)
   for(let i=0;i<7;i++)box(w*(i-3)/7,1.302,-.819,w/7-.022,2.018,.018,color)
   for(const side of [-1,1]){
