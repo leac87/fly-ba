@@ -133,4 +133,9 @@ Patios y piletas · Building openings come from the interior rings of the Buenos
 
 Lagos · Island outlines and running circuits derive from OpenStreetMap. Tree positions combine the public census with canopy estimates from the 2017 city survey. Maps was used for visual checks at Plaza Irlanda, the Rosedal and Lago de Regatas. The new original Instituto Monseñor Dillon and chapel models use street-level observations on Almirante Seguí (October 2025) and the city catalogue for the 863 and 921 entrances. https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-FEERR-LCABA-LCABA-6922-26-ANX-22.pdf#page=3
 
+Pistas y campos · Tracks, field events, golf holes, the covered paths and the sports hall outlines are derived from OpenStreetMap contributors. The 2017 Buenos Aires aerial survey informed tree placement. Google Maps was used for visual checks in Palermo, Núñez, Liniers, Parque Chacabuco and Villa Soldati. The game includes original geometry and no Google imagery. Additional references include the CeNARD description, the Hipódromo's annual report and the city sports complex records.
+https://www.argentina.gob.ar/predios-nacionales/centro-nacional-de-alto-rendimiento-deportivo-cenard
+https://www.palermo.com.ar/assets/upload/app_noticia/file/618__acdd7a7883e5d1564a7eed1b8ebb9da4.pdf#page=8
+https://buenosaires.gob.ar/gcaba_historico/parque-olimpico-0
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
