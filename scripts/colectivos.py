@@ -111,7 +111,7 @@ def align(path,stops,boundary):
     g=sh.LineString([(x/10,z/10) for x,z in rounded])
     distances=[]
     for d in g.project(sh.points(calls)):
-        if 9<d<g.length-9 and (not distances or d>=distances[-1]+46):distances.append(round(d*10))
+        if 9<d<g.length-9 and (not distances or d>=distances[-1]/10+46):distances.append(round(d*10))
     if len(distances)<2:return
     return ([k for p in rounded for k in p],distances)
 
