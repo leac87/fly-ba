@@ -25,6 +25,10 @@ export function destinations(picks:Destination[]){
     if(id==='A27')item.view=[-875.4,-2315,.554,.187]
     if(id==='A31')item.view=[-949.6,-2195,.418,.224]
     if(id==='A38')item.view=[1621,4086.5,-1.306,.219]
+    if(id==='A39')item.view=[1339,-1182,-1.118,.197]
+    if(id==='A41')item.view=[-2697,-86,0,.477]
+    if(id==='A48')item.view=[-375,-1601,.709,.411]
+    if(id==='A49')item.view=[-578,-1784,.742,.408]
     if(id==='B09')item.view=[1599.7,645.9,1.615,.27]
     item.yaw??=approach.yaw
     if(id>='S01'&&id<='S20'){
