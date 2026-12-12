@@ -37,7 +37,7 @@ export function dillon(b:Batch,atlas:Atlas,solids:Solid[]){
     box(u,eave+rise+.107,v,across?.416:w+.51,.268,across?d+.51:.416,'#ce7451')
     for(let k=1;k<=8;k++){
       const q=k/8
-      box(u,eave+rise*(q-.5/8),v,across?w*(1-q+.06):w,rise/8+.01,across?d:d*(1-q+.06),stone)
+      box(u,eave+rise*(q-.5/8)-.18,v,across?w*(1-q+.028):w,rise/8+.01,across?d:d*(1-q+.028),stone)
     }
     solids.push({x:X(u,v),z:Z(u,v),w,d,h:eave+rise,minY:eave-.2,foundation,rotation:a})
   }

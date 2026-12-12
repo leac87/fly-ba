@@ -61,6 +61,7 @@ function paint(region){
       lots.push(row)
       if(code)paint.set(row,roofPaint[code&31])
       if(k==='4_3'&&n===69||k==='4_2'&&n===47)paint.set(row,'#93a9ab')
+      if(k==='-18_2'&&[936,937,1065,240].includes(n))paint.set(row,'#b35c40')
       const holes=atlas.lightwells?.[k]?.[n]
       if(holes)courts.set(row,holes)
       else if(code>=32)profiles.set(row,roofShape(row,shapes[n]))

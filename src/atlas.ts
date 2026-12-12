@@ -236,11 +236,21 @@ const poolStops:[string,string,string,number,number,number,number,number][]=[
   ['Y11','Aimé Painé · Patio sur','Puerto Madero',1781.6,1554.73,-2.35,-0.074,1.75],
   ['Y12','Juana Manso · Jardín','Puerto Madero',1655,926,-0.065,-0.076,1.75],
 ]
-export const poolViews=poolStops.map(([id,label,barrio,x,z,yaw,pitch,eye])=>{
+const lakeStops:typeof poolStops=[
+  ['Y13','Lago del Rosedal · Isla oeste','Palermo',-3134,-3829,-0.687,-0.849,98],
+  ['Y14','Lago del Rosedal · Isla este','Palermo',-2929,-3686,-0.137,-0.915,111],
+  ['Y15','Jardín Japonés · Lago Shigaken','Palermo',-2374,-3188,-0.026,-0.864,142],
+  ['Y16','Lago de Regatas · Islas','Palermo',-4332,-5032,-0.391,-0.78,213],
+  ['Y17','Lago del Planetario','Palermo',-2470,-3905,-0.087,-0.292,9],
+  ['Y18','Lago Victoria Ocampo','Palermo',-2496,-3520,-1.525,-0.652,101],
+]
+function waterView([id,label,barrio,x,z,yaw,pitch,eye]:typeof poolStops[number]){
   const note=id+' · '+barrio+' · '+(eye===1.75?'Poolside':eye+' m')
   const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
   return {id,item,terms:simplify(label+' '+barrio)}
-})
+}
+export const poolViews=poolStops.map(waterView)
+export const lakeViews=lakeStops.map(waterView)
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -630,9 +640,10 @@ export function directory(data:Atlas,doors:Doors={}){
       return [{x:-6932.79,z:851.11,yaw:1.279,label:'Capilla · Instituto Monseñor Dillon',
         note:'Almirante F. J. Seguí 921 · Caballito',view:[-6947.829,855.622,1.279,.327]} as Destination]
     if(/^y\d\d$/.test(q)){
-      const stop=poolViews.find(p=>p.id===q.toUpperCase())
+      const stop=poolViews.find(p=>p.id===q.toUpperCase())??lakeViews.find(p=>p.id===q.toUpperCase())
       if(stop)return [stop.item]
     }
+    if(/^(?:lagos|lagos de palermo|islas de palermo|lake tour)$/.test(q))return lakeViews.map(v=>v.item)
     const aquatic=q.match(/^(?:piletas|piscinas|pool tour|natatorio parque olimpico)(?: (.*))?$/)
     if(aquatic){
       const term=q.startsWith('natatorio')?'natatorio':aquatic[1]||''
