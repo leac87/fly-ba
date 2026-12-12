@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
-import type {Survey} from './city'
+import type {Segment} from './ground'
+import type {State} from './flight'
+import {SIZE,key} from './atlas'
 import { Batch, paint, panel, random } from './shapes'
 import { BLOCK } from './flight'
 const pi=Math.PI
@@ -9,10 +11,9 @@ const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.max(0,Math.abs(z)-38)/96))+1)
 // Six traffic lanes narrow as the Metrobus corridor curves around the monument.
 export const lane=(x:number,z:number)=>x+(x<10?18:17.09-(x-11.4)*.232)*arc(z)
 
-export function streets(group:T.Group,b:Batch,data:Survey){
+export function streets(group:T.Group,b:Batch){
   const rng=random(767)
   const pick=<V>(list:V[])=>list[Math.floor(rng()*list.length)]
-  b.ground(0,0,6000,6000,'#60656a',-0.34)
   b.ground(0,0,132,3000,'#59636b',-0.03)
 
   const greens=['#6fa448','#4e8c53','#9aba51','#92b957','#65994d','#489269','#689c44']
@@ -110,30 +111,6 @@ export function streets(group:T.Group,b:Batch,data:Survey){
       b.ground(s*x,z,0.22,7.33,'#ecca61',0.012,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
     }
   }
-  for(const p of data.street){
-    for(let i=1;i<p.length-2;i+=2){
-      const x=p[i]/2,z=p[i+1]/2,dx=p[i+2]/2-x,dz=p[i+3]/2-z
-      const len=Math.hypot(dx,dz),a=Math.atan2(dx,dz)
-      if(len<1)continue
-      const w=p[0]?16:7.25
-      b.ground(x+dx/2,z+dz/2,w,len+2,'#555c64',.195,a)
-      if(len<35) continue
-      if(p[0]||x>1070)for(let k=10;k<len-5;k+=8) b.ground(x+dx*k/len,z+dz*k/len,.19,3.9,stripe,.229,a)
-      if(Math.abs(z-0.43*x)<560){
-        for(let j=0;j<2;j++){
-          const t=j?1-8/len:8/len
-          for(let m=0;m<w-0.5;m+=1.6){
-            const off=m-(w/2)+.7
-            b.ground(x+dx*t+dz*off/len,z+dz*t-dx*off/len,0.8,3.2,stripe,.225,a)
-          }
-        }
-      }
-    }
-  }
-  for(const [x,z,height,flower] of data.tree)if(Math.abs(x)>74||Math.abs(z)>75)tree(x,z,height/3.1,Boolean(flower))
-  for(const [cx,cz,w,d,n] of [[-257,-310,93,336,87],[1118,532,72,326,58],[1232,492,39,420,40],[1744,527,77,313,42],[1874,508,104,305,54]]){
-    for(let j=0;j<n;j++)tree(cx+(rng()-0.5)*w,cz+(rng()-0.5)*d,2.5+rng()*4,rng()<0.08)
-  }
   for(let i=0;i<480;i++){
     const z=310+rng()*609,side=rng()>.5?1:-1,x=1487+(z-614)*.044+side*(84+rng()*5)
     const color=pick(['#4e6688','#d5ccae','#ed8d56','#e7c3a2','#22465e','#9d5744'])
@@ -217,7 +194,7 @@ function vehicleModel(color:string,bus:boolean,taxi:boolean){
   return mergeGeometries(parts)
 }
 
-export function traffic(group:T.Group,data:Survey){
+export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
   const buses=['#3ea5cd','#e34837','#51a475','#ed913a','#5080b2']
@@ -232,18 +209,36 @@ export function traffic(group:T.Group,data:Survey){
         speed:bus?7:9.5+(i%5)*1.13,color,bus,taxi:color==='#ffc332'||color==='#ffbf24'})
     }
   }
-  for(const p of data.street){
-    if(p.length!==5)continue
-    const x=p[1]/2,z=p[2]/2,dx=p[3]/2-x,dz=p[4]/2-z,d=Math.hypot(dx,dz)
-    if(x<70||d<40||Math.abs(z-x*.46)>495||x>1890||(!p[0]&&rng()<.3))continue
-    const n=Math.max(1,Math.round(d/(p[0]?29:59)))
-    const side=rng()<.5?1:-1
-    const shift=side*(p[0]?3.2:1.45)
-    for(let i=0;i<n;i++){
-      const color=cars[Math.floor(rng()*cars.length)]
-      vehicle.push({speed:7+2*p[0],side,offset:d*(i+rng()*.5)/n,lane:0,color,bus:false,
-        taxi:color.startsWith('#ff'),street:[x+dz/d*shift,z-dx/d*shift,dx,dz,d,Math.atan2(dx,dz)]})
+  const pool=Array.from({length:470},(_,j)=>{
+    const color=cars[Math.floor(rng()*cars.length)]
+    const car={speed:7.5+(j%6)*.7,side:1,offset:0,lane:0,color,bus:false,taxi:color.startsWith('#ff'),street:[] as number[]}
+    vehicle.push(car)
+    return car
+  })
+  let last=''
+  function roadTraffic(s:State){
+    const cell=key(Math.floor(s.x/SIZE),Math.floor(s.z/SIZE))
+    if(last===cell)return
+    last=cell
+    const roads=new Set<Segment>()
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
+      for(const r of streets.get(key(Math.floor(s.x/SIZE)+i,Math.floor(s.z/SIZE)+j))||[])
+        if(r.type&&r.length>33)roads.add(r)
+    let n=0
+    const distance=(r:Segment)=>Math.hypot(r.x+r.dx*r.length/2-s.x,r.z+r.dz*r.length/2-s.z)
+    for(const r of Array.from(roads).sort((a,b)=>distance(a)-distance(b))){
+      const {x,z,dx,dz,length,type}=r
+      const count=Math.ceil(length/(type===1?85:37))
+      for(let i=0;i<count&&n<pool.length;i++){
+        const car=pool[n++]
+        car.side=r.dir||((i+r.id)%2?-1:1)
+        const side=car.side*(type===1?.19:type===2?2.5:3.6)
+        car.offset=(i+((r.id%7)/9))*length/count
+        car.speed=(type>=3?16:type===2?10:7)+(r.id%5)*.57
+        car.street=[x-dz*side,z+dx*side,dx*length,dz*length,length,Math.atan2(dx,dz),type>=3?.74:.153]
+      }
     }
+    for(;n<pool.length;n++)pool[n].street=[]
   }
   const batches=new Map<string,typeof vehicle>()
   for(const v of vehicle){
@@ -261,25 +256,29 @@ export function traffic(group:T.Group,data:Survey){
     return {body,list}
   })
   const transform=new T.Matrix4()
-  return (t:number)=>{
+  return (t:number,s:State)=>{
+    roadTraffic(s)
     for(const {body,list} of fleets){
       let count=0
       for(const v of list){
         let x:number,z:number,a:number
         if(v.street){
+          if(!v.street.length)continue
           const [ox,oz,dx,dz,len,angle]=v.street
           const t0=((v.offset+t*v.speed)%len)/len
           const progress=v.side>0?t0:1-t0
           x=ox+progress*dx;z=oz+progress*dz;a=angle+(v.side<0?pi:0)
         }else{
+          if(Math.abs(s.x)>1300||Math.abs(s.z)>1900)continue
           z=((v.offset+550+t*v.speed)%1100-550)*-v.side
           x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
-        transform.makeRotationY(a).setPosition(x,v.street?.2:0,z)
+        transform.makeRotationY(a).setPosition(x,v.street?.[6]??0,z)
         body.setMatrixAt(count++,transform)
       }
+      body.count=count
       body.instanceMatrix.needsUpdate=true
     }
   }
