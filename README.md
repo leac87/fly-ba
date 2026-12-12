@@ -40,6 +40,14 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Aeroparque Jorge Newbery
+
+[See the runway and terminal from 16 angles](Aeroparque-views.png). Press **F**, select **All**, search for **AEP**, select **Aeroparque Jorge Newbery**, choose **Take off** and press **Space**. The plane accelerates and climbs automatically for the first few seconds. Use **S** to brake during the roll or after a landing, and **W** to accelerate again. For a landing, approach along the centerline from either end, level the wings and descend gently at less than 42 m/s. These are arcade controls.
+
+Use **Street** with **AEP1** for the departures curb, **AEP2** for the control tower, **AEP3** for the boarding bridges, **AEP4** for the maintenance hangars and **AEP5** for runway 13/31. The departure curb starts at pedestrian height. The other viewpoints start higher to give a clear view of the airport.
+
+The airfield combines mapped taxiways, five aprons, 20 gate positions, ten passenger bridges and 15 hangars with 43 terminal and parking structure sections from the city survey. The [runway reconstruction](https://www.argentina.gob.ar/orsna/obras-en-aeropuertos-del-sna/aeroparque-0), [35 m control tower](https://www.argentina.gob.ar/transporte/obras-en-los-aeropuertos/aeroparque-jorge-newbery/nueva-torre-de-control), [northern apron](https://www.argentina.gob.ar/noticias/nueva-plataforma-norte-en-aeroparque) and [curbside shelters](https://www.aviacionline.com/aeroparque-se-renueva-mirando-hacia-las-vacaciones-de-invierno) informed the models. The runway measures about 2,665 m in the game’s projection. Its markings, the 20 parked aircraft, the moving airliner, taxi queue, signage and terminal details are illustrative. Some businesses listed at the airport appear on the outside of the terminal even if their actual counter is inside.
+
 ## Highways and river crossings
 
 [Preview the new viewpoints](Highway-views.png). Press **F**, select **All**, search by code or road name and choose **Street** to see an approach. For these twelve viewpoints the camera height follows the road or lookout. The three flight levels still use altitude above the city plane.
@@ -171,6 +179,7 @@ python scripts/approaches.py
 python scripts/canopy.py --apply
 python scripts/motorways.py --extract
 python scripts/fringe.py --extract
+python scripts/aeroparque.py --extract
 python scripts/forecourts.py
 node --experimental-strip-types scripts/join-fronts.mjs
 node --experimental-strip-types scripts/check-views.mjs --trim
