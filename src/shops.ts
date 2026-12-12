@@ -11,6 +11,7 @@ export function shopTag(name:string,category:string,parcel:string){
 // A named tenant's type takes precedence over words in its trading name.
 // In particular a barrio or surname such as Flores is not a florist.
 const specialty:Record<string,Finish>={
+  antiques:'antiques',antique_store:'antiques',travel_agency:'travel',dance_school:'dance',dance_studio:'dance',
   fabric:'bolts',fabric_store:'bolts',sewing:'notions',wool:'notions',
   jewelry:'jewels',jewellery:'jewels',jewelry_store:'jewels',watches:'jewels',
   leather:'handbags',bag:'handbags',leather_goods_store:'handbags',luggage_store:'handbags',
@@ -41,6 +42,9 @@ export function merchandise(tag:string,category=''):Finish{
   if(/^sport ?club\b/.test(tag))return 'fitness'
   if(/^fravega\b/.test(tag))return 'electronics'
   if(Object.hasOwn(specialty,category))return specialty[category]
+  if(/\b(?:antiguedades|antique store)\b/.test(tag))return 'antiques'
+  if(/\b(?:agencia de viajes|travel agency)\b/.test(tag))return 'travel'
+  if(/\b(?:escuela de danzas|dance studio)\b/.test(tag))return 'dance'
   if(/\b(?:joyeria|relojeria|bijouterie|jewel(?:ry|lery))\b/.test(tag))return 'jewels'
   if(/\b(?:marroquineria|carteras|handbags)\b/.test(tag))return 'handbags'
   if(/\b(?:telas venta|blanqueria|fabric store|textiles)\b/.test(tag))return 'bolts'
