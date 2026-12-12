@@ -148,7 +148,7 @@ function groceryBay(s:Shop,x:number,index:number,accent:string){
     const posted=site===2142?index===0:site===28001||r%4!==1
     if(posted){
       const w=Math.min(span*.8,site===2142?.845:1.421),h=Math.min(1.524,top-1.052,w*1.444)
-      const u=x+(r%2?1:-1)*Math.min((span-w)*.27,.166),y=1.433
+      const u=x+(r%2?1:-1)*Math.min((span-w)*.27,.166),y=Math.min(1.433,top-h*.5-.133)
       const art:Print=site===2142||r%3===0?'volante':r%3===1?brand==='dia'?'ofertas':'especiales':'compras'
       for(const d of [-.36,.36]){
         const length=top-y-h*.5
