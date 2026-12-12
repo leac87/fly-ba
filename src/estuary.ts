@@ -101,6 +101,23 @@ function banks(port:Port){
   return cells
 }
 
+// z coordinates on the west bank where the museum gangways meet
+// the cap. These short openings must not remove a whole run of railing.
+function access(x:number,z:number,dz:number,len:number,kind:number){
+  let spans=[[-len*.5,len*.5]]
+  if(kind!==1)return spans
+  const breaks=[[-534,18],[228,14],[546-(x-1484)*.044,6],[998,14],[1648,14]]
+  if(x<1450)breaks.push([136.47,1.54],[674.88,1.54])
+  for(const [centre,r] of breaks){
+    if(Math.abs(z-centre)>r+len*.5*Math.abs(dz))continue
+    if(Math.abs(dz)<.001)return []
+    const mid=(centre-z)/dz,extent=r/Math.abs(dz)
+    spans=spans.flatMap(([a,b])=>[[a,Math.min(mid-extent,b)],[Math.max(mid+extent,a),b]])
+      .filter(([a,b])=>b-a>.21)
+  }
+  return spans
+}
+
 export function quayDetails(b:Batch,port:Port|undefined,cell:string){
   if(!port)return
   for(const [x,z,dx,dz,len,kind] of banks(port).get(cell)||[]){
@@ -113,16 +130,14 @@ export function quayDetails(b:Batch,port:Port|undefined,cell:string){
     }
     const metal='#394344',timber='#604c3a'
     const walk=kind===1||kind===2&&x<2590&&z>3740&&z<4875
+    const spans=access(x,z,dz,len,kind)
     if(walk){
-      // Stone coping and paired iron rails, interrupted where the public
-      // footbridge meets the promenade or a street crosses the channel.
-      const open=kind===1&&[[-534,18],[228,14],[546-(x-1484)*.044,6],[998,14],[1648,14]]
-        .some(([centre,w])=>Math.abs(z-centre)<w+len*.5*Math.abs(dz))
-      if(!open){
-        for(const y of [.819,1.122,1.467])box(0,y,-.414,len+.071,.046,.056,metal)
-        const n=Math.max(1,Math.round(len/2.26))
-        for(let k=0;k<n;k++){
-          const t=len*((k+.5)/n-.5)
+      for(const [start,end] of spans){
+        const width=end-start
+        for(const y of [.819,1.122,1.467])box((start+end)*.5,y,-.414,width+.071,.046,.056,metal)
+        const n=Math.ceil(width/2.26)
+        for(let k=0;k<=n;k++){
+          const t=start+.093+(width-.186)*k/n
           box(t,.92,-.415,.071,1.173,.083,metal)
           box(t,.474,-.415,.143,.126,.156,'#52514b')
         }
@@ -135,6 +150,7 @@ export function quayDetails(b:Batch,port:Port|undefined,cell:string){
     const n=Math.max(1,Math.round(len/(walk?13.1:20)))
     for(let j=0;j<n;j++){
       const t=len*((j+.5)/n-.5)
+      if(!spans.some(([a,b])=>t>=a+.58&&t<=b-.58))continue
       for(const side of [-1,1])box(t+side*.29,.581,.182,.274,.854,.294,timber)
       box(t,.744,.309,.97,.104,.217,metal)
       post(t,.628,-.798,.173,.445,metal)
