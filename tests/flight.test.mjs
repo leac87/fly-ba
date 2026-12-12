@@ -91,8 +91,9 @@ test('the flyable corridor includes four blocks in both directions at the endpoi
   }
 })
 test('the turn-back assist steers the plane back into the district',()=>{
-  const s={...initial(),x:OFFICE.x+LIMIT+1,z:OFFICE.z,yaw:Math.PI/2}
-  run(s,neutral,12,true)
-  assert.ok(corridor(s)<LIMIT-35)
+  const s={...initial(),x:-14800,z:4620,yaw:-Math.PI/2}
+  assert.ok(cityDistance(data,s.x,s.z)>LIMIT)
+  run(s,neutral,30,true)
+  assert.ok(cityDistance(data,s.x,s.z)<LIMIT-35)
 })
 
