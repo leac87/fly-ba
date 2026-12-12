@@ -194,3 +194,69 @@ function kioskBay(s:Shop,x:number,index:number,accent:string){
   for(const side of [-1,1])b(x+side*(span-.091)*.5,1.683,.476,.051,1.11,.081,frame)
   b(x,2.213,.473,span,.075,.097,frame)
 }
+
+export function counterWindows(s:Shop){
+  const {block:b,brand,site,seed,base,top,w,counter,count,bay,entry,print}=s
+  if(s.unbacked)b(0,(top+1)*.5,-.881,w,top+1,1.87,'#afa292')
+  if(site===2133&&w>6.3){riobamba(s);return}
+  const pharmacy=counter==='farmacia',kiosk=counter==='kiosco',city=brand==='farmacity'
+  const dia=brand==='dia',dark=site===2142||site===28001||site===2746
+  const trim=city||brand==='farmaplus'?white:pharmacy?'#7b8988':dark?'#464644':kiosk?'#36353a':steel
+  const accent=city?'#ed5828':brand==='farmaplus'?'#20a4b4':pharmacy?'#1d8367':brand==='carrefour'?'#668347':base
+  const frame=city?'#76a142':dark?'#444240':trim
+  b(0,top*.5+.06,.037,w,top+.132,.244,shade)
+  if(dia){
+    // Contemporary shopfronts have an individual red lightbox in
+    // front of white cladding, with a thinner reveal over the doors.
+    b(0,top+.511,.283,w-.011,1.049,.362,white)
+    const joints=Math.max(2,Math.round(w/1.489))
+    for(let j=1;j<joints;j++)b(w*(j/joints-.5),top+.511,.472,.014,1.009,.023,'#bfbcb6')
+    b(0,top+.525,.479,1.102,1.043,.132,red)
+    b(0,top-.033,.343,w,.13,.462,site===28001?shade:red)
+  }
+  for(let j=0;j<count;j++){
+    const u=(j+.5)*bay-w/2
+    b(u,top*.5+.161,.174,bay-.025,top-.164,.111,glass)
+    if(j===entry&&!(count===1&&kiosk))entryDoor(s,u,accent)
+    else if(pharmacy)pharmacyBay(s,u,j,accent)
+    else if(kiosk)kioskBay(s,u,j,accent)
+    else groceryBay(s,u,j,accent)
+    if(j!==entry&&!kiosk&&bay>1.711&&count>2&&j%2===seed%2)b(u,top-.116,.298,bay-.267,.028,.042,'#fff2c6')
+  }
+  for(let j=0;j<=count;j++){
+    const edge=j===0||j===count
+    const u=(j/count-.5)*(w-.091)
+    b(u,.165+top*.5,.356,edge?.098:.055,top-.134,.145,trim)
+    if(edge){
+      b(u,.149+top*.5,.412,.091,top-.105,.103,frame)
+      if(city)b(u,top+.467,.507,.1,1.19,.087,frame)
+    }
+  }
+  if(city){
+    b(0,top+1.034,.531,w,.084,.091,frame)
+    for(const side of [-1,1]){
+      const x=side*w*.345
+      b(x,top+.021,.731,.064,.043,.61,steel)
+      b(x,top+.056,1.008,.249,.071,.174,shade,.39)
+    }
+    if(site===1887){
+      b(0,top-.022,1.067,w,.1,1.18,white)
+      for(const side of [-1,1])b(w*.421*side,top-.112,1.131,.082,.068,1.341,steel)
+    }
+  }else if(kiosk){
+    const tint=site===8799?'#385797':base
+    b(0,top-.044,.563,w-.044,.116,.679,tint)
+    b(0,top-.094,.902,w-.088,.052,.046,'#ffe2ad')
+    if(count===1&&bay>1.75)print(-w*.309,1.782,.292,.491,.663,'snacks')
+  }else if(site===2142){
+    b(0,top+.007,.587,w,.071,.907,'#d7cec0')
+    b(0,top-.091,1.035,w,.156,.056,'#752d24')
+    for(const u of [-.367,0,.367])b(u*w,top-.084,.814,.211,.056,.168,'#fbdeb4')
+  }else if(dia&&w>=5.9){
+    for(const s of [-1,1]){
+      const x=w*s*.296
+      b(x,top+1.096,.637,.032,.047,.628,shade)
+      b(x,top+1.037,.938,.209,.137,.137,shade,-.28)
+    }
+  }
+}
