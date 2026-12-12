@@ -49,6 +49,7 @@ const {airport}=await moduleFor('airport')
 const {airplane}=await moduleFor('plane')
 const {pilot,takeoffPoint}=await moduleFor('runway')
 const {escalators}=await moduleFor('subte-scene')
+const {stairCuts}=await moduleFor('subte')
 const {terrain}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
@@ -136,7 +137,6 @@ if(ids.includes('ROUTE'))for(const metres of [0,97,191,478,926,1240,1550,pathLen
 }
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
-const {stairCuts}=await moduleFor('subte')
 B.cuts=stairCuts(atlas)
 const plane=process.env.DEPARTURES||ids.includes('ROUTE')?airplane():null
 const aircraft=new WeakSet()
