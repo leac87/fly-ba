@@ -67,6 +67,30 @@ export function replacedSection(p:number[],x:number,z:number,h:number,atlas:Atla
   return !!atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943||
     replacedShelter(atlas,x,z,h)||rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
 }
+// The tree census includes locations predating the viaducts. Test the
+// actual widths of the platforms, including curved and staggered decks.
+const canopyAreas=new WeakMap<Atlas,Map<string,number[][]>>()
+function railTrees(atlas:Atlas,cell:string){
+  let cells=canopyAreas.get(atlas)
+  if(!cells){
+    cells=new Map()
+    canopyAreas.set(atlas,cells)
+    for(const line of atlas.rail||[])for(const decks of Object.values(line.decks||{}))for(const {path:p} of decks){
+      for(let i=3;i<p.length;i+=3){
+        const x=p[i-3]/10,z=p[i-2]/10,u=p[i]/10,v=p[i+1]/10
+        const dx=u-x,dz=v-z,l=Math.hypot(dx,dz)
+        const r=Math.max(p[i-1],p[i+2])*.05+1.47
+        for(let a=Math.floor((Math.min(x,u)-r)/SIZE);a<=Math.floor((Math.max(x,u)+r)/SIZE);a++)
+          for(let b=Math.floor((Math.min(z,v)-r)/SIZE);b<=Math.floor((Math.max(z,v)+r)/SIZE);b++){
+            const k=a+'_'+b
+            if(!cells.has(k))cells.set(k,[])
+            cells.get(k)!.push([x,z,dx/l,dz/l,l,r])
+          }
+      }
+    }
+  }
+  return cells.get(cell)||[]
+}
 export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   // The street-tree projection happens after the pavement fit. A census
   // point a few metres away can otherwise land inside the vendor's counter.
@@ -142,7 +166,11 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const {trees}=motorNetwork(atlas)
   const [i,j]=cell.split('_').map(Number)
   const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
-  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)&&
+  const decks=railTrees(atlas,cell)
+  const clear=([u,v,h]:number[])=>!decks.some(([x,z,dx,dz,l,r])=>{
+    const a=u*.5-x,b=v*.5-z,t=Math.max(0,Math.min(l,a*dx+b*dz))
+    return (a-t*dx)**2+(b-t*dz)**2<r*r
+  })&&trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)&&
     !park.some(p=>(u*.5-p.x)**2+(v*.5-p.z)**2<(p.r+.45)**2)
   tile[2]=tile[2].filter(clear)
   if(tile[4])tile[4]=tile[4].filter(clear)
