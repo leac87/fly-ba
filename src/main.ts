@@ -356,7 +356,8 @@ async function run(){
     const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
     const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
+    const horn=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
+    if(horn&&phase==='playing')engine.honk(horn)
     snap=false
   }
   if(entry)await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')

@@ -6,6 +6,7 @@ import type {Segment} from './ground'
 import type {Coach} from './bus-service'
 import {giveWay,StreetCar,streetFlow} from './street-traffic'
 import type {State} from './flight'
+import type {LandingTraffic} from './landing-traffic'
 import { Batch, random } from './shapes'
 import { BLOCK } from './flight'
 import {mujerAxis} from './puente'
@@ -280,7 +281,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   })
   const transform=new T.Matrix4()
   let previous=0
-  return (t:number,s:State,buses:Coach[],inView:(x:number,y:number,z:number,r:number)=>boolean,scout=false)=>{
+  return (t:number,s:State,buses:Coach[],inView:(x:number,y:number,z:number,r:number)=>boolean,scout=false,landing?:LandingTraffic)=>{
     const dt=Math.max(0,Math.min(.1,t-previous))
     previous=t
     update(t,s.x,s.z,dt)
@@ -301,6 +302,9 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
+        const y=v.street?.y??0
+        const detour=landing?.avoid(v,x,y,z,a,v.street?.speed??v.speed)
+        if(detour){x=detour.x;z=detour.z;a=detour.angle}
         if(!inView(x,1,z,3.4))continue
         // Only clear the eye itself when walking. The chase camera sits
         // behind the aircraft and can still see the car underneath it.
@@ -309,7 +313,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         const blocked=giveWay(x,z,a,buses)
         if(v.street)v.street.waiting=blocked
         else if(blocked)v.offset-=dt*v.speed
-        transform.makeRotationY(a).setPosition(x,v.street?.y??0,z)
+        transform.makeRotationY(a).setPosition(x,y,z)
         const fleet=(x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far
         fleet.setMatrixAt(fleet.count++,transform)
       }
