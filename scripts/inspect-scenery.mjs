@@ -36,6 +36,7 @@ const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {relief}=await moduleFor('scans')
+const {detailWindow,focus}=await moduleFor('relief-window')
 const {airport}=await moduleFor('airport')
 const {airplane}=await moduleFor('plane')
 const {pilot,takeoffPoint}=await moduleFor('runway')
@@ -53,15 +54,24 @@ const reliefMaterials=new Map()
 async function drawSurvey(item){
   const d=Math.hypot(item.x-cam.position.x,item.z-cam.position.z,item.h*.5-cam.position.y)
   if(d>cam.far+item.w||!frustum.intersectsSphere(sphere.set(new T.Vector3(item.x,item.h*.5,item.z),Math.hypot(item.w,item.h)*.61)))return
-  if(!reliefMaterials.has(item)){
-    const photo=await loadImage(Buffer.from(item.map,'base64'))
+  const goal=focus(item,cam.position,cam.getWorldDirection(new T.Vector3()))
+  const fine=!process.env.STANDARD_SURVEY&&['cck','legislatura'].includes(item.id)&&goal.d<36&&goal.front
+  const key=item.id+(fine?'_fine':'')
+  if(!reliefMaterials.has(key)){
+    const page=fine?unpack('surface-'+item.id):item
+    const photo=await loadImage(Buffer.from(page.map,'base64'))
     const tex=createCanvas(photo.width,photo.height)
     tex.getContext('2d').drawImage(photo,0,0)
-    reliefMaterials.set(item,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.42,side:T.DoubleSide}))
+    const material=new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.42,side:T.DoubleSide})
+    reliefMaterials.set(key,{page,material,depth:fine?Buffer.from(page.values,'base64'):null})
   }
-  const mesh=relief(item,reliefMaterials.get(item),d<154?1:d<460?3:7)
+  const {page,material,depth}=reliefMaterials.get(key)
+  const mesh=relief(item,material,d<154?1:d<460?3:7)
+  const area=fine?detailWindow(item,mesh,page,depth):null
+  if(area)area.move(goal.col,goal.row)
   mesh.updateMatrixWorld()
-  display(mesh)
+  mesh.traverseVisible(display)
+  area?.dispose()
   mesh.geometry.dispose()
 }
 const atlas=unpack('index')
