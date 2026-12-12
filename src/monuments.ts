@@ -1,4 +1,5 @@
 import inventory from './gardens.json' with {type:'json'}
+import {equestrian} from './bronzes.ts'
 import {face} from './masonry.ts'
 import {eachSpan,local,lantern} from './park-kit.ts'
 import {sites} from './sites.ts'
@@ -569,17 +570,7 @@ function monument(kit:StructureKit,id:string,near:boolean,x:number,z:number){
     }
     return
   }
-  const alvear=id==='L15',large=id==='L14',a=alvear?-.52:large?.27:pi
-  const h=alvear?9.84:large?5.68:3.87
-  const s=alvear?2.31:large?2.13:1.947
-  if(!near)kit.solids.push({x,z,w:6.28,d:5.341,h:h+2.774*s,rotation:a})
-  steps(kit,x,z,a,7.438,5.736,h,8,near)
-  horse(kit,near,x,z,a,h+.604,s)
-  if(large||alvear)for(let i=0;i<4;i++){
-    const r=a+i*pi/2,[u,v]=local(x,z,r,0,5.403)
-    steps(kit,u,v,r,3.14,2.83,1.671,4,near)
-    statue(kit,near,u,v,r,2.261,1.151,bronze)
-  }
+  equestrian(kit,id==='L14'?'retiro':id==='L15'?'alvear':'mayo',near,x,z)
 }
 export function icon(i:number,kit:StructureKit,near:boolean){
   const {x,z,id}=icons[i]
