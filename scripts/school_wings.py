@@ -19,19 +19,22 @@ def build():
     bespoke={0,144,867,1232}
     education={i for i,s in enumerate(atlas['kinds']) if s.startswith(('COLEGIO ','JARDIN DE INFANTES','ENSEÑANZA'))}
     candidates=defaultdict(list)
+    lots={}
     mixed=set()
     for cell in cells:
         for f in load(cell)[1]:
             site=f[6]
             if not f[10]:continue
-            smp=canonical(f[10])
+            smp=f[10]
             if site in profiles:
                 if site in bespoke:mixed.add(smp)
-                elif profiles[site][6] and f[4] in education:candidates[smp].append(site)
+                elif profiles[site][6] and f[4] in education:
+                    candidates[smp].append(site)
+                    lots[site]=smp
             elif site>=0 and str(site) not in atlas['redirects'] and site!=15614:
                 mixed.add(smp)
             elif f[4] not in education and (f[4]>=7 or f[4]==1):mixed.add(smp)
-    ids={k:max(group,key=lambda i:(profiles[i][2],profiles[i][1],-i))
+    ids={canonical(k):max(group,key=lambda i:(profiles[i][2],profiles[i][1],-i))
          for k,group in candidates.items() if k not in mixed}
     walls=load('walls')
     coverage=Counter()
@@ -41,6 +44,7 @@ def build():
         if not path.exists():continue
         matches={}
         for lot,h,ring in pickle.loads(path.read_bytes()):
+            if lot not in candidates and '-000' not in lot:continue
             key=canonical(lot)
             if key in ids and 11<=h<=122:
                 matches[h,tuple(ring)]=ids[key]
@@ -64,7 +68,12 @@ def build():
           'painted',len(coverage),'sections',sum(coverage.values()),'cells',len(layer))
     print('more than one section',sum(v>1 for v in coverage.values()),'largest',coverage.most_common(5))
     print('examples',{i:coverage[i] for i in [562,356,40,45,157,195,223,134,6]})
+    parcels={lots[i]:i for i in sorted(coverage)}
     atlas['schoolWings']=layer
+    atlas['schoolProperties']=parcels
     if '--apply' in sys.argv:packed(output/'index.bin',atlas)
-    elif load('index').get('schoolWings')!=layer:raise SystemExit('Rebuild the classroom wings with --apply')
+    else:
+        previous=load('index')
+        if previous.get('schoolWings')!=layer or previous.get('schoolProperties')!=parcels:
+            raise SystemExit('Rebuild the classroom wings with --apply')
 if __name__=='__main__':build()
