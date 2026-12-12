@@ -8,6 +8,7 @@ import {colectivos} from './colectivos'
 import {calesitas} from './calesitas'
 import {fountains} from './spray'
 import {airport} from './airport'
+import {topography} from './topography'
 import {terrain} from './ground'
 import {structures} from './structures'
 import {stadiums} from './arena'
@@ -100,6 +101,9 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const camera=new T.PerspectiveCamera(54,1,0.54,28000)
   const scene=new T.Scene(),city=new T.Group()
   const {sky,sun}=atmosphere(scene)
+  const elevation=data.elevation
+  const setTerrain=elevation&&topography(elevation)
+  const height=(x:number,z:number)=>elevation?.height(x,z)??0
   const fog=scene.fog as T.FogExp2
   prepareVenues(data)
   const solids:Solid[]=[]
@@ -140,6 +144,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const target=document.getElementById('target')!
   let shadowClock=0,refresh=true,closeUp=false
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
+    const h=height(s.x,s.z)
     if(stream.update(s))refresh=true
     if(sport(s))refresh=true
     if(carousels(time,s))refresh=true
@@ -155,8 +160,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       snap=true
     }
     if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>(detail?40:360)||refresh&&time-shadowClock>1.15){
-      sun.position.set(s.x-1060,1600,s.z-953)
-      sun.target.position.set(s.x,0,s.z)
+      sun.position.set(s.x-1060,1600+h,s.z-953)
+      sun.target.position.set(s.x,h,s.z)
       renderer.shadowMap.needsUpdate=true
       refresh=false;shadowClock=time
     }
@@ -176,9 +181,10 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const near=scout?.09:cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
     plane.display(time,s,cockpit)
+    plane.pivot.position.y+=h
     plane.pivot.visible=!scout
     if(scout){
-      camera.position.set(s.x,s.y,s.z)
+      camera.position.set(s.x,s.y+h,s.z)
       camera.rotation.set(T.MathUtils.clamp(s.pitch+elevate,-1.555,1.43),-s.yaw-look,0,'YXZ')
     }else if(cockpit){
       camera.position.set(0,1.09,-0.12).applyQuaternion(plane.pivot.quaternion).add(plane.pivot.position)
@@ -197,13 +203,14 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
-      camera.position.y=Math.max(2.2,camera.position.y)
+      camera.position.y=Math.max(2.2+height(camera.position.x,camera.position.z),camera.position.y)
     }
     sky.position.set(camera.position.x,0,camera.position.z)
     sky.children[1].visible=s.y<490
-    survey(camera)
+    survey(camera,height(camera.position.x,camera.position.z))
+    setTerrain?.(city)
     renderer.render(scene,camera)
-    marker.set(OFFICE.x,36,OFFICE.z).project(camera)
+    marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
     target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
     if(!target.hidden){
       target.style.left=(marker.x+1)*50+'%'
