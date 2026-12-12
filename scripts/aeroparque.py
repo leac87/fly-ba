@@ -16,7 +16,7 @@ def survey_airport():
         'aeroway','aerodrome','man_made','building','tower:type','airmark','amenity','tourism','building:part','highway'))
     for row in reader:
         if row.is_relation():continue
-        if row.tags.get('highway') and row.tags.get('highway')!='service':continue
+        if row.tags.get('highway') and row.tags.get('highway')!='service' and not row.tags.get('aeroway'):continue
         if row.is_node():
             q=project(row.location.lon,row.location.lat)
             if not near(*q):continue
@@ -85,7 +85,7 @@ def compile_airfield():
             poly=sh.Polygon(pts)
             h=max([(g.intersection(poly).area,y) for g,y in hangar_heights])[1]
             hangars.append([round(h,2),list(poly.bounds),t.get('name',''),ref])
-    assert 2600<length<2750
+    assert 2600<length<2750 and len(bridges)==10 and len(gates)==20
     result=dict(origin=[x0,z0],angle=angle,length=length,shell=shell,skip=skip,hangars=hangars,terminal=terminal,
                 tower=tower,sock=sock,apron=apron,taxi=taxi,gates=sorted(gates),bridges=bridges,stands=stands)
     dest=Path('src/aep.json')
