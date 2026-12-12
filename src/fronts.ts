@@ -153,7 +153,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
   }
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of rows){
     const x=x4/4,z=z4/4
-    if(customZone(x,z)||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
+    if(customZone(x,z)||smp==='2-009-003'&&road===918||smp==='11-076-007'&&road===355||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     const place=atlas.places[site]
