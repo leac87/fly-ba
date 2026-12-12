@@ -36,6 +36,7 @@ const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {terrain}=await moduleFor('ground')
+const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
 await server.close()
@@ -68,13 +69,16 @@ const floor=new T.Group()
 const streets=terrain(floor,atlas)
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
+const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
+const keys=new Set(survey)
+for(const [id,part] of motorNetwork(atlas).local)if(part.pieces.length||part.items.length)keys.add(id)
 function streetScene(x,z){
   const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||172)
-  for(const [i,j] of atlas.tiles){
-    const id=i+'_'+j,d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
+  for(const id of keys){
+    const [i,j]=id.split('_').map(Number),d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
     if(d>(level>2?332:stateRange))continue
     if(!loaded.has(id)){
-      const tile=unpack(id)
+      const tile=survey.has(id)?unpack(id):[[],[],[]]
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
       geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trees:[...tile[2],...tile[4]||[]]})
