@@ -353,6 +353,8 @@ People on the sidewalks and quays have varied clothing, postures and accessories
 
 The closer you get to upper floors, the more clearly you can see the window dividers, shutter slats, sills and mortar. The game adds this detail to the shared façade patterns at viewing distances under 72 m. The raised sidewalks follow the city survey. Five paving patterns vary by property. The three storefronts on Boedo have a separate strip of gray paving near the curb. Most pavement finishes are illustrative.
 
+See the [school and shop views](Veredas.png) for the change at street level. Of 303,975 street trees after placement, 191,175 receive a visible opening in the surveyed pavement. Each opening follows the local sidewalk direction. The game uses six designs including slatted covers, soil with exposed roots and purple petals under jacarandás. Their positions are inferred from the adjusted tree locations. The fit excludes parks, nearby grates and close neighboring stems. The openings are surface details. They leave the sidewalk height unchanged.
+
 The [municipal storm drain survey](https://data.buenosaires.gob.ar/dataset/sumideros) provides 27,652 records across five zones. The game fits [23,773 inlets](Sumideros.png) along the sidewalk edges in all 48 barrios. The compiler aligns the five surveys separately, checks the orientation of the curb and tests for pavement on the inland side. It skips ambiguous matches and close duplicates. The [city drainage manual](https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MIGC-MIGC-454-25-ANX-4.pdf) informed the grate designs. Larger assemblies show their central sections. These preview sheets use a software renderer without moving traffic, surface shaders or real-time shadows.
 
 
