@@ -8,9 +8,31 @@ import {cityDistance} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
 import {guide,pathLength} from '../src/guide.ts'
 import {initial} from '../src/flight.ts'
-import {historicCounts,stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
+import {iconCounts,gardenCounts,historicCounts,stadiumCounts,towerCounts,clubCounts} from '../scripts/detail-audit.mjs'
 const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const index=destinations([])
+test('the 50 outdoor sites add detail, leave room for exploration and clear the guide',()=>{
+  const models=[...iconCounts(),...gardenCounts()]
+  assert.deepEqual(models.map(p=>p.id).sort(),sites.slice(150).map(s=>s.id))
+  const solids=models.flatMap(m=>m.solids)
+  for(const p of models){
+    assert.ok(p.total>p.distant&&p.distant>0,p.id)
+    if(p.previous)assert.ok(p.total>=10*p.previous,p.id+' '+p.total+' / '+p.previous)
+    const {item}=index.find(s=>s.id===p.id)
+    assert.equal(hit(atlasPoint(item,1.75,data).state,solids),null,p.id)
+  }
+  const state=initial()
+  for(let t=0;t<pathLength+710;){
+    t=guide(state,t,1/30,0)
+    assert.equal(hit(state,solids),null,'Scenery on approach near '+Math.round(state.x)+', '+Math.round(state.z))
+  }
+  const underSpan={x:2127.38,z:3974.02,y:24}
+  assert.equal(hit(underSpan,solids),null)
+  assert.equal(hit({...underSpan,y:38},solids),'Building')
+  const mast={x:-6634.25,z:7345.75,y:206}
+  assert.equal(hit(mast,solids),'Building')
+  assert.equal(hit({...mast,y:210},solids),null)
+})
 test('architecture solids clear the guided flight and close views exceed their earlier models',()=>{
   const models=historicCounts()
   assert.equal(models.length,43)
