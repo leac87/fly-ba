@@ -11,7 +11,7 @@ export function streetView(target:Destination,data:Atlas){
     return {x:-12308+6.49*.83038+10.2*.55719,z:-499.75-6.49*.55719+10.2*.83038,yaw:-.591,pitch:.159}
   }
   if(Math.hypot(target.x-277,target.z-566)<8.65&&/Tortoni|del tango|de Mayo 829/i.test(target.label))
-    return {x:276.74,z:580.15,yaw:0,pitch:.189}
+    return {x:276.74,z:577.45,yaw:0,pitch:.23}
   if(Math.hypot(target.x+1121,target.z+919)<12&&/Grand Splendid|Santa Fe 1860/i.test(target.label))
     return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
   if(target.view){
