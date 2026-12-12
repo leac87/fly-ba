@@ -60,8 +60,10 @@ const count=[
 for(const [i,j] of data.tiles){
   const cell=i+'_'+j,segments=map.get(cell)
   if(!segments?.length)continue
-  const {signs}=layoutFrontages(dummy,unpack(cell)[1],data,[],cell)
-  const occupied=clearFronts(signs,data)
+  const tile=unpack(cell)
+  separateTrees(tile,data,cell)
+  const {signs,access}=layoutFrontages(dummy,tile[1],data,[],cell,tile[2])
+  const occupied=clearFronts(signs,data,access)
   for(const [pass,c] of count.entries()){
     const audit={
       ground:nothing,box:nothing,oval:nothing,
