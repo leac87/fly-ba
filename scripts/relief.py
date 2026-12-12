@@ -10,7 +10,7 @@ views={
   'catedral':(0,742.35,496.1,33.86,46.2,23,-8,2),
   'casa':(-90,970.8,548.0,32.4,94,26,-11,3.2),
   'congreso':(90,-1008,621.25,38.04,104,30,-15,4.4),
-  'colon':(90,-74.5,-299,29.9,102,45,-18,6),
+  'colon':(90,-74.5,-300.55,29.9,59.5,45,-18,5),
 }
 def projectCloud(name):
     angle,cx,cz,floor,width,height,low,high=views[name]
@@ -51,5 +51,74 @@ def inspect(name):
     rgb[dist>.34]=[37,52,60]
     Image.fromarray(rgb).save(root/(name+'-face.png'))
 
+# Tone curves for scans acquired in deep shadow, shade and full sun. These
+# are material colours for the illustrated city, with measured local shading.
+tones={
+ 'cabildo':([13,34,55,93,180],['1c252d','47525a','a89c89','e4dfca','fff9e8']),
+ 'catedral':([14,33,47,67,103],['151d28','494441','967f68','d0b799','fff1d3']),
+ 'casa':([50,85,115,152,212],['322932','75423b','ba6453','f3a383','ffd6b2']),
+ 'congreso':([23,57,90,122,180],['23333b','696254','b5a283','e0cbae','fff0da']),
+ 'colon':([17,36,50,66,98],['131d25','454548','a6937b','d9bd98','f7e4c6'])
+}
+def profile(name,x):
+    t=abs(x)
+    if name=='cabildo':
+        return np.select([t<3.43,t<5.25],[29.93,15.15],11.66)
+    if name=='casa':
+        return np.interp(x,[-47,-43,-35,-29,-25,-17,-13,-4,0,7,9,11.5,13,16,24,25,35,37,41,44,47],
+                         [14,16,16,16,21,21,16,16,21,21,22,23.7,22,21,21,18,18,20,22,20,16])
+    if name=='catedral':return 22.33-t*.267
+    if name=='congreso':return np.where(t>35.5,27.9,24.48)
+    if name=='colon':return np.where(t<19.1,42.53-t*.49,np.where(t<23.1,25.64,23.54))
+def encode(name,preview=False):
+    angle,cx,cz,floor,width,height,low,high=views[name]
+    scale=20 if name!='congreso' else 18
+    rgb,depth,dist=sample(name,scale)
+    h,w=depth.shape
+    x=((np.arange(w)+.5)/scale-width/2)[None,:]
+    y=(height-(np.arange(h)+.5)/scale)[:,None]
+    cap=profile(name,x)
+    dense=dist<.28
+    alpha=(y<cap)|((y<cap+1.16)&binary_opening(dense,iterations=1))
+    if name=='congreso':alpha&=abs(x)>14.46
+    light=rgb[:,:,0]*.27+rgb[:,:,1]*.59+rgb[:,:,2]*.14
+    light=median_filter(light,3)
+    light=gaussian_filter(light,.72)
+    refs,pal=tones[name]
+    if name=='catedral':
+        # The lowest returns include the backs of people crossing the square.
+        light=np.where((y<2.6)&(dist>.15),35,light)
+    if name=='congreso':
+        light=np.where((y<4.6)&(dist>.35),80,light)
+    palette=np.array([list(bytes.fromhex(s)) for s in pal])
+    pixels=np.stack([np.interp(light,refs,palette[:,i]) for i in range(3)],axis=2)
+    rgba=np.concatenate((pixels,alpha[:,:,None]*255),axis=2).astype('uint8')
+    tex=Image.fromarray(rgba)
+    if preview:tex.save(root/(name+'-tone.png'))
+    payload=io.BytesIO()
+    tex.save(payload,format='WEBP',quality=90,method=5)
+    # Retain 3D reveals at windows, arches, cornices and columns. Restrict
+    # excessive recesses from points measured through an open arcade.
+    d=gaussian_filter(median_filter(depth,size=5),1.43)
+    if name=='cabildo':
+        d=np.clip(d*.55+.24,-1.63,.94)
+    if name=='casa':
+        d=np.clip(d*.57,-1.91,1.3)
+    if name=='catedral':
+        d=np.clip(d,-4.46,1.41)
+    if name=='congreso':
+        d=np.clip(d*.42+3.6,1.1,4.7)
+    if name=='colon':
+        d=np.where(y>25.9,np.clip(d,-12,-5.3),np.clip(d*.47+1.7,1.61,2.77))
+    rows,cols=round(height*3.5)+1,round(width*3.5)+1
+    ix=np.round(np.linspace(0,w-1,cols)).astype('i')
+    iy=np.round(np.linspace(0,h-1,rows)).astype('i')
+    grid=np.round(100*d[iy][:,ix]).astype(int)
+    return dict(id=name,x=cx,z=cz,angle=angle,w=width,h=height,cols=cols,rows=rows,
+        depth=grid.ravel().tolist(),map=base64.b64encode(payload.getvalue()).decode())
 if __name__=='__main__':
-    for name in sys.argv[1:]:inspect(name)
+    if len(sys.argv)>1:
+        for name in sys.argv[1:]:inspect(name)
+    else:
+        packed(output/'heritage.bin',[encode(k,True) for k in views])
+        print('Heritage bytes',(output/'heritage.bin').stat().st_size)
