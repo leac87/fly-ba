@@ -59,5 +59,12 @@ Data providers include Meta, Microsoft, Foursquare and other Overture contributo
 CDLA-Permissive-2.0 https://cdla.dev/permissive-2-0/
 Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
 CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+School façade references and coarse color estimates are informed by historical parcel photographs in the GCBA / USIG archive. Credits include Dirección General de Planeamiento Urbano, Ministerio de Desarrollo Urbano, Gobierno de la Ciudad de Buenos Aires and Catrelsa (Catastros y Relevamientos S.A.). The photographs are not bundled with the game.
+https://servicios.usig.buenosaires.gob.ar/
+https://fotos.usig.buenosaires.gob.ar/
+Additional architectural references for Escuela Presidente Roca and Escuela Técnica Otto Krause
+https://buenosaires.gob.ar/gcaba_historico/noticias/edificio-de-la-escuela-presidente-roca-un-templo-grecorromano-para-el
+https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
 
