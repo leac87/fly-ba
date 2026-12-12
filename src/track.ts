@@ -35,6 +35,16 @@ export function railStops(routes:Railway[]){
       const forward=far?19:9.32,along=-direction*(far?23:12.75)
       const ox=forward*Math.sin(a)-along*loc.dx,oz=forward*Math.cos(a)-along*loc.dz
       const eye:[number,number,number,number]=[x+ox,z+oz,Math.atan2(-ox,oz),Math.atan2(loc.y+1.65,Math.hypot(ox,oz))]
+      if(far){
+        const palermo=name==='Palermo'&&r.line==='San Martín'
+        const distance=palermo?24:20
+        const ex=loc.x-side*loc.dz*distance-loc.dx*(palermo?13:12)
+        const ez=loc.z+side*loc.dx*distance-loc.dz*(palermo?13:12)
+        const ox=palermo?10:17.7,oz=palermo?5:12
+        eye[0]=ex;eye[1]=ez
+        eye[2]=Math.atan2(side*loc.dz*ox+loc.dx*oz,side*loc.dx*ox-loc.dz*oz)
+        eye[3]=Math.atan2((palermo?4.88:loc.y)-1.75,Math.hypot(ox,oz))+.086
+      }
       stops.push({name,route:r,d,side,length,offset,loc,angle:a,
         item:{label:'Estación '+name,note:'Tren · '+r.line,x,z,yaw:-a,entrance:13,view:eye}})
     }
