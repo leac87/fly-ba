@@ -168,7 +168,10 @@ test('nearby sidewalks and fixtures survive both switches between low and fast f
   const before=getMeshes()
   const walk=before.find(m=>m.geometry.attributes.finish)
   const lamp=before.find(m=>m.isInstancedMesh&&m.geometry.type==='CylinderGeometry')
-  const parked=before.find(m=>m.isInstancedMesh&&m.geometry.attributes.color&&m.material.vertexColors)
+  const {parkedCar}=await server.ssrLoadModule('/src/parked.ts')
+  const models=new Set()
+  for(let i=0;i<3;i++)parkedCar({add:g=>models.add(g)},0,0,0,'#fff',i)
+  const parked=before.find(m=>models.has(m.geometry))
   assert.ok(walk&&lamp&&parked)
   for(const speed of [90,35,90,35]){
     await stream.warm({...s,speed})

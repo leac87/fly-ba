@@ -31,7 +31,7 @@ function continuation(streets:Roads,current:Leg,track:number){
     if(sign<0&&(Math.abs(r.x+r.dx*r.length-x)>.01||Math.abs(r.z+r.dz*r.length-z)>.01))continue
     const dot=(dx*r.dx+dz*r.dz)*sign
     if(dot<-.25)continue
-    const rank=dot+(r.id===road.id?.75:0)
+    const rank=dot+(r.id===road.id ? .75 : 0)
     if(rank>score){best=r;dir=sign;score=rank}
   }
   return best&&leg(best,dir,track)
@@ -139,6 +139,9 @@ export function streetFlow(streets:Roads,pool:StreetCar[]){
   const cell=(u:number,v:number)=>Math.floor((u-lastX)/24)+32+(Math.floor((v-lastZ)/24)+32)*64
   return (time:number,x:number,z:number,dt:number)=>{
     const shift=(lastX-x)**2+(lastZ-z)**2
+    // Even full boost advances at most 23 m beyond the 88 m refresh
+    // threshold in one frame. Larger jumps can move to a different district.
+    const initial=shift>250**2
     const refresh=shift>88**2||time-lastTime>3
     if(refresh){
       free.length=0
@@ -146,7 +149,8 @@ export function streetFlow(streets:Roads,pool:StreetCar[]){
       lastX=x;lastZ=z;lastTime=time
     }
     for(const car of pool){
-      if(car.current){
+      if(initial)car.current=undefined
+      else if(car.current){
         car.advance(streets,dt)
         if(!refresh)continue
         const dist=(car.x-x)**2+(car.z-z)**2
@@ -159,7 +163,6 @@ export function streetFlow(streets:Roads,pool:StreetCar[]){
       if(refresh&&!car.current)free.push(car)
     }
     if(!refresh||!free.length)return
-    const initial=shift>700**2
     seen.clear()
     const candidates:{r:Segment;side:number;track:number;d:number;dist:number}[]=[]
     for(let i=Math.floor((x-610)/SIZE);i<=Math.floor((x+610)/SIZE);i++)

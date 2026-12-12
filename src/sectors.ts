@@ -649,8 +649,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     if('walk' in detail){
       if(obj.air){dispose(obj.air);obj.air=undefined}
-      if(!obj.walk)obj.g.add(obj.walk=detail.walk)
-      if(!obj.fixtures)obj.g.add(obj.fixtures=detail.fixtures)
+      if(!obj.walk)obj.g.add(detail.walk)
+      if(!obj.fixtures)obj.g.add(detail.fixtures)
+      obj.walk=detail.walk
+      obj.fixtures=detail.fixtures
       obj.g.add(detail.g)
       changed=true
     }else dispose(detail.labels)
