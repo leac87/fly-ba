@@ -154,6 +154,18 @@ export function airplane(){
     c.fillStyle='#ffbd21';c.fillRect(-3,-71,6,80)
   })
   const gauges=[-1,0,1].map(i=>mesh(new T.CircleGeometry(0.118,40),new T.MeshBasicMaterial({map:gaugeMap}),i*0.281,0.535-Math.abs(i)*0.04,-1.175,cockpit))
+  // The city shadow map is cached across many frames. Keep a soft moving
+  // silhouette on the terrain so the pilot can judge the last few metres.
+  const shade=paint(256,192,c=>{
+    c.translate(128,96);c.scale(16,16)
+    c.fillStyle=c.shadowColor='#162035'
+    c.shadowBlur=7
+    for(const [x,z,w,d] of [[0,.4,.84,3.95],[0,-.53,6.16,1.15],[0,3.38,2.17,.61]]){
+      c.beginPath();c.ellipse(x,z,w,d,0,0,2*pi);c.fill()
+    }
+  })
+  const shadow=new T.Mesh(new T.PlaneGeometry(16,12,8,6).rotateX(-pi/2),
+    new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}))
   let previous=0
   const display=(time:number,state:State,inside:boolean)=>{
     // At zero clearance the main tyres touch the pavement. Rotate about
@@ -162,11 +174,20 @@ export function airplane(){
     const free=T.MathUtils.smoothstep(y,0,4)
     const rolling=.09+.092*(1-T.MathUtils.smoothstep(state.speed,3,23))
     const pitch=T.MathUtils.lerp(rolling,state.pitch,free)
-    const pavement=onRunway(x,z)?.404:Math.abs(x)<64&&Math.abs(z)<1150?0:.13
+    const avenue=Math.abs(x)<64&&Math.abs(z)<1150
+    const plaza=Math.abs(x)<19&&Math.abs(z)<47
+    const pavement=onRunway(x,z)?.404:plaza?.34:avenue?0:.13
     const axle=1.19*Math.cos(pitch)-1.29*Math.sin(pitch)
     const gear=(pavement+.293+axle)*(1-T.MathUtils.smoothstep(y,4,16))
     pivot.position.set(x,y+gear+(state.runway?0:Math.sin(time*2.1)*.038*free),z)
     pivot.rotation.set(pitch,-state.yaw,-state.bank*T.MathUtils.smoothstep(y,0,6),'YXZ')
+    shadow.visible=y<22
+    if(shadow.visible){
+      shadow.material.opacity=.38*(1-T.MathUtils.smoothstep(y,0,22))
+      shadow.position.set(x+.66*(y+1),pavement+.10,z+.60*(y+1))
+      shadow.rotation.y=-state.yaw
+      shadow.scale.x=Math.cos(pivot.rotation.z)
+    }
     // Integrate angular velocity. Multiplying by total elapsed time made
     // small throttle changes jump the propeller on longer flights.
     const elapsed=T.MathUtils.clamp(time-previous,0,.1)
@@ -186,6 +207,6 @@ export function airplane(){
     gauges[1].rotation.z=state.bank
     gauges[2].rotation.z=1-state.y*0.029
   }
-  return {pivot,display}
+  return {pivot,shadow,display}
 }
 

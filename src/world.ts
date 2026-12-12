@@ -146,6 +146,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air)
   batch.mount(city,true,true,288,1500)
   const plane=airplane()
+  city.add(plane.shadow)
   scene.add(city,plane.pivot)
   scene.matrixAutoUpdate=city.matrixAutoUpdate=false
   setTerrain?.(city)
@@ -269,6 +270,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     plane.display(time,s,cockpit)
     plane.pivot.position.y+=h
     plane.pivot.visible=!scout
+    if(scout)plane.shadow.visible=false
     if(scout){
       camera.position.set(s.x,s.y+h,s.z)
       camera.rotation.set(T.MathUtils.clamp(s.pitch+elevate,-1.555,1.43),-s.yaw-look,0,'YXZ')
