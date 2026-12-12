@@ -145,7 +145,7 @@ export function streets(group:T.Group,b:Batch){
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.
-function vehicleModel(color:string,bus:boolean,taxi:boolean){
+export function vehicleModel(color:string,bus:boolean,taxi:boolean){
   const parts:T.BufferGeometry[]=[]
   function part(shape:T.BufferGeometry,x:number,y:number,z:number,shade:string){
     const c=new T.Color(shade)
