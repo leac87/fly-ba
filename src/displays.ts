@@ -1,3 +1,4 @@
+import {stallPanels,stallPanel,type StallPanel} from './press-rack'
 import {foodWindow} from './food-windows'
 import {shopScenes,shoppingWindow,type ShopScene} from './retail-windows'
 import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
@@ -7,13 +8,14 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle']
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels]
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=11,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
   const size=288
+  if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
   const tex=paint(size*cols,size*rows,c=>{
     for(let i=0;i<types.length*2;i++){
       const kind=types[i%types.length],rng=random(3339+(i%types.length+(i>=types.length?20:0))*1739)
@@ -25,7 +27,8 @@ function displays(){
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
       c.save();c.translate(i%cols*size,Math.floor(i/cols)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
+      if(stallPanels.includes(kind as StallPanel))stallPanel(c,kind as StallPanel,rng,i>=types.length)
+      else if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
       else if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
       else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
       else if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
