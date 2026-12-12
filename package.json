@@ -10,6 +10,7 @@
     "audit:signs": "node scripts/sign-audit.mjs --write",
     "audit:curbs": "node scripts/curb-audit.mjs",
     "audit:schools": "node scripts/school-views.mjs",
+    "audit:archives": "node --experimental-strip-types scripts/check-archives.mjs",
     "audit:views": "node --experimental-strip-types scripts/check-views.mjs",
     "preview": "vite preview",
     "test": "node --experimental-strip-types --test tests/*.test.mjs"

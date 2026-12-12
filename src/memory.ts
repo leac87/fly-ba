@@ -23,6 +23,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
       if(f[10]==='11-076-007'&&f[7]===355)street='Av. Santa Fe 1860'
       if(f[10]==='2-033-005')street='Bolívar 263'
       if(f[10]==='2-035-001')street='Cabildo · Bolívar 65'
+      if(f[6]===29446)street='Obelisco · Plaza de la República'
       el('parcelName').textContent=street+(f[10]?' · Archive':' · Street View')
     }
   }

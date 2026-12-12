@@ -18,8 +18,8 @@ for(const rows of cells.values())for(const f of rows){
   if(id<0||data.redirects[id]!==undefined)continue
   const eye=streetView(atSite(data,id),data)
   const picker=parcelPicker(eye,id)
-  for(let i=Math.floor((eye.x-64)/SIZE);i<=Math.floor((eye.x+64)/SIZE);i++){
-    for(let j=Math.floor((eye.z-64)/SIZE);j<=Math.floor((eye.z+64)/SIZE);j++){
+  for(let i=Math.floor((eye.x-84)/SIZE);i<=Math.floor((eye.x+84)/SIZE);i++){
+    for(let j=Math.floor((eye.z-84)/SIZE);j<=Math.floor((eye.z+84)/SIZE);j++){
       const group=cells.get(i+'_'+j)
       if(group)picker.consider(group)
     }
@@ -35,4 +35,6 @@ for(const rows of cells.values())for(const f of rows){
   if(archive[id]&&archive[id][0]===archiveKey(chosen))referenceMatches++
 }
 console.log({total,linked,schools,referenceMatches,missed})
+if(total!==42567||linked!==42540||schools!==1814||referenceMatches!==52||missed.length)
+  throw Error('Archive selection changed. Check the entrance and parcel references.')
 

@@ -17,12 +17,12 @@ export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number){
       if(!f[10]&&!chosen)continue
       const x=f[0]/4-s.x,z=f[1]/4-s.z
       const depth=ax*x+az*z
-      if(depth<.7||depth>50)continue
+      if(depth<.7||depth>(chosen?80:50))continue
       const lateral=Math.abs(az*x-ax*z)
       if(lateral>Math.min(16,depth*.53+2))continue
       const facing=-ax*Math.sin(f[2]/1000)-az*Math.cos(f[2]/1000)
       if(facing<.1)continue
-      const score=chosen&&lateral<.5+depth*.31?-1:
+      const score=chosen&&lateral<.5+depth*.42?-1:
         depth*.22+Math.max(0,lateral-f[3]/8)*2+lateral+6*(1-facing)
       if(score<best){front=f;best=score}
     }

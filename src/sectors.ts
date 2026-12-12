@@ -341,7 +341,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   function visibleFront(s:State,focus?:number){
     const view=parcelPicker(s,focus)
     for(const [id,tile] of loaded){
-      if(distance(id,s.x,s.z)<=64)view.consider(tile.tile[1])
+      if(distance(id,s.x,s.z)<=(focus===undefined?64:84))view.consider(tile.tile[1])
     }
     return view.selected()
   }
