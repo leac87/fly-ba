@@ -105,7 +105,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -352,7 +352,25 @@ function parkMatches(q:string,results:[number,Destination][]){
     }
   }
 }
+// A sample of address matches across different trades. The rest are
+// discoverable with a barrio, shop name or street after “Vidrieras”.
+const windowStops=[47153,46594,46456,46799,46900,46200,47134,46770,46179,46728,47188,46243,46558,46974,46764,47017,46588,46589,46807,47163,47010,46256,46667,47046]
 export function directory(data:Atlas,doors:Doors={}){
+  let windows:{item:Destination;terms:string}[]|undefined
+  function shopWalk(term:string,query:string):Destination[]{
+    const start=data.retailStart
+    if(start===undefined)return []
+    if(!term)return windowStops.filter(i=>data.places[i]?.[5]>=5).map(i=>({...atSite(data,i),shopTour:'Vidrieras'}))
+    windows??=data.places.slice(start).map((p,i)=>{
+      const item=atSite(data,start+i)
+      const barrio=districtAt(data,item.x,item.z)?.[0]||''
+      return {item,terms:simplify(barrio+' '+p[3]+' '+p[4])}
+    })
+    const parts=term.split(' ')
+    return windows.filter(row=>parts.every(word=>row.terms.includes(word)))
+      .map(({item})=>({...item,shopTour:query}))
+      .sort((a,b)=>a.note.localeCompare(b.note,'es',{numeric:true}))
+  }
   const schoolAliases=new Map(Object.entries(data.redirects||{}).flatMap(([from,to])=>
     data.schools?.[to]?[[simplify(data.places[+from][3]),to] as const]:[]))
   const programmes=Object.keys(data.schools||{}).flatMap(key=>
@@ -385,6 +403,8 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    const walk=q.match(/^(?:vidrieras|shop tour)(?: (.+))?$/)
+    if(walk)return shopWalk(walk[1]||'',text)
     const sameGate=schoolAliases.get(simplify(text))
     if(sameGate!==undefined)return [atSite(data,sameGate)]
     // Location references from the diagnostic sheets refer to this atlas.
