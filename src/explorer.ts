@@ -1,6 +1,6 @@
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {airportViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -17,6 +17,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const picks=[...list.special,...highlights]
   const catalog=destinations(picks)
   const suggested=picks.map(place=>catalog.find(p=>p.item.label===place.label)?.item||place)
+  // Keep the curated collection independent of transport searches.
+  suggested.splice(4,0,airportViews[0].item)
+  const rides=busViews.filter(v=>[3807303,2499200,14176475,19481773].includes(v.item.bus![0])).map(v=>v.item)
+  suggested.push(...rides)
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
@@ -59,6 +63,21 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       c.strokeStyle=selected?'#ffcf48bb':'#a3cee341'
       c.lineWidth=selected?1.7:.8;c.stroke()
     }
+    if(choice.bus){
+      const route=data.buses?.find(r=>r[0]===choice.bus![0])
+      if(route){
+        c.save()
+        c.beginPath()
+        for(const [p] of route[5]){
+          c.moveTo(sx(p[0]/10),sz(p[1]/10))
+          for(let i=2;i<p.length;i+=2)c.lineTo(sx(p[i]/10),sz(p[i+1]/10))
+        }
+        c.lineJoin='round';c.lineCap='round'
+        c.lineWidth=6;c.strokeStyle='#112a3eda';c.stroke()
+        c.lineWidth=2.75;c.strokeStyle='#61e2d4';c.stroke()
+        c.restore()
+      }
+    }
     const drawn:{left:number;right:number;y:number}[]=[]
     for(const [name,u,v] of districts){
       const px=sx(u),py=sz(v),size=zoom<.03?10:zoom<.09?12:14
@@ -100,9 +119,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
-    el('chosenInfo').textContent=[barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
+    el('chosenInfo').textContent=item.bus?item.note+' · Select Street to see the bus':
+      [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
-      x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:.52
+      x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:.52
       if(innerWidth<720)search.blur()
     }
     paint()
@@ -121,6 +141,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     items.forEach((p,i)=>{
+      if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
       if(!category&&!query&&i===suggested.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
       if(seen.some(s=>simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
@@ -130,7 +151,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.airport||/^H\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.bus||p.airport||/^H\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
