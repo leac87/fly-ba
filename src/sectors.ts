@@ -1,0 +1,252 @@
+import * as T from 'three'
+import {Batch,random,stone} from './shapes'
+import {Walls} from './facades'
+import {Surfaces} from './city'
+import {frontages} from './fronts'
+import {hasCustomFront} from './corrientes'
+import {roadDetails,type Segment} from './ground'
+import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector} from './atlas'
+import {hit,type Solid,type State} from './flight'
+
+const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
+const hues=['#89a550','#a87ac8','#5c8d4b','#91a84f','#568453']
+const facades=['#ded4bd','#ecd3b8','#dcd7c9','#cbbcaa','#d6ccc3','#dfac88','#d6d7cf','#b7c6cd','#81a3b6','#93aab8','#6096ad','#ece2cd','#cd9176','#decba2','#d8d6c8','#e2dbce','#bca892']
+function dispose(g:T.Group){
+  g.removeFromParent()
+  g.traverse(o=>{
+    if(o instanceof T.InstancedMesh)o.dispose()
+    if(o instanceof T.Mesh&&o.userData.unique){
+      o.geometry.dispose()
+      if(o.userData.signs){o.material.map.dispose();o.material.dispose()}
+      else if(!o.material.map)o.material.dispose()
+    }
+  })
+}
+export function skipBuilding(x:number,z:number,data:Atlas){
+  if(hasCustomFront(x,z))return true
+  for(const [,cx,cz,angle,area] of data.grounds){
+    if(Math.abs(x-cx)>155||Math.abs(z-cz)>155)continue
+    const d=x-cx,v=z-cz,c=Math.cos(angle),s=Math.sin(angle)
+    const rx=area>38000?104:area>22000?76:65
+    const rz=area>38000?117:area>22000?94:85
+    if(((c*d-s*v)/rx)**2+((s*d+c*v)/rz)**2<1.14)return true
+  }
+  return false
+}
+
+function geometry(tile:Tile,atlas:Atlas,seed:number){
+  const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
+  const rng=random(seed)
+  const solids:Solid[]=[]
+  for(const p of tile[0]){
+    let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
+    const outline=[p[0]/2,p[1]]
+    const path:T.Vector2[]=[]
+    for(let i=3;i<p.length;i+=2){
+      const x=p[i]/4,z=p[i+1]/4
+      path.push(new T.Vector2(x,z))
+      outline.push(x*2,z*2)
+      low=Math.min(low,z);high=Math.max(high,z);left=Math.min(left,x);right=Math.max(right,x)
+    }
+    const x=(left+right)/2,z=(low+high)/2,h=p[0]/4,w=right-left,d=high-low
+    if(skipBuilding(x,z,atlas))continue
+    const style=p[1],roof=roofs[p[2]],tint=.76+rng()*.29
+    solids.push({x,z,w,d,h,rotation:0,outline})
+    rooftops.polygon(path,h,roof)
+    const floors=Math.ceil(h/51)
+    for(let i=0;i<path.length;i++){
+      const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
+      if(len<.08)continue
+      if(style===16||len<1.15||h<2.8){
+        b.box((a.x+e.x)/2,h/2,(a.y+e.y)/2,len,h,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
+      }else{
+        const spans=Math.ceil(len/39)
+        for(let j=0;j<spans;j++){
+          const ax=a.x+(e.x-a.x)*j/spans,az=a.y+(e.y-a.y)*j/spans
+          for(let f=0;f<floors;f++)walls.wall(ax,az,ax+(e.x-a.x)/spans,az+(e.y-a.y)/spans,h/floors,style,tint,f*h/floors)
+        }
+      }
+    }
+  }
+  if(rooftops.indices.length)rooftops.mount(g)
+  walls.mount(g)
+  for(const [u,v,h,type] of tile[2]){
+    const x=u/2,z=v/2
+    if(Math.abs(x)<74&&Math.abs(z)<1170||x>723&&x<942&&z>510&&z<619)continue
+    const height=h*.85+.9,r=Math.min(5.95,1+height*.253)
+    b.box(x,height*.33,z,.29+height*.018,height*.65,.28+height*.018,'#79614c')
+    const tint=new T.Color(hues[type]).multiplyScalar(.73+rng()*.42)
+    if(type===4){
+      b.column(x,height*.5,z,.29,height,'#755b45')
+      for(let j=0;j<5;j++)b.crown(x+Math.sin(j*1.26)*1.32,height,z+Math.cos(j*1.26)*1.32,.71,.62,2.64,tint,j*1.26)
+    }else b.crown(x,height*.73,z,r,r*1.05,r,tint,rng()*6)
+  }
+  b.mount(g)
+  return {g,solids}
+}
+
+function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
+  const g=new T.Group(),b=new Batch()
+  const rng=random(seed)
+  for(const o of solids){
+    const {h,x,z,w,d,outline:p}=o
+    if(!p||h<3.9||w*d<34)continue
+    const style=p[1],trim=style>=8&&style<=10?'#b1cedb':'#e7dac7'
+    for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
+      const dx=(p[i]-p[j])/2,dz=(p[i+1]-p[j+1])/2
+      const len=Math.hypot(dx,dz)
+      if(len<4.5)continue
+      const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
+      b.box(u,h+.13,v,len+.18,.38,.32,trim,angle)
+      if(h>8){
+        b.box(u,3.85,v,len,.28,.74,trim,angle)
+        if(style<4||style===13)b.box(u,h-.82,v,len,.21,.56,trim,angle)
+        if([4,5,6,12,14].includes(style)&&len>6){
+          const floors=Math.round(h/3.32)
+          for(let l=2;l<floors;l++){
+            b.box(u,l*h/floors,v,len,.22,1.39,trim,angle)
+            b.box(u-dz/len*.59,l*h/floors+.83,v+dx/len*.59,len,.115,.13,'#6f7575',angle)
+          }
+        }
+        if(rng()<.38){
+          const y=4+rng()*(h-5)
+          b.box(u,y,v,1.21,.67,.99,'#c8c7bc',angle)
+          b.box(u-.51*dz/len,y,v+.51*dx/len,.69,.48,.08,'#656764',angle)
+        }
+      }
+    }
+    if(w*d>99&&h>=5&&rng()<.65&&Math.abs(w/d)<4){
+      b.box(x,h+.56,z,Math.min(6.7,w*.39),1.16,Math.min(6,d*.41),'#c0aa96')
+      if(rng()<.54)b.column(x,h+1.87,z,.94,1.51,rng()<.5?'#4e646c':'#a9a499')
+      if(rng()<.25)b.column(x-.8,h+2.5,z,.069,5.88,'#777475')
+    }
+  }
+  for(const [u,v,h,type] of tile[2]){
+    const x=u/2,z=v/2
+    if(type===4||Math.abs(x)<74&&Math.abs(z)<1170||x>723&&x<942&&z>510&&z<619)continue
+    const height=h*.85+.9,r=Math.min(5.95,1+height*.253)
+    for(let i=0;i<3;i++){
+      const a=i*2.1+rng()*.59
+      b.crown(x+Math.sin(a)*r*.59,height*.73+(rng()-.44)*.75*r,z+Math.cos(a)*r*.59,r*.69,r*.72,r*.71,
+        new T.Color(hues[type]).multiplyScalar(.77+rng()*.44),a)
+    }
+  }
+  frontages(g,b,tile[1],atlas)
+  roadDetails(b,roads,name)
+  b.mount(g)
+  return g
+}
+
+type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
+export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
+  const valid=new Set(data.tiles.map(([i,j])=>key(i,j)))
+  const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
+  const backdrop=new Map<string,T.InstancedMesh>()
+  const cube=new T.BoxGeometry(),transform=new T.Matrix4()
+  const palette=facades.map(c=>new T.Color(c))
+  for(const [i,j,layer] of far){
+    const mesh=new T.InstancedMesh(cube,stone,layer.length/7)
+    for(let n=0;n<layer.length;n+=7){
+      const h=layer[n]/4
+      transform.makeScale(layer[n+3],h,layer[n+4]).setPosition(layer[n+1],h/2,layer[n+2])
+      mesh.setMatrixAt(n/7,transform)
+      mesh.setColorAt(n/7,palette[layer[n+5]])
+    }
+    mesh.boundingSphere=new T.Sphere(new T.Vector3((i+.5)*SIZE,46,(j+.5)*SIZE),350)
+    mesh.visible=false
+    parent.add(mesh);backdrop.set(key(i,j),mesh)
+  }
+  let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHigh=false
+  function request(id:string){
+    let task=loading.get(id)
+    if(!task){task=unpack<Tile>(id);loading.set(id,task)}
+    return task
+  }
+  function build(id:string,tile:Tile){
+    if(loaded.has(id))return
+    const [i,j]=id.split('_').map(Number)
+    const seed=(i+77)*338+j+89
+    const result=geometry(tile,data,seed)
+    loaded.set(id,{...result,tile,seed})
+    parent.add(result.g)
+    const distant=backdrop.get(id)
+    if(distant)distant.visible=false
+    loading.delete(id)
+    changed=true
+  }
+  function trim(id:string,obj:Loaded){
+    if(obj.trim)return
+    obj.trim=details(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed)
+    obj.g.add(obj.trim)
+    changed=true
+  }
+  function distance(id:string,x:number,z:number){
+    const [i,j]=id.split('_').map(Number)
+    return Math.hypot(Math.max(0,Math.abs(x-(i+.5)*SIZE)-SIZE/2),Math.max(0,Math.abs(z-(j+.5)*SIZE)-SIZE/2))
+  }
+  const work=new Map<string,Tile>()
+  let want:string[]=[]
+  const failed=new Map<string,number>()
+  function refresh(s:State){
+    lastX=s.x;lastZ=s.z;lastHigh=s.y>650
+    const range=lastHigh?410:665
+    const farRange=2600+Math.min(10000,s.y*5.1)
+    for(const [id,o] of loaded){
+      const d=distance(id,s.x,s.z)
+      if(d>range+160){
+        dispose(o.g);loaded.delete(id);changed=true
+      }else if((d>324||s.y>540)&&o.trim){
+        dispose(o.trim);o.trim=undefined;changed=true
+      }
+    }
+    for(const [id,m] of backdrop)m.visible=!loaded.has(id)&&distance(id,s.x,s.z)<farRange
+    want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
+      .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
+    for(const id of work.keys())if(!want.includes(id))work.delete(id)
+    dirty=false
+  }
+  async function warm(s:State){
+    refresh(s)
+    const nearby=want.filter(id=>distance(id,s.x,s.z)<275)
+    const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:request(id)))
+    nearby.forEach((id,i)=>{
+      if(tiles[i])build(id,tiles[i]!)
+      if(distance(id,s.x,s.z)<139&&s.y<540)trim(id,loaded.get(id)!)
+    })
+    dirty=true
+  }
+  function update(s:State){
+    if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>44||lastHigh!==(s.y>650))refresh(s)
+    let built=false
+    for(const id of want){
+      const obj=loaded.get(id)
+      if(obj){
+        if(!built&&!obj.trim&&distance(id,s.x,s.z)<230&&s.y<460){trim(id,obj);built=true}
+        continue
+      }
+      const tile=work.get(id)
+      if(tile){
+        if(!built){build(id,tile);work.delete(id);built=true}
+      }else if(loading.size<4&&!loading.has(id)&&(!failed.has(id)||performance.now()-failed.get(id)!>8000)){
+        request(id).then(tile=>{
+          loading.delete(id)
+          if(want.includes(id)&&!loaded.has(id))work.set(id,tile)
+        }).catch(error=>{loading.delete(id);failed.set(id,performance.now());console.error(error)})
+      }
+    }
+    const needsShadow=changed;changed=false
+    return needsShadow
+  }
+  function collision(s:State){
+    if(s.y>267)return null
+    const id=sector(s.x,s.z)
+    for(const [name,entry] of loaded){
+      if(id!==name&&distance(name,s.x,s.z)>120)continue
+      const crash=hit(s,entry.solids)
+      if(crash)return crash
+    }
+    return null
+  }
+  return {warm,update,collision}
+}
+
