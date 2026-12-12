@@ -170,17 +170,20 @@ test('camera responds consistently at 30 and 120 Hz and respects cockpit, scout 
   assert.ok(view.lead===0)
 })
 
-test('wind and engine rise smoothly with airspeed and the master gain stays muted on pause or sound off',()=>{
+test('wind and engine rise with airspeed, and pausing or muting also silences car horns',()=>{
   const previous=globalThis.AudioContext
-  const gains=[]
-  const param=()=>({value:0,setTargetAtTime(value,time,ramp){assert.ok(ramp>0);this.value=value}})
-  const node=()=>({connect(other){return other},start(){},setPeriodicWave(){},frequency:param()})
+  const gains=[],notes=[]
+  const param=()=>({value:0,setTargetAtTime(value,time,ramp){assert.ok(ramp>0);this.value=value},
+    setValueAtTime(value){this.value=value},linearRampToValueAtTime(value){this.value=value},
+    exponentialRampToValueAtTime(value){assert.ok(value>0);this.value=value}})
+  const node=()=>({connect(other){this.output=other;return other},start(){},stop(t){this.end=t},setPeriodicWave(){},frequency:param()})
   let motor,filter
   globalThis.AudioContext=class {
     currentTime=0
     sampleRate=500
     createGain(){const gain=Object.assign(node(),{gain:param()});gains.push(gain);return gain}
-    createOscillator(){return motor=node()}
+    createOscillator(){const osc=node();notes.push(osc);return motor=osc}
+    createStereoPanner(){return Object.assign(node(),{pan:param()})}
     createBiquadFilter(){return filter=node()}
     createPeriodicWave(){}
     createBuffer(){return {getChannelData:()=>new Float32Array(1500)}}
@@ -198,10 +201,24 @@ test('wind and engine rise smoothly with airspeed and the master gain stays mute
     sound.update(boostLimit,true)
     assert.ok(master.gain.value>0&&master.gain.value<.16)
     assert.ok(motor.frequency.value>pitch&&wind.gain.value>level&&filter.frequency.value>low)
+    const horn={distance:15,pan:-.6,truck:false}
+    sound.honk(horn)
+    assert.equal(notes.length,3)
+    assert.ok(notes[1].frequency.value<notes[2].frequency.value)
+    for(const tone of notes.slice(1)){
+      assert.ok(tone.end>0&&tone.end<.4)
+      const panner=tone.output.output
+      assert.equal(panner.pan.value,horn.pan)
+      assert.equal(panner.output,master)
+    }
     sound.update(boostLimit,false)
+    sound.honk(horn)
+    assert.equal(notes.length,3)
     assert.equal(master.gain.value,0)
     sound.toggle()
     sound.update(boostLimit,true)
+    sound.honk(horn)
+    assert.equal(notes.length,3)
     assert.equal(master.gain.value,0)
   }finally{
     if(previous===undefined)delete globalThis.AudioContext
