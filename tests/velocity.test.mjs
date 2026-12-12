@@ -39,7 +39,8 @@ test('guided flight and manual turns respond to boost, while forced return eases
 
 function maneuver(s,turn,lift,seconds){
   const input={turn,lift,gas:0,boost:true}
-  for(let i=0;i<seconds*360;i++)fly(s,input,1/360,false)
+  const steps=Math.ceil(seconds*360)
+  for(let i=0;i<steps;i++)fly(s,input,seconds/steps,false)
   return s
 }
 

@@ -21,8 +21,7 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
-const minSpeed=15
-export const cruiseLimit=55,boostLimit=800/3.6
+export const minSpeed=15,cruiseLimit=55,boostLimit=800/3.6
 
 // Letting go of Shift eases back to cruise even with the throttle held.
 export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){

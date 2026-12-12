@@ -226,8 +226,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       sun.shadow.camera.updateProjectionMatrix()
       snap=true
     }
-    // At full boost keep roughly a second between moving the shadow map.
-    // Even then the closest map edge stays over 300 m from the plane.
+    // Preserve the old boost cadence (155 m at 165 m/s) as speed rises.
     const shadowStep=detail?40:Math.max(155,s.speed*.94)
     if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>shadowStep||refresh&&time-shadowClock>(detail?1.15:2.5)){
       sun.position.set(s.x-1060,1600+h,s.z-953)

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import {hit,initial,localHit} from '../src/flight.ts'
+import {boostLimit,hit,initial,localHit} from '../src/flight.ts'
 import {Batch,random} from '../src/shapes.ts'
 import {topography} from '../src/topography.ts'
 
@@ -196,7 +196,7 @@ test('propeller phase is continuous on throttle changes and blades fade before a
   p.display(200+1/60,s,false)
   const delta=(prop.rotation.z-phase+2*Math.PI)%(2*Math.PI)
   assert.ok(Math.abs(delta-(31+.53*55)/60)<.00001)
-  s.speed=165
+  s.speed=boostLimit
   p.display(200+2/60,s,true)
   assert.ok(!blade.visible)
   const stopped=prop.rotation.z

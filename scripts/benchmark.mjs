@@ -4,11 +4,11 @@ import {existsSync,mkdirSync,mkdtempSync,rmSync,readFileSync,writeFileSync} from
 import {tmpdir} from 'node:os'
 import {dirname,join,resolve} from 'node:path'
 import {spawn} from 'node:child_process'
-import {boostLimit} from '../src/flight.ts'
+import {boostLimit,minSpeed} from '../src/flight.ts'
 
 const root=process.argv[2]||'.'
 const speed=process.env.SPEED==='max'?boostLimit:Number(process.env.SPEED||0)
-if(!Number.isFinite(speed)||speed!==0&&(speed<15||speed>boostLimit))throw Error(`SPEED must be max, 0 or 15..${boostLimit} metres per second`)
+if(!Number.isFinite(speed)||speed!==0&&(speed<minSpeed||speed>boostLimit))throw Error(`SPEED must be max, 0 or ${minSpeed}..${boostLimit} metres per second`)
 const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||(speed?1000/30:100))
 const profile=process.env.PROFILE==='1',uncapped=process.env.UNCAPPED==='1'
 const windowSize=process.env.WINDOW_SIZE||'1280,720'
@@ -23,10 +23,10 @@ if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 // Build only the benchmark with timing probes. The game and portable file have no hooks.
 const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
   plugins:[{name:'measure-flight',enforce:'pre',transform(code,id){
-    // Old builds cap free flight at 55. Change only the benchmark ceiling
+    // Older builds cap free flight at 55 or 165 m/s. Raise the replay ceiling
     // so identical control pulses and speeds can be replayed on either build.
     if(speed&&id.endsWith('/src/flight.ts'))return code
-      .replace('Math.sin(s.pitch)*dt*2.6, 15, 55)',`Math.sin(s.pitch)*dt*2.6, 15, ${speed})`)
+      .replace('Math.sin(s.pitch)*dt*2.6, 15, 55)',`Math.sin(s.pitch)*dt*2.6, 15, ${Math.max(55,speed)})`)
       .replace('boostLimit=cruiseLimit*3',`boostLimit=${Math.max(165,speed)}`)
     if(speed&&id.endsWith('/src/sectors.ts'))return code.replace('const needsShadow=changed;',`
       window.bench.coverage(s,(x,z)=>{

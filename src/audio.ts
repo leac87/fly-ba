@@ -1,4 +1,4 @@
-import {boostLimit,clamp,cruiseLimit} from './flight.ts'
+import {boostLimit,clamp,cruiseLimit,minSpeed} from './flight.ts'
 
 export class Engine {
   private ctx?:AudioContext
@@ -40,7 +40,7 @@ export class Engine {
   update(speed:number,active:boolean){
     if(!this.ctx)return
     const t=this.ctx.currentTime
-    const rush=clamp((speed-15)/(boostLimit-15),0,1)
+    const rush=clamp((speed-minSpeed)/(boostLimit-minSpeed),0,1)
     this.filter!.frequency.setTargetAtTime(670+2450*rush,t,.12)
     this.wind!.gain.setTargetAtTime(.75+1.55*rush,t,.12)
     // Keep the same peak engine pitch and gain across the wider boost range.
