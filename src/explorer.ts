@@ -1,3 +1,4 @@
+import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
 import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
@@ -10,7 +11,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const dialog=el('explorer') as HTMLDialogElement
   const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
   const search=el('search') as HTMLInputElement,results=el('results')
-  const go=el('go') as HTMLButtonElement
+  const go=el('go') as HTMLButtonElement,takeoff=el('takeoff') as HTMLButtonElement
   const list=directory(data)
   let doors:Promise<void>|undefined
   const picks=[...list.special,...highlights]
@@ -96,6 +97,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function select(item:Destination,move=true){
     choice=item
+    takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
     el('chosenInfo').textContent=[barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
@@ -128,7 +130,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.airport||/^H\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
@@ -187,21 +189,23 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   el('closeMap').onclick=leave
   dialog.oncancel=e=>{e.preventDefault();leave()}
-  go.onclick=async()=>{
+  async function start(fromStrip:boolean){
     if(loading)return
-    loading=go.disabled=true
+    loading=go.disabled=takeoff.disabled=true
     go.textContent='Preparing scenery…'
     try{
-      await travel(atlasPoint(choice,height,data))
+      await travel(fromStrip&&choice.airport?takeoffPoint(choice):atlasPoint(choice,height,data))
       dialog.close()
     }catch(error){
       console.error(error)
       el('chosenInfo').textContent='Scenery could not load. Try again.'
     }finally{
-      loading=go.disabled=false
+      loading=go.disabled=takeoff.disabled=false
       go.textContent=height<2?'Explore at street level':'Fly here'
     }
   }
+  go.onclick=()=>start(false)
+  takeoff.onclick=()=>start(true)
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
