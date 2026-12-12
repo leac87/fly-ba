@@ -5,16 +5,19 @@ import { gunzipSync } from 'node:zlib'
 import { fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT } from '../src/flight.ts'
 import { guide,pathLength,cornerPan,panAngle } from '../src/guide.ts'
 
+import {ElevationGrid} from '../src/terrain.ts'
 import {cityDistance} from '../src/atlas.ts'
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL('../public/metro/'+name+'.bin',import.meta.url))))
 const data=unpack('index')
+const terrain=new ElevationGrid(unpack('terrain'))
 const buildings=data.tiles.filter(([i,j])=>i>=-1&&i<=5&&j>=-1&&j<=2).flatMap(([i,j])=>
   unpack(i+'_'+j)[0].map(([h,style,,...pts])=>[h/2,style,...pts.map(a=>a/2)]))
 const solids=buildings.map(outline=>{
   const xs=[],zs=[]
   for(let i=2;i<outline.length;i+=2){xs.push(outline[i]/2);zs.push(outline[i+1]/2)}
   const w=Math.max(...xs)-Math.min(...xs), d=Math.max(...zs)-Math.min(...zs)
-  return {x:Math.min(...xs)+w/2,z:Math.min(...zs)+d/2,w,d,h:outline[0]/2,rotation:0,outline}
+  const x=Math.min(...xs)+w/2,z=Math.min(...zs)+d/2
+  return {x,z,w,d,h:outline[0]/2,rotation:0,outline,foundation:terrain.height(x,z)}
 })
 test('the guided flyover clears the surveyed buildings and arrives at Juana Manso',()=>{
   const state=initial()
@@ -23,6 +26,7 @@ test('the guided flyover clears the surveyed buildings and arrives at Juana Mans
     progress=guide(state,progress,1/30,0)
     if(Math.floor(progress)%20===0)assert.ok(cityDistance(data,state.x,state.z)<LIMIT)
     assert.equal(hit(state,solids),null,'Obstacle near '+Math.round(state.x)+', '+Math.round(state.z))
+    assert.equal(hit(state,solids,terrain),null,'Leveled roof near '+Math.round(state.x)+', '+Math.round(state.z))
     closest=Math.min(closest,Math.hypot(state.x-OFFICE.x,state.z-OFFICE.z))
   }
   assert.ok(closest<1)
