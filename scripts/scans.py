@@ -37,7 +37,10 @@ def read(name):
             lon=d['x'].astype(float)*sx+bx;lat=d['y'].astype(float)*sy+by
             x,z=project(lon,lat)
             y=d['z'].astype(float)*sz+bz
-            yield x,z,y,(d['rgb']//256).astype('uint8')
+            # Some archives include companion tiles in other reference
+            # frames despite a 4326 suffix. Never fold them into a facade.
+            valid=(np.abs(x)<24000)&(np.abs(z)<24000)&(y>-15)&(y<500)
+            if valid.any():yield x[valid],z[valid],y[valid],(d['rgb'][valid]//256).astype('uint8')
             n-=chunk
         proc.stdout.close()
         if proc.wait():raise ValueError('Cannot read '+path)
