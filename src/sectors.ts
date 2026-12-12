@@ -245,7 +245,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
   stations(b,atlas,name)
-  const occupied=frontages(g,b,tile[1],atlas,roads,name)
+  const occupied=frontages(g,b,tile[1],atlas,roads,name,tile[2])
   roadDetails(b,roads,name,atlas.buses,occupied)
   parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
