@@ -1,13 +1,12 @@
 import BlockWorker from './block-worker?worker&inline'
 import {unpack,type Tile,type Atlas} from './atlas'
 import {withBuildings,type BuildingData} from './sectors'
-
 import type {AirBlock} from './air-block'
 
 type Reply={block?:AirBlock;id:string;tile:Tile;shell:BuildingData;error?:string}
 
 // One persistent worker keeps geometry production independent of both
-// frame rate and input handling. Only send data needed by buildingSteps.
+// frame rate and input handling. Send only the layers needed for each view.
 // Requests for a given id are coalesced by the sector manager.
 export function blockReader(atlas:Atlas){
   let worker:Worker|undefined
@@ -66,5 +65,5 @@ export function blockReader(atlas:Atlas){
       message(id,false)
     })
   }
-}
   return {near,air}
+}
