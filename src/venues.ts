@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,paint,panel} from './shapes'
-import type {Atlas,Destination} from './atlas'
+import {airportViews,type Atlas,type Destination} from './atlas'
 import {grounds} from './sites'
 import type {Solid} from './flight'
 
@@ -24,7 +24,7 @@ export const highlights:Destination[]=[
   {x:-132,z:-300,label:'Teatro Colón',note:'Cerrito 628',yaw:-pi/2,view:[-17,-274,-1.14,.285]},
   {x:-420,z:624,label:'Palacio Barolo',note:'Av. de Mayo 1370',yaw:pi},
   {x:682,z:-886,label:'Edificio Kavanagh',note:'Retiro',yaw:2.55},
-  {x:-2900,z:-5095,label:'Aeroparque Jorge Newbery',note:'Costanera Norte',yaw:2.214},
+  airportViews[0].item,
   {x:-12921,z:2868,label:'Estadio José Amalfitani',note:'Vélez Sarsfield'}
 ]
 export function prepareVenues(data:Atlas){
