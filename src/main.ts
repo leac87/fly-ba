@@ -19,7 +19,7 @@ async function run(){
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
   const {solids,render,warm,collision,visibleFront}=world(canvas,data,far,reliefs)
-  const history=historyViewer(data,()=>{release();engine.update(0,false)})
+  const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined
   let boundsClock=0
@@ -74,6 +74,9 @@ async function run(){
       el('resume').focus({preventScroll:true})
     }
     engine.update(s.speed,!scout&&phase==='playing')
+    el('faster').setAttribute('aria-label',scout?'Rise':'Faster')
+    el('slower').setAttribute('aria-label',scout?'Descend':'Slower')
+    el('camera').setAttribute('aria-label',scout?'Return to plane':'Change camera')
     lastHud=-1
   }
   function reset(start:boolean){
@@ -187,9 +190,9 @@ async function run(){
     }
   })
   window.addEventListener('keyup',e=>held.delete(e.code))
-  window.addEventListener('blur',()=>{release();if(phase==='playing')pause()})
+  window.addEventListener('blur',()=>{release();if(phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()})
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&phase==='playing')pause()
+    if(document.hidden&&phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()
     if(document.hidden)engine.update(s.speed,false)
     last=performance.now()
   })
