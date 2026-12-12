@@ -107,6 +107,17 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       c.fillStyle='#f9f5dc';c.beginPath();c.arc(sx(p.x),sz(p.z),2.9,0,2*Math.PI);c.fill()
     }
     const a=sx(choice.x),b=sz(choice.z)
+    if(choice.lookout?.startsWith('G')&&choice.yaw!==undefined&&zoom>.32){
+      // The arrow is exactly the 100 m sight line used by the grade readout.
+      c.save()
+      c.translate(a,b);c.rotate(choice.yaw)
+      const end=-100*zoom
+      c.beginPath();c.moveTo(0,0);c.lineTo(0,end);c.moveTo(-5,end+8);c.lineTo(0,end);c.lineTo(5,end+8)
+      c.lineCap='round';c.lineJoin='round'
+      c.strokeStyle='#152737';c.lineWidth=6;c.stroke()
+      c.strokeStyle='#ffcd45';c.lineWidth=2.6;c.stroke()
+      c.restore()
+    }
     c.fillStyle='#ffcc36';c.strokeStyle='#152737';c.lineWidth=2
     c.beginPath();c.arc(a,b,7,0,Math.PI*2);c.fill();c.stroke()
     c.strokeStyle='#ffcf49';c.lineWidth=1.4;c.beginPath();c.arc(a,b,13,0,Math.PI*2);c.stroke()
@@ -136,7 +147,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     el('chosenInfo').textContent=item.park||/^C\d\d ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street to see the bus':
       [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
-      x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:.52
+      x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:item.lookout?.startsWith('G')?.94:.52
       if(innerWidth<720)search.blur()
     }
     paint()
