@@ -240,7 +240,7 @@ The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/
 
 Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient for normal development.
 
-Run `pnpm benchmark` for the [guided flight performance test](PERFORMANCE.md). It launches a separate headless Chrome or Edge instance and measures the route from the Obelisco through the first orbit over Puerto Madero. Set `CHROME_PATH` if your browser is installed elsewhere.
+Run `pnpm benchmark` for the [guided flight performance test](PERFORMANCE.md). It launches a separate headless Chrome or Edge instance and measures the route from the Obelisco into the first orbit over Puerto Madero. Set `CHROME_PATH` if your browser is installed elsewhere.
 
 ```sh
 pnpm install
