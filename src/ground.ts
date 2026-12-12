@@ -1,5 +1,7 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
+import {motorNetwork,viaducts} from './viaducts'
+import type {Excavation} from './excavation'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
@@ -131,7 +133,7 @@ class Sheet{
 }
 
 let pavementMaterial:T.MeshLambertMaterial|undefined
-export function raisedSidewalks(parent:T.Group,walks:number[][]){
+export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation){
   if(!walks?.length)return
   const sheet=new Sheet()
   const colors=['#b7ac9d','#aca9a4','#c7bfaf','#bdb4aa','#c9c1ac','#aba7a0','#b59989','#b8b2a6']
@@ -157,6 +159,7 @@ export function raisedSidewalks(parent:T.Group,walks:number[][]){
     }
   }
   if(sheet.points.length){
+    cuts?.apply(sheet)
     const mesh=sheet.mesh(pavementMaterial??=paving())
     mesh.userData.unique=true
     parent.add(mesh)
@@ -171,10 +174,23 @@ export function terrain(group:T.Group,data:Atlas){
     if(!sheets.has(id))sheets.set(id,new Sheet())
     return sheets.get(id)!
   }
-  const shared=new Batch()
-  shared.ground(-5000,0,62000,62000,'#687176',-.45)
+  const motor=motorNetwork(data)
+  viaducts(group,data)
+  // Local tiles allow the open cuts to continue through the backing surface
+  // while keeping the covered portions of the tunnels intact.
+  const base=new Sheet()
+  function floor(x:number,z:number,w:number,d:number){
+    base.polygon([x,z,x+w,z,x+w,z+d,x,z+d],-.45,'#687176',1,0)
+  }
+  const minX=-15360,maxX=3840,minZ=-8448,maxZ=12288
+  floor(-36000,-31000,62000,31000+minZ)
+  floor(-36000,maxZ,62000,31000-maxZ)
+  floor(-36000,minZ,36000+minX,maxZ-minZ)
+  floor(maxX,minZ,26000-maxX,maxZ-minZ)
+  for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
   // La Plata's shore includes dock basins and the irregular edges of the reserve.
-  for(const [kind,...p] of data.ways){
+  for(const [way,[kind,...p]] of data.ways.entries()){
+    if(motor.minor.has(way))continue
     if(kind==='shore'){
       sheet(0,0).polygon([...p,-24000,-36000,47000,-36000,47000,35000],-.18,'#669ba7')
       continue
@@ -229,7 +245,7 @@ export function terrain(group:T.Group,data:Atlas){
   // changes. One post per street and cross-street pair on this corner.
   const junctions=new Map<string,{id:number;dx:number;dz:number;width:number}[]>()
   for(const [ri,[id,type,,,,,...p]] of data.roads.entries()){
-    if(type>2)continue
+    if(type>2||motor.skip.has(ri))continue
     for(const index of [0,p.length-2]){
       const next=index===0?2:index-2
       const u=p[index],v=p[index+1],dx=p[next]-u,dz=p[next+1]-v
@@ -244,6 +260,7 @@ export function terrain(group:T.Group,data:Atlas){
   const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   const posted=new Set<string>()
   for(const [ri,[id,type,low,high,dir,cycle,...p]] of data.roads.entries()){
+    if(motor.skip.has(ri))continue
     const n=data.names[id]
     for(let j=2;j<p.length;j+=2){
       const x=p[j-2]/2,z=p[j-1]/2,u=p[j]/2,v=p[j+1]/2
@@ -288,8 +305,10 @@ export function terrain(group:T.Group,data:Atlas){
     }
   }
   const mat=pavementMaterial??=paving()
-  for(const surface of sheets.values())group.add(surface.mesh(mat))
-  shared.mount(group,false,true)
+  for(const surface of [base,...sheets.values()]){
+    motor.excavate.apply(surface)
+    group.add(surface.mesh(mat))
+  }
   return streets
 }
 
