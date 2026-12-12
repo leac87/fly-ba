@@ -97,6 +97,8 @@ export function positions(trips:Trip[],time:number,x:number,z:number,range:numbe
   const placed:Coach[]=[]
   for(const p of candidates){
     if(placed.length>=100)break
+    // Leave a clear sightline to the selected bay during the first call.
+    if(placed[0]?.priority===-1&&since<dwell+1&&Math.hypot(p.x-x,p.z-z)<12)continue
     if(!placed.some(q=>overlaps(p,q)))placed.push(p)
   }
   return placed
