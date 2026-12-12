@@ -125,7 +125,7 @@ if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
   if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43384||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43376||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   counterIndex(selected,atlas)
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))

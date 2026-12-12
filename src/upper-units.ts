@@ -11,7 +11,7 @@ export function upperFloor(address:string){
 export function interiorLocation(place:Place){
   const address=place[4]
   if(/^Platea Norte Jorge Newbery/i.test(address))return 'Estadio Tomás A. Ducó'
-  if(/Recoleta Mall|Patio Bul+rich|Abasto Planta Alta/i.test(address))return 'Shopping centre'
+  if(/Abasto Planta Alta/i.test(address)||upperFloor(address)&&/Recoleta Mall|Patio Bul+rich/i.test(address))return 'Shopping centre'
 }
 
 type Block=(u:number,y:number,v:number,width:number,height:number,d:number,tint:string)=>void

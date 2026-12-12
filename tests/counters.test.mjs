@@ -125,7 +125,7 @@ test('all named counter windows can be found by barrio and trade in Explore',()=
       }
     }
   }
-  assert.equal(seen.size,3093)
+  assert.equal(seen.size,3091)
   for(const [query,id] of [['Comercios Cabildo 1848',1898],['Kioscos Palermo Santa Fe',8799],
     ['Supermercados Riobamba 1014',2133],['Comercios Corrientes 1974',2142]]){
     assert.ok(index.search(query).some(p=>p.site===id),query)

@@ -1,5 +1,5 @@
 // Reconcile imports which divide a single street-level branch into two
-// (occasionally three) adjoining entrances. Preserve the source sectors.
+// (occasionally three) adjoining entrances. Retain the old survey span.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {simplify} from '../src/atlas.ts'
