@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {paint,random} from './shapes'
+import {paint,random} from './shapes.ts'
 
 // All groves use the same bark and leaf sheets. Leaves are cut out in the
 // depth pass as well as in the colour pass. No camera-facing planes.

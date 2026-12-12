@@ -1,7 +1,7 @@
 import * as T from 'three'
-import {Batch,random} from './shapes'
-import {crownSize,forms,treeFamily,trunkRadius} from './tree-forms'
-import {fanPalm,pinnatePalm,sprayMaterial,trunkMaterial,trunks,twigs} from './tree-art'
+import {Batch,random} from './shapes.ts'
+import {crownSize,forms,treeFamily,trunkRadius} from './tree-forms.ts'
+import {fanPalm,pinnatePalm,sprayMaterial,trunkMaterial,trunks,twigs} from './tree-art.ts'
 
 const limb=new T.CylinderGeometry(.32,1,1,5,1,true)
 const core=new T.IcosahedronGeometry(1,0)
