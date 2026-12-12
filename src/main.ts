@@ -36,6 +36,13 @@ async function run(){
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
   const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
+  // The terrain, skyline and navigational map are now built. Release the
+  // input polygons, while keeping the live road and address indexes.
+  far.length=0
+  data.horizon=undefined
+  data.busways=undefined
+  for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
+  if(fringe){fringe.paths.length=0;fringe.areas.length=0}
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined

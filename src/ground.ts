@@ -131,11 +131,19 @@ class Sheet{
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
-    g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+    // Pavement uses a fixed palette, unit normals and six finish IDs.
+    // Keep world coordinates and the continuous paving UVs at full precision.
+    const rgb=new Uint8Array(this.colors.length)
+    for(let i=0;i<rgb.length;i++)rgb[i]=Math.round(this.colors[i]*255)
+    g.setAttribute('color',new T.BufferAttribute(rgb,3,true))
     g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
-    g.setAttribute('finish',new T.Float32BufferAttribute(this.finish,1))
+    g.setAttribute('finish',new T.Uint8BufferAttribute(this.finish,1))
     g.setIndex(this.faces)
     g.computeVertexNormals()
+    const normals=g.getAttribute('normal').array
+    const packed=new Int8Array(normals.length)
+    for(let i=0;i<packed.length;i++)packed[i]=Math.round(normals[i]*127)
+    g.setAttribute('normal',new T.BufferAttribute(packed,3,true))
     const mesh=new T.Mesh(g,mat)
     mesh.receiveShadow=true
     return mesh

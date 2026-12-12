@@ -476,7 +476,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       if(obj){
         if(!active&&s.y<460){
           const d=distance(id,s.x,s.z),full=s.y<28&&d<128
-          if(!obj.trim&&d<252||full&&!obj.trim?.full)active={id,detail:true,job:trim(id,obj,full)}
+          // Use separate thresholds so hovering near a boundary doesn't
+          // continually upload and evict street-resolution pages.
+          const release=obj.trim?.full&&(s.y>60||d>215)
+          if(!obj.trim&&d<252||full&&!obj.trim?.full||release)active={id,detail:true,job:trim(id,obj,full)}
         }
         continue
       }
