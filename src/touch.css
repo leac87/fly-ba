@@ -104,10 +104,14 @@ html.touch{
 #slower:before{content:'';position:absolute;top:0;width:60%;border-top:1px solid #ffffff65}
 .throttle button.active{color:#11283a;background:var(--gold)}
 #faster.boost{background:#fff1bb}
-.touch [data-state=playing]:not(.scout) #touch:has(.boost):after{
-  content:'BOOST';position:absolute;bottom:calc(var(--bottom) + 2 * var(--throttle) + 9px);right:var(--right);
-  width:var(--throttle);text-align:center;border-radius:20px;background:var(--gold);
-  color:#11283a;font:italic 900 14px/24px Barlow,sans-serif
+.touch [data-state=playing]:not(.scout) #touch:has(#faster.active):after{
+  content:'↑ BOOST';position:absolute;bottom:calc(var(--bottom) + 2 * var(--throttle) + 9px);right:var(--right);
+  width:var(--throttle);text-align:center;border-radius:20px;background:var(--panel);
+  color:var(--gold);font:italic 900 13px/24px Barlow,sans-serif
+}
+.touch [data-state=playing]:not(.scout) #touch:has(#faster.boost):after{
+  content:'BOOST';color:#11283a;
+  background:var(--gold)
 }
 .touch #past:not([hidden]){top:calc(var(--top) + var(--dial) + 9px);bottom:auto;min-height:44px;max-width:80vw}
 .touch .scout:has(#past:not([hidden])) #toast{display:none}
@@ -144,6 +148,7 @@ html.touch{
   html.touch{--side:22px;--dial:66px;--stick:106px;--throttle:52px}
   .touch .location{font-size:12px}
   .touch #toast,.touch #past:not([hidden]){top:var(--top);max-width:min(38vw,100% - var(--left) - var(--right) - 320px)}
+  .touch body:not([data-state=ready]) #place{max-width:min(25vw,50vw - var(--left) - 185px)}
   .touch #hud{gap:6px 12px}
   .touch #start,.touch #auto{height:46px;min-height:44px}
   .touch [data-state=ready] #startHint{font-size:12px}
@@ -163,6 +168,7 @@ html.touch{
 .touch .credits{bottom:var(--bottom);right:var(--right);font-size:10px;pointer-events:none}
 .touch .credits a{pointer-events:auto}
 .touch .query input{font-size:16px;-webkit-user-select:text}
+.touch #closeMap:focus-visible{outline-offset:-2px;outline-width:2px}
 .touch .collections{margin:5px 10px 0}
 .touch .collections button{min-height:37px;padding:3px 4px}
 .touch .finder h3{margin-top:10px;margin-bottom:5px}
@@ -201,10 +207,13 @@ html.touch{
   .touch .finder .mapHead{position:absolute;right:0;top:1px;margin-right:5px}
   .touch .finder .mapHead :is(h2,img),.touch .finder h3:first-child:not(:only-child){display:none}
   .touch .finder .query{margin:6px 54px 0 9px}
-  .touch .levels button{flex-direction:row;flex-wrap:wrap;min-height:36px;height:36px;align-content:center}
+  .touch .levels button{min-height:36px;height:36px}
   .touch #chosenInfo{display:none}
   .touch #chosen{margin-bottom:4px}
   .touch .collections button{padding:0 2px}
+}
+@media(max-height:345px){
+  .touch [data-state=ready] #startHint{display:none}
 }
 .touch #explorer.typing .finder{
   inset:var(--visible-top) 0 auto;height:var(--visible-height);width:100%;border:0;
