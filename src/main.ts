@@ -231,7 +231,7 @@ async function run(){
     const code=e.code
     if(inputs.includes(code)||code==='Space')e.preventDefault()
     if(e.repeat)return
-    if(code==='KeyF'){navigator.show();return}
+    if(code==='KeyF'){e.preventDefault();navigator.show();return}
     if(code==='Escape'||code==='KeyP'){pause();return}
     if(code==='KeyR'){reset(phase!=='ready');return}
     if(code==='Space'){
