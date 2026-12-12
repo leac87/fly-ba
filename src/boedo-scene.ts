@@ -141,3 +141,124 @@ export function boedoPrint(c:CanvasRenderingContext2D,w:number,kind:string){
   }else if(kind==='awning')text('MARTÍNEZ',mid,33,'bold 37px Arial',ivory,w-12)
   else text('Versalles',mid,32,'italic 35px Georgia','#433931',w-10)
 }
+
+export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
+  for(const shop of boedoRow){
+    const {box,post,oval,foundation}=frame(b,shop,data)
+    const {id,a,w}=shop
+    displays.foundation=foundation
+    function sign(u:number,y:number,v:number,width:number,h:number,name:string,theme:string,art?:string,primary=false){
+      const p=boedoOrigin(shop,u,v)
+      const mark:Sign={...p,foundation,y,width,h,name,a,theme,ink:ivory,boedo:art}
+      if(primary){
+        mark.site=id
+        mark.brand=id===14486?'cafe':id===20540?'pigmento':undefined
+        mark.shopBay=[w,id===14486?-2.45:id===20551?2.53:0]
+      }
+      signs.push(mark)
+    }
+    function window(u:number,y:number,v:number,width:number,h:number,kind:Finish,alt=false){
+      const {x,z}=boedoOrigin(shop,u,v)
+      displays.add(x,y,z,a,width,h,kind,alt)
+    }
+    const cafe=id===14486,perfume=id===20540
+    const tint=perfume?ivory:cafe?black:'#322f32'
+    box(0,1.727,.246,w,3.116,.178,tint)
+    if(cafe){
+      sign(-.21,3.617,.537,3.672,.914,'Café Martínez','#8b8e8f','martinez',true)
+      window(-.09,1.674,.36,6.26,2.766,'coffee')
+      for(let i=-3;i<=3;i++)box(i*1.053-.09,1.661,.414,.059,2.761,.093,wood)
+      for(const y of [.408,2.59,2.891])box(-.1,y,.427,6.391,.078,.101,black)
+      for(const u of [-3.258,3.066]){
+        box(u,3.294,.651,.063,.088,.559,black)
+        box(u,3.466,.902,.262,.407,.247,'#e8dbb0')
+        for(const s of [-1,1])box(u+s*.124,3.421,1.036,.028,.414,.029,black)
+        for(const y of [3.241,3.647])box(u,y,.925,.348,.053,.346,black)
+        oval(u,3.704,.931,.209,.124,.192,black)
+        post(u,3.804,.915,.042,.205,black)
+      }
+      // A separate door to the adjoining hall, between the two businesses.
+      box(3.827,1.75,.363,.989,3.213,.112,'#c2b6a7')
+      window(3.816,1.512,.441,.864,2.448,'entry')
+      sign(3.799,2.955,.465,1.109,.584,'Versalles','#eee6dc','hall')
+      sign(-3.559,1.764,.491,.343,.196,'819',black)
+      // The canopy runs parallel to the kerb. Keep a walking lane between
+      // the café doors and the tables, open at both ends.
+      const center=.28
+      box(center,2.889,3.675,7.912,.093,2.453,coffee,.163)
+      box(center,2.59,4.88,7.96,.253,.084,black)
+      box(center,2.563,5.425,7.866,.069,1.048,'#a19b8b',.073)
+      for(const u of [-3.62,.28,4.175]){
+        for(const v of [2.57,5.93])post(u,v<3?1.661:1.382,v,.05,v<3?2.911:2.335,iron)
+        box(u,2.782,3.682,.057,.117,2.52,black,.165)
+        box(u,2.486,5.417,.066,.081,1.128,iron,.073)
+      }
+      for(const u of [-2.24,2.74])sign(u,2.585,4.931,1.014,.198,'Martínez',black,'awning')
+      for(const y of [.395,1.144,2.433])box(center,y,5.934,7.86,.06,.066,iron)
+      for(let i=0;i<11;i++){
+        const u=-3.611+i*.778
+        box(u,.777,5.924,.047,.739,.042,iron)
+        if(i<10)box(u+.39,.765,5.929,.743,.639,.067,'#423b38')
+      }
+      sign(.21,.779,5.977,1.65,.364,'Martínez',black,'awning')
+      for(const u of [-2.661,-.89,.93,2.821]){
+        const v=4.18
+        post(u,.568,v,.063,.753,iron)
+        post(u,.917,v,.392,.071,'#88654a')
+        post(u,.286,v,.216,.084,black)
+        for(const dir of [-1,1]){
+          const x=u+dir*.527
+          box(x,.663,v,.41,.075,.429,'#80533c')
+          for(const k of [-1,1])for(const n of [-1,1])
+            box(x+k*.17,.473,v+n*.179,.044,.436,.038,iron)
+          box(x+dir*.177,.912,v,.061,.423,.411,wood)
+          post(u+dir*.176,.967,v,.101,.024,ivory)
+          post(u+dir*.176,1.022,v,.069,.103,ivory)
+        }
+      }
+      for(const u of [-3.396,3.862])for(const v of [2.824,5.563]){
+        box(u,.509,v,.474,.532,.533,'#4e4844')
+        oval(u,.904,v,.262,.346,.286,'#577438')
+      }
+    }else if(perfume){
+      box(0,3.628,.94,8.49,1.176,.289,black)
+      sign(0,3.725,1.097,7.753,.86,'Pigmento','#f5f3ed','pigmento',true)
+      box(-.083,3.09,.981,8.08,.067,.727,ivory)
+      for(let j=0;j<5;j++){
+        const u=-3.257+j*1.445
+        window(u,1.639,.377,1.411,2.637,j===2?'aisle':'chemist',j%2===0)
+        box(u-.712,1.647,.46,.051,2.744,.158,'#cbc8c2')
+      }
+      box(-.37,.317,.462,7.219,.187,.18,stone)
+      box(-.37,2.856,.432,7.4,.11,.192,chrome)
+      box(3.725,1.567,.371,1.128,2.583,.146,'#979593')
+      box(3.342,1.463,.462,.04,.398,.083,iron)
+      sign(3.73,2.897,.481,.447,.225,'825',iron)
+      // Small pale bust on a brick plinth near the kerb.
+      for(let i=0;i<8;i++)box(-1.13,.314+.129*i,5.42,1.16,.122,.682,i%2?'#9b6349':'#b77c5e')
+      box(-1.13,1.325,5.42,1.228,.095,.743,stone)
+      oval(-1.13,1.531,5.42,.327,.23,.171,'#c1b5a2')
+      oval(-1.13,1.832,5.42,.162,.235,.176,stone)
+      box(-1.13,.896,5.768,.617,.273,.041,'#776248')
+    }else{
+      sign(0,4.802,.372,8.126,1.157,'Calzarte','#e6e6e1','shoes',true)
+      for(let j=0;j<4;j++){
+        const u=-3.036+j*2.014
+        window(u,1.564,.371,1.972,2.52,j===3?'aisle':'clothes',j%2===1)
+        box(u-1,1.638,.43,.086,2.794,.144,black)
+        if(j===3)continue
+        for(let k=0;k<5;k++){
+          const y=.621+k*.373
+          box(u,y-.091,.535,1.881,.033,.18,chrome)
+          for(const d of [-.61,-.22,.2,.602]){
+            const color=[ivory,'#89644e',black,'#ae7e63'][(j+k+(d>0?1:0))%4]
+            oval(u+d,y,.526,.158,.067,.081,color)
+            box(u+d,y-.052,.543,.307,.031,.147,ivory)
+          }
+        }
+      }
+      box(0,.352,.47,8.221,.238,.262,black)
+    }
+  }
+  b.foundation=displays.foundation=undefined
+}
