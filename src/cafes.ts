@@ -264,10 +264,20 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
   }
   for(const [y,d,h,col] of [[sill,.38,.071,brass],[high-.09,.44,.125,trim],[high,.52,.065,wall],[high+.045,.55,.037,stone]] as const)
     block(0,y,.237,w,h,d,col)
-  if(!secondary||w>=2.8){
+  if(!secondary||w>=7.7){
     // The inscription on a return belongs to the same address.
     block(0,sill+.422,.348,w-.05,.868,.391,enamel)
     sign(0,sill+.422,.551,w-.112,.85,name,enamel,ink)
+  }
+  else{
+    block(0,sill+.422,.31,w,.865,.362,finish)
+    block(0,sill+.422,.515,w-.36,.558,.052,trim)
+    block(0,sill+.422,.555,w-.49,.439,.037,frame)
+    for(let j=0;j<n;j++){
+      const x=(j+.5)*bay-w/2
+      oval(x,sill+.422,.58,.149,.149,.063,brass)
+      for(const side of [-1,1])block(x+side*bay*.21,sill+.422,.605,bay*.228,.031,.044,brass)
+    }
   }
   if(cover){
     const col=covers[cover],length=Math.min(1.42,.74+w*.136),v=.39+length
