@@ -211,7 +211,7 @@ export function primaryHeading(school?:Campus){
   return (number?'ESCUELA Nº '+number:'ESCUELA PRIMARIA')+(district?'  ·  D.E. '+district:'')
 }
 export function schoolNames(name:string,school?:Campus){
-  const names=name.split(' / ')
+  const names=name.replace('DESCUB- RIENDO','DESCUB-RIENDO').split(' / ')
   function score(s:string){
     if(/^ENS\b/.test(s))return -3
     if(/^ESC\.? TEC\b/.test(s))return -2
