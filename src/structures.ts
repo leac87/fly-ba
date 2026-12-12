@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {riverside} from './dock-offices'
 import {Surfaces} from './city'
 import {Batch,paint,panel} from './shapes'
 import {dockside,legislature,postal} from './masonry'
@@ -77,6 +78,7 @@ function release(group:T.Group){
 }
 export function structures(parent:T.Group,solids:Solid[]){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
+  list.push({x:1492.35,z:-477.48,draw:riverside})
   icons.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>icon(i,kit,near)}))
   greenPlaces.forEach(({x,z,reach},i)=>list.push({x,z,reach,draw:(kit,near)=>garden(i,kit,near)}))
   for(const {x,z,items} of vaultGroups)list.push({x,z,reach:-227,closeOnly:true,draw:kit=>crypts(kit,items,true)})
