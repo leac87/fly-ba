@@ -33,6 +33,7 @@ import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {shopJoinery} from './shop-joinery'
+import {counterType,counterWindows} from './counters'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -160,7 +161,7 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
         }else if(s.cafe){
           lettering(c,world,s.cafe)
         }else if(s.brand){
-          signFace(c,s.brand,world,s.name)
+          signFace(c,s.brand,world,s.name,s.site)
         }else if(s.card){
           paintCard(c,world,s.card,s.theme,s.ink,s.site!==undefined&&s.site>=0?s.name:undefined)
         }else if(s.icon){
@@ -462,11 +463,18 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       const ink=brand?.ink||trade?.[1]||color?.[2]||(base==='#c3ad87'?'#2c211c':'#fff7dc')
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
       const glassH=school?Math.max(2.37,Math.min(h-.92,2.64)):Math.min(h-.92,wide?3.02:2.64)
+      const counter=!school&&!gate&&w>=1.56&&glassH>=1.71&&!terraces[site]?
+        counterType(brand?.id,place?.[2]||'',kindName,inventory):undefined
       const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
       const middle=Math.floor(count/2)
-      const doorIndex=school||count<3||inventory==='hotel'?middle:variant%5===1?0:variant%5===2?count-1:middle
+      const doorIndex=site===1898?count-1:site===2746?Math.min(1,count-1):
+        site===8799||site===2142?Math.min(1,count-1):
+        school||count<3||inventory==='hotel'?middle:variant%5===1?0:variant%5===2?count-1:middle
       const doorX=-w/2+(doorIndex+.5)*bay
-      if(!gate){
+      if(counter){
+        counterWindows({site,counter,seed,brand:brand?.id,base,top:glassH,w,bay,count,entry:doorIndex,unbacked:!h4,
+          block,window:face,print:(u,y,v,width,height,kind)=>displays.print(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,kind)})
+      }else if(!gate){
         if(!h4)block(0,h/2,-.881,w,h,1.87,paint)
         block(0,h/2,.05,w,h,.24,school?paint:dark)
         for(let k=0;k<count;k++){
@@ -519,18 +527,19 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           }
         }
       }
-      if(!school&&!gate)tradeTrim(inventory,w,glassH,bay,doorX,base,variant,/barber/.test(tag),block,
+      if(!school&&!gate&&!counter)tradeTrim(inventory,w,glassH,bay,doorX,base,variant,/barber/.test(tag),block,
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a))
       const cap=school?9:brand?11.5:inventory==='hotel'?5.17:inventory==='salon'||inventory==='optics'?6.235:11.5
       const jambs=school&&campus&&w>=3.4?2*Math.min(w*.076,.73)+.17:.09
       const signWidth=Math.max(.64,Math.min(w-jambs,cap))
-      const sy=glassH+(!school&&inventory==='hotel'?.692:.51)
+      const tile=counter&&brand?.id==='dia'
+      const sy=tile&&site===2133&&w>6.3?3.102:glassH+(!school&&inventory==='hotel'?.692:.51)
       const hasTrade=!place&&card&&verified!==undefined&&(verified&1)!==0&&w>=2.39&&glassH>=1.86
-      if(name||hasTrade||school){
+      if(!tile&&(name||hasTrade||school)){
         block(0,sy,.39,signWidth+.05,.97,.31,base)
         block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
         block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
-      }else{
+      }else if(!tile){
         // A shallow transom and louvred roller housing instead of a large
         // featureless advertising panel where no name has been established.
         const mullions=Math.max(2,Math.round(w/(seed%3===0?.61:1.42)))
@@ -544,7 +553,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       if(posted>0&&w>3.4)sign(w/2-.325,1.91,school?.703:.531,.463,.24,String(posted),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
-        sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
+        sign(0,sy,.56,tile?1.061:signWidth-.08,tile?1.009:.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
         if(!school&&!gate)signs[signs.length-1].shopBay=[w,doorX]
         if(brand)signs[signs.length-1].brand=brand.id
         else if(!school){
@@ -558,7 +567,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       }
       // A projecting, double-sided sign remains legible down the block.
       const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
-      if(!school&&!gate&&w>3.36&&blades.has(blade)){
+      if(!school&&!gate&&w>3.36&&blades.has(blade)&&![1887,1898,2133,2142,2746].includes(site)){
         const u=(w-1)*.5,depth=1.138,y=sy+.157
         const round=blade==='chemist',bw=.877
         block(u,y+.274,.654,.058,.052,.789,dark)
@@ -569,7 +578,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           signs.push({foundation,x:x+shift*dx-depth*dz,y,z:z+shift*dz+depth*dx,a:a+side*Math.PI/2,width:bw,h:bw,name,theme:base,ink,blade})
         }
       }
-      if(brand&&!gate&&w>=4){
+      if(brand&&!gate&&!counter&&w>=4){
         for(const side of [-1,1])block(side*(w-.173)/2,h/2,.317,.148,h-.18,.36,base)
         const stripe=brand.id==='farmacity'?'#b7c62f':brand.id==='carrefour'&&/express/i.test(name)?'#62a53b':base
         for(const offset of [0,.141])block(0,1.087+offset,.39,w-.245,offset?.04:.098,.025,stripe)
@@ -577,7 +586,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           for(const side of [-1,1])block(side*(w*.405),.507,.417,w*.18,.53,.128,'#a32927')
         }
       }
-      const fitted=!school&&!brand&&!gate&&!terraces[site]&&
+      const fitted=!counter&&!school&&!brand&&!gate&&!terraces[site]&&
         shopJoinery(card,inventory,w,glassH,seed,!!(name||hasTrade),base,block)
       if(school){
         schoolTrim(campus,w,h4/4,glassH,base,block,face)
@@ -606,13 +615,13 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
           block(u,glassH+.091,.891,step*.447,.031,1.471,'#f8efdb',.166)
           block(u,glassH-.166,1.665,step*.447,.241,.031,'#f8efdb')
         }
-      }else if(!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!fitted&&!/^(banco|mcdonald)\b/.test(tag)){
+      }else if(!counter&&!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!fitted&&!/^(banco|mcdonald)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
       }
       if(terraces[site])patio()
-      else if(!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
+      else if(!counter&&!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
         const u=w*.387
         const px=x+u*dx-.93*dz,pz=z+u*dz+.93*dx
         if(!subway(px,pz,.54)){
