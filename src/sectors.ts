@@ -267,9 +267,9 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   }
   plans.check()
   yield
-  const roofs=rooftops.pack()
+  const packedRoofs=rooftops.pack()
   yield
-  return {roofs,walls:walls.pack(),solids,panels,hasHall}
+  return {roofs:packedRoofs,walls:walls.pack(),solids,panels,hasHall}
 }
 
 export type BuildingData=ReturnType<typeof buildingSteps> extends Generator<void,infer R>?R:never
