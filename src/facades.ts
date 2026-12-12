@@ -3,6 +3,7 @@ import * as T from 'three'
 import {paint,random} from './shapes'
 import {upperArt} from './upper-art'
 import {classroomAtlas} from './school-wings'
+import {joinery} from './wall-detail'
 
 // The first sixteen finishes use 12 bays × 16 levels. The final sixteen
 // give the street façades extra texture space with 8 bays × 8 levels.
@@ -115,7 +116,7 @@ export class Walls {
       this.indices.push(base+1,base+4,base+2,base+2,base+4,base+5)
     }
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
-    const endU=u+Math.min(cols,bays??Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/(4*cols)+pad*2
+    const endU=u+Math.min(cols,bays??Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/(4*cols)-pad*2
     this.uvs.push(u,v,u,endV,endU,endV,endU,v)
     if(this.foundation!==undefined&&!baseY)this.uvs.push(u,endV,endU,endV)
     for(const bright of [1,baseY?1:0.53,baseY?1:0.53,1]) {
@@ -139,8 +140,15 @@ export class Walls {
     mat.onBeforeCompile=shader=>{
       shader.vertexShader='varying vec3 sight;\n'+shader.vertexShader.replace('#include <begin_vertex>',
         '#include <begin_vertex>\n sight = position-cameraPosition;')
-      shader.fragmentShader='varying vec3 sight;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      shader.fragmentShader='varying vec3 sight;\n'+joinery+'\n'+shader.fragmentShader.replace('#include <map_fragment>',`
         #include <map_fragment>
+        vec2 pixelSpan=fwidth(vMapUv)*vec2(2048.,4096.);
+        float distanceSq=dot(sight,sight);
+        if(distanceSq<5184. && max(pixelSpan.x,pixelSpan.y)<2.8){
+          float weight=(1.-smoothstep(26.,72.,sqrt(distanceSq)))*
+            (1.-smoothstep(.74,2.8,max(pixelSpan.x,pixelSpan.y)));
+          diffuseColor.rgb=mix(diffuseColor.rgb,wallClose(diffuseColor.rgb,vMapUv,pixelSpan,normalize(sight)),weight);
+        }
         if(vMapUv.y<.75 && vMapUv.y>.625 && vMapUv.x<.75){
           vec3 v=normalize(sight);
           float facing=abs(dot(normalize(vNormal),normalize(vViewPosition)));
