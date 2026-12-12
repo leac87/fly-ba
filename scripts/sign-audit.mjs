@@ -41,6 +41,7 @@ for(const [i,j] of atlas.tiles){
       continue
     }
     add(metrics,'signed');t[1]++
+    if(s.cafe)add(metrics,'historic café')
     if(s.brand){add(metrics,'brand-specific');t[2]++}
     if(source===1){add(metrics,'school');t[3]++}
     const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
@@ -88,6 +89,8 @@ if(process.argv.includes('--write')){
     ...all.map(row),row(['**Total**',sum]),
     '',
     'The two registry campuses outside this sign batch are Villa Devoto School and Colegio Nacional de Buenos Aires. Their models carry hand-drawn school signs. A campus may host multiple schools.',
+    '',
+    'The historic café collection includes '+metrics['historic café']+' named fronts in this batch and the separately modeled Café Tortoni. Search for **bares notables** in Explore.',
     '',
     '## How the check works',
     '',
