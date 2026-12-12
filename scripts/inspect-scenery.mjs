@@ -49,6 +49,9 @@ const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
 const selected=[...places.filter(({id})=>ids.some(k=>id.startsWith(k))),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
+for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
+  selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
+}
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
 const update=structures(common,solids),sport=stadiums(common,solids)
@@ -202,13 +205,15 @@ function display(o){
 let page=1
 for(const [n,{item,id}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
+  if(item.pose)Object.assign(state,item.pose)
   const {near,walls,trees}=streetScene(state.x,state.z)
   const [fromX,fromZ]=[state.x,state.z]
-  if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)||trunkInView(p,trees)))
+  if(item.pose){} 
+  else if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)||trunkInView(p,trees)))
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
-  cam.rotation.set(level<2?state.pitch:-.474,-state.yaw,0,'YXZ')
+  cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   cam.position.set(state.x,state.y,state.z)
   cam.updateMatrixWorld(true)
   projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
