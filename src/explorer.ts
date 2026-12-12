@@ -12,7 +12,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
   const search=el('search') as HTMLInputElement,results=el('results')
   const go=el('go') as HTMLButtonElement,takeoff=el('takeoff') as HTMLButtonElement
+  const stairs=el('stairs') as HTMLButtonElement
   const list=directory(data)
+  let alternate:Destination|undefined
   let doors:Promise<void>|undefined
   const picks=[...list.special,...highlights]
   const catalog=destinations(picks)
@@ -140,6 +142,16 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function select(item:Destination,move=true){
     choice=item
     height=item.lookout||item.schoolTour||item.shopTour||item.train?1.75:preferredHeight
+    alternate=undefined
+    if(item.lookout?.startsWith('U')){
+      const down=item.view&&item.view[3]<-.1
+      const other=list.search(item.lookout+(down?'':' escalera'))[0]
+      if(other&&other.view&&!!down!==(other.view[3]<-.1)){
+        alternate=other
+        stairs.textContent=down?'Street view':'Stairs'
+      }
+    }
+    stairs.hidden=!alternate
     levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
@@ -272,7 +284,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   dialog.oncancel=e=>{e.preventDefault();leave()}
   async function start(fromStrip:boolean){
     if(loading)return
-    loading=go.disabled=takeoff.disabled=true
+    loading=go.disabled=takeoff.disabled=stairs.disabled=true
     go.textContent='Preparing scenery…'
     try{
       await travel(fromStrip&&choice.airport?takeoffPoint(choice):atlasPoint(choice,height,data))
@@ -281,12 +293,17 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       console.error(error)
       el('chosenInfo').textContent='Scenery could not load. Try again.'
     }finally{
-      loading=go.disabled=takeoff.disabled=false
+      loading=go.disabled=takeoff.disabled=stairs.disabled=false
       levelButtons()
     }
   }
   go.onclick=()=>start(false)
   takeoff.onclick=()=>start(true)
+  stairs.onclick=()=>{
+    if(!alternate||loading)return
+    select(alternate,false)
+    return start(false)
+  }
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
