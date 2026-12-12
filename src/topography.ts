@@ -47,7 +47,7 @@ export function topography(grid:ElevationGrid){
   const seen=new WeakSet<T.Object3D>()
   function mount(node:T.Object3D){
     const mesh=node as T.Mesh
-    if(!mesh.material||seen.has(node))return
+    if(!mesh.material||node.userData.founded||seen.has(node))return
     seen.add(node)
     const source=mesh.material
     if(Array.isArray(source))source.forEach(bind)
