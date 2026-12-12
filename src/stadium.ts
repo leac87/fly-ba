@@ -4,7 +4,7 @@ import type {Solid} from './flight.ts'
 export type Block=(x:number,y:number,z:number,w:number,h:number,d:number,tone:string,a?:number,rx?:number,rz?:number)=>void
 export type Chair=(x:number,y:number,z:number,a:number,tone:string)=>void
 export type Lettering=(text:string,x:number,y:number,z:number,w:number,h:number,a:number,ink:string,back:string)=>void
-export interface Kit{box:Block;chair:Chair;sign:Lettering;solids:Solid[]}
+export interface Kit{box:Block;coarse:Block;chair:Chair;sign:Lettering;solids:Solid[]}
 const pi=Math.PI, white='#f3f1e7',cement='#b9b6ac',steel='#77848a',glass='#284355',coal='#202830',red='#c92534',blue='#104596',gold='#ffc32c'
 type Club=[string,string,string,string,number[],number,number?]
 // Local stand depths (+Z,+X,-Z,-X), covered side, number of courses.
@@ -32,7 +32,7 @@ export const clubs:Club[]=[
  ['PARQUE ROCA','#34689b','#f5e5c9','#64abd3',[],-1],
 ]
 export function stadium(index:number,kit:Kit,near:boolean){
-  const {box,chair,sign,solids}=kit
+  const {box,coarse,chair,sign,solids}=kit
   const site=grounds[index],river=index===0,boca=index===1,tennis=index>=18
   const [name,main,light,accent,depths,cover,courses=1]=clubs[index]
   const [,,,a,width,length]=site.courts![0]
@@ -114,10 +114,11 @@ export function stadium(index:number,kit:Kit,near:boolean){
   function bay(x:number,z:number,r:number){
     const c=Math.cos(r),s=Math.sin(r)
     const block:Block=(u,y,v,w,h,d,tone,ry=0,rx=0,rz=0)=>box(x+c*u+s*v,y,z-s*u+c*v,w,h,d,tone,r+ry,rx,rz)
+    const simple:Block=(u,y,v,w,h,d,tone,ry=0,rx=0,rz=0)=>coarse(x+c*u+s*v,y,z-s*u+c*v,w,h,d,tone,r+ry,rx,rz)
     const seat=(u:number,y:number,v:number,color:string)=>chair(x+c*u+s*v,y,z-s*u+c*v,r,color)
     const banner=(text:string,u:number,y:number,v:number,w:number,h:number,inside:boolean,ink:string,back:string)=>
       sign(text,x+c*u+s*v,y,z-s*u+c*v,w,h,inside?r+pi:r,ink,back)
-    return {block,seat,banner}
+    return {block,seat,banner,simple}
   }
   const bayCount=(width:number)=>Math.max(1,Math.round(width/9))
   function gate(x:number,z:number,r:number,w:number,h:number,entrance:boolean){
@@ -146,11 +147,13 @@ export function stadium(index:number,kit:Kit,near:boolean){
         for(let j=-3;j<=3;j++)block(j*w*.115,y,.76,.07,1.33,.094,white)
       }
     }
-    if(entrance&&h>6)banner(name,0,h*.76,1.92,Math.min(20,w*2.77),Math.min(2.19,h*.17),false,light,main)
+    if(entrance&&h>3.9)banner(name,0,h*.8,1.92,Math.min(h*2.9,20,w*2.77),Math.min(2.19,h*.17),false,light,main)
   }
   function fence(x:number,z:number,r:number,w:number){
     const {block}=bay(x,z,r)
     if(!near){block(0,.9,0,w,1,.18,main);return}
+    // Welded wire panels flanking the pitch.
+    for(let j=0;j<Math.floor(w*3);j++)block(j/3-w/2,2,0,.014,1.33,.014,'#909794')
     const bays=Math.ceil(w/2.7)
     for(let i=0;i<=bays;i++)block(w*(i/bays-.5),1.46,0,.064,2.52,.065,steel)
     for(const y of [1.55,2.1,2.67])block(0,y,0,w,.034,.05,steel)
@@ -195,14 +198,14 @@ export function stadium(index:number,kit:Kit,near:boolean){
         const stripe=river&&t===2&&Math.abs(i-14)<2
         const baseColor=river?(t===1?'#727378':stripe?red:'#505660'):boca?((i>8&&i<15)?light:main):i%10===0?light:main
         section(back,(x,z,r,w,aisle,k)=>{
-          const {block,seat}=bay(x,z,r)
+          const {block,seat,simple}=bay(x,z,r)
           const col=river&&t===2&&Math.abs(i-((k*1.45+4)%30))<2&&Math.abs(Math.sin(r))>.73?red:baseColor
           if(!near){
             // At long range each group of treads reads as a single bank.
             if(i%4===0){
               const n=Math.min(4,count-i)
               const lift=step*(n-1)*.5
-              block(0,y+lift-.6,run*(n-1)/2,w+(r%(pi/2)===0?.12:run*n*pi/(2*arcParts)),1.45,n*run+.48,col,0,-Math.atan2(step,run))
+              simple(0,y+lift-.6,run*(n-1)/2,w+(r%(pi/2)===0?.12:run*n*pi/(2*arcParts)),1.45,n*run+.48,col,0,-Math.atan2(step,run))
             }
             return
           }
@@ -309,7 +312,7 @@ export function stadium(index:number,kit:Kit,near:boolean){
       const bayN=bayCount(span)
       const front=(side?W:D)+(depths[s]>=17?6:side?4.33:3.45)
       const run=depths[s],rise=run>25?.423:.39
-      const {block,banner,seat}=bay(sn*front,cs*front,r)
+      const {block,banner,seat,simple}=bay(sn*front,cs*front,r)
       fence(sn*(front-.62),cs*(front-.62),r,width)
       if(!run)continue
       const count=Math.max(5,Math.round(run/.77))
@@ -323,7 +326,7 @@ export function stadium(index:number,kit:Kit,near:boolean){
           main:j>count*.37&&j<count*.61?light:j<=split?main:accent
         const v=j*step,h=1.12+j*rise+(j>=split?2.2:0)
         if(!near){
-          if(j%3===0)block(0,h-.47,v+step,span,1.49,step*3+.15,color,0,-Math.atan2(rise,step))
+          if(j%3===0)simple(0,h-.47,v+step,span,1.49,step*3+.15,color,0,-Math.atan2(rise,step))
           if(j===split)block(0,h-1.71,v,span,2.49,.78,glass)
           continue
         }
@@ -332,7 +335,7 @@ export function stadium(index:number,kit:Kit,near:boolean){
           const u=(k+.5-bayN/2)*span/bayN
           const w=span/bayN,seats=Math.floor((w-1.14)/.515)
           const tone=[7,8,10,11,15,16].includes(index)&&k%2?light:color
-          const terrace=index>=12&&s!==cover||index>=6&&index<=11&&s%2===0
+          const terrace=index>=12&&s!==(cover===-1?1:cover)||index>=6&&index<=11&&s%2===0
           const aisle=u-w/2+.56
           block(aisle,h+.044,v,1.06,.093,step+.035,cement)
           if(j%3===0)block(aisle,h+.52,v,.064,.98,.072,steel)
