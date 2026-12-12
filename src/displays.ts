@@ -1,3 +1,4 @@
+import {shopScenes,shoppingWindow,type ShopScene} from './retail-windows'
 import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
 import {saloon} from './cafes'
 import * as T from 'three'
@@ -5,13 +6,14 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels]
-const rows=Math.ceil(types.length*2/8)
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes]
+// Keep both axes under 4096 px while sharing one atlas across sectors.
+const cols=11,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
-  const size=320
-  const tex=paint(size*8,size*rows,c=>{
+  const size=288
+  const tex=paint(size*cols,size*rows,c=>{
     for(let i=0;i<types.length*2;i++){
       const kind=types[i%types.length],rng=random(3339+(i%types.length+(i>=types.length?20:0))*1739)
       const box=(x:number,y:number,w:number,h:number,color:string)=>fill(c,color,x,y,w,h)
@@ -20,9 +22,10 @@ function displays(){
       }
       const pick=(arr:string[])=>arr[Math.floor(rng()*arr.length)]
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
-      c.save();c.translate(i%8*size,Math.floor(i/8)*size);c.scale(size/320,size/320)
+      c.save();c.translate(i%cols*size,Math.floor(i/cols)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
+      if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
+      else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
       else if(kind==='saloon'||kind==='leaded')saloon(c,i>=types.length,rng,kind==='leaded')
       else if(kind==='stone'||kind==='brick'||kind==='tiles'){
         const brick=kind==='brick',tile=kind==='tiles'
@@ -370,13 +373,13 @@ export class Displays{
   add(x:number,y:number,z:number,a:number,w:number,h:number,kind:Finish,alt=false){
     if(w<=.08||h<=.08)return
     const i=types.indexOf(kind)+(alt?types.length:0)
-    const v=1-(Math.floor(i/8)+.008)/rows,u=(i%8+.008)/8
+    const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
     const base=this.pos.length/3
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
     const glass=schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.pane.push(glass,glass,glass,glass)
-    this.uv.push(u,v-.984/rows,u+.123,v-.984/rows,u+.123,v,u,v)
+    this.uv.push(u,v-.984/rows,u+.984/cols,v-.984/rows,u+.984/cols,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
   mount(group:T.Group){
