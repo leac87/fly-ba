@@ -24,7 +24,7 @@ export function lobbyNumber(address:string,street:string,parcel:number){
   const normal=(s:string)=>s.replace(/\bsta\b/g,'santa').replace(/\bdelano\b/g,'d')
   const prefix=normal(street)+' ',line=normal(address)
   if(!line.startsWith(prefix))return 0
-  const m=line.slice(prefix.length).match(/^(\d{1,5})\b(?!\s*piso\b)/)
+  const m=line.slice(prefix.length).match(/^(\d{1,5})\b(?!\s*piso\b(?!\s*\d))/)
   if(!m)return 0
   const n=+m[1]
   return n>0&&n<25000&&Math.abs(n-parcel)<=55&&n%2===parcel%2?n:0
