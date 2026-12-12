@@ -109,6 +109,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const solids:Solid[]=[]
   const batch=new Batch()
   const roads=terrain(city,data)
+  const pavement=city.children.filter(child=>child.userData.pavement) as T.Mesh[]
   const airfield=airport(city,solids)
   const water=fountains(city)
   const carousels=calesitas(city,solids)
@@ -207,6 +208,14 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }
     sky.position.set(camera.position.x,0,camera.position.z)
     sky.children[1].visible=s.y<490
+    // Beyond this distance exponential fog transmits under 0.04% of
+    // the surface. Keep the continuous backing sheet out to the horizon.
+    const fogLimit=2.8/fog.density
+    for(const mesh of pavement){
+      const sphere=mesh.geometry.boundingSphere!
+      const visible=fogLimit+sphere.radius+27
+      mesh.visible=camera.position.distanceToSquared(sphere.center)<visible*visible
+    }
     survey(camera,height(camera.position.x,camera.position.z))
     setTerrain?.(city)
     renderer.render(scene,camera)
