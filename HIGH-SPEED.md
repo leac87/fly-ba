@@ -1,6 +1,6 @@
 # Fast flight over Buenos Aires
 
-Hold **Shift + W** in flight for up to **800 km/h** (222.22 m/s). Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 198 km/h ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
+Hold **W** or the touch **+** button to reach **800 km/h** (222.22 m/s). Release to maintain speed in level flight. Brake with **S** or **−**. For faster acceleration, hold Shift with W or slide up from +. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
 
 ## Manual steering
 

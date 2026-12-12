@@ -224,10 +224,10 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 | Key | Flying | Street and free camera |
 | --- | --- | --- |
 | Arrow keys | Bank and pitch | Look around |
-| W / S | Throttle | Move forward or backward |
+| W / S | Hold W to reach 800 km/h. Hold S to brake. | Move forward or backward |
 | A / D | Bank | Move sideways |
 | Q / E | | Descend or rise |
-| Shift | Hold with W for up to 800 km/h. Release Shift to ease back to normal speed. | Move faster |
+| Shift | Optional faster acceleration with W | Move faster |
 | Drag | Look around | Turn the camera |
 | C | Chase, cockpit or wide angle | Return to the plane |
 | V | Go to street level | Return to the plane |
@@ -238,9 +238,9 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 | Space / Esc | Start, pause or resume | Pause or resume |
 | R | Reset to the Obelisco | Reset to the Obelisco |
 
-Slow down with **S** for tight turns and quick climbs or dives. The faster you fly, the more gradual the response to the same steering input. **W** alone tops out at 198 km/h.
+Release **W** to hold your speed in level flight. Slow down with **S** for tight turns and quick climbs or dives. The faster you fly, the more gradual the response to the same steering input.
 
-On touchscreens, use the left stick to steer or walk and drag the scenery to look around. The + and − controls change speed in flight and height on foot. The camera button returns to flight. Tap the small radar to open the city map.
+On touchscreens, use the left stick to steer or walk and drag the scenery to look around. Hold **+** to reach 800 km/h or **−** to brake. Sliding up from **+** accelerates faster. On foot these buttons change height. The camera button returns to flight. Tap the small radar to open the city map.
 
 ## What is measured and what is inferred
 
