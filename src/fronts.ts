@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {stationSign} from './forecourts'
 import {publicDoor} from './public-doors'
 import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
@@ -186,6 +187,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     if(atlas.redirects?.[site]!==undefined)continue
     const record=atlas.places[site]
     const place=record&&activeListing(record)?record:undefined
+    if(stationSign(smp,site,place,signs))continue
     // These portals have their own modeled lettering. Keep the POI in search.
     // Interior units of the shopping centre share one public entrance here.
     if(x> -2747&&x< -2648&&z> -115&&z< -109)continue
@@ -327,6 +329,16 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           block(center,1.9-(count-1)*.24,.405,width+.08,.5*count,.15,'#5b5446')
           for(let i=1;i<=count;i++)
             sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
+        }
+      }else if(!gate&&(brand?.id==='ugis'||brand?.id==='leble'||brand?.id==='kentucky')){
+        const tint=brand.id==='leble'?'#242528':'#bc2e29'
+        const stripes=Math.max(3,Math.floor(w/1.01)),step=w/stripes
+        block(0,glassH+.028,.888,w,.102,1.478,tint,.166)
+        block(0,glassH-.176,1.611,w,.233,.088,tint)
+        for(let k=0;k<stripes;k++){
+          const u=(k+.49)*step-w/2
+          block(u,glassH+.091,.891,step*.447,.031,1.471,'#f8efdb',.166)
+          block(u,glassH-.166,1.665,step*.447,.241,.031,'#f8efdb')
         }
       }else if(!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!/^(banco|mcdonald)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
