@@ -1,3 +1,7 @@
+import {boulevard} from './boulevard'
+import {carriageway,julioGrade,mainLanes,localLanes} from './nueve'
+import {julioFlight} from './metrobus-scene'
+import {expressLane} from './metrobus-lanes'
 import * as T from 'three'
 import {trunks,trunkMaterial,twigs,sprayMaterial} from './tree-art'
 import {crowd} from './pedestrians'
@@ -8,18 +12,14 @@ import {giveWay,StreetCar,streetFlow} from './street-traffic'
 import type {State} from './flight'
 import type {LandingTraffic} from './landing-traffic'
 import { Batch, random } from './shapes'
-import { BLOCK } from './flight'
 import {mujerAxis} from './puente'
 const pi=Math.PI
-const stripe='#f3efdb', charcoal='#4e5860', cream='#e2d6bc'
-const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.max(0,Math.abs(z)-38)/96))+1)/2
-// Six traffic lanes narrow as the Metrobus corridor curves around the monument.
-export const lane=(x:number,z:number)=>x+(x<10?18:17.09-(x-11.4)*.232)*arc(z)
+const charcoal='#4e5860',cream='#e2d6bc'
 
 export function streets(group:T.Group,b:Batch){
   const rng=random(767)
   const pick=<V>(list:V[])=>list[Math.floor(rng()*list.length)]
-  // The central roadway is triangulated with the streets in ground.ts.
+  // These features stay visible even when the street-detail tiles unload.
 
   const greens=['#6fa448','#4e8c53','#9aba51','#92b957','#65994d','#489269','#689c44']
   function tree(x:number,z:number,size:number,flower=false,short=false){
@@ -38,78 +38,9 @@ export function streets(group:T.Group,b:Batch){
       }
     }
   }
-  for(const s of [-1,1]){
-    for(let n=-9;n<=8;n++){
-      const z=(BLOCK+6)*(n+0.5), dz=Math.abs(z)
-      const x=dz<70?49.9:46.5
-      if(dz<70){
-        b.box(s*x,.11,z+Math.sign(z)*25,5.6,.27,56,cream)
-        b.box(s*x,.25,z+Math.sign(z)*25,4.6,.12,53,'#94ad54')
-      }else{
-        b.box(s*x,.1,z,15,.27,106,cream)
-        b.box(s*x,.25,z,14,.12,103,pick(['#8cb255','#a8c568','#99bc61']))
-      }
-      if(dz>120){
-        b.ground(s*x,z,3.1,104,'#e3d7bd',0.34)
-        b.ground(s*x,z,21.3,2.4,'#e3d7bd',0.34)
-      }
-      for(let i=0;i<13;i++){
-        const p=z-47+i*7.75
-        if(s===-1&&Math.abs(p+287)<17)continue
-        if(dz>70||Math.abs(p)>88)tree(s*(x+(rng()-0.5)*6),p,3.6+rng()*2.2,rng()<0.19)
-        if(dz>120)tree(s*(x+((i%2===1)?5:-5)),p,2.6+rng()*2.4,rng()<0.11)
-        
-      }
-      if(dz>500) continue
-      for(let i=0;i<5;i++){
-        const p=z-44+i*22
-        const pos=s*(dz<70?47.5:38.8)
-        b.column(pos,5.8,p,0.13,11.6,charcoal)
-        b.box(pos-s*1.3,11.6,p,2.8,0.13,0.13,charcoal)
-        b.box(pos-s*2.74,11.57,p,1.1,0.22,0.45,'#bcc5c3')
-      }
-      for(const end of [-1,1]) {
-        const p=z+end*49
-        for(let i=0;i<7;i++) {
-          b.ground(s*(54.4+1.53*i),p,0.83,4,stripe)
-        }
-        const left=lane(11.4,p),right=lane(36,p)
-        for(let i=0;i<17;i++) b.ground(s*(left+(i+.5)*(right-left)/17),p,0.76,4,stripe)
-        b.ground(s*(left+right)/2,p-end*3.6,right-left,.4,stripe)
-        if(Math.abs(p)>24) {
-          const px=s*(dz<70?47:38.4)
-          b.box(px,2.6,p,0.18,5.2,0.18,'#455965')
-          b.box(px-s*2.4,5,p,5,0.18,0.18,'#455965')
-          b.box(px-s*4.6,4.6,p,0.65,1.68,0.58,'#213249')
-          b.box(px-s*4.6,4.33,p-end*0.32,0.4,0.4,0.12,'#5cef97')
-        }
-      }
-      for(let j=0;j<2;j++){
-        const p=z+endOffset(j)
-        for(let i=0;i<8;i++)
-          b.ground(s*77,p+i*1.38,3.35,0.77,stripe)
-      }
-      function endOffset(j:number){return (j===0?-1:1)*62-5}
-      if(dz>120) {
-        b.box(s*11,0.12,z,1.1,0.39,103,'#d6ccae')
-        if(s===1)b.box(0,0.16,z,6.7,0.5,106,'#d3c9b5')
-
-      }
-    }
-    // Lane markers and Metrobus lanes bend around the plaza.
-    for(let z=-1141;z<=1141;z+=7){
-      for(let k=0;k<=6;k++) {
-        const p=11.4+k*4.1, x=lane(p,z)
-        const rot=Math.atan2(s*(lane(p,z+1)-lane(p,z-1)),2)
-        const edge=k===0||k===6
-        b.ground(s*x,z,edge?0.25:0.15,edge?7.25:3.1,edge?'#f2d788':'#dce2db',0.017,rot)
-      }
-      for(const l of [58.2,62.1]) b.ground(s*l,z,0.16,3.5,'#e6e6db',0.015)
-      const x=5.5+18*arc(z)
-      if(Math.abs(z)<130)b.ground(s*(x+2.42),z,4.45,7.73,Math.abs(z)<32?'#aa6660':'#7b706d',.001,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
-      b.ground(s*x,z,0.22,7.33,'#ecca61',0.012,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
-    }
-  }
+  boulevard(b,tree,rng)
+  julioFlight(b)
+  expressLane(b)
   // Quay furniture follows the two shorelines of Dique 3. Leave room
   // beside the approaches and the gangway of the Fragata Sarmiento.
   const quay=(side:number,z:number)=>side<0?1396.72+(z-425)*.04332:1557.01+(z-425)*.04417
@@ -254,12 +185,12 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     x:number;z:number;angle:number;waiting:boolean;move?:ReturnType<LandingTraffic['avoid']>}
   const vehicle:Vehicle[]=[]
   const pose={x:0,z:0,angle:0,waiting:false}
-  for(const s of [-1,1])for(let i=1;i<9;i++){
+  for(const s of [-1,1])for(let i=1;i<=mainLanes+localLanes;i++){
     const num=27
     for(let j=0;j<num;j++){
       const paint=cars[Math.floor(cars.length*rng())]
       vehicle.push({offset:((j+rng()*0.56)/num-0.5)*1100,side:s,
-        lane:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
+        lane:i-1,
         speed:9.5+(i%5)*1.13,...paint,...pose})
     }
   }
@@ -296,8 +227,8 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     update(t,s.x,s.z,dt)
     // Keep the 9 de Julio loop seam at least half a kilometre away
     // while flying along the central avenue.
-    const center=Math.max(-550,Math.min(550,s.z))
-    const avenue=Math.abs(s.x)<=1300&&Math.abs(s.z)<=1900
+    const center=Math.max(-662,Math.min(1229,s.z))
+    const avenue=Math.abs(s.x)<=1300&&s.z>=-2100&&s.z<=2660
     // Stage all colours and both directions before committing matrices.
     // This also simulates queued cars that are behind the camera.
     for(const v of vehicle){
@@ -308,11 +239,11 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         if(!avenue)continue
         if(v.waiting)v.offset-=dt*v.speed
         const z=v.z=((v.offset+1650+t*v.speed+center*v.side)%1100-550)*-v.side+center
-        v.x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
-        const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
+        v.x=carriageway(v.side,v.lane,z)
+        const bend=Math.atan2(carriageway(v.side,v.lane,z+1)-carriageway(v.side,v.lane,z-1),2)
         v.angle=bend+(v.side>0?pi:0)
       }
-      v.move=landing?.avoid(v,v.x,v.street?.y??0,v.z,v.angle,v.street?.speed??v.speed)
+      v.move=landing?.avoid(v,v.x,v.street?.y??julioGrade(v.z),v.z,v.angle,v.street?.speed??v.speed)
     }
     landing?.resolve()
     for(const {body,far,list} of fleets){
@@ -320,7 +251,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
       for(const v of list){
         if(v.street?!v.street.current:!avenue)continue
         const {x,z,angle:a}=v.move??v
-        const y=v.street?.y??0
+        const y=v.street?.y??julioGrade(z)
         const visible=inView(x,y+1,z,3.4)
         const blocked=v.move?.hold||visible&&giveWay(x,z,a,buses)
         if(v.street)v.street.waiting=blocked

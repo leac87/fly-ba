@@ -1,3 +1,6 @@
+import {metroPlatforms} from './metrobus-scene'
+import {metroLanes} from './metrobus-lanes'
+import {metroClearance} from './metrobus'
 import * as T from 'three'
 import {boedoShell,boedoEdge} from './boedo-scene'
 import {boedoCell} from './boedo'
@@ -234,6 +237,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string,source?:number[]
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
+    if(metroClearance(x,z,.8))continue
     source?.push(n)
     trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0,profile])
   }
@@ -248,14 +252,15 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string,source?:number[]
     const x=row[i+1]/10,z=row[i+2]/10
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
     const trim=nearPost(x,z,canopy,true)||h<9
+    if(metroClearance(x,z,.8))continue
     source?.push(row[i])
     trees.push([x*2,z*2,h,type,trim?1:0,profile])
   }
-  if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76)&&!blocked(u,v))
+  if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76)&&!metroClearance(u/2,v/2,.8)&&!blocked(u,v))
   const field=atlas.fields?.crowns[cell]
   if(field)trees.push(...field)
   const islands=atlas.islandTrees?.[cell]
-  if(islands)trees.push(...islands)
+  if(islands)for(const tree of islands)if(!metroClearance(tree[0]/2,tree[1]/2,.8))trees.push(tree)
   if(cell==='-2_5')trees.push(...providenciaTrees())
   tile[2]=trees
 }
@@ -419,6 +424,9 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
   // and traffic signal lenses stop resolving. Keep the Subte cuts active.
   b.foundation=undefined
   b.cuts=stairCuts(atlas)
+  metroLanes(b,cell)
+  metroPlatforms(b,cell)
+  yield
   for(let i=0;i<roads.length;i+=24){
     roadDetails(b,roads.slice(i,i+24),cell,undefined,undefined,'paint')
     yield
@@ -524,6 +532,9 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   }
   b.foundation=undefined
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
+  b.foundation=undefined
+  metroPlatforms(b,name,signs)
+  yield
   // Keep these batches independent of the shops. Accelerating or climbing
   // must not remove all the curbs, lights and parked cars in a visible block.
   const fixtures=existing?.fixtures??new T.Group()
@@ -532,8 +543,9 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     curb.cuts=stairCuts(atlas)
     inlets(curb,atlas.corners?.inlets?.[name])
     yield
+    const reserved=(x:number,z:number,car:boolean)=>metroClearance(x,z,car?2.7:.68)||occupied(x,z,car)
     for(let i=0;i<roads.length;i+=12){
-      roadDetails(curb,roads.slice(i,i+12),name,atlas.buses,occupied,'fixtures')
+      roadDetails(curb,roads.slice(i,i+12),name,atlas.buses,reserved,'fixtures')
       yield
     }
     curb.mount(fixtures,true,true,96)

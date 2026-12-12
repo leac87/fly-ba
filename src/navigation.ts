@@ -1,6 +1,6 @@
 import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
 import approaches from './garden-approaches.json' with {type:'json'}
-import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
+import {initial,clamp,HEIGHT_LIMIT,startEntrance,type State} from './flight.ts'
 import {boedoView} from './boedo.ts'
 import {trunkRadius,treeFamily} from './tree-forms.ts'
 
@@ -185,25 +185,22 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
   }
 }
 
-// Approach in first person. A chase camera would be inside the opposite
-// building here. Integrate the last second of braking independently of FPS.
-const brakeAt=1.5,stopAt=brakeAt+1
-function approachDistance(t:number){
-  const brake=clamp(t-brakeAt,0,1)
-  return Math.min(brakeAt,t)+brake*(1-brake*.5)
-}
-
 export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas,aspect=1):Launch{
   const state=initial()
+  if(height==='entrance'&&target.arrivalKmh){
+    // Follow the same bearing as Open view. The aircraft stops a little
+    // ahead of that camera, leaving room for the propeller and the tail.
+    const {x,z,yaw}=streetView(target,data)
+    startEntrance(state,x+3.4*Math.sin(yaw),z-3.4*Math.cos(yaw),yaw,target.arrivalKmh)
+    return {state,scout:false,destination:target}
+  }
   const scout=height==='entrance'||height<2
   if(scout){
     Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
     if(target.arrivalKmh){
       // In portrait, allow for the nearer edge of the six-metre sign
       // and the number on its right. Keep the measured street view on desktop.
-      const margin=clamp(5.3/aspect-9.25,0,3.5)
-      if(height==='entrance')state.glide=state.speed=target.arrivalKmh/3.6
-      const d=margin+state.speed*approachDistance(stopAt)
+      const d=clamp(5.3/aspect-9.25,0,3.5)
       state.x-=Math.sin(state.yaw)*d
       state.z+=Math.cos(state.yaw)*d
     }
@@ -231,18 +228,6 @@ export function atlasPoint(target:Destination,height:number|'entrance',data:Atla
 }
 
 export function explore(s:State,dt:number,turn:number,forward:number,side:number,elevation:number,tilt:number,fast:boolean){
-  if(s.glide){
-    if(turn||forward||side||elevation||tilt||fast)s.glide=undefined
-    else{
-      const step=s.glide*(approachDistance(s.time+dt)-approachDistance(s.time))
-      s.x+=Math.sin(s.yaw)*step
-      s.z-=Math.cos(s.yaw)*step
-      s.time+=dt
-      s.speed=s.glide*clamp(stopAt-s.time,0,1)
-      if(!s.speed)s.glide=undefined
-      return
-    }
-  }
   s.yaw+=turn*dt*1.69
   s.pitch=clamp(s.pitch+tilt*dt*1.22,-1.54,1.41)
   const speed=Math.min(75,3.75+s.y*.105)*(fast?3:1)

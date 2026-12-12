@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
-import {FlightView} from './flight-view'
+import {entranceChase,FlightView} from './flight-view'
 import {heritage} from './heritage'
 import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
@@ -223,7 +223,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     if(sport(s))refresh=true
     if(carousels(time,s))refresh=true
     if(buildings(s,snap))refresh=true
-    const detail=scout&&s.y<54
+    const detail=(scout||!!s.entrance)&&s.y<54
     const high=s.y>(highSun?285:335)
     if(closeUp!==detail||highSun!==high){
       highSun=high
@@ -284,7 +284,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }else{
       const distance=mode===0?20:36
       const chase=distance*Math.max(1,(.9-.10*narrow)/camera.aspect)
-      const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
+      const close=chaseView.close
+      const angle=yaw+look+(1-close)*0.034*Math.exp(-s.time*1.7)
       // A long portrait boom needs to shorten only when it lines up with
       // the monument. Otherwise the plane's wings would fill the screen.
       const clearance=Math.abs(s.x*Math.cos(angle)+s.z*Math.sin(angle))
@@ -297,6 +298,16 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05+short*.07:0)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(touch?.112-short*.085:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
+      if(close){
+        // Shorten the boom independently of pitch. Looking up at the
+        // lettering must not swing the camera into the road or the plane.
+        const {distance,rise,tilt:lowTilt}=entranceChase
+        const wide=mode===2
+        displacement.x=T.MathUtils.lerp(displacement.x,-Math.sin(angle)*distance,close)
+        displacement.z=T.MathUtils.lerp(displacement.z,Math.cos(angle)*distance,close)
+        displacement.y=T.MathUtils.lerp(displacement.y,rise+(wide?3:0),close)
+        camera.rotation.x=T.MathUtils.lerp(tilt,lowTilt+(wide?-.22:0)+pitch*.65+elevate,close)
+      }
       camera.position.copy(plane.pivot.position).add(displacement)
       // Separate the sight line from the chase boom. Manual glances
       // and the guided tour retain their authored framing.

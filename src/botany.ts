@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {julioPavement} from './nueve.ts'
 import {Batch,random} from './shapes.ts'
 import {crownSize,forms,treeFamily,trunkRadius} from './tree-forms.ts'
 import {fanPalm,pinnatePalm,sprayMaterial,trunkMaterial,trunks,twigs} from './tree-art.ts'
@@ -19,7 +20,7 @@ function arm(b:Batch,x:number,y:number,z:number,dx:number,dy:number,dz:number,r:
 // stem that are visible at roof height. Keep their random sequences local.
 export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:boolean,pruned=false,profile=0){
   const x=u*.5,z=v*.5
-  if(Math.abs(x)<74&&Math.abs(z)<1170)return
+  if(julioPavement(x,z,1)||Math.abs(x)<74&&Math.abs(z)<1170)return
   const group=treeFamily(kind,profile),{habit,leaf,bark}=forms[group]
   const rng=random((Math.round(u*53)*131071)^Math.round(v*67))
   const height=h*.88+.88,trunk=trunkRadius(h,kind,profile)

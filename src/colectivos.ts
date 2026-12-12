@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {julioGrade,julioPavement} from './nueve'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import {network,positions,type Service,type BusView,type Coach} from './bus-service'
 import {paint} from './shapes'
@@ -268,7 +269,7 @@ export function colectivos(group:T.Group,routes:Service[]){
       if(inView&&!inView(x,1.8,z,7))continue
       const i=drawn++
       const juramento=Math.abs(x+6651)<113&&Math.abs(z+4964)<104
-      const ground=juramento?.293:Math.abs(x)<64&&Math.abs(z)<1150?.067:.173
+      const ground=juramento?.293:julioPavement(x,z)?julioGrade(z)+.067:.173
       m.makeRotationY(angle).setPosition(x,ground,z)
       paintwork.setMatrixAt(i,m);stripe.setMatrixAt(i,m);edge.setMatrixAt(i,m)
       const [lower,band,accent]=colours.get(trip.route[0])!

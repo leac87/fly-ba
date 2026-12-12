@@ -1,3 +1,4 @@
+import {ypfElevation,ypfPlate} from './ypf-777.ts'
 import {diagonalAngle as A,onDiagonal} from './diagonal.ts'
 import type {Atlas} from './atlas'
 import type {Batch} from './shapes'
@@ -128,18 +129,18 @@ function shellTower(b:Batch,solids:Solid[],data:Atlas){
 // Layer the glazing in front of the survey wall, then return the stone
 // around it. This leaves the original volume and its roof shape intact.
 function avenueOffices(b:Batch,data:Atlas){
-  function offices(face:Face,w:number,h:number,n:number,bank:boolean){
-    const {box}=face,span=w/n,tone=bank?'#e0dbcd':'#e4e0da'
+  function offices(face:Face,w:number,h:number,n:number){
+    const {box}=face,span=w/n,tone='#e0dbcd'
     box(0,h/2,.118,w,h-.028,.442,tone)
-    box(0,3.99,.286,w,7.97,.359,bank?'#a99a87':'#cec6b9')
+    box(0,3.99,.286,w,7.97,.359,'#a99a87')
     box(0,.506,.491,w,.61,.093,shadow)
     for(const y of [7.96,10.92,h-2.76,h-.43,h]){
       box(0,y,.49,w+.317,y===7.96?.57:.27,y===7.96?1.44:.83,lintel)
       box(0,y+.18,.468,w+.42,.161,y===7.96?1.583:1.03,tone)
     }
-    const levels=bank?7:8
+    const levels=7
     for(let j=0;j<n;j++){
-      const a=span*(j-(n-1)/2),sw=span*(bank?.752:.59)
+      const a=span*(j-(n-1)/2),sw=span*.752
       for(let k=0;k<levels;k++){
         const y=9.529+k*(h-10.6)/levels
         box(a,y,.357,sw+.14,1.817,.107,'#5f5f59')
@@ -151,35 +152,16 @@ function avenueOffices(b:Batch,data:Atlas){
         const shade=.16+((k*3+j*7)%9)*.144
         box(a,y+.813-shade*.5,.48,sw,shade,.063,['#a49e8e','#d2cdc3','#817f74'][(j+k)%3])
       }
-      if(bank){
-        box(a-span*.5,19.65,.51,.518,21.69,.571,cream)
-        box(a-span*.5,19.65,.825,.226,21.71,.111,lintel)
-      }else{
-        box(a,5.95,.519,sw,1.34,.15,'#474342')
-        box(a,5.95,.61,sw,.082,.061,shadow)
-      }
+      box(a-span*.5,19.65,.51,.518,21.69,.571,cream)
+      box(a-span*.5,19.65,.825,.226,21.71,.111,lintel)
     }
   }
   b.foundation=foundation(data,30,31)
   const ypf=frame(b,31.02,30.27,A-Math.PI+.0027)
-  offices(ypf,59.62,37.5,17,false)
-  for(let i=-4;i<=4;i++){
-    const m=i*6.601,entry=i===1
-    ypf.box(m,entry?2.97:2.2,.515,5.23,entry?5.85:2.73,.095,bronze)
-    if(entry){
-      for(const side of [-1,1]){
-        ypf.box(m+side*1.882,3.76,.642,.49,7.27,.63,lintel)
-        ypf.box(m+side*1.278,2.54,.586,1.83,4.47,.088,'#43362c')
-      }
-      ypf.box(m,3.57,.652,1.75,6.53,.766,'#a5a096')
-    }else{
-      for(let k=-8;k<=8;k++)ypf.box(m+k*.307,2.17,.592,.025,2.64,.038,'#302927')
-      for(let k=-2;k<=2;k++)ypf.box(m,2.18+k*.535,.602,5.21,.044,.038,'#5b4e44')
-    }
-  }
+  ypfElevation(ypf)
   b.foundation=foundation(data,72,-2)
   const volta=frame(b,83.82,.16)
-  offices(volta,51.2,33.5,14,true)
+  offices(volta,51.2,33.5,14)
   for(let j=0;j<9;j++){
     const m=(j-4)*5.61
     volta.box(m,3.839,.55,4.69,6.67,.27,brass)
@@ -190,7 +172,7 @@ function avenueOffices(b:Batch,data:Atlas){
     if(j!==8)volta.box(m+2.804,3.891,.556,.953,7.15,.68,'#b4a892')
   }
   const entry=frame(b,53.47,-5.33,1.279)
-  offices(entry,5.38,30.75,2,true)
+  offices(entry,5.38,30.75,2)
   for(const side of [-1,1])entry.box(side*2.21,4.725,.86,.793,9.41,1.64,lintel)
   entry.box(0,8.64,.86,4.996,1.83,1.641,lintel)
   entry.box(0,3.972,.882,3.788,7.52,.374,brass)
@@ -367,7 +349,7 @@ export function diagonalShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas)
   }
   mark(bank,-1.25,1.887,.755,.396,.329,'788',41774)
   b.foundation=displays.foundation=foundation(data,30,31)
-  mark(frame(b,24.413,30.285,A-Math.PI),0,2.778,1.091,.565,.364,'777',37361)
+  mark(frame(b,ypfPlate.u,ypfPlate.v,A-Math.PI),0,ypfPlate.height,ypfPlate.depth,ypfPlate.width,ypfPlate.h,'777',37361)
   b.foundation=displays.foundation=undefined
   // Bicycle hoops, recycling container and yellow bay boundary.
   for(let j=0;j<4;j++){

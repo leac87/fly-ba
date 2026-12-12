@@ -1,5 +1,6 @@
 import type {Segment} from './ground'
 import {SIZE,key,sector} from './atlas'
+import {metroClearance} from './metrobus'
 import {travelOffset} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
 import {angleDelta} from './flight'
@@ -8,10 +9,30 @@ import type {Coach} from './bus-service'
 type Roads=Map<string,Segment[]>
 type Leg={road:Segment;side:number;x:number;z:number;dx:number;dz:number;y:number;angle:number}
 
-function leg(road:Segment,side:number,track:number):Leg{
+// Survey widths sometimes include the busway in the lane count. Check the
+// whole link when entering it, so any correction uses the normal turn blend.
+function publicLane(r:Segment,side:number,preferred:number){
+  if(r.type>=3)return preferred
+  const steps=Math.ceil(r.length/4)
+  function fits(offset:number){
+    for(let i=0;i<steps;i++){
+      const d=r.length*(i+.5)/steps
+      if(metroClearance(r.x+r.dx*d-r.dz*offset,r.z+r.dz*d+r.dx*offset,1.16,false,r))return false
+    }
+    return true
+  }
+  if(fits(preferred))return preferred
+  // Keep the original direction. A fully reserved link has no public lane.
+  for(let d=r.width/2-1.48;d>=(r.dir?1.48-r.width/2:1.16);d-=3.12){
+    const offset=r.center+d*side
+    if(fits(offset))return offset
+  }
+}
+function leg(road:Segment,side:number,track:number):Leg|undefined{
   const {x,z,dx,dz,length,type}=road
   const metro=cabildoCrossing(x+dx*length*.5,z+dz*length*.5)
-  const offset=travelOffset(road,road.dir,side,false,metro,track)
+  const offset=publicLane(road,side,travelOffset(road,road.dir,side,false,metro,track))
+  if(offset===undefined)return
   const from=side<0?length:0
   return {road,side,x:x+dx*from-dz*offset,z:z+dz*from+dx*offset,dx:dx*side,dz:dz*side,
     y:metro?.29:type>=3?.74:.153,angle:Math.atan2(dx*side,dz*side)}
@@ -23,7 +44,7 @@ function continuation(streets:Roads,current:Leg,track:number){
   const {road,side,dx,dz}=current
   const x=Math.round(2*(road.x+(side>0?dx*road.length:0)))*.5
   const z=Math.round(2*(road.z+(side>0?dz*road.length:0)))*.5
-  let best:Segment|undefined,dir=0,score=-Infinity
+  let best:Leg|undefined,score=-Infinity
   for(const r of streets.get(sector(x,z))??[]){
     if(!r.type||r===road||(r.type>=3)!==(road.type>=3))continue
     const sign=r.x===x&&r.z===z?1:-1
@@ -32,9 +53,12 @@ function continuation(streets:Roads,current:Leg,track:number){
     const dot=(dx*r.dx+dz*r.dz)*sign
     if(dot<-.25)continue
     const rank=dot+(r.id===road.id ? .75 : 0)
-    if(rank>score){best=r;dir=sign;score=rank}
+    if(rank>score){
+      const next=leg(r,sign,track)
+      if(next){best=next;score=rank}
+    }
   }
-  return best&&leg(best,dir,track)
+  return best
 }
 
 export class StreetCar {
@@ -62,6 +86,7 @@ export class StreetCar {
 
   enter(streets:Roads,r:Segment,side:number,track:number,along:number){
     const first=leg(r,side,track)
+    if(!first)return false
     this.startX=first.x
     this.startZ=first.z
     this.startY=first.y
@@ -72,6 +97,7 @@ export class StreetCar {
     this.speed=(r.type>=3?16:r.type===2?10:7)+(r.id%5)*.57
     this.waiting=false
     this.advance(streets,0)
+    return true
   }
 
   advance(streets:Roads,dt:number){
@@ -189,7 +215,7 @@ export function streetFlow(streets:Roads,pool:StreetCar[]){
     if(candidates.length>free.length)candidates.sort((a,b)=>a.dist-b.dist)
     for(const {r,side,track,d} of candidates){
       if(!free.length)break
-      free.pop()!.enter(streets,r,side,track,d)
+      if(free[free.length-1].enter(streets,r,side,track,d))free.pop()
     }
   }
 }

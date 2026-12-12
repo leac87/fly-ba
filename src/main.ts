@@ -161,7 +161,7 @@ async function run(){
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
     s.runway=undefined
-    s.glide=undefined
+    s.entrance=undefined
     if(scout){
       scout=false
       s.y=Math.max(130,s.y)
@@ -224,7 +224,7 @@ async function run(){
     look=elevate=0;mode=s.y>=700?2:0
     last=performance.now()
     autopilot(false)
-    change(scout?'playing':'ready')
+    change(scout||s.entrance?'playing':'ready')
     toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
   })
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
@@ -261,7 +261,6 @@ async function run(){
   })
   canvas.onpointerdown=e=>{
     if(drag||phase==='paused'||phase==='crashed')return
-    s.glide=undefined
     canvas.setPointerCapture(e.pointerId)
     drag={x:e.clientX,y:e.clientY,id:e.pointerId}
   }
@@ -321,7 +320,7 @@ async function run(){
         explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
         if(s.x!==oldX||s.z!==oldZ){
           if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
-            s.x=oldX;s.z=oldZ;s.glide=undefined;s.speed=0
+            s.x=oldX;s.z=oldZ;s.speed=0
           }
         }
       }else for(let left=dt;left>0;){

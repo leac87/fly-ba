@@ -1,3 +1,6 @@
+import {metroPrint} from './metrobus-art'
+import {julioFixture} from './nueve'
+import {metroClearance} from './metrobus'
 import * as T from 'three'
 import {puesto} from './puestos'
 import type {Displays} from './displays'
@@ -8,7 +11,7 @@ import type {Sign} from './fronts'
 
 import {access,lineColors} from './subte'
 import {entrance} from './subte-scene'
-const steel='#364046',brass='#c0b292',silver='#a7b1af',night='#22292b',glass='#496471',yellow='#ffce28'
+const steel='#364046',silver='#a7b1af',night='#22292b',yellow='#ffce28'
 const wheel=new T.TorusGeometry(.294,.036,5,14)
 const pi=Math.PI
 export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
@@ -48,9 +51,7 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
       break
     }
     case 'metro':
-      fill(c,yellow,0,0,w*.32,64)
-      label(c,'Metrobus',w*.16,32,27,w*.27,night,'900')
-      label(c,s.name,w*.663,34,32,w*.61)
+      metroPrint(c,s,w)
       break
     case 'bus':
       fill(c,yellow,0,0,w*.21,64)
@@ -77,9 +78,11 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
 
 export function sidewalk(b:Batch,signs:Sign[],items:Civic[],displays:Displays){
   for(const [kind,x4,z4,theta,name,more] of items){
+    if(kind===2)continue
     const bay=stopPlacement(kind,x4,z4,theta)
     if(!bay)continue
-    const {x,z,a}=bay
+    const {x,z,a}=(kind===3||kind===4||kind===8?julioFixture(kind,x4,z4):undefined)??bay
+    if((kind===5||kind===6)&&metroClearance(x,z,0,true))continue
     const dx=Math.cos(a),dz=-Math.sin(a)
     const rng=random(x4*91+z4*379)
     function box(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rz=0){
@@ -88,72 +91,26 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[],displays:Displays){
     function print(u:number,y:number,v:number,angle:number,w:number,h:number,style:Sign['icon'],bg=night){
       signs.push({x:x+dx*u-dz*v,y,z:z+dz*u+dx*v,a:angle,width:w,h,theme:bg,ink:'#fff',name:title(name),subtitle:more,icon:style})
     }
-    if(bay.compact){
-      b.column(x,1.53,z,.063,2.91,steel)
-      box(0,2.72,0,1.542,.659,.108,night)
-      print(0,2.77,.062,a,1.52,.43,kind===2?'metro':'bus')
-      if(more)signs.push({x:x-.074*dz,y:2.526,z:z+.074*dx,a,width:1.51,h:.189,name:more,ink:'#fff',theme:night})
-    }else if(bay.median){
-      // Open central platforms with the boarding edges facing the buses.
-      box(0,.229,0,27.9,.382,3.28,'#beb7ac')
-      box(0,.432,1.47,27.76,.026,.237,yellow)
-      for(const u of [-12,-6,0,6,12]){
-        box(u,2.043,-1.4,.181,3.249,.198,'#868c8a')
-        box(u,3.56,.023,.154,.215,3.393,silver)
-        box(u,3.172,-.706,.123,.122,1.53,silver,-.519)
-      }
-      for(const u of [-8.7,3.06,8.7]){
-        box(u,.85,-1.16,2.494,.107,.43,steel)
-        box(u,1.118,-1.351,2.494,.378,.082,silver)
-        for(const d of [-1,1])box(u+d*.965,.621,-1.12,.132,.46,.247,steel)
-      }
-      box(0,3.78,.04,25.1,.254,3.34,'#e9e4d6')
-      box(0,3.557,1.644,25.1,.254,.127,yellow)
-      box(0,3.287,1.584,25.1,.312,.126,steel)
-      for(let i=-12;i<=12;i++){
-        box(i,3.917,.04,.044,.065,3.338,silver)
-        if(i%3===0)box(i,3.543,.14,.139,.052,1.2,'#fff9d9')
-      }
-      box(0,3.259,1.691,6.12,.521,.097,night)
-      print(0,3.259,1.748,a,6.08,.496,'metro')
-      for(const u of [-9,9]){
-        box(u,3.269,1.641,2.386,.469,.13,night)
-        if(more)signs.push({x:x+u*dx-1.716*dz,y:3.269,z:z+u*dz+1.716*dx,a,width:2.328,h:.426,name:more,ink:'#fff',theme:night})
-      }
-    }else if(kind<=1){
+    if(kind<=1){
       const point=access([kind,x4,z4,theta,name,more])
       if(point)entrance(b,signs,point)
-    }else if(kind===2||kind===5){
-      const platform=kind===2
-      const w=platform?14:4.23,h=platform?3.43:2.58
-      if(platform)box(0,.27,0,w+.5,.32,3.06,'#bfb9a9')
-      for(let k=0;k<(platform?4:2);k++){
-        const u=(k/(platform?3:1)-.5)*(w-.35)
+    }else if(kind===5){
+      const w=4.23,h=2.58
+      for(const u of [-1.94,1.94]){
         box(u,h*.5+.09,-.59,.127,h,.175,steel)
-        box(u,h-.075,0,.11,.13,platform?3:1.87,steel)
-        if(k>0){
-          const span=(w-.35)/(platform?3:1)
-          box(u-span*.5,.88,-.59,span-.22,.117,.063,silver)
-          box(u-span*.5,.637,-.33,span-.45,.103,.41,'#909994')
-        }
+        box(u,h-.075,0,.11,.13,1.87,steel)
       }
-      box(0,h+.08,0,w,.157,platform?3:1.85,steel)
-      box(0,h-.14,platform?1.41:.812,w,.375,.17,platform?yellow:night)
+      box(0,.88,-.59,3.66,.117,.063,silver)
+      box(0,.637,-.33,3.43,.103,.41,'#909994')
+      box(0,h+.08,0,w,.157,1.85,steel)
+      box(0,h-.14,.812,w,.375,.17,night)
       if(name){
-        const len=platform?5.21:Math.min(w-.35,.98+.166*name.length)
-        box(0,h-.14,platform?1.47:.896,len,.45,.11,night)
-        print(0,h-.14,platform?1.531:.958,a,len,.442,platform?'metro':'bus')
+        const len=Math.min(w-.35,.98+.166*name.length)
+        box(0,h-.14,.896,len,.45,.11,night)
+        print(0,h-.14,.958,a,len,.442,'bus')
       }
-      if(platform){
-        for(const u of [-6.47,6.47]){
-          box(u,1.82,1.23,.16,3,.15,steel)
-          box(u,2.53,1.36,1.22,.46,.19,night)
-          if(more)signs.push({x:x+u*dx-1.47*dz,y:2.53,z:z+u*dz+1.47*dx,a,width:1.2,h:.443,name:more,ink:'#fff',theme:night})
-        }
-      }else{
-        box(1.92,1.39,0,.113,2.18,1.59,steel)
-        box(1.92,1.46,0,.144,1.83,1.34,'#698491')
-      }
+      box(1.92,1.39,0,.113,2.18,1.59,steel)
+      box(1.92,1.46,0,.144,1.83,1.34,'#698491')
     }else if(kind===6||kind===7){
       const school=kind===7
       const h=school?3.25:2.53

@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {cityDistance,directory,siteLink} from '../src/atlas.ts'
 import {hit} from '../src/flight.ts'
-import {atlasPoint,explore,trunkInView} from '../src/navigation.ts'
+import {atlasPoint,trunkInView} from '../src/navigation.ts'
+import {pilot} from '../src/runway.ts'
+import {FlightView,entranceChase} from '../src/flight-view.ts'
 import {closeViews,detailLink,detailRoute,detailView,providenciaCorner} from '../src/close-views.ts'
 import {providenciaTrees} from '../src/providencia.ts'
 import {cornerName,nameplate,schoolLevels} from '../src/providencia-signs.ts'
@@ -76,16 +78,16 @@ test('La Providencia searches and both directory records lead to the signed Coch
   assert.deepEqual(atlas.schoolViews[gate.site],gate.view)
 })
 
-test('the slow arrival keeps the gate sign in frame, stops on the saved view and yields to steering',()=>{
+test('Fly here keeps the plane below the school sign and Open view stays on foot',()=>{
   const k=geometry(),boards=new Map(),trees=providenciaTrees(),gate=detailView('D10')
   k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,z,w,a})}
   providencia(k,false)
   providencia(k,true)
   assert.equal(boards.get(schoolLevels).name,'JARDIN • PRIMARIO • SECUNDARIO')
-  function inFrame(s,board,aspect){
+  function inFrame(s,board,aspect,fov=aspect<1?63:54){
     const {x,z,w,a,name}=boards.get(board)
     assert.equal(name,'COLEGIO LA PROVIDENCIA')
-    const half=Math.tan((aspect<1?63:54)*Math.PI/360)*aspect
+    const half=Math.tan(fov*Math.PI/360)*aspect
     for(const u of [-w/2,w/2]){
       const dx=x+Math.cos(a)*u-s.x,dz=z-Math.sin(a)*u-s.z
       const reach=dx*Math.sin(s.yaw)-dz*Math.cos(s.yaw)
@@ -93,26 +95,57 @@ test('the slow arrival keeps the gate sign in frame, stops on the saved view and
     }
   }
   inFrame(atlasPoint(providenciaCorner,1.75,atlas).state,cornerName,16/9)
+  const idle={turn:0,lift:0,gas:0}
   for(const [aspect,fps] of [[16/9,30],[16/9,97],[390/844,60]]){
+    const view=atlasPoint(gate,1.75,atlas,aspect)
+    assert.ok(view.scout)
+    assert.equal(view.state.y,3.1)
+    assert.equal(view.state.speed,0)
+    inFrame(view.state,nameplate,aspect)
     const {scout,state:s}=atlasPoint(gate,'entrance',atlas,aspect)
-    assert.ok(scout)
+    assert.equal(scout,false)
     assert.equal(s.speed*3.6,5)
-    assert.equal(s.y,3.1)
+    assert.ok(s.y>0&&s.y<1)
+    const camera=new FlightView()
     for(let i=0;i<fps*4;i++){
+      camera.update(s,1/fps,!i,false)
+      assert.equal(camera.close,1)
+      const eye={...s,x:s.x-Math.sin(s.yaw)*entranceChase.distance,z:s.z+Math.cos(s.yaw)*entranceChase.distance}
+      assert.ok(eye.z>2211.7,'the camera stays on the street side of the opposite frontage')
       assert.equal(hit(s,k.solids),null)
       assert.ok(!trunkInView(s,trees))
-      inFrame(s,nameplate,aspect)
-      explore(s,1/fps,0,0,0,0,0,false)
+      inFrame(eye,nameplate,aspect,camera.fov(aspect<1,0,false))
+      pilot(s,idle,1/fps,false)
     }
-    const parked=atlasPoint(gate,1.75,atlas,aspect).state
-    assert.ok(Math.hypot(s.x-parked.x,s.z-parked.z)<1e-8)
+    const distance=Math.hypot(s.x-gate.x,s.z-gate.z)
+    assert.ok(distance>6&&distance<7)
     assert.equal(s.speed,0)
-    assert.equal(s.glide,undefined)
+    const stop={...s}
+    pilot(s,idle,.1,false)
+    assert.deepEqual([s.x,s.y,s.z],[stop.x,stop.y,stop.z])
+    pilot(s,{...idle,gas:1},.1,false)
+    assert.ok(s.speed>0&&s.z>stop.z)
   }
+})
+
+test('steering takes over the entrance flight immediately and the camera draws back on departure',()=>{
+  const gate=detailView('D10')
   const {state:s}=atlasPoint(gate,'entrance',atlas)
-  const {x,z}=s
-  explore(s,.1,1,0,0,0,0,false)
-  assert.deepEqual([s.x,s.z,s.speed,s.glide],[x,z,0,undefined])
+  const yaw=s.yaw
+  pilot(s,{turn:1,lift:0,gas:0},.1,false)
+  assert.ok(s.bank>0&&s.yaw>yaw)
+  const camera=new FlightView()
+  camera.update(s,.1,false,false)
+  assert.equal(camera.close,1)
+  s.y=9
+  camera.update(s,.1,false,false)
+  assert.ok(camera.close>0&&camera.close<1)
+  s.y=17
+  pilot(s,{turn:0,lift:0,gas:0},.1,false)
+  camera.update(s,.1,false,false)
+  assert.equal(camera.close,0)
+  assert.equal(s.entrance,undefined)
+  assert.equal(atlasPoint(gate,135,atlas).state.entrance,undefined)
 })
 
 test('both sides of Salta and the eight García del Río blocks use mapped frontage positions',()=>{

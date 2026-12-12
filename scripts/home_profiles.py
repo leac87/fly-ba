@@ -18,7 +18,7 @@ def register():
         import urllib.request
         url = ('https://cdn.buenosaires.gob.ar/datosabiertos/datasets/'
                'secretaria-de-desarrollo-urbano/areas-proteccion-historica/'
-               'areas-de-proteccion-historica.geojson')
+               'areas-proteccion-historica.geojson')
         with urllib.request.urlopen(url, timeout=120) as r:
             raw = r.read()
             json.loads(raw)

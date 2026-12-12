@@ -14,8 +14,8 @@ export const angleDelta = (a:number, b:number) => Math.atan2(Math.sin(b-a), Math
 export interface State {
   x:number; y:number; z:number; yaw:number; pitch:number; bank:number; speed:number; time:number
   runway?:'roll'|'taxi'|'climb'
-  // Initial speed (m/s) of a short first-person approach to a saved view.
-  glide?:number
+  // A short chase camera follows the plane until it clears the street.
+  entrance?:{x:number;z:number;glide?:number}
 }
 
 export function initial():State {
@@ -88,7 +88,32 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
   }
 }
 
+// Hold a level approach, then brake uniformly for the last second.
+// Position is measured back from the stop so it never drifts into the gate.
+function approachEntrance(s:State,dt:number){
+  const {x,z,glide}=s.entrance!
+  s.time+=dt
+  const left=Math.max(0,2.5-s.time)
+  s.speed=glide!*Math.min(1,left)
+  const distance=left>1?s.speed*(left-.5):s.speed*left*.5
+  s.x=x-Math.sin(s.yaw)*distance
+  s.z=z+Math.cos(s.yaw)*distance
+}
+
+export function startEntrance(s:State,x:number,z:number,yaw:number,kmh:number){
+  Object.assign(s,{y:.65,yaw,pitch:0,bank:0,time:0,entrance:{x,z,glide:kmh/3.6}})
+  approachEntrance(s,0)
+}
+
 export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
+  if(s.entrance){
+    const entry=s.entrance
+    if(entry.glide){
+      if(!returning&&!input.turn&&!input.lift&&!input.gas&&!input.boost)return approachEntrance(s,dt)
+      entry.glide=undefined
+    }
+    if(s.y>16||Math.hypot(s.x-entry.x,s.z-entry.z)>30)s.entrance=undefined
+  }
   let {turn,lift}=input
   if(returning){
     const home=Math.atan2(OFFICE.x/2-s.x,s.z-OFFICE.z/2)
