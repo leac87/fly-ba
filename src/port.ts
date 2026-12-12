@@ -32,7 +32,7 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
   }
   // Low deck, pedestrian strips and abutments over the connecting locks.
   for(const [x,z,a,width] of [[1435.3,-534.1,.062,17],[1468.45,228.23,.033,16],[1502.1,998.47,.048,17],[1530.55,1648.84,.04,17],[1691.05,2299.3,.868,14]]){
-    const {box,body}=frame(b,solids,x,z,a)
+    const {box,body,X,Z}=frame(b,solids,x,z,a)
     box(0,.739,0,43,1.137,width,steel)
     box(0,1.335,0,43,.129,width,'#5a5c5b')
     for(const s of both){
@@ -40,7 +40,13 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
       box(0,1.497,s*(width/2-1.024),43,.255,2.04,'#b8ad99')
       box(0,2.31,s*(width/2-.21),43,.119,.14,steel)
       for(let k=-21;k<=21;k+=3)box(k,1.987,s*(width/2-.21),.107,.776,.12,steel)
-      for(let j=0;j<8;j++)box(s*(21.5+(j+.5)*1.388),.691-j*.074,0,1.39,1.36-j*.148,width,'#686967')
+      const centre=s*27.05,grade=Math.atan2(1.213,11.1)
+      b.box(X(centre,0),.211,Z(centre,0),11.49,1.148,width,'#5e6060',a,0,-s*grade)
+      for(const side of both){
+        const edge=side*(width/2-1.024)
+        b.box(X(centre,edge),.895,Z(centre,edge),11.28,.231,2.04,'#b8ad99',a,0,-s*grade)
+        b.box(X(centre,edge*.372),.829,Z(centre,edge*.372),11.24,.034,.13,ivory,a,0,-s*grade)
+      }
     }
     body(0,0,43,width,1.58)
   }
