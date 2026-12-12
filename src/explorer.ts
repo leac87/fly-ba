@@ -1,6 +1,6 @@
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {airportViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -20,7 +20,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   // Keep the curated collection independent of transport searches.
   suggested.splice(4,0,airportViews[0].item)
   const rides=busViews.filter(v=>[3807303,2499200,14176475,19481773].includes(v.item.bus![0])).map(v=>v.item)
-  suggested.push(...rides)
+  const parks=carouselViews.filter(v=>['C36','C40','C55','C58'].includes(v.id)).map(v=>v.item)
+  suggested.push(...parks,...rides)
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
@@ -141,6 +142,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     items.forEach((p,i)=>{
+      if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
       if(!category&&!query&&i===suggested.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
@@ -151,7 +153,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.bus||p.airport||/^H\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.bus||p.airport||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
