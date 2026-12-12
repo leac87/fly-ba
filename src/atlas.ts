@@ -1,3 +1,4 @@
+import {rides} from './roundabouts.ts'
 import stopAdjustments from './bay-offsets.json' with {type:'json'}
 import curbs from './colectivo-views.json' with {type:'json'}
 import {railStops,type Railway} from './track.ts'
@@ -101,6 +102,11 @@ export const busViews=(curbs as Curb[]).map(([id,line,to,barrio,part,stop,x,z,u,
   const item:Destination={x,z,label:'Línea '+line+' · '+to,note:'Colectivo · '+barrio,yaw,
     bus:[id,part,stop],view:[u,v,yaw,-.015]}
   return {id:'BUS'+id,item,line,barrio:simplify(barrio),end:simplify(to)}
+})
+export const carouselViews=rides.map(({id,label,x,z,yaw,distance,aliases,barrio,tall,open})=>{
+  const item:Destination={label,note:id+' · '+barrio,x,z,yaw,
+    view:[x-distance*Math.sin(yaw),z+distance*Math.cos(yaw),yaw,tall?.185:open?-.036:.067]}
+  return {id,item,terms:simplify(label+' '+aliases+' '+barrio)}
 })
 const highwayStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
   ['Puente Alsina','Ezequiel Demonty · Nueva Pompeya','Puente Valentín Alsina Puente Ezequiel Demonty',-3523.7,6025,-2.99,-3504,5902,-2.975,0.182,1.88],
@@ -295,6 +301,15 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
+    const rideQuery=q.replace(/\b(?:calesitas?|carr?ou?s+el(?:es)?|carruseles|carousel|sortija)\b/g,' ').trim()
+    const looking=rideQuery!==q
+    const tokens=rideQuery.split(/ +/)
+    for(const {id,item,terms} of carouselViews){
+      if(id.toLowerCase()===q)return [item]
+      if((looking||q.length>3)&&tokens.every(w=>terms.includes(w)))
+        results.push([looking?-10:terms.includes(q)&&simplify(item.label).endsWith(q)?-.2:3.9,item])
+    }
+    if(looking&&results.length)return results.map(([,p])=>p)
     const line=q.match(/^(colectivos?|bus|bondi|linea)(?=\s|\d)\s*(\d{1,3})?\s*(.*)$/)
     if(line&&data.buses&&(line[2]||line[1]!=='linea'&&q.includes(' '))){
       const matches=busViews.filter(v=>(!line[2]||+line[2]===v.line)&&(!line[3]||v.barrio.includes(line[3])||v.end.includes(line[3])))
