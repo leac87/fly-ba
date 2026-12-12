@@ -106,6 +106,16 @@ const caches=new WeakMap<Service[],(x:number,z:number,dx:number,dz:number)=>bool
 export function trafficLane(routes:Service[]){
   if(caches.has(routes))return caches.get(routes)!
   const cells=new Map<number,number[]>()
+  const stops=new Map<number,number[]>()
+  for(const tr of network(routes))for(const {d} of tr.times.slice(1,-1)){
+    const {x,z,angle}=poseAt(tr,d)
+    for(let i=Math.floor((x-17)/56);i<=Math.floor((x+17)/56);i++)
+      for(let k=Math.floor((z-17)/56);k<=Math.floor((z+17)/56);k++){
+        const cell=i*2048+k
+        if(!stops.has(cell))stops.set(cell,[])
+        stops.get(cell)!.push(x,z,Math.sin(angle),Math.cos(angle))
+      }
+  }
   for(const route of routes)for(const [p] of route[5]){
     for(let j=2;j<p.length;j+=2){
       const x=p[j-2]/10,z=p[j-1]/10,u=p[j]/10,v=p[j+1]/10
@@ -119,7 +129,13 @@ export function trafficLane(routes:Service[]){
     }
   }
   const occupied=(x:number,z:number,dx:number,dz:number)=>{
-    const segments=cells.get(Math.floor(x/56)*2048+Math.floor(z/56))
+    const cell=Math.floor(x/56)*2048+Math.floor(z/56)
+    const bays=stops.get(cell)
+    if(bays)for(let j=0;j<bays.length;j+=4){
+      const a=x-bays[j],b=z-bays[j+1],s=bays[j+2],c=bays[j+3]
+      if(Math.abs(a*s+b*c)<14.9&&Math.abs(a*c-b*s)<6.97)return true
+    }
+    const segments=cells.get(cell)
     if(!segments)return false
     for(let j=0;j<segments.length;j+=4){
       const u=segments[j+2],v=segments[j+3],length=u*u+v*v||1
