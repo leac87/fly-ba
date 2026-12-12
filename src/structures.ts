@@ -1,6 +1,8 @@
 import * as T from 'three'
 import {riverside} from './dock-offices'
 import {boulevard} from './corridors'
+import {parkScenes,lakeScenes} from './park-scenes'
+import type {Area} from './atlas'
 import {casa,colon,eastPortico} from './civic-detail'
 import {economics,providencia,uade} from './campus-landmarks'
 import {claretianos,interchange,plazaConstitucion} from './constitucion'
@@ -88,10 +90,10 @@ function release(group:T.Group){
     }
   })
 }
-export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation){
+export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:Area[]=[]){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
   list.push({x:1492.35,z:-477.48,draw:riverside})
-  list.push(...boulevard)
+  list.push(...boulevard,...parkScenes,...lakeScenes(areas))
   list.push({x:1009,z:546,draw:casa,closeOnly:true},{x:-1006,z:623,draw:eastPortico,closeOnly:true},
     {x:-72,z:-301,draw:colon,closeOnly:true})
   list.push({x:-532,z:2229,draw:providencia},{x:-86,z:1478,draw:uade},{x:-1450,z:-502,draw:economics},

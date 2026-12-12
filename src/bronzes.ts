@@ -35,7 +35,7 @@ export function cast(kit:StructureKit,x:number,z:number,a:number,y:number,s:numb
   return {volume,bar,span,curve}
 }
 
-function mounted(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:number,a:number,y:number,s:number){
+export function mounted(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:number,a:number,y:number,s:number){
   const mayo=plaza==='mayo',rear=plaza==='retiro',walk=plaza==='alvear',cape=plaza==='italia'
   const {volume:o,bar,span,curve}=cast(kit,x,z,a,y,s)
   const tilt=rear?.681:mayo?.324:walk?-.025:.041

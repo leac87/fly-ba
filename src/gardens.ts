@@ -1,6 +1,7 @@
 import inventory from './gardens.json' with {type:'json'}
 import {eachSpan,lantern,local} from './park-kit.ts'
 import {parkArt,walls} from './park-art.ts'
+import {saavedra} from './park-scenes.ts'
 import {plazaDorrego} from './dorrego.ts'
 import {face} from './masonry.ts'
 import type {StructureKit} from './towers.ts'
@@ -486,7 +487,8 @@ export function garden(i:number,kit:StructureKit,near:boolean){
   promenade(kit,near,data,height,id)
   picnic(kit,data,near,height)
   for(const [x,z,r] of data.fountains)basin(kit,x,z,r,near,height)
-  if(id!=='L38'&&id!=='L47')for(const p of data.art)statuary(kit,p,near)
+  if(id==='L25')saavedra(kit,near)
+  else if(id!=='L38'&&id!=='L47')for(const p of data.art)statuary(kit,p,near)
   for(const p of data.canopies)greenhouse(kit,near,p)
   for(const [high,p] of data.bridges)crossing(kit,p,high,id==='L20',near)
   for(const p of data.play)playArea(kit,p,near)

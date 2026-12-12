@@ -160,7 +160,7 @@ if(plane){
 }
 const airfield=airport(common,solids)
 const parks=calesitas(common,solids)
-const update=structures(common,solids,B.cuts),sport=stadiums(common,solids)
+const update=structures(common,solids,B.cuts,atlas.areas),sport=stadiums(common,solids)
 plaza(common,B)
 landmarksAndScreens(common,B,solids,atlas)
 heritage(common,B,solids)

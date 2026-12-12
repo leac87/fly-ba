@@ -124,7 +124,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const animateCity=landmarksAndScreens(city,batch,solids,data)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
-  const buildings=structures(city,solids,batch.cuts)
+  const buildings=structures(city,solids,batch.cuts,data.areas)
   heritage(city,batch,solids)
   belgrano(city,solids,batch)
   const survey=surveyMeshes(city,reliefs,renderer)
