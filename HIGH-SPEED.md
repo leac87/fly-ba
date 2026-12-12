@@ -28,6 +28,10 @@ Across all runs, the main-thread scenery update took over 5 ms on **401 frames b
 
 Headless Chrome used an Intel Iris Xe via Direct3D 11 with vertical sync. The table is in execution order. The 1920 × 1080 viewport was unchanged for the previous build. The updated build started at 1920 × 1080 and used the adaptive 1490 × 838 3D viewport for 889–890 frames per run. These are end-user settings. Background GPU activity and free memory varied substantially. The previous version won the first pair for FPS and hitch duration. Repeating the route helped expose this variation. The source snapshots kept the same neighborhood edits and all aircraft positions matched exactly. The later change to rest unfocused launch screens was outside these measurements.
 
+### Fixed resolution check
+
+In a separate pair with 1920 × 1080 throughout both flights, the updated version reduced frames over 50 ms from **203 to 42** and excess delay from **2877 to 1059 ms**. Average FPS rose from **23.97 to 27.37**. The 99th percentile fell from 90.8 to 70.1 ms. Missing samples ahead fell from 77 to zero. The worst frame still grew from 191 to 271 ms, and worst steering input to draw went from 58 to 65 ms. This check separates the engine changes from the automatic viewport reduction.
+
 ## 9.9 km streaming stress test
 
 | Run | FPS | Excess delay (ms) | Frames >50 ms | Frames >100 ms | Missing beneath | Missing ahead | Worst steering to draw (ms) |
