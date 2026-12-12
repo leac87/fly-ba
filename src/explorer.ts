@@ -1,5 +1,6 @@
 import {atlasPoint, type Launch} from './navigation'
 import {directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
 import type {State} from './flight'
@@ -13,6 +14,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const list=directory(data)
   let doors:Promise<void>|undefined
   const suggested=[...list.special,...highlights]
+  const catalog=destinations(suggested)
+  let category='',points=suggested
+  const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
   let choice:Destination=suggested[0],height=135,loading=false
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
@@ -75,7 +79,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     c.save();c.translate(sx(plane.x),sz(plane.z));c.rotate(plane.yaw)
     c.fillStyle='#ecf8ff';c.beginPath();c.moveTo(0,-12);c.lineTo(8,9);c.lineTo(0,6);c.lineTo(-8,9);c.closePath();c.fill()
     c.restore()
-    for(const p of suggested){
+    for(const p of points){
       c.fillStyle='#f9f5dc';c.beginPath();c.arc(sx(p.x),sz(p.z),2.9,0,2*Math.PI);c.fill()
     }
     const a=sx(choice.x),b=sz(choice.z)
@@ -102,15 +106,19 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function listResults(){
     const query=search.value.trim()
-    const items:Destination[]=(query?[...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...list.barrios])
+    const matches=matchSites(catalog,query,category)
+    points=category?matches:query?matches:suggested
+    const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...list.barrios]
+    filters.forEach(btn=>btn.setAttribute('aria-pressed',String(category===btn.dataset.collection)))
     results.replaceChildren()
     function heading(text:string){
       const h=document.createElement('h3');h.textContent=text;results.append(h)
     }
-    heading(!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    heading(category?collections[category]+' · '+items.length:!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     items.forEach((p,i)=>{
-      if(!query&&i===suggested.length)heading('All 48 barrios')
+      if(!category&&!query&&i===suggested.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
       if(seen.some(s=>simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
         !(s.note.startsWith('Línea ')&&s.note!==p.note)))return
@@ -130,7 +138,13 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(button)
     })
     results.scrollTop=0
+    paint()
   }
+  filters.forEach(btn=>btn.onclick=()=>{
+    category=btn.dataset.collection!
+    search.value='';listResults();fit()
+    if(category&&points.length)select(points[0],false)
+  })
   search.oninput=listResults
   search.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}
@@ -154,7 +168,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const {ox,oz}=layout()
     const u=x+(e.clientX-ox)/zoom,v=z+(e.clientY-oz)/zoom
     if(cityDistance(data,u,v)>100)return
-    const point=suggested.find(p=>Math.hypot(p.x-u,p.z-v)<Math.min(140,10/zoom))
+    const dist=(p:Destination)=>Math.hypot(p.x-u,p.z-v)
+    const point=points.filter(p=>dist(p)<Math.min(140,10/zoom)).sort((a,b)=>dist(a)-dist(b))[0]
     select(point||{x:u,z:v,label:districtAt(data,u,v)?.[0]||'Buenos Aires',note:'Map location'},false)
   }
   el('mapPlus').onclick=()=>zoomBy(1.7)
@@ -189,7 +204,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
-    search.value='';listResults()
+    category='';search.value='';listResults()
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()
