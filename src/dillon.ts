@@ -1,3 +1,4 @@
+import {BufferGeometry,Float32BufferAttribute} from 'three'
 import type {Batch} from './shapes'
 import type {Atlas} from './atlas'
 import type {Solid} from './flight'
@@ -14,6 +15,12 @@ const X=(u:number,v:number)=>-6933.5+c*u+s*v
 const Z=(u:number,v:number)=>848.75-s*u+c*v
 const stone='#e1dac9',milk='#f0eadd',sand='#cfc4b1',base='#bcb3a1',iron='#26302e',wood='#71452d'
 const roof='#a54e34',tile='#bf6541',glass='#384b51',dark='#272d31',brass='#b19154'
+const pediment=new BufferGeometry()
+pediment.setAttribute('position',new Float32BufferAttribute([
+  -.5,0,.5, .5,0,.5, 0,1,.5,
+  .5,0,-.5, -.5,0,-.5, 0,1,-.5
+],3))
+pediment.computeVertexNormals()
 function frame(b:Batch){
   return (u:number,y:number,v:number,w:number,h:number,d:number,tone:string,rz=0,rx=0,ry=0)=>
     b.box(X(u,v),y,Z(u,v),w,h,d,tone,a+ry,rx,rz)
@@ -35,10 +42,7 @@ export function dillon(b:Batch,atlas:Atlas,solids:Solid[]){
       else box(u,eave+rise*.5,v+side*d*.25,w+.342,.294,length+.41,roof,0,side*tilt)
     }
     box(u,eave+rise+.107,v,across?.416:w+.51,.268,across?d+.51:.416,'#ce7451')
-    for(let k=1;k<=8;k++){
-      const q=k/8
-      box(u,eave+rise*(q-.5/8)-.18,v,across?w*(1-q+.028):w,rise/8+.01,across?d:d*(1-q+.028),stone)
-    }
+    b.add(pediment,X(u,v),eave,Z(u,v),span,rise,across?d:w,stone,across?a:a+Math.PI/2)
     solids.push({x:X(u,v),z:Z(u,v),w,d,h:eave+rise,minY:eave-.2,foundation,rotation:a})
   }
   gable(-19.2,-19.95,27.48,16,11.97,2.95)
