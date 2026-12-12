@@ -4,7 +4,7 @@ import type {Segment} from './ground'
 import {cabildoCrossing} from './belgrano'
 import type {State} from './flight'
 import {SIZE,key} from './atlas'
-import { Batch, paint, panel, random } from './shapes'
+import { Batch, random } from './shapes'
 import { BLOCK } from './flight'
 const pi=Math.PI
 const stripe='#f3efdb', charcoal='#4e5860', cream='#e2d6bc'
