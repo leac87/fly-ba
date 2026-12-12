@@ -18,7 +18,9 @@ for(const [id,before,category,name,address,u,v,rotation,width] of [
   data.places[id]=[Math.round(x),Math.round(z),category,name,address,p[5],Math.round(4*x),Math.round(4*z),rotation,width]
   f.splice(0,4,...data.places[id].slice(6,10))
   if(id===11485)f[7]=843
-  delete data.hints[id]
+  // Keep the cross-street aliases for searches in either street's name.
+  if(id===15577)data.hints[id]=[843,0,875]
+  if(id===11485)data.hints[id]=[875,0,663]
 }
 if(process.argv.includes('--apply')){
   writeFileSync(base+'/0_0.bin.diagonal',gzipSync(JSON.stringify(tile),{level:6}))
