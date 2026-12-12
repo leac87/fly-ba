@@ -34,7 +34,7 @@ const builtBright=new T.MeshBasicMaterial()
 const temp=new T.Object3D()
 const colors=new Map<string,T.Color>()
 function tint(color:T.ColorRepresentation){
-  if(typeof color!=='string')return typeof color==='number'?new T.Color(color):color
+  if(typeof color!=='string')return color instanceof T.Color?color:new T.Color(color)
   let value=colors.get(color)
   if(!value){
     value=new T.Color(color)

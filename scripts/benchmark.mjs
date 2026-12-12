@@ -32,7 +32,7 @@ function measure({frames,step,profile,warm,shots}){
   const post=(data)=>fetch('/results',{method:'POST',body:JSON.stringify(data)})
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
-  console.error=(...args)=>post({error:args.join(' ')})
+  console.error=(...args)=>post({error:args.map(a=>a?.stack??a).join(' ')})
   const times=[],draws=[],uploads=[]
   let n=-warm-1,last,mark,row,info
   window.bench={
