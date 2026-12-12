@@ -7,7 +7,7 @@ type Driver={
   laneX:number;laneZ:number;time:number;side:number;warned:boolean
   x:number;y:number;z:number;angle:number;hold:boolean;speed:number
   halfWidth:number;halfLength:number;truck:boolean;distance:number
-  wreckUntil:number;twist:number;lastHit:number
+  wreckUntil:number;twist:number;lastHit:number;behind?:Driver
 }
 
 // Minimum separating displacement for two oriented rectangles, including
@@ -42,6 +42,7 @@ export class LandingTraffic {
   private nearby:Driver[]=[]
   private settled=0
   readonly impacts:Impact[]=[]
+  get vehicles(){return this.nearby}
 
   begin(s:State,time:number,scout:boolean){
     this.nearest=undefined
@@ -88,7 +89,7 @@ export class LandingTraffic {
     const forward=Math.cos(angle+s.yaw),crossing=Math.sin(angle+s.yaw)
     const closing=s.speed+speed*forward
     const along=closing<0?-ahead:ahead
-    const reach=clamp(Math.abs(closing)*2.2+12,29,130)
+    const reach=clamp(Math.abs(closing)*2.2+12,s.speed<4?72:29,130)
     const danger=gap>=-3&&gap<this.ceiling&&along>=-16&&along<reach&&Math.abs(across)<19
     if(!d&&!danger)return
     if(!d){
@@ -100,9 +101,13 @@ export class LandingTraffic {
     }
     const dt=this.time-d.time
     const dx=d.x-d.laneX,dz=d.z-d.laneZ
-    const wreck=this.time<d.wreckUntil
-    let target=0,hold=wreck
     d.distance=Math.hypot(u,v)
+    const local=d.distance<74&&gap>=-3&&gap<this.ceiling
+    const wreck=local&&this.time<d.wreckUntil
+    const front=d.behind
+    if(front&&(!local||!front.hold||this.time-front.time>.2||
+      Math.hypot(front.x-d.x,front.z-d.z)>front.halfLength+d.halfLength+2))d.behind=undefined
+    let target=0,hold=wreck||!!d.behind
     if(danger){
       // Choose the exit from the actual position. A lane can curve across
       // the centreline while the driver is still clearing the first wing.
@@ -129,7 +134,7 @@ export class LandingTraffic {
         this.nearest={driver:d,distance:d.distance,pan:clamp(sideNow/12,-1,1),truck}
       }
     }
-    if(!wreck){
+    if(!wreck&&!d.behind){
       const rate=target?6:2.6
       const ox=approach(dx,target*this.cos,rate,dt),oz=approach(dz,target*this.sin,rate,dt)
       const drift=(ox-dx)*Math.cos(angle)-(oz-dz)*Math.sin(angle)
@@ -137,14 +142,14 @@ export class LandingTraffic {
       d.angle=angle+d.twist+(dt?clamp(Math.atan2(drift,speed*dt),-.39,.39):0)
       d.x=x+ox;d.z=z+oz
     }
-    d.speed=d.hold?0:speed
+    d.speed=dt>0?Math.min(speed,Math.hypot(x-d.laneX,z-d.laneZ)/dt):0
     d.hold=hold;d.y=y;d.laneX=x;d.laneZ=z;d.time=this.time
     this.clearPlane(d)
     if(!danger&&!wreck&&Math.abs(d.x-x)+Math.abs(d.z-z)<.02){
       this.drivers.delete(car)
       return
     }
-    if(d.distance<74&&gap>=-3&&gap<this.ceiling)this.nearby.push(d)
+    if(local)this.nearby.push(d)
     return d
   }
 
@@ -163,17 +168,19 @@ export class LandingTraffic {
           const closing=b.speed*(nx*Math.sin(b.angle)+nz*Math.cos(b.angle))-
             a.speed*(nx*Math.sin(a.angle)+nz*Math.cos(a.angle))
           if(this.time-a.lastHit>.45&&this.time-b.lastHit>.12&&
-              (closing>2.8||(!a.hold||!b.hold)&&Math.max(a.speed,b.speed)>5)){
+              (closing>2.8||Math.max(a.speed,b.speed)>5)){
             const strength=clamp((Math.max(closing,0)+Math.max(a.speed,b.speed)*.45)/15,.32,1)
             const twist=(nx*Math.cos(a.angle)-nz*Math.sin(a.angle)<0?-1:1)*strength*.46
             a.twist=twist;b.twist=-twist*.61
             a.angle+=a.twist;b.angle+=b.twist
+            this.clearPlane(b)
             a.lastHit=b.lastHit=this.time
             a.wreckUntil=b.wreckUntil=this.time+2.4+strength*2
             b.hold=true
             this.impacts.push({x:(a.x+b.x)/2,y:a.y+.75,z:(a.z+b.z)/2,time:this.time,strength})
           }
           a.hold=true
+          if(b.hold&&(b.x-a.x)*Math.sin(a.angle)+(b.z-a.z)*Math.cos(a.angle)>1)a.behind=b
           a.x+=nx*(depth+.04);a.z+=nz*(depth+.04)
           this.clearPlane(a)
           moved=true
