@@ -63,7 +63,7 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,140 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,129 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
@@ -71,7 +71,7 @@ There are 434,168 parcel frontage records. The residential layer uses the housin
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. Most schools use one of several generated gate designs.
 
-The directory also recognizes combinations like **Havanna Belgrano**. A result labeled **Near** has a nearby street, crossing or surveyed parcel for orientation. **Map only** indicates a location without a matched frontage. The street archive refers to a parcel that may contain several shops. Business door numbers can differ from the parcel record. We use a stated number when it matches the street and block and withhold conflicting numbers. A recent shop may be missing or may have replaced a business listed here. The game uses 25 custom shop sign styles and additional generic treatments. The mapped attraction category is excluded from retail signs. Public entrances such as museums, libraries, clinics and places of worship have separate plaque and doorway designs. The façades, typography and signboards are illustrations, and no affiliation with the businesses is implied.
+The directory also recognizes combinations like **Havanna Belgrano**. A result labeled **Near** has a nearby street, crossing or surveyed parcel for orientation. **Map only** indicates a location without a matched frontage. The street archive refers to a parcel that may contain several shops. Business door numbers can differ from the parcel record. We use a stated number when it matches the street and block and withhold conflicting numbers. A recent shop may be missing or may have replaced a business listed here. The game uses 55 custom shop and service station sign styles and additional generic treatments. The mapped attraction category is excluded from retail signs. Public entrances such as museums, libraries, clinics and places of worship have separate plaque and doorway designs. The façades, typography and signboards are illustrations, and no affiliation with the businesses is implied.
 
 You can search for Subte, Metrobus and train stations. For example, search for **Subte Acoyte**, **Tren Flores** or **Estación Devoto**. Transit scenery includes 374 Subte entrances across 90 station and line combinations, plus 40 commuter rail stations on seven lines. The illustrations use [station access points](https://data.buenosaires.gob.ar/dataset/bocas-subte), [bus stop routes](https://data.buenosaires.gob.ar/dataset/colectivos-paradas), [street furniture](https://data.buenosaires.gob.ar/dataset/mobiliario-urbano) and [signal locations](https://data.buenosaires.gob.ar/dataset/semaforos). Some furniture is shifted to fit the modeled pavement. Some records are omitted where they overlap. Train positions follow selected OpenStreetMap routes with illustrative timings, vehicles, platform designs, elevations and slopes.
 
@@ -93,6 +93,7 @@ Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient
 pnpm install
 pnpm dev
 pnpm run audit:detail
+pnpm run audit:signs
 pnpm test
 pnpm run audit:views
 pnpm build
@@ -101,7 +102,17 @@ pnpm preview
 
 The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
 
-For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. It uses the scene meshes and a software rasterizer. The output omits flight camera motion, distant backdrop, animated traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
+For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. It uses the scene meshes and a software rasterizer. The output omits flight camera motion, distant backdrop, animated traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
+
+## Street details
+
+[Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
+
+The 42,619 placement records produce 42,424 named signs in the regular street layer. The two remaining municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist window types plus separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
+
+Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/el-ucraniano-que-puso-heavy-metal-en-su-kiosco-de-buenos-aires-y-construyo-un-icono-de-la-ciudad_188051), [Ugi’s](https://www.vice.com/en/article/an-argentinian-pizza-chain-thrives-by-degrading-its-customers-and-itself-on-the-internet/), [Le Blé](https://www.tripadvisor.in/Restaurant_Review-g312741-d8665248-Reviews-Le_Ble-Buenos_Aires_Capital_Federal_District.html), [SportClub](https://puntoclick.com.ar/empresa/sportclub-colegiales) and [Banco Credicoop](https://www.cronista.com/informacion-gral/banco-credicoop-lanza-lineas-de-credito-para-proyectos-de-eficiencia-energetica/). The lettering is drawn by the game. A chain design is shared across its locations. These references do not establish the current appearance of every branch.
+
+The [cadastral parcels](https://data.buenosaires.gob.ar/dataset/parcelas) and the land-use survey constrain 225 service forecourts. There are 189 linked directory records, including 22 with no station brand, plus 36 survey-only sites. The canopy dimensions, pump lanes, graphics and shop placement are estimates. The local detail layer opens 370 low building sections that would seal off the canopies. Distant tiles retain the original survey massing.
 
 ## Rebuilding the survey
 
@@ -139,10 +150,14 @@ python scripts/gardenways.py
 python scripts/gardens.py
 python scripts/approaches.py
 python scripts/canopy.py --apply
+python scripts/forecourts.py
+node --experimental-strip-types scripts/join-fronts.mjs
+node --experimental-strip-types scripts/check-views.mjs --trim
 python scripts/relief.py
 node --experimental-strip-types scripts/detail-audit.mjs
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
+pnpm run audit:signs
 pnpm run audit:views
 pnpm test
 pnpm build
