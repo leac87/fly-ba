@@ -47,7 +47,7 @@ export function railStops(routes:Railway[]){
 export function trainCycle(r:Railway){
   const end=r.path.at(-4)!
   const calls=[...r.stations.map(s=>s[1]).filter(d=>d>132&&d<end-140),end]
-  const legs=[]
+  const legs:{start:number;from:number;to:number;accel:number;speed:number;ramp:number;run:number}[]=[]
   let from=0,duration=0
   for(const to of calls){
     const distance=to-from,accel=.85
