@@ -1,7 +1,8 @@
 import * as T from 'three'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {simplify} from './atlas'
+import {simplify,title,sector} from './atlas'
+import type {Segment} from './ground'
 import {arches} from './signage'
 
 export function customZone(x:number,z:number){
@@ -34,7 +35,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-type Sign={x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean}
+type Sign={x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -60,7 +61,12 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.school){
+        if(s.street){
+          c.fillStyle='#eef3f0';c.font='bold 31px Arial';c.textAlign='left'
+          c.fillText(s.name,12,24,world-24)
+          c.font='bold 16px Arial';c.fillText(s.subtitle||'',13,49,world-36)
+          c.fillStyle='#edc041';c.fillRect(world-18,40,6,15)
+        }else if(s.school){
           c.strokeStyle=s.ink;c.lineWidth=1.4;c.strokeRect(9,7,world-18,50)
           const long=s.name.length>world/17
           const chunks=s.name.split(' ')
@@ -113,8 +119,23 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
   }
 }
 
-export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas){
+export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
   const signs:Sign[]=[]
+  for(const r of roads){
+    if(!r.post||sector(...r.post)!==cell)continue
+    const [x,z]=r.post
+    if(customZone(x,z))continue
+    const name=title(atlas.names[r.id])
+    const subtitle=[r.number,r.endNumber].filter(n=>n>0).join('  —  ')
+    const theta=Math.atan2(-r.dz,r.dx)
+    const width=Math.min(2.53,Math.max(1.48,.12*name.length))
+    const y=r.type===2?3.35:2.79
+    b.column(x,y/2+.18,z,.047,y+.36,'#4e5658')
+    b.box(x,y,z,width,.428,.089,'#202c36',theta)
+    for(const a of [theta,theta+Math.PI]){
+      signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
+    }
+  }
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp] of rows){
     const x=x4/4,z=z4/4
     if(customZone(x,z)||smp==='2-033-005')continue
@@ -254,10 +275,6 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas){
         }
       }
       if(door>0&&w>2.9)sign(left+entry*.5+.17,1.9,.34,.47,.24,String(door),'#263548','#faf4e4')
-    }
-    if(corner&&road>=0&&w>=3.4){
-      block(0,Math.max(h+.45,4),.38,3.16,.6,.16,dark)
-      sign(0,Math.max(h+.45,4),.478,3.13,.56,atlas.names[road],'#26343d','#fffcea')
     }
   }
   panels(parent,signs)
