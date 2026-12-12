@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {grounds} from './sites'
+import {inGround} from './stadium'
 import {Batch,random} from './shapes'
 import {overview} from './overview'
 import {avenueFront} from './avenues'
@@ -27,7 +29,11 @@ function dispose(g:T.Group){
 }
 export function skipBuilding(x:number,z:number,data:Atlas){
   if(hasCustomFront(x,z)||x>686&&x<705&&z>580&&z<613)return true
-  for(const [,cx,cz,angle,area] of data.grounds){
+  for(const site of grounds){
+    if(Math.abs(site.x-x)<144&&Math.abs(site.z-z)<144&&inGround(site,x,z))return true
+  }
+  for(const [name,cx,cz,angle,area] of data.grounds){
+    if(name!=='Estadio Ciudad de Vicente López')continue
     if(Math.abs(x-cx)>155||Math.abs(z-cz)>155)continue
     const d=x-cx,v=z-cz,c=Math.cos(angle),s=Math.sin(angle)
     const rx=area>38000?104:area>22000?76:65
