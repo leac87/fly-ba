@@ -17,7 +17,6 @@ const fabric=new T.CylinderGeometry(.035,1,1,2,1,true,-tau/48,tau/24)
 const canvas=new T.MeshLambertMaterial({side:T.DoubleSide})
 const ring=new T.TorusGeometry(1,.103,6,16)
 const disk=new T.CylinderGeometry(1,1,1,12)
-const skew=new T.CylinderGeometry(.58,1,1,10)
 const sin=Math.sin,cos=Math.cos
 
 // One local frame per mount. The ride moves along +X at the front of the deck.
@@ -150,9 +149,9 @@ function silhouette(parent:T.Group,p:Ride){
   const stripe=quiet?['#80574d','#ccb294','#708b89','#b49270']:palettes[p.scheme]
   const b=new Batch(),main=stripe[0],roof=r+(style==='pavilion'?.57:.18)
   const drum=(radius:number,y:number,height:number,color:string)=>b.add(deck,0,y,0,radius,height,radius,color)
-  drum(r+.77,.128,.227,'#b59f88')
-  drum(r+.72,.24,.044,'#d4bda5')
-  drum(r,.368,.237,quiet?'#916959':main)
+  drum(r+.77,.176,.337,'#b59f88')
+  drum(r+.72,.346,.044,'#d4bda5')
+  drum(r,.409,.192,quiet?'#916959':main)
   drum(r,.485,.08,quiet?'#755549':p.id==='C55'?red:'#a96940')
   drum(.285,h/2,h,brass)
   if(tall){
@@ -193,12 +192,12 @@ function perimeter(b:Batch,p:Ride){
     if(!quiet&&(i===0||i===n-1))continue
     for(const y of [.419,top])b.box(sin(a)*R*cos(step/2),y,cos(a)*R*cos(step/2),length+.03,.052,.052,color,a)
     baluster(a-step/2,top+.1,.041)
-    if(i===n-2)baluster(a+step/2,top+.1,.041)
+    if(i===n-2&&!quiet)baluster(a+step/2,top+.1,.041)
     for(let j=1;j<7;j++)baluster(a+step*(j/7-.5),top,.016)
     if(!quiet)b.oval(sin(a-step/2)*R,top+.112,cos(a-step/2)*R,.057,.063,.057,gold)
   }
   if(quiet)return
-  b.box(-sin(yaw)*(R+.21),.19,cos(yaw)*(R+.21),length*1.75,.136,.68,'#b4a48c',-yaw)
+  b.box(-sin(yaw)*(R+.21),.248,cos(yaw)*(R+.21),length*1.75,.219,.68,'#b4a48c',-yaw)
   const a=step-yaw,x=sin(a)*(R-.128),z=cos(a)*(R-.128)
   b.column(x,.953,z,.033,1.42,brass)
   b.oval(x,1.625,z,.068,.125,.069,red)
@@ -215,7 +214,7 @@ function perimeter(b:Batch,p:Ride){
 
 let ticket:T.CanvasTexture|undefined
 function kiosk(parent:T.Group,b:Batch,p:Ride,trim:string){
-  if(p.quiet||p.open||['C17','C20','C23','C31','C34','C45','C52','C59'].includes(p.id))return
+  if(p.quiet||p.open||['C06','C08','C17','C20','C23','C31','C34','C45','C52','C59'].includes(p.id))return
   const a=1.18-p.yaw,x=sin(a)*(p.r+2),z=cos(a)*(p.r+2),rot=-p.yaw-.42
   const part=(dx:number,y:number,dz:number,w:number,h:number,l:number,color:string)=>{
     b.box(x+dx*cos(rot)+dz*sin(rot),y,z-dx*sin(rot)+dz*cos(rot),w,h,l,color,rot)
@@ -309,7 +308,7 @@ function machinery(b:Batch,p:Ride,trim:string){
   }
   for(let i=0;i<40;i++){
     const a=tau*i/40,d=r+.007
-    b.oval(sin(a)*d,.379,cos(a)*d,.091,.053,.027,quiet?'#b19374':ivory,a)
+    b.oval(sin(a)*d,.422,cos(a)*d,.091,.04,.027,quiet?'#b19374':ivory,a)
   }
 }
 
