@@ -60,14 +60,28 @@ function paving(){
   stones.wrapS=stones.wrapT=T.RepeatWrapping
   stones.anisotropy=4
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
+  const poolClock={value:0}
+  mat.onBeforeRender=()=>{poolClock.value=performance.now()*.001}
   mat.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float finish; varying float surface;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nsurface=finish;')
     shader.uniforms.pavingBlocks={value:stones}
-    shader.fragmentShader='uniform sampler2D pavingBlocks; varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+    shader.uniforms.poolClock=poolClock
+    shader.fragmentShader='uniform float poolClock; uniform sampler2D pavingBlocks; varying float surface;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
       vec3 grain = texture2D(map,vMapUv).rgb;
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      if(surface>2.5){
+      if(surface>5.5){
+        // Two waves riding over a tiled floor. Fade the fine bright
+        // crests before they turn into flicker at cruising altitude.
+        vec2 uv=vMapUv*6.4;
+        float t=poolClock;
+        vec2 ripple=sin(uv*vec2(6.1,8.3)+uv.yx*2.4+vec2(t,-t)*1.2);
+        vec2 crossWave=cos(uv*vec2(11.3,7.7)-uv.yx*6.4+1.3*ripple.yx+vec2(-t,t)*.74);
+        float web=1.-smoothstep(.03,.29,abs(.5*ripple.x+.6*crossWave.y+.37*crossWave.x));
+        float fade=1.-smoothstep(36.,186.,length(vViewPosition));
+        texel=.747+grain.b*.023+fade*(.19*web+.043*crossWave.x+.037*ripple.y-.032);
+        diffuseColor.rgb+=vec3(.021,.037,.038)*max(0.,1.-normalize(vViewPosition).y);
+      }else if(surface>2.5){
         vec3 paving = texture2D(pavingBlocks,vMapUv).rgb;
         texel=surface<3.5?paving.r:surface<4.5?paving.g:paving.b;
       }
@@ -310,11 +324,25 @@ export function terrain(group:T.Group,data:Atlas){
     if(Math.abs(x)<65&&Math.abs(z)<1170)continue
     sheet(x,z).polygon(p,.185,'#90ae5a')
   }
+  for(const rows of Object.values(data.courtFloors||{}))for(const [type,...ring] of rows){
+    if(type===4)continue
+    sheet(ring[0]/4,ring[1]/4).polygon(ring,type===3?.245:.191,
+      ['#cfc1a8','#bc856d','#887d71','#82a059'][type],.25,type===3?2:1)
+  }
+  const terraces=new Sheet()
   for(const [idx,[kind,sport,,...p]] of data.areas.entries()){
     if(basins.has(idx))continue
     const x=p[0]/2,z=p[1]/2
     if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
     const s=sheet(x,z)
+    const plan=data.basins?.[idx]
+    if(plan){
+      const [height,u,v,...ring]=plan
+      const foundation=height?(data.elevation?.height(u/8,v/8)??0):0
+      const target=height?terraces:s
+      target.polygon(ring,.381+height*.25+foundation,['#3eb6c8','#47bdc6','#49b5ce'][idx%3],.25,6)
+      continue
+    }
     const tone=kind==='water'?'#4e8997':kind==='swimming_pool'?'#4cbec7':kind==='wood'?'#729957':kind==='track'?'#c38167':sport==='tennis'?'#ba7652':sport==='basketball'?'#b38661':'#679755'
     s.polygon(p,kind==='water'?.337:kind==='pitch'?.329:.216,tone)
     if(kind==='pitch'){
@@ -390,6 +418,11 @@ export function terrain(group:T.Group,data:Atlas){
   }
   spans.mount(group,true,true,960,320)
   const mat=pavementMaterial??=paving()
+  if(terraces.points.length){
+    const mesh=terraces.mesh(mat)
+    mesh.userData.founded=true
+    group.add(mesh)
+  }
   const foundations=new Set([base,...backing.values()])
   for(const surface of [...foundations,...sheets.values()]){
     const floor=foundations.has(surface)

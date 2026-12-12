@@ -341,7 +341,11 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   stations(b,atlas,cell,solids)
   const shell=prepared.get(tile)??(yield* buildingSteps(tile,atlas,seed,cell))
   prepared.delete(tile)
-  for(const o of shell.solids)solids.push(o)
+  const pools=basins(atlas,cell)
+  for(const o of shell.solids){
+    if(pools?.some(([h,u,v])=>h===o.h*4&&u===o.x*8&&v===o.z*8))o.terrace=true
+    solids.push(o)
+  }
   if(shell.hasHall)pediment(g)
   for(const [x,y,z,w,h,style,a,foundation] of shell.panels){
     b.foundation=foundation
@@ -430,7 +434,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       }
     }
     if(o.courts)innerTrim(b,o)
-    if(w*d>68&&h>=4.2)roofEquipment(o.roof?undefined:b,p,h,x,z,kind,rng,false,o.courts)
+    if(w*d>68&&h>=4.2)roofEquipment(o.roof||o.terrace?undefined:b,p,h,x,z,kind,rng,false,o.courts)
   }
   b.foundation=undefined
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
@@ -479,7 +483,7 @@ function* flightDetails(solids:Solid[],seed:number){
     b.foundation=o.foundation
     const kind=elevation?.kind??0
     if(o.courts)innerTrim(b,o,true)
-    if(w*d>68)roofEquipment(b,p,h,x,z,kind,rng,true,o.courts)
+    if(w*d>68)roofEquipment(o.terrace?undefined:b,p,h,x,z,kind,rng,true,o.courts)
     for(let i=2;i<p.length;i+=2){
       const j=i+2<p.length?i+2:2
       const dx=(p[j]-p[i])*.5,dz=(p[j+1]-p[i+1])*.5
