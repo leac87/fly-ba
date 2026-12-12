@@ -1,3 +1,5 @@
+import type {Front} from './atlas'
+
 // Curated crosswalk from public venue IDs to the city's cultural registry.
 // Treatments describe the art direction. Multiple names can share a palette.
 export type FinishBar='cedar'|'green'|'wine'|'ebony'|'ivory'|'pink'|'azure'|'violet'|'yellow'
@@ -82,8 +84,40 @@ export const cafes:Bar[]=[
 export const notable=new Map(cafes.map(bar=>[bar[0],bar]))
 // Unoccupied continuation bays verified on the same parcel as the main sign.
 export const returns=new Map<string,number>([
-  ['2799/5658',2574],['4226/14338',20238],['3384/9746',2736],
-  ['-14554/2630',2575],['-15624/-8910',14273],['-12351/-1543',15050],['-12344/-1558',15050],
+  ['2797/5630',2574],['2799.5/5640',2574],['2799/5658',2574],['4226/14338',20238],['3384/9746',2736],
+  ['-14588/2629',2575],['-14554/2630',2575],['-15651/-8891.5',14273],['-15624/-8910',14273],['-12351/-1543',15050],['-12344/-1558',15050],
   ['-44750/23993',31047],['-44822/24030',31047]
 ])
+
+// A few commercial entrances were associated with just one short segment
+// of a continuous wall. Link adjacent surveyed edges before fitting the bays.
+export function joinCafeBays(rows:Front[]){
+  const result:Front[]=[]
+  for(const r of rows){
+    const id=r[6]
+    const side=(x:number,z:number,u:number,v:number)=>{
+      const next=r.slice() as Front
+      next[0]=(x+u)/2;next[1]=(z+v)/2
+      next[2]=Math.round(1000*Math.atan2(x-u,v-z))
+      next[3]=Math.hypot(x-u,z-v)+.4
+      next[5]=0;next[6]=-1
+      result.push(next)
+    }
+    if(id===2574||id===20238){
+      const face=r.slice() as Front
+      face[0]=id===2574?2777:4213.5
+      face[3]=id===2574?34:31
+      result.push(face)
+      if(id===2574){
+        side(2800,5633,2794,5627)
+        side(2799,5647,2800,5633)
+      }
+    }else{
+      if(id===2575)side(-14598,2622,-14578,2636)
+      if(id===14273)side(-15656,-8892,-15646,-8891)
+      result.push(r)
+    }
+  }
+  return result
+}
 
