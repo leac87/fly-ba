@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 
-const root=join('public','metro'),dest=join(root,'overview')
+const root=process.env.FLY_OUTPUT||join('public','metro'),dest=join(root,'overview')
 mkdirSync(dest,{recursive:true})
 const load=k=>JSON.parse(gunzipSync(readFileSync(join(root,k+'.bin'))))
 const atlas=load('index'),grid=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
