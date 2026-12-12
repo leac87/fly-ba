@@ -16,8 +16,9 @@ def register():
     path = cache / 'areas-de-proteccion-historica.geojson'
     if not path.exists():
         import urllib.request
-        records = json.loads((cache / 'areas-proteccion-historica.json').read_bytes())['resources']
-        url = next(r['url'] for r in records if r['url'].endswith('/areas-de-proteccion-historica.geojson'))
+        url = ('https://cdn.buenosaires.gob.ar/datosabiertos/datasets/'
+               'secretaria-de-desarrollo-urbano/areas-proteccion-historica/'
+               'areas-de-proteccion-historica.geojson')
         with urllib.request.urlopen(url, timeout=120) as r:
             raw = r.read()
             json.loads(raw)
