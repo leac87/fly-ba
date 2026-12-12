@@ -47,6 +47,7 @@
     </div>
     <div class="bottom">
       <button class="primary" id="start"><svg viewBox="0 0 20 20"><path fill="currentColor" stroke="currentColor" d="M5 3v14l12-7z"/></svg>Start flight<kbd>Space</kbd></button>
+      <div id="startHint">Drag on the lower screen to steer</div>
       <div class="keys" id="flightKeys">
         <div><kbd>←</kbd><kbd>→</kbd>Turn</div>
         <div><kbd>↑</kbd><kbd>↓</kbd>Pitch</div>
@@ -56,8 +57,16 @@
       <div class="keys" id="scoutKeys"><div><kbd>W</kbd><kbd>S</kbd>Move</div><div><kbd>←</kbd><kbd>→</kbd>Look</div><div><kbd>Q</kbd><kbd>E</kbd>Height</div></div>
     </div>
     <div id="touch">
-      <div id="stick"><div></div></div>
-      <div class="throttle"><button class="circle" id="faster" aria-label="Faster">+</button><button class="circle" id="slower" aria-label="Slower">−</button></div>
+      <div id="steer" aria-label="Drag to steer">
+        <div id="stick" aria-hidden="true">
+          <svg viewBox="0 0 100 100"><path d="m45 14 5-5 5 5m31 31 5 5-5 5M45 86l5 5 5-5M14 45l-5 5 5 5"/></svg>
+          <div id="knob"></div>
+        </div>
+      </div>
+      <div class="throttle">
+        <button id="faster" aria-label="Faster"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
+        <button id="slower" aria-label="Slower"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+      </div>
     </div>
   </main>
   <div id="shade" hidden>
@@ -75,9 +84,14 @@
         <div>Guided flight<span>G</span></div>
         <div>Sound / pause<span>M &nbsp; / &nbsp; Esc</span></div>
       </div>
-      <div class="touchGuide">Use the stick to fly or walk. Hold + or − for speed in flight or height on foot. Drag to look around. Tap the camera to return to the plane.</div>
+      <div class="touchGuide">
+        <p>Drag on the lower screen to turn, climb or dive. Lift your thumb to level out.</p>
+        <p>Hold + or − to change speed. Slide up from + for boost.</p>
+        <p>Drag above the plane to look around. Tap the radar to explore.</p>
+      </div>
       <button class="primary" id="resume">Resume flight</button>
       <button id="pauseMap">Open city map</button>
+      <button id="guideAgain" hidden>Restart guided flight</button>
       <button id="reset">Reset flight</button>
       <footer>Map data adapted from <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano" target="_blank" rel="noopener">GCBA · Buenos Aires Data</a><br><a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><br>Places from <a href="https://overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a></footer>
     </section>
