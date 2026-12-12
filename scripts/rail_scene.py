@@ -318,7 +318,8 @@ def compile_scene():
     bed=tracks(data,features,paths)
     join_tracks(bed)
     skip=clearances(stops)
-    data['trackside']={'tracks':bed,'skip':skip}
+    from rail_estate import rail_estate
+    data['trackside']={'tracks':bed,'skip':skip,**rail_estate(data,features,bed)}
     assert len(stops)==40
     tmp=file.with_suffix('.tmp')
     packed(tmp,data)
