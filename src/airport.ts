@@ -203,7 +203,7 @@ function curbside(group:T.Group,b:Batch,signs:Sign[]){
       }
     }
   }
-  const taxi=vehicleModel('#ffb21f',false,true),privateCar=vehicleModel('#9daeb9',false,false)
+  const taxi=vehicleModel('#ffb21f',true),privateCar=vehicleModel('#9daeb9',false)
   const taxis=new T.InstancedMesh(taxi,carPaint,12),cars=new T.InstancedMesh(privateCar,carPaint,12)
   taxis.castShadow=cars.castShadow=true
   const posture=new T.Object3D()
