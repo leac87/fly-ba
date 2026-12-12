@@ -118,7 +118,7 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       group.add(mesh);boxes.set(cell,mesh)
     }
     if(source?.[1]){
-      const {g,high,peaks,all}=extrusion(source[1])
+      const {g,high,peaks,all}=extrusion(source[1],atlas.skyCourts?.[cell])
       const m=new T.Mesh(g,tall)
       m.scale.setScalar(.25)
       m.position.set(i*SIZE,0,j*SIZE)
