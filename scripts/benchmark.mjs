@@ -1,8 +1,8 @@
 import {build} from 'vite'
 import {createServer} from 'node:http'
-import {existsSync,mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
+import {existsSync,mkdirSync,mkdtempSync,rmSync,readFileSync,writeFileSync} from 'node:fs'
 import {tmpdir} from 'node:os'
-import {join} from 'node:path'
+import {dirname,join,resolve} from 'node:path'
 import {spawn} from 'node:child_process'
 
 const root=process.argv[2]||'.'
@@ -10,6 +10,8 @@ const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||100)
 const profile=!!process.env.PROFILE, uncapped=!!process.env.UNCAPPED
 const warm=Number(process.env.WARM||45)
 const shots=(process.env.SHOTS||'').split(',').filter(Boolean).map(Number)
+if(!Number.isInteger(frames)||frames<1||!Number.isInteger(warm)||warm<1||!(step>=0&&step<=100))throw Error('Expected FRAMES and WARM >= 1, STEP in 0..100')
+if(shots.length)mkdirSync('.geo',{recursive:true})
 const chrome=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p))
 if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 
@@ -19,7 +21,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
     if(id.endsWith('/src/main.ts'))return code
       .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch))return;requestAnimationFrame(frame)')
       .replace('now-last<30','false')
-      .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt')
+      .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
     if(id.endsWith('/src/world.ts'))return code
       .replace('const h=height(s.x,s.z)', 'window.bench.prepare(renderer);const h=height(s.x,s.z)')
@@ -39,7 +41,14 @@ function measure({frames,step,profile,warm,shots}){
     dt:step/1000,
     start(launch){
       const start=performance.now()
-      if(n>=0){row.interval=start-last;times.push(row)}
+      if(n>=0){
+        if(!Number.isFinite(row.render)||document.body.dataset.state!=='playing'){
+          post({error:'Flight interrupted at frame '+n})
+          return false
+        }
+        row.interval=start-last
+        times.push(row)
+      }
       if(++n===frames){
         post({info,times,draws,uploads})
         return false
@@ -98,6 +107,10 @@ function measure({frames,step,profile,warm,shots}){
 const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
 function summarize({info,times,draws,uploads}){
+  if(times.length!==frames||times.some(r=>!Number.isFinite(r.cpu)||!r.calls))throw Error('Incomplete flight')
+  const excess=times.reduce((s,r)=>s+Math.max(0,r.interval-50),0)
+  const stalls=times.filter(r=>r.interval>50).length
+  const freezes=times.filter(r=>r.interval>100).length
   console.log({...info,uncapped})
   const rows={}
   for(const key of ['interval','cpu','flight','stream','scene','terrain','render','calls','triangles']){
@@ -106,11 +119,12 @@ function summarize({info,times,draws,uploads}){
     rows[key]={mean:+(a.reduce((x,y)=>x+y,0)/a.length).toFixed(2),median:nth(.5),p95:nth(.95),p99:nth(.99),max:nth(1)}
   }
   console.table(rows)
-  console.log('FPS', (1000/rows.interval.mean).toFixed(2),'over 50 ms',times.filter(r=>r.interval>50).length,'over 100 ms',times.filter(r=>r.interval>100).length,'excess over 50 ms',times.reduce((s,r)=>s+Math.max(0,r.interval-50),0).toFixed(1),'shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
-
-  if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,rows,times,draws,uploads}))
+  const fps=1000*frames/times.reduce((s,r)=>s+r.interval,0)
+  console.log('FPS',fps.toFixed(2),'over 50 ms',stalls,'over 100 ms',freezes,'excess over 50 ms',excess.toFixed(1),'ms')
+  console.log('Shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
+  if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,fps,stalls,freezes,excess,rows,times,draws,uploads}))
 }
-const profileDir=mkdtempSync(join(tmpdir(),'fly-ba-test-'))
+const profileDir=mkdtempSync(join(resolve(tmpdir()),'fly-ba-test-'))
 let finish,fail
 const result=new Promise((resolve,reject)=>{finish=resolve;fail=reject})
 const server=createServer(async(req,res)=>{
@@ -121,7 +135,7 @@ const server=createServer(async(req,res)=>{
     const data=JSON.parse(body)
     res.end()
     if(data.error)fail(Error(data.error))
-    else if(data.shot)writeFileSync('.geo/frame-'+data.frame+'.png',Buffer.from(data.shot.split(',')[1],'base64'))
+    else if(data.shot&&Number.isInteger(data.frame)&&shots.includes(data.frame))writeFileSync('.geo/frame-'+data.frame+'.png',Buffer.from(data.shot.split(',')[1],'base64'))
     else if(data.ready)console.log('Rendering',data.ready)
     else finish(data)
     return
@@ -137,7 +151,10 @@ const url='http://127.0.0.1:'+server.address().port+'/'
 const browser=spawn(chrome,['--headless=new','--no-first-run','--no-default-browser-check','--user-data-dir='+profileDir,'--window-size=1280,720','--force-device-scale-factor=1','--disable-background-networking',...(uncapped?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),url],{windowsHide:true,stdio:['ignore','ignore','pipe']})
 let log=''
 browser.stderr.on('data',chunk=>log=(log+chunk).slice(-3000))
-const ended=new Promise(resolve=>browser.on('exit',code=>{resolve();fail(Error('Chrome exited '+code))}))
+const ended=new Promise(resolve=>{
+  browser.on('error',e=>{resolve();fail(e)})
+  browser.on('exit',code=>{resolve();fail(Error('Chrome exited '+code))})
+})
 const timeout=setTimeout(()=>fail(Error('Flight timed out')),240000)
 try{summarize(await result)}catch(e){console.error(log);throw e}
 finally{
@@ -146,6 +163,7 @@ finally{
   await ended
   server.closeAllConnections()
   server.close()
+  if(dirname(profileDir)!==resolve(tmpdir()))throw Error('Unexpected temporary profile directory')
   rmSync(profileDir,{recursive:true,force:true,maxRetries:10,retryDelay:200})
 }
 
