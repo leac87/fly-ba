@@ -221,13 +221,6 @@ export function terrain(group:T.Group,data:Atlas){
           const dx=(v-z)*k/d,dz=(x-u)*k/d
           s.strip(x+dx,z+dz,u+dx,v+dz,.21,.313,'#524d48')
         }
-      }else if(kind==='runway'||kind==='taxiway'){
-        s.strip(x,z,u,v,kind==='taxiway'?23:50,.33,'#515964')
-        const d=Math.hypot(x-u,z-v)
-        for(let r=0;r<d-15;r+=32){
-          const dx=(u-x)/d,dz=(v-z)/d
-          s.strip(x+dx*r,z+dz*r,x+dx*(r+14),z+dz*(r+14),1.1,.39,'#e6dfbd')
-        }
       }else if(kind==='bridge')s.strip(x,z,u,v,9,.65,'#64676a')
       else if(kind==='cycleway')s.strip(x,z,u,v,2.4,.242,'#7f9882')
       else if(kind==='path'||kind==='pedestrian')s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0')
