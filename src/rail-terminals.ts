@@ -119,6 +119,8 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
     // the lower arcade recessed so those shop doors remain visible.
     box(0,9.848,-3.113,120.55,9.843,5.948,base)
     box(0,2.456,-4.814,120.55,4.912,1.668,shade)
+    box(0,4.508,-2.836,120.55,.971,2.117,base)
+    band(0,4.761,-1.778,120.55,.62)
     for(let j=-14;j<=14;j++)opening(4.096*j,.356,-3.829,3.116,3.252,trim,.929,true)
     for(const k of [-1,1]){
       box(11.554*k,18.051,-3.019,8.202,9.159,3.446,base)
