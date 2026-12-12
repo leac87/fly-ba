@@ -7,7 +7,51 @@ import type {Finish} from './displays'
 export function shopTag(name:string,category:string,parcel:string){
   return name+' '+(!category||/^(yes|shop|retail|shopping|store|business)$/.test(category)?parcel:category)
 }
-export function merchandise(tag:string):Finish{
+// A named tenant's type takes precedence over words in its trading name.
+// In particular a barrio or surname such as Flores is not a florist.
+const specialty:Record<string,Finish>={
+  hairdresser:'salon',barber:'salon',hair_salon:'salon',beauty_salon:'salon',beauty:'salon',nail_salon:'salon',
+  car_repair:'workshop',tyres:'workshop',automotive_repair:'workshop',car_wash:'workshop',motorcycle_repair:'workshop',
+  furniture:'furniture',furniture_store:'furniture',bed:'furniture',interior_decoration:'furniture',
+  gym:'fitness',fitness_centre:'fitness',fitness_center:'fitness',
+  car:'showroom',car_dealer:'showroom',auto_dealer:'showroom',used_car_dealer:'showroom',
+  car_parts:'hardware',auto_parts_store:'hardware',hardware:'hardware',hardware_store:'hardware',locksmith:'hardware',electrical:'hardware',building_supply_store:'hardware',
+  butcher:'deli',butcher_shop:'deli',cheese:'deli',deli:'deli',delicatessen:'deli',seafood:'deli',fishmonger:'deli',
+  optician:'optics',eyewear_store:'optics',optical_store:'optics',
+  hotel:'hotel',hostel:'hotel',motel:'hotel',guest_house:'hotel',bed_and_breakfast:'hotel',apartment_hotel:'hotel',
+  laundry:'laundry',dry_cleaning:'laundry',laundromat:'laundry',
+  real_estate_service:'property',estate_agent:'property',real_estate_agent:'property',
+  bicycle:'bikes',bicycle_store:'bikes',bike_store:'bikes',bicycle_repair:'bikes',
+  florist:'flowers',garden_centre:'flowers',flowers_and_gifts_store:'flowers',
+  paint:'paint',paint_store:'paint',pet:'pets',pet_store:'pets',pet_supplies:'pets',
+  kiosk:'kiosk',newsagent:'kiosk',pasta:'pasta',toys:'toys',toy_store:'toys',
+  alcohol:'wine',wine:'wine',liquor_store:'wine',wine_store:'wine',beverages:'wine',
+  shoes:'shoes',shoe_store:'shoes',electronics:'electronics',electronics_store:'electronics',
+  stationery:'books',copyshop:'books',health_food:'market',health_food_store:'market',
+  cosmetics:'chemist',chemist:'chemist',pastry:'bread',confectionery:'bread',pub:'coffee'
+}
+export function merchandise(tag:string,category=''):Finish{
+  if(Object.hasOwn(specialty,category))return specialty[category]
+  if(/\b(?:peluqueria|barberia|barber|hairdresser|hair salon|beauty salon|salon de belleza)\b/.test(tag))return 'salon'
+  if(/\b(?:car repair|automotive repair|gomeria|tyres|taller mecanico|taller automotor|lavadero de autos|chapa y pintura)\b/.test(tag))return 'workshop'
+  if(/\b(?:muebles|colchones|muebleria)\b/.test(tag))return 'furniture'
+  if(/\b(?:gimnasio|gym|fitness centre|fitness center|pilates)\b/.test(tag))return 'fitness'
+  if(/\b(?:auto dealer|concesionaria|venta de automotores)\b/.test(tag))return 'showroom'
+  if(/\b(?:ferreteria|hardware|cerrajeria|repuestos|materiales electricos|accesorios automotor|bulonera|auto parts)\b/.test(tag))return 'hardware'
+  if(/\b(?:carniceria|butcher|fiambreria|queseria|pescaderia|charcuteria)\b/.test(tag))return 'deli'
+  if(/\b(?:optica|optician|eyewear)\b/.test(tag))return 'optics'
+  if(/\b(?:lavadero de ropa|lavanderia|tintoreria|laundry|laverap|dry cleaning)\b/.test(tag))return 'laundry'
+  if(/\b(?:inmobiliaria|real estate|estate agent|propiedades)\b/.test(tag))return 'property'
+  if(/\b(?:bicicleteria|bicicletas|bike store|bicycle)\b/.test(tag))return 'bikes'
+  if(/\b(?:floreria|floristeria|flores y plantas|florist|vivero)\b/.test(tag))return 'flowers'
+  if(/\b(?:hotel|hostel|hosteria|hospedaje)\b/.test(tag))return 'hotel'
+  if(/\b(?:jugueteria|juguetes|toys|toy store)\b/.test(tag))return 'toys'
+  if(/\b(?:vinoteca|vinos|bebidas alcoholicas|liquor store)\b/.test(tag))return 'wine'
+  if(/\b(?:pet shop|pet store|alimento para mascotas)\b/.test(tag))return 'pets'
+  if(/\b(?:pintureria|pinturas|paint store)\b/.test(tag))return 'paint'
+  if(/\b(?:pastas frescas|fabrica de pastas)\b/.test(tag))return 'pasta'
+  if(/\b(?:zapateria|calzado|zapatos|shoe store)\b/.test(tag))return 'shoes'
+  if(/\b(?:(?:maxi ?)?kiosco|maxikiosko|kiosk|open 25|el jevi|kiosko)\b/.test(tag))return 'kiosk'
   if(/\b(bank|banco|bbva|santander|credicoop|banking)\b/.test(tag))return 'bank'
   if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
   if(/electrodom|celular|telefonia|appliance|electronica|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
@@ -17,7 +61,7 @@ export function merchandise(tag:string):Finish{
   if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
   if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'
   if(/coffee|cafe|\bbar\b|parrill|restaura|dining|pizza|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald|burger king|havanna|bonafide|starbucks/.test(tag))return 'coffee'
-  if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|lottery|loteria|carrefour|coto\b|sandwich|pet shop|bazar|fiambr/.test(tag))return 'market'
+  if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|lottery|loteria|carrefour|coto\b|sandwich|pet shop|bazar|fiambr|dieteti|dietetica|health food/.test(tag))return 'market'
   return 'lounge'
 }
 
