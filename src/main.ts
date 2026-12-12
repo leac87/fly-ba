@@ -15,12 +15,13 @@ import type {Relief} from './scans'
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far,reliefs,motor,fringe,buses,busways,plazas]=await Promise.all([
+  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls]=await Promise.all([
     unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),
     unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),
     unpack<import('./bus-service').Service[]>('colectivos'),unpack<number[][]>('busways'),
-    unpack<Atlas['plazas']>('plazas')
+    unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls')
   ])
+  data.walls=walls
   data.plazas=plazas
   data.busways=busways
   data.buses=buses
