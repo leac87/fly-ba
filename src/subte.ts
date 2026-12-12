@@ -36,6 +36,37 @@ export function portals(atlas:Atlas){
   }
   return result
 }
+// Keep the short approach between the selected camera and the portal
+// clear of generated trees, lamps and parked vehicles, even across tiles.
+const views=new WeakMap<Atlas,ReturnType<typeof keepClear>>()
+function keepClear(atlas:Atlas){
+  const index=new Map<number,Access[]>()
+  const cell=(x:number,z:number)=>Math.floor(x/24)*4096+Math.floor(z/24)
+  for(const p of portals(atlas)){
+    const k=cell(p.x,p.z)
+    for(let i=-4096;i<=4096;i+=4096)for(let j=-1;j<=1;j++){
+      const key=k+i+j
+      if(!index.has(key))index.set(key,[])
+      index.get(key)!.push(p)
+    }
+  }
+  return (x:number,z:number,r:number)=>{
+    const list=index.get(cell(x,z))
+    if(!list)return false
+    for(const p of list){
+      const u=x-p.x,v=z-p.z
+      const c=Math.cos(p.a),s=Math.sin(p.a)
+      if(Math.abs(u*c-v*s)<(p.lift?1.18:3.79)+r&&Math.abs(u*s+v*c)<1.07+r)return true
+      const a=p.eyeX-p.x,b=p.eyeZ-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)/(a*a+b*b)))
+      if((u-t*a)**2+(v-t*b)**2<(r+.76)**2)return true
+    }
+    return false
+  }
+}
+export function subteClearance(data:Atlas){
+  if(!views.has(data))views.set(data,keepClear(data))
+  return views.get(data)!
+}
 export const subteWidth=1.715,subteLength=6.14
 export function mouth(p:Access){
   const dx=Math.cos(p.angle),dz=-Math.sin(p.angle)
