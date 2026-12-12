@@ -16,6 +16,8 @@ https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
 https://data.buenosaires.gob.ar/dataset/arbolado-espacios-verdes
 https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo
 https://data.buenosaires.gob.ar/dataset/establecimientos-educativos
+Includes Establecimientos Educativos and Padrón de Establecimientos Educativos. School numbers combine the local register with matched OpenStreetMap names.
+Storefronts and signs are artistic interpretations. Business names and trademarks belong to their respective owners.
 https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
 https://data.buenosaires.gob.ar/dataset/bocas-subte
 https://data.buenosaires.gob.ar/dataset/colectivos-paradas
