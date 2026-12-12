@@ -109,7 +109,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const water=fountains(city)
   const carousels=calesitas(city,solids)
   const bus=colectivos(city,data.buses!)
-  const animateCity=landmarksAndScreens(city,batch,solids)
+  const animateCity=landmarksAndScreens(city,batch,solids,data)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
   const buildings=structures(city,solids)
