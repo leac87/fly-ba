@@ -16,7 +16,7 @@ export function interiorLocation(place:Place){
 
 type Block=(u:number,y:number,v:number,width:number,height:number,d:number,tint:string)=>void
 type Window=(u:number,y:number,v:number,width:number,height:number,kind:Finish,alt?:boolean)=>void
-export function lobby(w:number,h:number,door:number,unbacked:boolean,seed:number,block:Block,face:Window){
+export function multiUnitEntrance(w:number,h:number,door:number,unbacked:boolean,seed:number,block:Block,face:Window){
   const classic=seed%3!==0
   const wall=classic?'#b7a48f':'#7c878e',dark=classic?'#443126':'#223339',metal=classic?'#b69c62':'#adb4b2'
   const high=Math.max(2.72,Math.min(3.72,h)),span=Math.min(w,.29*w+2.143,3.68)

@@ -16,7 +16,7 @@ import {fitBays} from './bays'
 import {highwayDetails} from './viaducts'
 import {stationSign} from './forecourts'
 import {publicDoor} from './public-doors'
-import {upperFloor,interiorLocation,lobby} from './upper-units'
+import {upperFloor,interiorLocation,multiUnitEntrance} from './upper-units'
 import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
@@ -438,7 +438,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     const upstairs=place&&!school&&upperFloor(place[4])
     if(upstairs&&w>1.022){
       const n=atlas.posted?.[site]??door
-      const {classic,width,span}=lobby(w,h,n,!h4,Math.abs(x4*17+z4*43),block,face)
+      const {classic,width,span}=multiUnitEntrance(w,h,n,!h4,Math.abs(x4*17+z4*43),block,face)
       sign(0,2.849,.491,width,.495,name,classic?'#ceb583':'#304558',classic?'#382b1c':'#f6edda','PISO '+upstairs)
       signs[signs.length-1].letter=classic?'brass':'ceramic'
       if(n&&w>2.45)sign(span*.376,1.991,.439,.39,.188,String(n),'#273849','#f9efd5')

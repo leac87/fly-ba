@@ -22,6 +22,11 @@ export function clearOfDocks(data:Atlas,x:number,z:number){
 // Tangent offsets reviewed from the street, in the local wall frame.
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
 const sideViews:Record<string,[number,number,number,number?]>={
+  // Look past the bus stops and lamps on the approach to shop windows.
+  '-20516/5383':[7.75,3.49,.152],
+  '-53818/10993':[6.13,-3.53,.18],
+  '-2474/10212':[9.84,4.78,.123],
+  '-51019/669':[6.87,1.51,.142],
   // Stand obliquely to see the corner windows and to avoid street furniture.
   '-51/10733':[8.3,1,.15],
   '-350/10735':[7.3,.38,.14],

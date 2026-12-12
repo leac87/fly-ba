@@ -1,5 +1,6 @@
 import {streetCorners,atCorner} from './corners.ts'
 import storeIndex from './store-index.json' with {type:'json'}
+import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
@@ -303,7 +304,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   if(side)return {x:ax/4,z:az/4,label:"McDonald’s",note:'Puerto Madero · '+side,site:id,yaw:-heading/1000}
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
-  const note=p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
+  const interior=interiorLocation(p)
+  const note=interior?interior+' · Interior · '+address:p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
     p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const bar=notable.get(id)
   if(bar)return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:bar[2],note:'Bar notable · '+note,site:id,yaw:heading===undefined?undefined:-heading/1000}
