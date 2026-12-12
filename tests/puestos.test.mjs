@@ -51,7 +51,7 @@ test('flower and print kiosks have finite geometry and a clear curb footprint be
     const styles=new Set()
     const batch={box:count,column:(x,y,z,r,h)=>count(x,y,z,2*r,h,2*r),crown:(x,y,z,w,h,d)=>count(x,y,z,2*w,2*h,2*d)}
     const images={add:(x,y,z,a,w,h,name)=>{assert.ok(w>0&&h>0);styles.add(name)}}
-    puesto(batch,images,0,0,0,flowers,()=>.3)
+    puesto(batch,images,0,0,0,flowers,()=>.3) // Outside the custom 9 de Julio pavement.
     assert.ok(parts>(flowers?200:70)&&parts<280)
     assert.deepEqual([...styles].sort(),flowers?['bouquets']:['front-pages','magazines'])
   }
