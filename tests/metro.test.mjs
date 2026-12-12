@@ -278,6 +278,8 @@ test('five colour laser surveys supply independent relief meshes',()=>{
   for(const {id,x,z,rows,cols,depth,map} of records){
     assert.ok(districtAt(data,x,z),id)
     assert.equal(depth.length,rows*cols)
+    const record=records.find(p=>p.id===id)
+    assert.ok((cols-1)*(rows-1)>=10*Math.round(record.w*3.5)*Math.round(record.h*3.5),id+' measured relief resolution')
     assert.ok(depth.every(v=>Number.isFinite(v)&&Math.abs(v)<2400))
     assert.ok(new Set(depth).size>70)
     assert.equal(Buffer.from(map,'base64').toString('ascii',8,12),'WEBP')
