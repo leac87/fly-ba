@@ -239,6 +239,76 @@ function kiosk(parent:T.Group,b:Batch,p:Ride,trim:string){
   panel(parent,ticket,x+sin(rot)*.679,2.19,z+cos(rot)*.679,1.33,.29,rot)
 }
 
+
+// Original painted panels. Share the little canvases and geometry across
+// carousels so a complete frieze only requires one batch per design.
+const prints:T.MeshLambertMaterial[]=[]
+const board=new T.PlaneGeometry()
+function miniature(which:number){
+  if(prints[which])return prints[which]
+  const map=paint(448,192,c=>{
+    const path=(shape:string,color:string)=>{
+      const p=new Path2D(shape)
+      c.fillStyle=color;c.fill(p)
+    }
+    function oval(x:number,y:number,w:number,h:number,color:string){
+      c.beginPath();c.ellipse(x,y,w,h,0,0,tau);c.fillStyle=color;c.fill()
+    }
+    const sky=c.createLinearGradient(0,0,0,192)
+    sky.addColorStop(0,which===2?'#ec8570':'#438aa5')
+    sky.addColorStop(.68,'#fff2bb')
+    sky.addColorStop(1,'#56a8af')
+    c.fillStyle=sky;c.fillRect(0,0,448,192)
+    oval(283,76,31,31,'#fff4ae')
+    for(let i=0;i<13;i++)oval(95+Math.cos(i*14)*43,52+Math.sin(i*5)*6,22,6,'#ffe9c2')
+    path('M0 128 Q88 72 185 120 Q282 87 448 88 L448 192 L0 192Z','#739488')
+    if(which===0){
+      path('M0 109 L448 105 V192 H0Z','#3c869f')
+      for(let j=0;j<40;j++)oval(54+(j*141)%355,109+j%7*7,12,1.53,'#b8dbcb')
+      path('M161 127 L278 127 L253 141 L187 141Z','#713f29')
+      path('M222 28 L218 128 L225 128 Z','#654023')
+      path('M211 42 L212 119 L158 119 Q186 78 211 42Z','#fff1cc')
+      path('M231 54 Q264 85 272 118 L231 118Z','#c3452c')
+    }else if(which===1){
+      for(let i=0;i<10;i++){
+        const x=90+i*32
+        oval(x,141-i%3*6,49,17,'#557852')
+      }
+      for(let j=-2;j<=2;j++)oval(225+j*12,67,21,41,j%2?'#e5653c':'#fff1b6')
+      path('M201 94 L217 126 H233 L248 94Z','#da5239')
+      path('M212 127 L237 127 L234 140 H215Z','#813526')
+    }else{
+      path('M0 143 L448 110 V192 H0Z','#32707e')
+      path('M216 119 L226 22 L231 22 L241 119Z',ivory)
+      path('M231 26 L241 119 L235 119Z','#d0a478')
+      for(let j=0;j<23;j++){
+        if(j===10||j===11)continue
+        const x=17+j*19
+        c.fillStyle=j%3?'#544d55':'#93604b'
+        c.fillRect(x,73+Math.sin(j*23)*24,19,52-Math.sin(j*23)*24)
+        c.fillStyle='#ffdf86'
+        c.fillRect(x+4,98,4,5)
+      }
+    }
+    for(const e of [0,1]){
+      c.save()
+      if(e){c.translate(448,0);c.scale(-1,1)}
+      path('M0 0 H128 Q75 8 60 64 Q53 96 77 128 Q86 160 153 192 H0Z','#8f3226')
+      path('M0 27 Q88 79 28 143 Q47 72 0 67Z',gold)
+      for(let i=0;i<4;i++)oval(23+7*i,96,3.4,3.4,ivory)
+      for(let i=0;i<2;i++){
+        c.beginPath();c.moveTo(24,8+6*i);c.bezierCurveTo(48,10,4,76,49+i*6,74)
+        c.strokeStyle=i?ivory:gold;c.lineWidth=4;c.stroke()
+      }
+      c.restore()
+    }
+    for(const [inset,color,line] of [[4,'#aa6328',9],[10,'#ffdb79',5],[16,'#ffffcd',3]] as const){
+      c.strokeStyle=color;c.lineWidth=line;c.strokeRect(inset,inset,448-2*inset,192-2*inset)
+    }
+  })
+  return prints[which]=new T.MeshLambertMaterial({map})
+}
+
 function canopy(b:Batch,p:Ride,trim:string){
   if(p.open)return
   const {r,eaves:h,style,quiet}=p
@@ -257,14 +327,24 @@ function canopy(b:Batch,p:Ride,trim:string){
     if(quiet)continue
     const accent=i%2?trim:palettes[p.scheme][2]
     const R=roof+.035
-    b.oval(s*R,h-.202,c*R,l*1.027,.247,.065,ivory,a)
-    b.oval(s*(R+.041),h-.192,c*(R+.041),l*.946,.205,.046,accent,a)
-    b.oval(s*(R+.08),h-.15,c*(R+.08),l*.45,.188,.049,gold,a)
-    b.oval(s*(R+.11),h-.15,c*(R+.11),l*.378,.148,.038,i%2?'#8bced1':'#fddf91',a)
-    b.box(s*(R+.149),h-.15,c*(R+.149),.11,.11,.02,accent,a,0,.785)
-    for(const j of [-1,1]){
-      const x=s*(R+.073)+c*j*l*.675,z=c*(R+.073)-s*j*l*.675
-      b.oval(x,h-.188,z,.072,.071,.051,bulb,a,bright)
+    if((p.scheme===6||p.style==='gallop'||p.scheme===2||p.id==='C55'||p.id==='C52')&&i%2===0){
+      const depth=R+.092
+      b.box(s*R,h-.184,c*R,2.02*l,.507,.102,accent,a)
+      b.add(board,s*depth,h-.151,c*depth,l*1.91,.448,1,white,a,0,0,miniature((p.seed+i/2)%3))
+      for(let k=-2;k<=2;k++){
+        b.oval(s*depth+c*l*.411*k,h-.422,c*depth-s*l*.411*k,.046,.043,.042,bulb,a,bright)
+      }
+      if(!p.tall)continue
+    }else{
+      b.oval(s*R,h-.202,c*R,l*1.027,.247,.065,ivory,a)
+      b.oval(s*(R+.041),h-.192,c*(R+.041),l*.946,.205,.046,accent,a)
+      b.oval(s*(R+.08),h-.15,c*(R+.08),l*.45,.188,.049,gold,a)
+      b.oval(s*(R+.11),h-.15,c*(R+.11),l*.378,.148,.038,i%2?'#8bced1':'#fddf91',a)
+      b.box(s*(R+.149),h-.15,c*(R+.149),.11,.11,.02,accent,a,0,.785)
+      for(const j of [-1,1]){
+        const x=s*(R+.073)+c*j*l*.675,z=c*(R+.073)-s*j*l*.675
+        b.oval(x,h-.188,z,.072,.071,.051,bulb,a,bright)
+      }
     }
     if(p.tall){
       b.oval(s*R,h+.026,c*R,l*.446,.337,.076,ivory,a)
