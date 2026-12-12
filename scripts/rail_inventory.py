@@ -11,7 +11,7 @@ def inventory():
     align=sh.MultiLineString([list(zip(r['path'][1::4],r['path'][2::4])) for r in routes])
     near=align.buffer(230)
     sh.prepare(near)
-    for f in osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.TagFilter('railway','public_transport','building','building:part','amenity','highway','power','barrier','bridge','shelter_type','man_made')):
+    for f in osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_filter(osmium.filter.KeyFilter('railway','public_transport','building','building:part','amenity','highway','power','barrier','bridge','shelter_type','man_made')):
         if f.is_relation():continue
         t=f.tags
         k=t.get('railway')
