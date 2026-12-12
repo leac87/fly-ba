@@ -328,6 +328,10 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
+    // Secondary school façades used to acquire generic retail display
+    // windows. Keep registered tenants and independent ground-floor uses.
+    if(site<0&&h4&&atlas.schoolProperties?.[smp]!==undefined&&
+      /^(COLEGIO |JARDIN DE INFANTES|ENSEÑANZA)/.test(atlas.kinds[kind]))continue
     // Purpose-built campuses and portals keep their directory records.
     if(site===867||site===25276||site===22204||site===14933)continue
     const record=atlas.places[site]

@@ -25,16 +25,17 @@ def build():
         for f in load(cell)[1]:
             site=f[6]
             if not f[10]:continue
-            smp=f[10]
+            if f[6]<0 and f[4]<7 and f[4]!=1:continue
+            smp=canonical(f[10])
             if site in profiles:
                 if site in bespoke:mixed.add(smp)
                 elif profiles[site][6] and f[4] in education:
                     candidates[smp].append(site)
-                    lots[site]=smp
+                    lots[site]=f[10]
             elif site>=0 and str(site) not in atlas['redirects'] and site!=15614:
                 mixed.add(smp)
             elif f[4] not in education and (f[4]>=7 or f[4]==1):mixed.add(smp)
-    ids={canonical(k):max(group,key=lambda i:(profiles[i][2],profiles[i][1],-i))
+    ids={k:max(group,key=lambda i:(profiles[i][2],profiles[i][1],-i))
          for k,group in candidates.items() if k not in mixed}
     walls=load('walls')
     coverage=Counter()
@@ -44,7 +45,6 @@ def build():
         if not path.exists():continue
         matches={}
         for lot,h,ring in pickle.loads(path.read_bytes()):
-            if lot not in candidates and '-000' not in lot:continue
             key=canonical(lot)
             if key in ids and 11<=h<=122:
                 matches[h,tuple(ring)]=ids[key]

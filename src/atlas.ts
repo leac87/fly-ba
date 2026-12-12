@@ -55,6 +55,7 @@ export interface Atlas{
   schoolFacades?:Record<number,SchoolPlan>
   // Alternating footprint index and school id in the same survey cell.
   schoolWings?:Record<string,number[]>
+  schoolProperties?:Record<string,number>
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
