@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {notable,returns,type Bar} from './notables'
+import {cafeFront,lettering} from './cafes'
 import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
@@ -76,7 +78,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 export function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -119,6 +121,8 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
         }else if(s.blade){
           if(s.blade==='chemist')c.clearRect(0,0,world,64)
           emblem(c,s.blade,world*.5,32)
+        }else if(s.cafe){
+          lettering(c,world,s.cafe)
         }else if(s.brand){
           signFace(c,s.brand,world,s.name)
         }else if(s.icon){
@@ -257,14 +261,24 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const tag=simplify(shopTag(name,place?.[2]||'',kindName))
     const shop=!!place||kind>=7||kind===4
     const paint=palette[Math.floor(rng()*palette.length)]
-    function block(u:number,y:number,v:number,width:number,height:number,d:number,color:string,rx=0){
-      if(width>0&&height>0)b.box(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,color,a,rx)
+    function block(u:number,y:number,v:number,width:number,height:number,d:number,color:string,rx=0,rz=0){
+      if(width>0&&height>0)b.box(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,color,a,rx,rz)
     }
     function sign(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string,subtitle?:string,isSchool=false){
       signs.push({site,x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
     }
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
+    }
+    const bar=notable.get(site<0?(returns.get(x4+'/'+z4)??-1):site)
+    if(bar&&bar[0]!==1859&&!occupants){
+      cafeFront(bar,site<0,w,h,!h4,block,
+        (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a),face,
+        (u,y,v,width,height,label,bg,ink)=>{
+          sign(u,y,v,width,height,label,bg,ink)
+          signs[signs.length-1].cafe=bar
+        })
+      continue
     }
     if(occupants){
       const width=Math.max(...occupants.map(r=>r[3]))/4-.19
