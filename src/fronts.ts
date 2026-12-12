@@ -259,7 +259,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           }else{
             const entry=k===doorIndex
             const display=glazing(inventory,entry,count)
-            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,((k<doorIndex?k:k-1)%2===0)!==(variant%3===0))
+            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,((wide||k<doorIndex?k:k-1)%2===0)!==(variant%3===0))
             if(inventory==='workshop')continue
             block(u,.264,.291,bay-.21,.201,.081,base)
             block(u,glassH-.047,.301,bay-.29,.041,.087,'#efc682')
@@ -278,7 +278,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a))
       const cap=school?9:brand?11.5:inventory==='hotel'?5.17:inventory==='salon'||inventory==='optics'?6.235:11.5
       const signWidth=Math.max(1.68,Math.min(w-.09,cap))
-      const sy=glassH+.51
+      const sy=glassH+(!school&&inventory==='hotel'?.692:.51)
       block(0,sy,.39,signWidth+.05,.97,.31,base)
       block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
       block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
