@@ -9,7 +9,7 @@ globalThis.Path2D=Path2D
 // The atlas uses large sign sheets. Keep thumbnail sheets small even if the
 // underlying art is 4K. The in-game texture resolution is unaffected.
 const tour=process.argv.slice(2).includes('ESQUINAS')
-const scale=Number(process.env.TEXTURE_SCALE||(tour?.56:.19))
+const scale=Number(process.env.TEXTURE_SCALE||(tour?.43:.19))
 const samples=Number(process.env.SAMPLES||(tour?2:1))
 if(!Number.isInteger(samples)||samples<1||samples>4)throw Error('Use a sample scale of 1 through 4.')
 globalThis.document={createElement:()=>({
@@ -201,7 +201,7 @@ function streetScene(x,z,height){
     const [i,j]=id.split('_').map(Number)
     return Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
   }
-  const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||(tour?126:172))
+  const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||(tour?98:172))
   for(const id of keys){
     const [i,j]=id.split('_').map(Number),d=distance(id)
     if(d>(highFlight?(height>845?-1:height>550?410:Number(process.env.RANGE||665)):level>2?332:stateRange))continue
@@ -216,7 +216,7 @@ function streetScene(x,z,height){
     const o=loaded.get(id)
     near.add(o.g);walls.push(...o.solids);trees.push(...o.trees)
   }
-  for(const key of loaded.keys())if(loaded.size>7)loaded.delete(key)
+  for(const key of loaded.keys())if(tour||loaded.size>7)loaded.delete(key)
   backdrop?.refresh(height,2600+Math.min(10000,height*5.1),distance,active)
   return {near,walls,trees}
 }
@@ -228,7 +228,7 @@ const canvas=createCanvas(width*4,(height+25)*(process.env.FIT_ENTRANCES?6:Math.
 const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
-const cam=new T.PerspectiveCamera(54,W/H,.09,accessCheck?25:highFlight?28000:2000),frustum=new T.Frustum()
+const cam=new T.PerspectiveCamera(54,W/H,.09,accessCheck?25:tour?205:highFlight?28000:2000),frustum=new T.Frustum()
 const distantWindow=new T.Color(.091,.152,.206)
 const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
@@ -262,7 +262,7 @@ function display(o){
   if(points.length<pos.count*5+15)points=new Float64Array(pos.count*5+15)
   for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
     if(o.isInstancedMesh){
-      if(accessCheck&&o.matrixWorld.equals(identity)){
+      if((accessCheck||tour)&&o.matrixWorld.equals(identity)){
         const row=o.instanceMatrix.array,k=instance*16
         const radius=cam.far+2*(Math.abs(row[k])+Math.abs(row[k+1])+Math.abs(row[k+2])+Math.abs(row[k+4])+Math.abs(row[k+5])+Math.abs(row[k+6])+Math.abs(row[k+8])+Math.abs(row[k+9])+Math.abs(row[k+10]))+12
         if(Math.abs(row[k+12]-cam.position.x)>radius||Math.abs(row[k+14]-cam.position.z)>radius)continue
@@ -429,7 +429,9 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
     }
   }
   near.clear()
-  if(n%6===5)globalThis.gc?.()
+  // Corner stops are in different barrios. Do not retain unrelated
+  // districts or their large CPU texture copies between renders.
+  if(tour||n%6===5)globalThis.gc?.()
   const left=(n%4)*width,top=Math.floor(n%24/4)*(height+25)
   source.putImageData(new ImageData(pixels,W,H),0,0)
   ctx.drawImage(view,left,top,width,height)
