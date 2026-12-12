@@ -43,6 +43,11 @@ def service(k,seq,tracks,stops,platforms,boundary):
         if bridge=='viaduct' or bridge and g.length>450:
             a,b=sorted(merged.project(sh.Point(g.coords[j])) for j in [0,-1])
             intervals.append([a,b])
+    # Successive bridge spans share the raised approach from Palermo.
+    # The height of an individual span is not supplied by the relation.
+    if k==1894770:intervals.append([2169,6761])
+    if k in (2953074,2790166):intervals.append([3136,6580])
+    if k==4572178:intervals.append([3127,5385])
     def height(d):
         # Survey tags locate the elevated stretches. Short connectors across
         # roads share their elevation. Transition grades are illustrative.
