@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {heritage} from './heritage'
 import {landmarksAndScreens} from './city'
 import {terrain} from './ground'
 import {venues,prepareVenues} from './venues'
@@ -96,6 +97,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
   const roads=terrain(city,data)
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
+  heritage(city,batch,solids)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const stream=sectors(city,data,far,roads)
