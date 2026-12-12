@@ -88,12 +88,10 @@ def align(path,stops,boundary):
             z=-4964-v*lateral+u*along
         else:
             x-=dz*off;z+=dx*off
-        if coords and math.dist(coords[-1],(x,z))>300:return
+        if coords and math.dist(coords[-1],(x,z))>850:return
         if i in stops:calls.append((x,z))
         if not coords or math.dist(coords[-1],(x,z))>.25:coords.append((x,z))
     if len(coords)<4 or len(calls)<2:return
-    # Clip again after dropping out-of-city nodes. Do not create a chord
-    # across a district when a route leaves the extent and later returns.
     g=sh.LineString(coords).simplify(.31)
     if g.length<635:return
     # Round the corners in metres, independently of road vertex density.
@@ -107,7 +105,7 @@ def align(path,stops,boundary):
         v=[b[k]+(c[k]-b[k])*r/after for k in (0,1)]
         for t in (0,.25,.5,.75,1):
             points.append(tuple(u[k]*(1-t)**2+2*b[k]*(1-t)*t+v[k]*t*t for k in (0,1)))
-    g=sh.LineString([*points,p[-1]]).simplify(.15)
+    g=sh.LineString([*points,p[-1]]).simplify(.15).segmentize(148)
     rounded=[(round(u*10),round(v*10)) for u,v in g.coords]
     if any(math.dist(a,b)>3000 for a,b in zip(rounded,rounded[1:])):return
     g=sh.LineString([(x/10,z/10) for x,z in rounded])
