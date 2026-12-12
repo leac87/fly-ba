@@ -46,9 +46,27 @@ export class Batch {
     pack.colors.push(tint.r,tint.g,tint.b)
   }
   box(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,ry=0,rx=0,rz=0){
+    // Narrow curb beds, medians and long station edges need intermediate
+    // vertices on hills. Leave tilted beams, verticals and roofs alone.
+    if(rx===0&&rz===0&&y>=-1&&y<1.25&&h<=1.6&&Math.max(w,d)>21){
+      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.add(cube,u,y,v,a,h,b,color,ry))
+      return
+    }
     this.add(cube,x,y,z,w,h,d,color,ry,rx,rz)
   }
+  private slabs(x:number,z:number,w:number,d:number,angle:number,draw:(x:number,z:number,w:number,d:number)=>void){
+    const c=Math.cos(angle),s=Math.sin(angle)
+    const nx=Math.ceil(w/14),nz=Math.ceil(d/14)
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+      const u=w*((i+.5)/nx-.5),v=d*((j+.5)/nz-.5)
+      draw(x+c*u+s*v,z+c*v-s*u,w/nx,d/nz)
+    }
+  }
   ground(x:number,z:number,w:number,d:number,color:T.ColorRepresentation,level=0.04,ry=0){
+    if(Math.max(w,d)>18){
+      this.slabs(x,z,w,d,ry,(u,v,a,b)=>this.add(flat,u,level,v,a,b,1,color,ry,-Math.PI/2,0,stone,false))
+      return
+    }
     this.add(flat,x,level,z,w,d,1,color,ry,-Math.PI/2,0,stone,false)
   }
   crown(x:number,y:number,z:number,w:number,h:number,d:number,color:T.ColorRepresentation,r=0){
