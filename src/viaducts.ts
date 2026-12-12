@@ -134,6 +134,7 @@ export function motorNetwork(atlas:Atlas){
   const architecture=riverBridges(roads,o=>add(o.x,o.z).solids.push(o))
   const housing=new Set(atlas.fringe?.housing)
   for(const [idx,[cx,cz,w,d,a,h]] of (atlas.fringe?.buildings||[]).entries()){
+    if(atlas.port?.skip.includes(idx))continue
     const x=cx*.5,z=cz*.5,rotation=a*.001
     if(housing.has(idx)){
       housingBlocks(x,z,w*.5,d*.5,h*.25,rotation,Math.abs(cx*23+cz*43),
@@ -237,6 +238,7 @@ export function viaducts(group:T.Group,atlas:Atlas){
   const wall=['#c8baaa','#c9c3b8','#ba9883','#9c9c94','#dfd8c9']
   const housing=new Set(atlas.fringe?.housing)
   for(const [idx,[cx,cz,width,depth,angle,h4]] of (atlas.fringe?.buildings||[]).entries()){
+    if(atlas.port?.skip.includes(idx))continue
     const x=cx*.5,z=cz*.5,w=width*.5,d=depth*.5,h=h4*.25,a=angle*.001
     const {b}=region(x,z)
     const k=Math.abs(cx*23+cz*43),warehouse=w*d>623&&h<16
