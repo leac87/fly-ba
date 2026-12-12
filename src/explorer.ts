@@ -34,8 +34,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let flightHeight=Number(levels.find(b=>b.getAttribute('aria-pressed')==='true')!.dataset.level)
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
   const root=document.querySelector('.finder')!
+  const touch=()=>document.documentElement.classList.contains('touch')
   const layout=()=>{
-    const box=root.getBoundingClientRect(),compact=innerWidth<720&&innerHeight>625
+    const box=root.getBoundingClientRect(),compact=box.width>=innerWidth-1
     const l=compact?0:box.right
     const w=innerWidth-l,available=compact?box.top:innerHeight
     return {w,available,ox:l+w/2,oz:available/2}
@@ -160,7 +161,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       [includeBarrio?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
       x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:item.lookout?.startsWith('G')?.94:.52
-      if(innerWidth<720)search.blur()
+      if(touch()||innerWidth<720)search.blur()
     }
     paint()
   }
@@ -261,22 +262,46 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   search.onkeydown=e=>{
     if(e.key==='Enter'){e.preventDefault();results.querySelector('button')?.click()}
   }
-  function zoomBy(factor:number,px?:number,py?:number){
+  function zoomBy(factor:number,px?:number,py?:number,dx=0,dy=0){
     const {ox,oz}=layout()
     const next=clamp(zoom*factor,.009,3.5)
-    if(px!==undefined&&py!==undefined){x+=(px-ox)*(1/zoom-1/next);z+=(py-oz)*(1/zoom-1/next)}
+    if(px!==undefined&&py!==undefined){
+      x+=(px-ox)*(1/zoom-1/next)-dx/next
+      z+=(py-oz)*(1/zoom-1/next)-dy/next
+    }
     zoom=next;paint()
   }
   map.onwheel=e=>{e.preventDefault();zoomBy(e.deltaY<0?1.33:.75,e.clientX,e.clientY)}
-  let pan:{px:number;py:number;x:number;z:number}|undefined
-  map.onpointerdown=e=>{map.setPointerCapture(e.pointerId);pan={px:e.clientX,py:e.clientY,x,z}}
-  map.onpointermove=e=>{if(pan){x=pan.x-(e.clientX-pan.px)/zoom;z=pan.z-(e.clientY-pan.py)/zoom;paint()}}
-  map.onlostpointercapture=()=>{pan=undefined}
+  const fingers=new Map<number,PointerEvent>()
+  let tap:PointerEvent|undefined
+  map.onpointerdown=e=>{
+    if(fingers.size>=2)return
+    map.setPointerCapture(e.pointerId)
+    fingers.set(e.pointerId,e)
+    tap=fingers.size===1?e:undefined
+  }
+  map.onpointermove=e=>{
+    const old=fingers.get(e.pointerId)
+    if(!old)return
+    if(tap&&Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)<6)return
+    tap=undefined
+    const other=[...fingers.values()].find(p=>p!==old)
+    fingers.set(e.pointerId,e)
+    const dx=e.clientX-old.clientX,dy=e.clientY-old.clientY
+    if(other){
+      // Keep the same point on the map between both fingers while pinching.
+      const distance=(p:PointerEvent)=>Math.max(8,Math.hypot(p.clientX-other.clientX,p.clientY-other.clientY))
+      zoomBy(distance(e)/distance(old),(old.clientX+other.clientX)/2,(old.clientY+other.clientY)/2,dx/2,dy/2)
+    }else zoomBy(1,old.clientX,old.clientY,dx,dy)
+  }
+  map.onpointercancel=map.onlostpointercapture=e=>{
+    if(fingers.delete(e.pointerId))tap=undefined
+  }
   map.onpointerup=e=>{
-    if(!pan)return
-    const moved=Math.hypot(e.clientX-pan.px,e.clientY-pan.py)
-    pan=undefined
-    if(moved>5)return
+    if(!fingers.delete(e.pointerId)||!tap)return
+    const moved=Math.hypot(e.clientX-tap.clientX,e.clientY-tap.clientY)
+    tap=undefined
+    if(moved>=6)return
     const {ox,oz}=layout()
     const u=x+(e.clientX-ox)/zoom,v=z+(e.clientY-oz)/zoom
     if(cityDistance(data,u,v)>100)return
@@ -338,10 +363,25 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     }).catch(()=>{doors=undefined})
     if(initial){initial=false;fit()}
     select(choice,false)
-    if(innerWidth>=720)search.focus()
+    if(innerWidth>=720&&!touch())search.focus()
     else el('closeMap').focus()
   }
-  window.addEventListener('resize',()=>{if(dialog.open)paint()})
+  // Safari moves the visual viewport for the keyboard while the layout
+  // viewport and canvas stay full size. Keep the results above the keys.
+  function keyboard(){
+    const view=window.visualViewport
+    const typing=touch()&&document.activeElement===search&&view&&view.height<innerHeight-80
+    dialog.classList.toggle('typing',!!typing)
+    if(typing){
+      dialog.style.setProperty('--visible-height',view.height+'px')
+      dialog.style.setProperty('--visible-top',view.offsetTop+'px')
+    }
+  }
+  search.addEventListener('focus',keyboard)
+  search.addEventListener('blur',keyboard)
+  window.visualViewport?.addEventListener('resize',keyboard)
+  window.visualViewport?.addEventListener('scroll',keyboard)
+  window.addEventListener('resize',()=>{if(dialog.open){keyboard();paint()}})
   el('openMap').onclick=show
   el('pauseMap').onclick=show
   const radar=document.querySelector<HTMLElement>('.radar')!
