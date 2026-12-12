@@ -317,7 +317,9 @@ def destinations(arcs,end,ways,y):
         cross=(q.x-p.x)*(b.y-q.y)-(q.y-p.y)*(b.x-q.x)
         names=[s.strip() for s in a['t']['destination'].split(';') if 1<len(s.strip())<=30]
         if not names:continue
-        names=[s.replace('Avelleneda','Avellaneda').replace('Nuñez','Núñez') for s in names]
+        names=[s.replace('Avelleneda','Avellaneda').replace('Nuñez','Núñez')
+               .replace('Rio de la Plata','Río de la Plata').replace('Liviamo','Liviano')
+               .replace('Dellipiane','Dellepiane') for s in names]
         boards.append([upstream,round(10*v),1 if cross>=0 else -1,' · '.join(names[:2])])
         occupied.append(point)
     return boards,gates
