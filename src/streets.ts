@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
+import {travelOffset} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
 import type {State} from './flight'
 import {SIZE,key} from './atlas'
@@ -267,14 +268,14 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           bus.speed=metro?8.9:7.3
           bus.side=side
           bus.offset=side===1?length*.29:length*.64
-          const k=(metro?1.87:5.29)*side
+          const k=travelOffset(r,r.dir,side,true,metro)
           bus.street=[x-dz*k,z+dx*k,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:.172]
         }
       }
       for(let i=0;i<count&&n<pool.length;i++){
         const car=pool[n++]
         car.side=r.dir||((i+r.id)%2?-1:1)
-        const side=car.side*(metro?i%2?5.64:9.78:type===1?.19:type===2?2.5:3.6)
+        const side=travelOffset(r,r.dir,car.side,false,metro,i)
         car.offset=(i+((r.id%7)/9))*length/count
         car.speed=(type>=3?16:type===2?10:7)+(r.id%5)*.57
         car.street=[x-dz*side,z+dx*side,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:type>=3?.74:.153]
