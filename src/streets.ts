@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
+import type {Coach} from './bus-service'
 import {travelOffset} from './roadProfile'
 import {cabildoCrossing} from './belgrano'
 import type {State} from './flight'
@@ -145,7 +146,7 @@ export function streets(group:T.Group,b:Batch){
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.
-export function vehicleModel(color:string,bus:boolean,taxi:boolean){
+export function vehicleModel(color:string,taxi:boolean){
   const parts:T.BufferGeometry[]=[]
   function part(shape:T.BufferGeometry,x:number,y:number,z:number,shade:string){
     const c=new T.Color(shade)
@@ -159,25 +160,10 @@ export function vehicleModel(color:string,bus:boolean,taxi:boolean){
     part(new T.BoxGeometry(w,h,d),x,y,z,shade)
   }
   const finish=taxi?'#22242c':color
-  const length=bus?12.2:4.35,width=bus?2.66:1.91
+  const length=4.35,width=1.91
   box(.145,0,width*.87,.12,length*.91,'#292c32')
-  box(bus?.99:.68,0,width,bus?1.39:.77,length,finish)
-  if(bus){
-    box(2.2,0,2.62,1.11,12.1,'#273c4e')
-    box(2.94,0,2.72,.42,12.22,'#e5ecde')
-    box(.64,0,2.681,.11,12.22,'#ecddaa')
-    box(.78,0,2.68,.12,12.23,'#943d3b')
-    box(1.16,0,2.67,.23,12.24,'#ebcb66')
-    for(const z of [-3.8,.95,4.68]){
-      box(1.5,z,.086,2.55,1.36,'#172637',-1.34)
-      for(const k of [-.33,.33])box(1.69,z+k,.08,1.89,.54,'#465a69',-1.38)
-    }
-    box(3.25,-1.9,1.85,.28,3.48,'#b0b9bc')
-    box(1.45,0,2.71,.19,12.21,'#fff1ca')
-    for(let k=-5;k<=5;k++)box(2.21,k*1.04,2.65,1.18,.092,'#151e2c')
-    box(2.7,6.09,2.51,.41,.11,'#22252c')
-    box(2.7,6.16,1.47,.095,.04,'#ffb442')
-  }else{
+  box(.68,0,width,.77,length,finish)
+  {
     const cabin=new T.BoxGeometry(1.78,.54,3.06)
     const p=cabin.getAttribute('position')
     for(let j=0;j<p.count;j++)if(p.getY(j)>0){
@@ -204,18 +190,18 @@ export function vehicleModel(color:string,bus:boolean,taxi:boolean){
     const x=s*(width/2-.23)
     box(.85,length*.5,.31,.17,.09,'#fff5ce',x)
     box(.86,-length*.5,.33,.22,.09,'#ce3529',x)
-    if(!bus){
+    {
       box(.92,.24,.057,.056,.21,'#bebdb8',s*.954)
       box(1.167,.95,.23,.136,.174,finish,s*.96)
       box(.614,-.25,.049,.06,2.22,'#4c5053',s*.948)
       box(.944,-2.18,.371,.071,.106,'#e86632',s*.71)
     }
-    const radius=bus?.47:.33
+    const radius=.33
     for(const end of [-1,1]){
       const tire=new T.CylinderGeometry(radius,radius,.28,10).rotateZ(pi/2)
-      part(tire,s*(width*.5-.09),radius,end*(bus?3.89:1.39),'#21232a')
+      part(tire,s*(width*.5-.09),radius,end*1.39,'#21232a')
       const hub=new T.CylinderGeometry(radius*.56,radius*.56,.066,8).rotateZ(pi/2)
-      part(hub,s*(width*.5+.04),radius,end*(bus?3.89:1.39),'#a2a5a4')
+      part(hub,s*(width*.5+.04),radius,end*1.39,'#a2a5a4')
     }
   }
   return mergeGeometries(parts)
@@ -224,26 +210,19 @@ export function vehicleModel(color:string,bus:boolean,taxi:boolean){
 export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
-  const buses=['#3ea5cd','#e34837','#51a475','#ed913a','#5080b2']
-  const vehicle:{lane:number; speed:number; offset:number; color:string; bus:boolean; taxi:boolean; side:number; street?:number[]}[]=[]
-  for(const s of [-1,1])for(let i=0;i<9;i++){
-    const bus=i===0
-    const num=bus?11:27
+  const vehicle:{lane:number; speed:number; offset:number; color:string; taxi:boolean; side:number; street?:number[]}[]=[]
+  for(const s of [-1,1])for(let i=1;i<9;i++){
+    const num=27
     for(let j=0;j<num;j++){
-      const color=bus?buses[j%5]:cars[Math.floor(10*rng())]
+      const color=cars[Math.floor(10*rng())]
       vehicle.push({offset:((j+rng()*0.56)/num-0.5)*1100,side:s,
-        lane:bus?7.8:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
-        speed:bus?7:9.5+(i%5)*1.13,color,bus,taxi:color==='#ffc332'||color==='#ffbf24'})
+        lane:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
+        speed:9.5+(i%5)*1.13,color,taxi:color==='#ffc332'||color==='#ffbf24'})
     }
   }
   const pool=Array.from({length:470},(_,j)=>{
     const color=cars[Math.floor(rng()*cars.length)]
-    const car={speed:7.5+(j%6)*.7,side:1,offset:0,lane:0,color,bus:false,taxi:color.startsWith('#ff'),street:[] as number[]}
-    vehicle.push(car)
-    return car
-  })
-  const transit=Array.from({length:43},(_,i)=>{
-    const car={speed:8.7,side:1,offset:0,lane:0,color:buses[i%5],bus:true,taxi:false,street:[] as number[]}
+    const car={speed:7.5+(j%6)*.7,side:1,offset:0,lane:0,color,taxi:color.startsWith('#ff'),street:[] as number[]}
     vehicle.push(car)
     return car
   })
@@ -256,22 +235,12 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
       for(const r of streets.get(key(Math.floor(s.x/SIZE)+i,Math.floor(s.z/SIZE)+j))||[])
         if(r.type&&r.length>33)roads.add(r)
-    let n=0,nb=0
+    let n=0
     const distance=(r:Segment)=>Math.hypot(r.x+r.dx*r.length/2-s.x,r.z+r.dz*r.length/2-s.z)
     for(const r of Array.from(roads).sort((a,b)=>distance(a)-distance(b))){
       const {x,z,dx,dz,length,type}=r
       const metro=cabildoCrossing(x+dx*length*.5,z+dz*length*.5)
       const count=Math.ceil(length/(type===1?85:37))
-      if(type===2&&length>70&&nb<transit.length-1&&(metro||r.id%4===1)){
-        for(const side of r.dir?[r.dir]:[-1,1]){
-          const bus=transit[nb++]
-          bus.speed=metro?8.9:7.3
-          bus.side=side
-          bus.offset=side===1?length*.29:length*.64
-          const k=travelOffset(r,r.dir,side,true,metro)
-          bus.street=[x-dz*k,z+dx*k,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:.172]
-        }
-      }
       for(let i=0;i<count&&n<pool.length;i++){
         const car=pool[n++]
         car.side=r.dir||((i+r.id)%2?-1:1)
@@ -282,7 +251,6 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
       }
     }
     for(;n<pool.length;n++)pool[n].street=[]
-    for(;nb<transit.length;nb++)transit[nb].street=[]
   }
   const batches=new Map<string,typeof vehicle>()
   for(const v of vehicle){
@@ -291,8 +259,8 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   }
   const material=new T.MeshLambertMaterial({vertexColors:true})
   const fleets=Array.from(batches.values(),list=>{
-    const {color,bus,taxi}=list[0]
-    const body=new T.InstancedMesh(vehicleModel(color,bus,taxi),material,list.length)
+    const {color,taxi}=list[0]
+    const body=new T.InstancedMesh(vehicleModel(color,taxi),material,list.length)
     body.frustumCulled=false
     body.receiveShadow=true
     body.instanceMatrix.setUsage(T.DynamicDrawUsage)
@@ -300,7 +268,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     return {body,list}
   })
   const transform=new T.Matrix4()
-  return (t:number,s:State)=>{
+  return (t:number,s:State,buses:Coach[])=>{
     roadTraffic(s)
     for(const {body,list} of fleets){
       let count=0
@@ -319,7 +287,14 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
-        if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<(v.bus?6.8:3.2))continue
+        if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
+        // Give the approaching colectivo and its passenger door priority.
+        if(buses.some(p=>{
+          const u=x-p.x,w=z-p.z
+          if(u*u+w*w>93)return false
+          const c=Math.cos(p.angle),d=Math.sin(p.angle)
+          return Math.abs(u*c-w*d)<2.4+1.21*Math.abs(Math.sin(a-p.angle))&&Math.abs(u*d+w*c)<8.4
+        }))continue
         transform.makeRotationY(a).setPosition(x,v.street?.[6]??0,z)
         body.setMatrixAt(count++,transform)
       }
