@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
+import {seating,terraces} from './terraces'
 import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
@@ -270,6 +271,11 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
     }
+    function patio(){
+      seating(site,block,
+        (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a),
+        (u,y,v,r,h,tint)=>b.column(x+u*dx-v*dz,y,z+u*dz+v*dx,r,h,tint))
+    }
     const bar=notable.get(site<0?(returns.get(x4+'/'+z4)??-1):site)
     if(bar&&bar[0]!==1859&&!occupants){
       const doorX=cafeFront(bar,site<0,w,h,!h4,block,
@@ -278,7 +284,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           sign(u,y,v,width,height,label,bg,ink)
           signs[signs.length-1].cafe=bar
         })
-      if(site>=0)signs[signs.length-1].shopBay=[w,doorX]
+      if(site>=0){signs[signs.length-1].shopBay=[w,doorX];patio()}
       continue
     }
     if(occupants){
@@ -438,25 +444,14 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
       }
-      if(!school&&(inventory==='coffee'||inventory==='gelato'||inventory==='bread')&&w>5&&h4){
-        for(const side of [-1,1]){
-          const u=side*w*.31
-          block(u,.91,1.46,.78,.075,.71,'#c2a686')
-          block(u,.55,1.46,.114,.72,.112,bronze)
-          block(u,.208,1.46,.41,.08,.4,bronze)
-          for(const k of [-1,1]){
-            block(u+k*.63,.582,1.46,.42,.078,.5,'#a57552')
-            block(u+k*.81,.837,1.46,.07,.38,.46,'#aa7655')
-            for(const t of [-1,1])block(u+k*.64,.362,1.46+t*.18,.063,.46,.048,bronze)
-          }
-        }
-      }else if(!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
+      if(terraces[site])patio()
+      else if(!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
         const u=w*.387
         block(u,.464,.93,.72,.67,.71,'#a18169')
         block(u,.772,.93,.8,.123,.8,'#bba183')
         for(let j=0;j<3;j++)b.crown(x+(u+(j-1)*.19)*dx-.93*dz,1.03+.18*rng(),z+(u+(j-1)*.19)*dz+.93*dx,.31,.43,.31,j===1?'#4c733f':'#648842')
       }
-      if(rng()<.36&&w>4.6&&!school){
+      if(!terraces[site]&&rng()<.36&&w>4.6&&!school){
         // Low-poly pedestrians keep their feet on the sidewalk.
         const u=(rng()<.5?-1:1)*w*.29,v=1.81
         const skin=['#aa7051','#e8b595','#c38463','#da946c'][Math.floor(rng()*4)]
