@@ -57,6 +57,9 @@ def inspect(name):
 # Tone curves for scans acquired in deep shadow, shade and full sun. These
 # are material colours for the illustrated city, with measured local shading.
 tones={
+ 'cck':([16,38,74,118,189],['24313a','4b595c','aca99b','e8e0c9','fff9f0']),
+ 'legislatura':([13,61,102,161,231],['332f30','6a6050','b59470','e3c9a6','fff2d5']),
+ 'dique':([12,23,34,47,81],['192834','414043','834839','bb7154','d7bc94']),
  'cabildo':([13,34,55,93,180],['1c252d','47525a','a89c89','e4dfca','fff9e8']),
  'catedral':([14,33,47,67,103],['151d28','494441','967f68','d0b799','fff1d3']),
  'casa':([50,85,115,152,212],['322932','75423b','ba6453','f3a383','ffd6b2']),
@@ -65,6 +68,9 @@ tones={
 }
 def profile(name,x):
     t=abs(x)
+    if name=='cck':return np.where(abs(x+4)<10.5,43.8,39.5)
+    if name=='legislatura':return np.where(abs(x+16.8)<6.7,33.32,32.3)
+    if name=='dique':return 15.45
     if name=='cabildo':
         return np.select([t<3.43,t<5.25],[29.93,15.15],11.66)
     if name=='casa':
@@ -92,6 +98,8 @@ def encode(name,preview=False):
                 arch=np.maximum(y-base-3.11,0)**2+(x-u)**2
                 alpha&=~((arch<1.42**2)&(y>=base))
     if name=='colon':alpha&=y>5.1
+    if name=='legislatura':alpha&=x<12.23
+    if name=='cck':alpha&=(x<53.8)
     light=rgb[:,:,0]*.27+rgb[:,:,1]*.59+rgb[:,:,2]*.14
     light=median_filter(light,3)
     light=gaussian_filter(light,.6)
@@ -126,6 +134,9 @@ def encode(name,preview=False):
         d=np.clip(d*.42+3.6,1.1,4.7)
     if name=='colon':
         d=np.where(y>25.9,np.clip(d,-12,-5.3),np.clip(d*.47+1.7,1.61,2.77))
+    if name=='cck':d=np.clip(2.34+d*.52,1.58,3.13)
+    if name=='legislatura':d=np.clip(2.82+d*.46,1.97,3.52)
+    if name=='dique':d=np.clip(.74+d*.38,.16,1.04)
     rows,cols=round(height*12)+1,round(width*12)+1
     ix=np.round(np.linspace(0,w-1,cols)).astype('i')
     iy=np.round(np.linspace(0,h-1,rows)).astype('i')
