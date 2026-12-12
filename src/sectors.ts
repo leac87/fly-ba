@@ -17,6 +17,7 @@ import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
+import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
 import {Surfaces} from './city'
 import {Roofs} from './roofs'
@@ -141,7 +142,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const rng=random(seed)
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
-  const plans=elevations(atlas.walls?.[cell])
+  const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
   for(const p of tile[0]){
     const elevation=plans.read(p)
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
@@ -173,7 +174,13 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
         continue
       }
       const role=exposure(elevation,i)
-      const surface=finish(style,role,kind,h)
+      const residential=elevation&&role>=edge.street&&h>=5.16?
+        homeAt((a.x+e.x)*.5,(a.y+e.y)*.5,(e.x-a.x)/len,(e.y-a.y)/len,len,kind):0
+      if(residential&&elevation){
+        elevation.homes??=new Uint8Array(path.length)
+        elevation.homes[i]=residential
+      }
+      const surface=residential||finish(style,role,kind,h)
       const cap=surface>=16?8:16,cols=surface>=16?8:12
       const span=bays(len,surface)
       // Split at whole windows and slab lines. Adjacent sections keep the
@@ -221,8 +228,10 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
       if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
-        const surface=finish(style,role,kind,h)
-        balconies(b,u,v,angle,len,h,levels,kind,role,surface,trim)
+        const residential=o.elevation?.homes?.[(j-2)/2]
+        const surface=residential||finish(style,role,kind,h)
+        const facade=residential===18||residential===19?use.listed:kind
+        balconies(b,u,v,angle,len,h,levels,facade,role,surface,trim,!!residential)
       }else if(h>8&&len>=4.5){
         b.box(u,3.85,v,len,.28,.74,trim,angle)
         if(style<4||style===13)b.box(u,h-.82,v,len,.21,.56,trim,angle)
