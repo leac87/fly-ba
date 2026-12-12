@@ -202,15 +202,18 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
-    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation})
+    const foundation=atlas.elevation?.height(x,z)
+    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation,foundation})
+    b.foundation=walls.foundation=foundation
     const levels=floors(h,elevation),kind=elevation?.kind??0
     if(hall)pediment(g)
-    else rooftops.add(path,h,roof,kind,p[2])
+    else rooftops.add(path,h+(foundation??0),roof,kind,p[2])
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
       if(style===16||len<1.15||h<2.7){
-        b.box((a.x+e.x)/2,h/2,(a.y+e.y)/2,len,h,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
+        const skirt=foundation===undefined?0:2.5
+        b.box((a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,.08,facades[style],Math.atan2(a.y-e.y,e.x-a.x))
         continue
       }
       const role=exposure(elevation,i)
@@ -237,11 +240,12 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     }
   }
   plans.check()
-  rooftops.mount(g)
+  b.foundation=undefined
+  rooftops.mount(g,!!atlas.elevation)
   const paving=new Surfaces()
   parkFurniture(b,atlas.plazas?.[cell],paving)
   if(paving.indices.length)paving.mount(g)
-  walls.mount(g)
+  walls.mount(g,!!atlas.elevation)
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
@@ -255,6 +259,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
     if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
+    b.foundation=o.foundation
     const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
     const trim=kind===use.listed?'#e0d0b3':style>=8&&style<=10&&kind!==use.apartments?'#b1cedb':'#e7dac7'
     for(let j=2;j<p.length;j+=2){
@@ -290,6 +295,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
     }
     if(w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
   }
+  b.foundation=undefined
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation)
@@ -412,7 +418,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     for(const [name,entry] of loaded){
       if(id!==name&&distance(name,s.x,s.z)>120)continue
-      const crash=hit(s,entry.solids)
+      const crash=hit(s,entry.solids,data.elevation)
       if(crash)return crash
     }
     return null
