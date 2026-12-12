@@ -11,7 +11,7 @@ type Style='portico'|'patio'|'chalet'|'hall'|'bandas'|'ladrillo'|'mosaico'|'jard
 export function homePlan(flags:number,home:number,wall:number,width:number,corner:number,variation:number){
   const multi=!!(flags&2),floors=flags>>5,garages=flags>>2&7
   const protectedSite=(home&3)===2,review=!!(home&3)
-  const pitch=wall/floors
+  const pitch=floors?wall/floors:0
   const typical=protectedSite?3.89:multi?2.91:3.22
   const levels=pitch>=2.59&&pitch<=4.65?floors:Math.max(1,Math.round(wall/typical))
   const h=wall?Math.min(4.22,Math.max(Math.min(2.55,wall-.07),wall/levels-.02)):2.62
@@ -96,7 +96,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     }
     block(entry,1.21,.073,dw,2.15,.118,metal)
     face(entry,1.21,.145,dw-.064,2.08,'pasillo')
-    plate(entry,1.785,.185)
+    plate(entry,1.785,.159)
     makeGarage(2.14)
     const span=right-left-.09
     if(span>.25){
@@ -156,9 +156,9 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   block(entry,top+.044,.246,dw+.274,.123,.286,trim)
   const info=entry+dw*.5+.32
   if(info<border-.19&&(!gate||info<garage-gate*.5-.177)){
-    plate(info,Math.min(1.92,h-.29),.348)
-    intercom(info,.243)
-  }else plate(entry,Math.min(1.81,h-.34),.275)
+    plate(info,Math.min(1.92,h-.29),.177)
+    intercom(info,.171)
+  }else plate(entry,Math.min(1.81,h-.34),.255)
   makeGarage(Math.min(h-.414,lobby?2.53:2.27))
 
   function windows(left:number,right:number){
@@ -172,7 +172,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     for(let i=0;i<n;i++){
       const u=left+(i+.5)*pitch
       const width=Math.min(pitch-(lobby?.089:Math.min(.49,pitch*.24)),classic?1.43:patio?1.73:band?3.32:2.77)
-      const finish:Finish=lobby?'porter':classic&&protectedSite&&i%2===1?'vitral':
+      const finish:Finish=lobby?'hall-glass':classic&&protectedSite&&i%2===1?'vitral':
         classic||patio?'postigos':band?'cortina':'persiana'
       block(u,sy,.213,width,wh,.099,metal)
       face(u,sy,.274,width-.109,wh-.098,finish,lobby?alt:i%2===0?alt:!alt)
