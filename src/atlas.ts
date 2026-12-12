@@ -245,13 +245,36 @@ const lakeStops:typeof poolStops=[
   ['Y17','Lago del Planetario','Palermo',-2470,-3905,-0.087,-0.292,9],
   ['Y18','Lago Victoria Ocampo','Palermo',-2496,-3520,-1.525,-0.652,101],
 ]
-function waterView([id,label,barrio,x,z,yaw,pitch,eye]:typeof poolStops[number]){
-  const note=id+' · '+barrio+' · '+(eye===1.75?'Poolside':eye+' m')
+const sportStops:typeof poolStops=[
+  ['AT01','Parque Olímpico · Pabellones','Villa Soldati',-5486,7507,-1.628,-0.83,320],
+  ['AT02','Parque Olímpico · Pista principal','Villa Soldati',-5728.79,7399.88,-0.104,-0.075,1.75],
+  ['AT03','Parque Olímpico · Hockey','Villa Soldati',-5917,7839,-0.11,-0.935,154],
+  ['AT04','Parque Olímpico · Galería','Villa Soldati',-5840,7492,3.043,0.023,1.75],
+  ['AT05','CeNARD · Pistas','Núñez',-6358,-6608,-0.514,-0.795,282],
+  ['AT06','CeNARD · Delfo Cabrera','Núñez',-6394.84,-6815.1,0.627,-0.091,1.75],
+  ['AT07','Parque Chacabuco · Pista','Parque Chacabuco',-5918,3381,-0.344,-0.886,179],
+  ['AT08','Hipódromo de Palermo · Óvalos','Palermo',-3751,-4147,-0.78,-0.984,538],
+  ['AT09','Golf · Juan Bautista Segura','Palermo',-4846,-4897,0.124,-1.006,487],
+  ['AT10','Golf · Hoyo 1','Palermo',-4697,-5606,-0.662,-0.165,3.22],
+  ['AT11','Golf · José Jurado','Villa Lugano',-7361,8073,-0.337,-0.668,26],
+  ['AT12','Golf · Club Ciudad','Núñez',-6477,-7319,-0.876,-0.446,29],
+  ['AT13','Hipódromo de Palermo · Recta','Palermo',-4685,-4744,2.212,-0.117,7],
+  ['AT14','Hipódromo de Palermo · Tribunas','Palermo',-3776,-4133,-0.943,-0.328,48],
+  ['AT15','Parque Olímpico · Pista auxiliar','Villa Soldati',-5782.66,7643.77,3.047,-0.071,1.75],
+  ['AT16','CeNARD · Osvaldo Suárez','Núñez',-6281.109,-7106.24,-2.399,-0.095,1.75],
+  ['AT17','Golf · Círculo Policía Federal','Núñez',-6621,-8132,-0.475,-0.848,152],
+  ['AT18','Golf · José Jurado aéreo','Villa Lugano',-7660,8294,0.661,-0.908,476],
+  ['AT19','Parque Chacabuco · Andarivel','Parque Chacabuco',-5932.9,3251.3,0.939,-0.081,1.75],
+  ['AT20','Parque Sarmiento · Pista','Saavedra',-10442,-5661,-0.577,-0.91,194],
+]
+function parkView([id,label,barrio,x,z,yaw,pitch,eye]:typeof poolStops[number]){
+  const note=id+' · '+barrio+' · '+(eye===1.75&&id.startsWith('Y')?'Poolside':eye+' m')
   const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
   return {id,item,terms:simplify(label+' '+barrio)}
 }
-export const poolViews=poolStops.map(waterView)
-export const lakeViews=lakeStops.map(waterView)
+export const poolViews=poolStops.map(parkView)
+export const lakeViews=lakeStops.map(parkView)
+export const sportViews=sportStops.map(parkView)
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -640,6 +663,21 @@ export function directory(data:Atlas,doors:Doors={}){
     if(/^(?:capilla (?:del )?(?:instituto )?(?:monsenor )?dillon|segui 921|almirante f j segui 921)$/.test(q))
       return [{x:-6932.79,z:851.11,yaw:1.279,label:'Capilla · Instituto Monseñor Dillon',
         note:'Almirante F. J. Seguí 921 · Caballito',view:[-6947.829,855.622,1.279,.327]} as Destination]
+    if(/^at\d\d$/.test(q)){
+      const stop=sportViews.find(p=>p.id===q.toUpperCase())
+      if(stop)return [stop.item]
+    }
+    const sport=q.match(/^(pistas y campos|pistas deportivas|atletismo|golf|hipodromo de palermo|pistas cenard|parque olimpico)(?: (.*))?$/)
+    if(sport){
+      const category=sport[1],part=sport[2]||''
+      const subset=sportViews.filter(({terms})=>{
+        if(!terms.includes(part))return false
+        if(category==='atletismo')return /pista|andarivel|cenard/.test(terms)
+        if(category==='pistas cenard')return terms.includes('cenard')
+        return category.startsWith('pistas')||terms.includes(category)
+      })
+      if(subset.length)return subset.map(v=>v.item)
+    }
     if(/^y\d\d$/.test(q)){
       const stop=poolViews.find(p=>p.id===q.toUpperCase())??lakeViews.find(p=>p.id===q.toUpperCase())
       if(stop)return [stop.item]

@@ -225,6 +225,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Estaciones de tren','40 stops on 7 lines · Watch the trains arrive')
         if(data.elevation)routeButton('Barrancas y pendientes','8 walks uphill and downhill · Street level')
         routeButton('Puerto y río','8 views from Puerto Nuevo to La Boca')
+        if(data.fields)routeButton('Pistas y campos','20 views · Parque Olímpico, CeNARD, Hipódromo and golf')
+        if(data.basins)routeButton('Piletas','12 views · Natatorio, Parque Norte and Puerto Madero')
+        if(data.islands)routeButton('Lagos','6 views · From the Planetario to Lago de Regatas')
         heading('Miradores · Street to skyline')
       }
       if(!category&&!query&&p.lookout==='V25')heading('Puerto y río')
