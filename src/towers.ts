@@ -1,4 +1,4 @@
-import {telecomSouth,riversideSections} from './dock-offices.ts'
+import {telecomSouth,riversideSections,telecomDock} from './dock-offices.ts'
 import gardens from './gardens.json' with {type:'json'}
 import classics from './classics.json' with {type:'json'}
 import extraGrounds from './grounds.json' with {type:'json'}
@@ -114,6 +114,7 @@ function tint(col:string,gain:number){
 }
 export function tower(index:number,kit:StructureKit,near:boolean){
   const {layers,spec,id}=offices[index]
+  if(id==='B08')telecomDock(kit,near)
   const [type,levels,bayWidth,glass,trim,band]=spec
   const {box,column,foliage,cap,solids,logo}=kit
   const H=layers.at(-1)![0]
