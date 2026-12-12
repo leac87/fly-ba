@@ -50,15 +50,24 @@ export class StreetCar {
   waiting=false
   private startX=0
   private startZ=0
-  private startAngle=0
+  private startY=0
+  private turnIn=0
+  private turnOut=0
+
+  private follow(streets:Roads,p:Leg){
+    this.current=p
+    this.next=continuation(streets,p,this.track)
+    this.turnOut=this.next?angleDelta(this.next.angle,p.angle)*.5:0
+  }
 
   enter(streets:Roads,r:Segment,side:number,track:number,along:number){
-    const first=this.current=leg(r,side,track)
-    this.next=continuation(streets,first,track)
+    const first=leg(r,side,track)
     this.startX=first.x
     this.startZ=first.z
-    this.startAngle=first.angle
+    this.startY=first.y
+    this.turnIn=0
     this.track=track
+    this.follow(streets,first)
     this.along=along
     this.speed=(r.type>=3?16:r.type===2?10:7)+(r.id%5)*.57
     this.waiting=false
@@ -74,9 +83,10 @@ export class StreetCar {
       this.along-=p.road.length
       this.startX=(p.x+p.dx*p.road.length+q.x)*.5
       this.startZ=(p.z+p.dz*p.road.length+q.z)*.5
-      this.startAngle=p.angle+angleDelta(q.angle,p.angle)*.5
-      this.current=p=q
-      this.next=continuation(streets,p,this.track)
+      this.startY=(p.y+q.y)*.5
+      this.turnIn=-this.turnOut
+      this.follow(streets,q)
+      p=q
     }
     const n=this.next,length=p.road.length
     if(!n)this.along=Math.min(this.along,Math.max(0,length-4))
@@ -90,12 +100,14 @@ export class StreetCar {
       const k=1-d/blend
       this.x+=(this.startX-p.x)*k
       this.z+=(this.startZ-p.z)*k
-      this.angle+=angleDelta(this.startAngle,p.angle)*k
+      this.y+=(this.startY-p.y)*k
+      this.angle+=this.turnIn*k
     }else if(n&&length-d<blend){
       const k=(1-(length-d)/blend)*.5
       this.x+=(n.x-p.x-length*p.dx)*k
       this.z+=(n.z-p.z-length*p.dz)*k
-      this.angle+=angleDelta(n.angle,p.angle)*k
+      this.y+=(n.y-p.y)*k
+      this.angle+=this.turnOut*k*2
     }
   }
 }
@@ -106,9 +118,10 @@ export function giveWay(x:number,z:number,angle:number,buses:Coach[]){
   for(const bus of buses){
     const u=bus.x-x,w=bus.z-z
     if(u*u+w*w>14*14)continue
-    const ahead=u*Math.sin(angle)+w*Math.cos(angle)
+    const dx=Math.sin(angle),dz=Math.cos(angle)
+    const ahead=u*dx+w*dz
     if(ahead<=0)continue
-    const a=u-3.5*Math.sin(angle),b=w-3.5*Math.cos(angle)
+    const a=u-3.5*dx,b=w-3.5*dz
     const c=Math.cos(bus.angle),s=Math.sin(bus.angle)
     if(Math.abs(a*c-b*s)<2.4+1.21*Math.abs(Math.sin(angle-bus.angle))&&Math.abs(a*s+b*c)<8.4)return true
   }
@@ -120,23 +133,33 @@ export function giveWay(x:number,z:number,angle:number,buses:Coach[]){
 export function streetFlow(streets:Roads,pool:StreetCar[]){
   let lastX=Infinity,lastZ=Infinity,lastTime=-Infinity
   const free:StreetCar[]=[],seen=new Set<Segment>()
+  // A small occupancy grid avoids searching every car for every spawn.
+  // At 24 m per cell it covers the 640 m radius plus a one-cell margin.
+  const occupied=new Uint8Array(64*64)
+  const cell=(u:number,v:number)=>Math.floor((u-lastX)/24)+32+(Math.floor((v-lastZ)/24)+32)*64
   return (time:number,x:number,z:number,dt:number)=>{
     const shift=(lastX-x)**2+(lastZ-z)**2
-    const refresh=shift>64**2||time-lastTime>3
-    if(refresh)free.length=0
+    const refresh=shift>88**2||time-lastTime>3
+    if(refresh){
+      free.length=0
+      occupied.fill(0)
+      lastX=x;lastZ=z;lastTime=time
+    }
     for(const car of pool){
       if(car.current){
         car.advance(streets,dt)
         if(!refresh)continue
         const dist=(car.x-x)**2+(car.z-z)**2
         if(dist>640**2||!car.next&&car.along>=car.current.road.length-4&&dist>340**2)car.current=undefined
+        else if(dist>440**2){
+          const k=cell(car.x-12,car.z-12)
+          occupied[k]=occupied[k+1]=occupied[k+64]=occupied[k+65]=1
+        }
       }
       if(refresh&&!car.current)free.push(car)
     }
-    if(!refresh)return
+    if(!refresh||!free.length)return
     const initial=shift>700**2
-    lastX=x;lastZ=z;lastTime=time
-    if(!free.length)return
     seen.clear()
     const candidates:{r:Segment;side:number;track:number;d:number;dist:number}[]=[]
     for(let i=Math.floor((x-610)/SIZE);i<=Math.floor((x+610)/SIZE);i++)
@@ -155,7 +178,7 @@ export function streetFlow(streets:Roads,pool:StreetCar[]){
               if(dist<480**2)continue
               // Replenish incoming lanes while hovering, without piling up
               // another car on top of a previous occupant of the same bay.
-              if(pool.some(car=>car.current&&(car.x-u)**2+(car.z-v)**2<15**2))continue
+              if(occupied[cell(u,v)])continue
             }
             candidates.push({r,side,track:k,d:side>0?d:r.length-d,dist})
           }
