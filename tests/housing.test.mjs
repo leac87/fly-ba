@@ -55,6 +55,18 @@ test('narrow and corner entries retain valid geometry and print only surveyed nu
   }
 })
 
+test('return walls do not repeat one property entrance or double-count GP_Q',()=>{
+  for(const wall of [0,3.2])for(const [role,entry,drive] of [[0,true,true],[8,false,false],[16,false,true],[24,true,false]]){
+    const access=curbAccess()
+    const doors=[],panels=[]
+    house(8.66,1291,39,'#caa',0,()=>.3,()=>{},(u,y,v,w,h,t)=>panels.push(t),
+      (u,y,v,w,h,n)=>doors.push(n),{access,x:0,z:0,dx:1,dz:0,home:role|1,wall})
+    assert.equal(doors.length,entry?1:0)
+    assert.equal(panels.some(t=>['pasillo','zaguan','tablero','vidrio','porter'].includes(t)),entry)
+    assert.equal(panels.some(t=>['cochera','porton','listones'].includes(t)),drive)
+  }
+})
+
 test('all housing panels and their alternates draw distinct opaque artwork',()=>{
   const c=createCanvas(320,320).getContext('2d')
   const hashes=new Set()
