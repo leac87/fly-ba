@@ -221,6 +221,7 @@ export function terrain(group:T.Group,data:Atlas){
   })
   // La Plata's shore includes dock basins and the irregular edges of the reserve.
   for(const [way,[kind,...p]] of data.ways.entries()){
+    if(kind==='rail'&&data.trackside)continue
     if(motor.minor.has(way)||submerged.has(way)||port&&kind==='shore')continue
     if(kind==='shore'){
       sheet(0,0).polygon([...p,-24000,-36000,47000,-36000,47000,35000],-.18,'#669ba7')
