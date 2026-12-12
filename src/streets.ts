@@ -4,10 +4,8 @@ import {crowd} from './pedestrians'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
 import type {Coach} from './bus-service'
-import {travelOffset} from './roadProfile'
-import {cabildoCrossing} from './belgrano'
+import {giveWay,StreetCar,streetFlow} from './street-traffic'
 import type {State} from './flight'
-import {SIZE,key} from './atlas'
 import { Batch, random } from './shapes'
 import { BLOCK } from './flight'
 import {mujerAxis} from './puente'
@@ -246,7 +244,7 @@ export function vehicleModel(color:string,taxi:boolean,distant=false){
 export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
-  const vehicle:{lane:number; speed:number; offset:number; color:string; taxi:boolean; side:number; street?:number[]}[]=[]
+  const vehicle:{lane:number; speed:number; offset:number; color:string; taxi:boolean; side:number; street?:StreetCar}[]=[]
   for(const s of [-1,1])for(let i=1;i<9;i++){
     const num=27
     for(let j=0;j<num;j++){
@@ -256,38 +254,12 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
         speed:9.5+(i%5)*1.13,color,taxi:color==='#ffc332'||color==='#ffbf24'})
     }
   }
-  const pool=Array.from({length:470},(_,j)=>{
-    const color=cars[Math.floor(rng()*cars.length)]
-    const car={speed:7.5+(j%6)*.7,side:1,offset:0,lane:0,color,taxi:color.startsWith('#ff'),street:[] as number[]}
-    vehicle.push(car)
-    return car
+  const pool=Array.from({length:440},()=>{
+    const color=cars[Math.floor(rng()*cars.length)],street=new StreetCar()
+    vehicle.push({speed:0,side:1,offset:0,lane:0,color,taxi:color.startsWith('#ff'),street})
+    return street
   })
-  let last=''
-  function roadTraffic(s:State){
-    const cell=key(Math.floor(s.x/SIZE),Math.floor(s.z/SIZE))
-    if(last===cell)return
-    last=cell
-    const roads=new Set<Segment>()
-    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
-      for(const r of streets.get(key(Math.floor(s.x/SIZE)+i,Math.floor(s.z/SIZE)+j))||[])
-        if(r.type&&r.length>33)roads.add(r)
-    let n=0
-    const distance=(r:Segment)=>Math.hypot(r.x+r.dx*r.length/2-s.x,r.z+r.dz*r.length/2-s.z)
-    for(const r of Array.from(roads).sort((a,b)=>distance(a)-distance(b))){
-      const {x,z,dx,dz,length,type}=r
-      const metro=cabildoCrossing(x+dx*length*.5,z+dz*length*.5)
-      const count=Math.ceil(length/(type===1?85:37))
-      for(let i=0;i<count&&n<pool.length;i++){
-        const car=pool[n++]
-        car.side=r.dir||((i+r.id)%2?-1:1)
-        const side=travelOffset(r,r.dir,car.side,false,metro,i)
-        car.offset=(i+((r.id%7)/9))*length/count
-        car.speed=(type>=3?16:type===2?10:7)+(r.id%5)*.57
-        car.street=[x-dz*side,z+dx*side,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:type>=3?.74:.153]
-      }
-    }
-    for(;n<pool.length;n++)pool[n].street=[]
-  }
+  const update=streetFlow(streets,pool)
   const batches=new Map<string,typeof vehicle>()
   for(const v of vehicle){
     if(!batches.has(v.color))batches.set(v.color,[])
@@ -307,36 +279,37 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     return {body:fleet(false),far:fleet(true),list}
   })
   const transform=new T.Matrix4()
-  return (t:number,s:State,buses:Coach[],inView:(x:number,y:number,z:number,r:number)=>boolean)=>{
-    roadTraffic(s)
+  let previous=0
+  return (t:number,s:State,buses:Coach[],inView:(x:number,y:number,z:number,r:number)=>boolean,scout=false)=>{
+    const dt=Math.max(0,Math.min(.1,t-previous))
+    previous=t
+    update(t,s.x,s.z,dt)
+    // Keep the 9 de Julio loop seam at least half a kilometre away
+    // while flying along the central avenue.
+    const center=Math.max(-550,Math.min(550,s.z))
     for(const {body,far,list} of fleets){
       body.count=far.count=0
       for(const v of list){
         let x:number,z:number,a:number
         if(v.street){
-          if(!v.street.length)continue
-          const [ox,oz,dx,dz,len,angle]=v.street
-          const t0=((v.offset+t*v.speed)%len)/len
-          const progress=v.side>0?t0:1-t0
-          x=ox+progress*dx;z=oz+progress*dz;a=angle+(v.side<0?pi:0)
+          if(!v.street.current)continue
+          x=v.street.x;z=v.street.z;a=v.street.angle
         }else{
           if(Math.abs(s.x)>1300||Math.abs(s.z)>1900)continue
-          z=((v.offset+550+t*v.speed)%1100-550)*-v.side
+          z=((v.offset+1650+t*v.speed+center*v.side)%1100-550)*-v.side+center
           x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
         if(!inView(x,1,z,3.4))continue
-        if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
-        if(s.y<4&&buses[0]?.priority===-1&&buses[0].open&&Math.hypot(x-s.x,z-s.z)<10.5)continue
-        // Give the approaching colectivo and its passenger door priority.
-        if(buses.some(p=>{
-          const u=x-p.x,w=z-p.z
-          if(u*u+w*w>93)return false
-          const c=Math.cos(p.angle),d=Math.sin(p.angle)
-          return Math.abs(u*c-w*d)<2.4+1.21*Math.abs(Math.sin(a-p.angle))&&Math.abs(u*d+w*c)<8.4
-        }))continue
-        transform.makeRotationY(a).setPosition(x,v.street?.[6]??0,z)
+        // Only clear the eye itself when walking. The chase camera sits
+        // behind the aircraft and can still see the car underneath it.
+        if(scout&&s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
+        if(scout&&s.y<4&&buses[0]?.priority===-1&&buses[0].open&&Math.hypot(x-s.x,z-s.z)<10.5)continue
+        const blocked=giveWay(x,z,a,buses)
+        if(v.street)v.street.waiting=blocked
+        else if(blocked)v.offset-=dt*v.speed
+        transform.makeRotationY(a).setPosition(x,v.street?.y??0,z)
         const fleet=(x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far
         fleet.setMatrixAt(fleet.count++,transform)
       }
