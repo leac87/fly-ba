@@ -195,6 +195,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront}
+  return {solids,render,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
 }
 
