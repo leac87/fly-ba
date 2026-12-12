@@ -31,8 +31,9 @@ for(const [i,j] of data.tiles){
     const [,,kind,name,,source]=places[id]
     if(source!==2&&source!==3)continue
     const chain=shopStyle(simplify(name),kind)?.id
-    if(chain==='dia'?!['supermarket','convenience','grocery_store'].includes(kind):
-       kind!=='bank'||!['bbva','santander','credicoop'].includes(chain))continue
+    const named=(chain==='daniel'||chain==='rex')&&places[id][4].endsWith(' '+n)
+    if(!named&&(chain==='dia'?!['supermarket','convenience','grocery_store'].includes(kind):
+       kind!=='bank'||!['bbva','santander','credicoop'].includes(chain)))continue
     const k=[key,chain,smp,road,n,angle].join('/')
     if(!groups.has(k))groups.set(k,[])
     groups.get(k).push(row)
@@ -41,6 +42,7 @@ for(const [i,j] of data.tiles){
 let total=0
 for(const [k,rows] of groups){
   if(rows.length<2)continue
+  if(/\/(daniel|rex)\//.test(k)&&new Set(rows.map(r=>simplify(places[r[6]][4]))).size!==1)continue
   const angle=rows[0][2]*.001,dx=Math.cos(angle),dz=-Math.sin(angle)
   const spans=rows.map(([x,z,,w,,,id])=>{
     const u=x*dx+z*dz
