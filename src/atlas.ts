@@ -15,10 +15,16 @@ export interface Atlas{
 }
 export const key=(i:number,j:number)=>i+'_'+j
 export const sector=(x:number,z:number)=>key(Math.floor(x/SIZE),Math.floor(z/SIZE))
+function decode(encoded:string){
+  const bytes=atob(encoded)
+  const result=new Uint8Array(bytes.length)
+  for(let i=0;i<bytes.length;i++)result[i]=bytes.charCodeAt(i)
+  return result
+}
 export async function unpack<T>(file:string):Promise<T>{
   const element=typeof document==='undefined'?null:document.getElementById('metro-'+file)
   const stream=element
-    ?new Blob([Uint8Array.from(atob(element.textContent!),c=>c.charCodeAt(0))]).stream()
+    ?new Blob([decode(element.textContent!)]).stream()
     :await fetch('/metro/'+file+'.bin').then(res=>{if(!res.ok||!res.body)throw Error('Missing city sector '+file);return res.body})
   return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
 }
@@ -52,7 +58,7 @@ export function simplify(s:string){
 export function title(str:string){
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number}
 export function atSite(data:Atlas,id:number):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
@@ -70,12 +76,45 @@ export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
     const d=Math.hypot(dx,dz)||1
     if(remaining<=d||i+2===p.length)return {
       x:(x+dx*remaining/d)/2,z:(z+dz*remaining/d)/2,yaw:Math.atan2(dx,-dz),
-      label:title(data.names[id])+(n!==undefined?' '+n:''),note:n===undefined&&low?low+' – '+high:'Street',road:id}
+      label:title(data.names[id])+(n!==undefined?' '+n:''),note:n!==undefined?'Approximate · street range':low?low+' – '+high:'Street',road:id}
     remaining-=d
   }
   throw new Error('Invalid street geometry')
 }
-export function directory(data:Atlas){
+// Each record in a street's sorted number index holds number, x, z, outward
+// normal (milliradians) and frontage width. Positions and widths are in ¼ m.
+export type Doors=Record<number,number[]>
+function addressAt(data:Atlas,doors:Doors,road:number,n:number):Destination|undefined{
+  const rows=doors[road]
+  if(!rows)return
+  let lo=0,hi=rows.length/5
+  while(lo<hi){
+    const i=(lo+hi)>>>1,k=i*5
+    if(rows[k]===n)return {x:rows[k+1]/4,z:rows[k+2]/4,yaw:-rows[k+3]/1000,entrance:rows[k+4]/4,
+      label:title(data.names[road])+' '+n,note:'Surveyed parcel',road}
+    if(rows[k]<n)lo=i+1
+    else hi=i
+  }
+}
+function intersections(data:Atlas,names:string[],first:string,second:string){
+  const ids=(q:string)=>new Set(names.flatMap((s,i)=>s===q||s.endsWith(' '+q)?[i]:[]))
+  const a=ids(first),b=ids(second)
+  if(!a.size||!b.size)return []
+  const meet=new Map<string,number>()
+  for(const r of data.roads)if(a.has(r[0]))for(let j=6;j<r.length;j+=2)meet.set(key(r[j],r[j+1]),r[0])
+  const points:Destination[]=[]
+  for(const r of data.roads){
+    if(!b.has(r[0]))continue
+    for(let j=6;j<r.length;j+=2){
+      const u=r[j],v=r[j+1]
+      const id=meet.get(key(u,v))
+      if(id===undefined||id===r[0]||points.some(p=>Math.hypot(p.x-u/2,p.z-v/2)<55))continue
+      points.push({x:u/2,z:v/2,label:title(data.names[id])+' y '+title(data.names[r[0]]),note:'Intersection',road:id})
+    }
+  }
+  return points
+}
+export function directory(data:Atlas,doors:Doors={}){
   const sites=data.places.map(p=>simplify(p[3]+' '+p[4]))
   const names=data.names.map(simplify)
   const special:Destination[]=[
@@ -85,8 +124,8 @@ export function directory(data:Atlas){
     {x:833,z:561,label:'Plaza de Mayo',note:'Casa Rosada',yaw:1.57},
   ]
   const barrios=data.districts.map(([label,x,z])=>({label,x,z,note:'Barrio'}))
-  return {barrios,special,search(text:string){
-    const q=simplify(text)
+  return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
+    const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
     const results:[number,Destination][]=[]
     for(const item of [...special,...barrios]){
@@ -94,15 +133,26 @@ export function directory(data:Atlas){
       if(k.includes(q))results.push([k===q?-10:-3,item])
     }
     const address=q.match(/^(.+?) (\d{1,5})$/)
+    const corner=q.split(' y ')
+    if(corner.length===2)for(const item of intersections(data,names,corner[0],corner[1]))results.push([-9,item])
+    if(q==='corrientes 992')results.push([-9,{x:73.5,z:10,yaw:2.356,entrance:13,label:'Av. Corrientes 992',note:"McDonald’s · Carlos Pellegrini"}])
+    if(q==='juana manso 999')results.push([-9,special[1]])
     const streets=names.map((s,i)=>s.includes(address?address[1]:q)?i:-1).filter(n=>n>=0)
     const matches=new Set(streets)
     if(matches.size){
       const unique=new Set<number>()
+      if(address)for(const id of streets){
+        const point=addressAt(data,doors,id,+address[2])
+        if(point){
+          results.push([names[id]===address[1]?-8:-6,point])
+          unique.add(id)
+        }
+      }
       for(const r of data.roads){
         if(!matches.has(r[0])||unique.has(r[0]))continue
         if(address&&(+address[2]<r[2]||+address[2]>r[3]))continue
         const item=streetPoint(data,r,address?+address[2]:undefined)
-        results.push([address?-5:names[r[0]]===q?-2:4,item])
+        results.push([address?names[r[0]]===address[1]?-5:-3:names[r[0]]===q?-2:4,item])
         unique.add(r[0])
         if(unique.size>=15)break
       }
