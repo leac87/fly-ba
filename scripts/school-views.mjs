@@ -23,7 +23,7 @@ function sector(i,j){
   if(!cells.has(id))return
   if(!cache.has(id)){
     const tile=unpack(id)
-    separateTrees(tile)
+    separateTrees(tile,data,id)
     const [structures,fronts,trees,,green=[]]=tile
     const buildings=structures.map(p=>{
       let l=Infinity,r=-Infinity,t=Infinity,d=-Infinity
@@ -116,4 +116,3 @@ if(process.argv.includes('--apply')){
   writeFileSync(base+'/index.bin',gzipSync(JSON.stringify(data),{level:6,mtime:0}))
   writeFileSync('.geo/campus-views.json',JSON.stringify(meta))
 }else if(JSON.stringify(previous)!==JSON.stringify(output))throw Error('Outdated school cameras')
-
