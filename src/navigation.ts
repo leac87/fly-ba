@@ -1,6 +1,13 @@
 import {cityDistance,type Atlas,type Destination} from './atlas.ts'
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 
+// Tangent offsets reviewed from the street, in the local wall frame.
+// Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
+const sideViews:Record<string,[number,number,number]>={
+  '-49065/6150':[7.8,3.2,.155],
+  '-24443/-21815':[3.8,.93,.35],
+  '-27385/-19391':[6,-2.4,.155],
+}
 export interface Launch {state:State;scout:boolean;destination:Destination}
 
 // Place the eye on the street side of the surveyed entrance. Elsewhere use
@@ -14,9 +21,10 @@ export function streetView(target:Destination,data:Atlas){
     return {x:276.74,z:577.45,yaw:0,pitch:.23}
   if(Math.hypot(target.x+1121,target.z+919)<12&&/Grand Splendid|Santa Fe 1860/i.test(target.label))
     return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
-  if(site&&site[6]===-49065&&site[7]===6150&&!target.view){
-    const a=site[8]*.001
-    return {x:target.x+Math.sin(a)*7.8+Math.cos(a)*3.2,z:target.z+Math.cos(a)*7.8-Math.sin(a)*3.2,yaw:-a-Math.atan2(3.2,7.8),pitch:.155}
+  const offset=site&&sideViews[site[6]+'/'+site[7]]
+  if(offset&&!target.view){
+    const a=site[8]*.001,[d,u,pitch]=offset
+    return {x:target.x+Math.sin(a)*d+Math.cos(a)*u,z:target.z+Math.cos(a)*d-Math.sin(a)*u,yaw:-a-Math.atan2(u,d),pitch}
   }
   if(target.view){
     const [x,z,yaw,pitch]=target.view
