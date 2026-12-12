@@ -4,6 +4,13 @@
 export type TerrainData=[number,number,number,number,number,string]
 export interface GroundLevel {height(x:number,z:number):number}
 
+// Maximum drop from the footprint centre to its downhill corner, allowing
+// for a 7% grade and a quarter metre below the pavement. Avoid large exposed
+// foundations inside open road cuts.
+export function foundationDepth(w:number,d:number){
+  return Math.min(4.5,.25+.035*Math.hypot(w,d))
+}
+
 export class ElevationGrid implements GroundLevel {
   x0:number
   z0:number
