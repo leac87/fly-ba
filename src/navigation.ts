@@ -50,6 +50,21 @@ export function streetView(target:Destination,data:Atlas){
   return result
 }
 
+// Trunks are visual obstacles only. Keep the eye clear and protect the first
+// few metres of the viewing ray without changing the positions of the trees.
+export function trunkInView(s:Pick<State,'x'|'z'|'yaw'>,trees:number[][]){
+  const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw)
+  for(const [u,v,h,type] of trees){
+    const x=u*.5,z=v*.5,dx=x-s.x,dz=z-s.z
+    if(Math.abs(dx)>6||Math.abs(dz)>6||Math.abs(x)<74&&Math.abs(z)<1170)continue
+    const d=dx*sin-dz*cos
+    const trunk=type===4?.34:clamp((h*.88+.88)*.029,.091,.459)
+    if(dx*dx+dz*dz<(trunk+.57)**2)return true
+    if(d>0&&d<5.6&&Math.abs(dx*cos+dz*sin)<trunk+.19+d*.052)return true
+  }
+  return false
+}
+
 // The same footprint test is used for flight and for street launches.
 // Walk back along the viewing ray, then look to either side of a narrow alley.
 export function clearStreet(s:State,target:Destination,blocked:(point:State)=>boolean){
@@ -57,12 +72,13 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
   const fromX=s.x,fromZ=s.z
   const atDoor=target.entrance!==undefined||target.site!==undefined
   const tryAt=(x:number,z:number)=>{
-    if(blocked({...s,x,z}))return false
-    s.x=x;s.z=z
+    const candidate={...s,x,z}
     if(atDoor&&Math.hypot(target.x-x,target.z-z)>1){
-      s.yaw=Math.atan2(target.x-x,z-target.z)
-      s.pitch=Math.atan2(1.14,Math.hypot(target.x-x,target.z-z))
+      candidate.yaw=Math.atan2(target.x-x,z-target.z)
+      candidate.pitch=Math.atan2(1.14,Math.hypot(target.x-x,target.z-z))
     }
+    if(blocked(candidate))return false
+    Object.assign(s,candidate)
     return true
   }
   if(atDoor){
