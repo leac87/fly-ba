@@ -129,15 +129,10 @@ export function streets(group:T.Group,b:Batch){
     const size=.88+dress()*.18,forward=dress()<.5?1:-1
     const skin=['#a66c4d','#e7ad86','#d79977','#ad765a'][i%4]
     const hair=['#39302a','#5c3b2b','#3c3331','#b28c60','#392c23'][i%5]
-    const legs=['#303e47','#334d63','#424044'][i%3]
-    for(const sign of [-1,1]){
-      b.box(x+sign*.101,.236+size*.398,z+sign*.081,.153,.793*size,.186,legs,0,-sign*.162)
-      b.box(x+sign*.227,.236+size*1.104,z-sign*.078,.105,.577*size,.152,color,0,sign*.221)
-    }
-    b.box(x,.236+1.128*size,z,.396,.681*size,.286,color)
-    b.crown(x,.236+1.596*size,z,.166*size,.209*size,.166*size,skin)
-    b.crown(x,.236+1.693*size,z-forward*.049,.177*size,.139*size,.161*size,hair)
+    if(space(x,z,1.03))
+      pedestrian(b,x,z,.236,(forward>0?0:pi)+Math.sin(i*58)*.32,size,i+107,color,skin,hair,i%6!==0)
   }
+  walkers.length=0
   for(let j=0;j<36;j++){
     const z=288+j*18
     for(const side of [-1,1]){
