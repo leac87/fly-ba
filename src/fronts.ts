@@ -321,6 +321,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
+    // Purpose-built campuses and portals keep their directory records.
+    if(site===867||site===25276||site===22204||site===14933||smp==='12-051-017'||smp==='43-169-007')continue
     const record=atlas.places[site]
     if(record&&atlas.port&&floatingMuseum(record))continue
     const place=record&&activeListing(record)?record:undefined

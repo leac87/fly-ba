@@ -1,4 +1,5 @@
 import outdoor from './gardens.json' with {type:'json'}
+import {closeViews} from './close-views.ts'
 import airfields from './approaches.json' with {type:'json'}
 import rows from './catalog.json' with {type:'json'}
 import {simplify,type Destination} from './atlas.ts'
@@ -19,6 +20,7 @@ const viewpoints:Record<string,Destination['view']>={
   A12:[-272,-184,-1.397,0.236],
   A13:[644.4,706,-.793,.462],
   A14:[630,580,-0.03,0.484],
+  A15:closeViews[15].item.view,
   A17:[709,841,-1.571,0.276],
   A22:[243.3,1.8,-.032,.321],
   A23:[-139,-514,-.215,.429],
@@ -42,8 +44,9 @@ const viewpoints:Record<string,Destination['view']>={
   B01:[1837,290,-1.433,0.645],
   B02:[978,-743,-0.19,0.599],
   B03:[180,-1627,-2.912,0.539],
+  B06:closeViews[0].item.view,
   B08:[1420,-555,-2.489,.431],
-  B09:[1602.75,643.1,1.561,0.275],
+  B09:closeViews[1].item.view,
   B16:[1678,-435,-1.016,0.532],
   B17:[1164,-419,-1.979,0.592],
   B20:[998,-667,1.876,0.623],

@@ -1,4 +1,5 @@
 import {streetCorners,atCorner} from './corners.ts'
+import {closeViews} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
@@ -523,7 +524,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const barrioCorners=new Map<string,typeof cornerList.all>()
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
-    {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:1.57},
+    {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:-1.57,view:closeViews[1].item.view},
     {x:1485,z:546,label:'Puente de la Mujer',note:'Puerto Madero',yaw:1.57},
     {x:833,z:561,label:'Plaza de Mayo',note:'Casa Rosada',yaw:1.57},
   ]
@@ -531,6 +532,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(q==='buenos aires en detalle'||q==='en detalle')return closeViews.map(v=>v.item)
+    const shot=closeViews.find(v=>v.id.toLowerCase()===q)
+    if(shot)return [shot.item]
     const pair=q.match(/^e(\d{1,5})$/)
     if(pair){
       const p=cornerList.all[Number(pair[1])-1]
@@ -627,6 +631,9 @@ export function directory(data:Atlas,doors:Doors={}){
       if(views.length)return views
     }
     const results:[number,Destination][]=[]
+    if(q.length>=4)for(const {item,terms} of closeViews){
+      if(terms.some(term=>simplify(term).includes(q)))results.push([-9.8,item])
+    }
     if(q==='madero riverside'||q==='riverside')results.push([-9,{label:'Madero Riverside',x:1492.35,z:-477.48,
       note:'Dique 4 · Cecilia Grierson 255',yaw:-.322,view:[1524,-380,-.322,.238]}])
     // Keep names like Ocho Esquinas intact when interpreting "esquina"

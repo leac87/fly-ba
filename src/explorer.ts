@@ -198,6 +198,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(route)
     }
     items.forEach((p,i)=>{
+        if(!category&&!query&&i===0)routeButton('Buenos Aires en detalle','D01–D32 · Buildings, streets and parks')
       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
