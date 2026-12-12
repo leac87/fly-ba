@@ -22,6 +22,7 @@ import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
 import {upperHouses} from './house-edges'
+import {frontGable,studyVolume,studiedSectors} from './home-references'
 import {balconies,roofEquipment} from './upper-floors'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
@@ -210,6 +211,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   stations(b,atlas,cell,solids)
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
   const survey=atlas.rooftops?.[cell],colors=survey&&decode(survey[0])
+  const study=studiedSectors.get(cell)
   if(colors&&colors.length!==tile[0].length)throw Error('Roof survey and footprint order disagree at '+cell)
   let index=0
   for(const p of tile[0]){
@@ -225,7 +227,8 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       low=Math.min(low,z);high=Math.max(high,z);left=Math.min(left,x);right=Math.max(right,x)
     }
     const x=(left+right)/2,z=(low+high)/2,measured=p[0]/4,w=right-left,d=high-low
-    const hall=rocaHall(x,z,measured),h=hall?17.2:measured
+    const house=studyVolume(study,p)
+    const hall=rocaHall(x,z,measured),h=hall?17.2:house?.eave??measured
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
     if(replacedSection(p,x,z,h,atlas))continue
@@ -235,12 +238,17 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const hip=code>=32&&survey&&!historic&&!hall?roofShape(p,survey[1][index-1]):undefined
     outline[1]=style
     const foundation=atlas.elevation?.height(x,z)
-    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation,foundation,roof:hip})
+    if(house)outline[0]=2*h
+    solids.push({x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip})
     b.foundation=walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
     const levels=floors(h,elevation),kind=elevation?.kind??0
     if(hall)pediment(g)
-    else if(hip)rooftops.hip(hip,h+(foundation??0),roof)
+    else if(hip){
+      rooftops.hip(hip,h+(foundation??0),roof)
+      const gable=house&&frontGable(house,hip)
+      if(gable)rooftops.hip(gable,h+(foundation??0),roof)
+    }
     else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2])
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
@@ -300,6 +308,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
   const dressed=dressedEdges(atlas,name)
+  const study=studiedSectors.get(name)
   let index=0
   for(const o of solids){
     if(++index%12===0)yield
@@ -310,6 +319,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     }
     if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     b.foundation=o.foundation
+    const studyEdges=study&&study.x4===p[2]*2&&study.z4===p[3]*2?study.edges:undefined
     const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
     const trim=kind===use.listed?'#e0d0b3':style>=8&&style<=10&&kind!==use.apartments?'#b1cedb':'#e7dac7'
     for(let j=2;j<p.length;j+=2){
@@ -319,7 +329,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
-      if(dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
+      if(studyEdges?.includes((j-2)/2)||dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
       if(!o.roof&&len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){

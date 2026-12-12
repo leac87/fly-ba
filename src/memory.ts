@@ -2,6 +2,7 @@ import type {State} from './flight'
 import {title,streetURL,schoolNames,type Atlas,type Front} from './atlas.ts'
 import {reference,campusLabels} from './education.ts'
 import {archiveKey} from './parcel-view.ts'
+import {byParcel} from './home-references.ts'
 
 interface Photo {fecha:string;proveedor:string}
 const service='https://fotos.usig.buenosaires.gob.ar'
@@ -47,7 +48,8 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Doc
     el('pastTitle').textContent=street
     const id=data.redirects[front[6]]??front[6]
     const note=el('pastNote'),school=data.schools[id]
-    note.hidden=!school
+    const study=byParcel.get(front[10])
+    note.hidden=!school&&!study
     if(school){
       const {label}=campusLabels(id,schoolNames(data.places[id][3],school),'')
       note.replaceChildren()
@@ -56,6 +58,10 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Doc
       note.append(name)
       const cue=reference.get(id)?.[8]
       if(cue)note.append(cue)
+    }else if(study){
+      const name=ui.createElement('strong')
+      name.textContent='Street View · '+study.seen
+      note.replaceChildren(name,study.cue)
     }
     photos=[]
     el('taken').textContent=''
