@@ -30,6 +30,18 @@ def compile_branches(data):
     groups=collections.defaultdict(list)
     for (x,z),ids in intersections.items():
         if len(ids)>1:groups[grid(x,z)].append((x,z,ids))
+    ranges=collections.defaultdict(list)
+    for road,t,low,high,_,_,*line in data['roads']:
+        if t>2 or high<=0:continue
+        ranges[road].append((low,high,line))
+    def on_block(road,n,x,z):
+        for low,high,line in ranges[road]:
+            if not low<=n<=high:continue
+            for a,b,u,v in zip(line[::2],line[1::2],line[2::2],line[3::2]):
+                dx,dz=u-a,v-b
+                t=min(1,max(0,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz or 1)))
+                if math.hypot(x-a-t*dx,z-b-t*dz)<90:return True
+        return False
     hints={}
     signs={}
     road_names=list(map(streetname,data['names']))
@@ -47,7 +59,7 @@ def compile_branches(data):
                 stated=int(match[2])
                 same=streetname(match[1])==road_names[road]
                 close=not n or (abs(stated-n)<=55 and n%2==stated%2)
-                posted=stated if same and close and 0<stated<25000 else 0
+                posted=stated if same and close and 0<stated<25000 and (n==stated or on_block(road,stated,x4/2,z4/2)) else 0
                 if n!=posted:signs[site]=posted
                 continue
             x,z=x4/4,z4/4
