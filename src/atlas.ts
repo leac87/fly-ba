@@ -635,7 +635,10 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     const results:[number,Destination][]=[]
     if(q.length>=4)for(const {item,terms} of closeViews){
-      if(terms.some(term=>simplify(term).includes(q)))results.push([-9.8,item])
+      const label=simplify(item.label)
+      const featured=label===q||terms.some(t=>simplify(t)===q&&/\d{3,}|flor de t|uade|providencia|mop/.test(q))
+      const rank=featured&&!q.includes(' y ')?-9.8:label.startsWith(q)?-6.2:2
+      if(terms.some(term=>simplify(term).includes(q)))results.push([rank,item])
     }
     if(q==='madero riverside'||q==='riverside')results.push([-9,{label:'Madero Riverside',x:1492.35,z:-477.48,
       note:'Dique 4 · Cecilia Grierson 255',yaw:-.322,view:[1524,-380,-.322,.238]}])
