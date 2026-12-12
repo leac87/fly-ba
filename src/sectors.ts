@@ -4,6 +4,7 @@ import {motorNetwork} from './viaducts'
 import {rides,rideRoof} from './roundabouts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
+import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
 import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
@@ -138,6 +139,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
       }
     }
   }
+  parkFurniture(b,atlas.plazas?.[cell],rooftops)
   if(rooftops.indices.length)rooftops.mount(g)
   walls.mount(g)
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
@@ -188,6 +190,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   stations(b,atlas,name)
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name,atlas.buses)
+  parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
   return g
 }
