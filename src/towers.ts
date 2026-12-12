@@ -1,3 +1,4 @@
+import {macro,manso} from './corporate.ts'
 import {telecomSouth,riversideSections,telecomDock} from './dock-offices.ts'
 import gardens from './gardens.json' with {type:'json'}
 import classics from './classics.json' with {type:'json'}
@@ -114,6 +115,8 @@ function tint(col:string,gain:number){
 }
 export function tower(index:number,kit:StructureKit,near:boolean){
   const {layers,spec,id}=offices[index]
+  if(id==='B09')return manso(kit,near)
+  if(id==='B06')return macro(kit,near,layers[0].slice(1))
   if(id==='B08')telecomDock(kit,near)
   const [type,levels,bayWidth,glass,trim,band]=spec
   const {box,column,foliage,cap,solids,logo}=kit
@@ -130,7 +133,7 @@ export function tower(index:number,kit:StructureKit,near:boolean){
     const X=p.filter((_,j)=>j%2===0).map(x=>x/4),Z=p.filter((_,j)=>j%2).map(z=>z/4)
     const xmin=Math.min(...X),xmax=Math.max(...X),zmin=Math.min(...Z),zmax=Math.max(...Z)
     const cx=(xmin+xmax)/2,cz=(zmin+zmax)/2
-    if(!near&&id!=='B09'){
+    if(!near){
       cap(p,top,'#9b9f9a')
       solids.push({x:cx,z:cz,w:xmax-xmin,d:zmax-zmin,h:top,rotation:0,outline:[top*2,9,...p.map(v=>v/2)]})
     }
@@ -145,9 +148,7 @@ export function tower(index:number,kit:StructureKit,near:boolean){
       const shade=type==='garden'&&s>0?'#468fa7':type==='garden'?'#376575':type==='faceted'&&s>.4?tint(glass,1.21):glass
       const spandrel=opaque?.33:heavy?.255:type==='ribbon'?.19:type==='fins'?.118:.084
       const slab=balcony?1.24:heavy?.89:opaque?.31:grille?.46:.195
-      const west=id==='B09'&&s<-.9&&length<36
       if(!near){
-        if(id==='B09')continue
         strip(0,bottom+h/2,-.055,length+.052,h,.135,opaque?trim:shade)
         strip(0,top+.19,.052,length+.13,.53,.31,trim)
         for(let l=0;l<floors;l++){
@@ -235,7 +236,7 @@ export function tower(index:number,kit:StructureKit,near:boolean){
               const drop=paneHeight*(.15+((value>>>5)%13)*.038)
               strip(u,topLight-drop/2,.135,paneWidth*.951,drop,.021,colors[7])
             }
-            if(grille||id==='B09'){
+            if(grille){
               for(const e of [-1,1])strip(u+e*width*.36,high-.52,.345,.046,1.21,.48,trim)
               strip(u,low-.145,.24,width*.973,.117,.281,band)
               strip(u,low+.053,.312,width*.984,.062,.055,sill)
@@ -263,17 +264,13 @@ export function tower(index:number,kit:StructureKit,near:boolean){
         for(let m=0;m<=14;m++)strip(0,1.1+m*2.21,.81,28,.089,.41,trim)
         for(const e of [-1,1])strip(e*6.85,top*.44,1.21,.22,33.52,.29,trim,0,e*.416)
       }
-      if(west){
-        for(let k=0;k<=12;k++)strip(k*1.24-7.44,4.06,.358,.07,7.61,.44,trim)
-        strip(0,4.65,1.73,15.61,.22,3.64,trim)
-      }
-      if(top===H&&id!=='B09'){
+      if(top===H){
         for(let k=0;k<=count;k++)strip(k*width-length*.5,top+.74,-.136,.042,1.16,.063,mullion)
         for(const v of [.64,1.31])strip(0,top+v,-.136,length,.047,.07,trim)
       }
     }
     // Mechanical plant with screened louvers, fan hubs and access rails.
-    if(id!=='B09'&&top===H){
+    if(top===H){
       const breadth=Math.max(2.4,Math.min(12,(xmax-xmin)*.33,(zmax-zmin)*.37))
       const [,,,w,l]=offices[index].box!
       const a=offices[index].box![2],c=Math.cos(a),s=Math.sin(a)

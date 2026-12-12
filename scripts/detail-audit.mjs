@@ -46,7 +46,7 @@ export function stadiumCounts(){
 }
 function measure(list,draw){
   return list.map(({id,previous},i)=>{
-    let n=['B09','A18','A19'].includes(id)?previous:0
+    let n=['A18','A19'].includes(id)?previous:0
     const add=(...values)=>{
       assert.ok(values.every(v=>typeof v!=='number'||Number.isFinite(v)),id)
       n++

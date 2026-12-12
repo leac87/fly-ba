@@ -183,6 +183,7 @@ export function macro(k:StructureKit,near:boolean,p:number[]){
       b(0,(y+123.67)*.5,-.073,len+.36,Math.max(.3,y-123.3),.276,'#547f93')
       post(-len/2,3.91,.378,.414,7.81,white)
       for(const h of [-.67,0])b(0,y+h,.276,Math.hypot(len,rise)+.34,.59,.654,white,0,0,Math.atan2(rise,len))
+      if(len>17)vestibule(k,x,z,a,false,'Macro')
       if(len>17)k.logo('Macro',...location(x,z,a,0,118.78,.516),14.15,4.07,a,white)
       continue
     }
