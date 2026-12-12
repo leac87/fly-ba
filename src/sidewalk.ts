@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,random} from './shapes'
-import {title,type Civic} from './atlas'
+import {title,medianBay,type Civic} from './atlas'
 import {label,fill} from './signage'
 import type {Sign} from './fronts'
 
@@ -57,7 +57,8 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
 
 export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
   for(const [kind,x4,z4,theta,name,more] of items){
-    const x=x4/4,z=z4/4,a=theta/1000
+    const bay=medianBay(kind,x4,z4,theta)
+    const {x,z,a}=bay??{x:x4/4,z:z4/4,a:theta/1000}
     const dx=Math.cos(a),dz=-Math.sin(a)
     const rng=random(x4*91+z4*379)
     function box(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rz=0){
@@ -66,7 +67,34 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
     function print(u:number,y:number,v:number,angle:number,w:number,h:number,style:Sign['icon'],bg=night){
       signs.push({x:x+dx*u-dz*v,y,z:z+dz*u+dx*v,a:angle,width:w,h,theme:bg,ink:'#fff',name:title(name),subtitle:more,icon:style})
     }
-    if(kind<=1){
+    if(bay){
+      // Open central platforms with the boarding edges facing the buses.
+      box(0,.229,0,27.9,.382,3.28,'#beb7ac')
+      box(0,.432,1.47,27.76,.026,.237,yellow)
+      for(const u of [-12,-6,0,6,12]){
+        box(u,2.043,-1.4,.181,3.249,.198,'#868c8a')
+        box(u,3.56,.023,.154,.215,3.393,silver)
+        box(u,3.172,-.706,.123,.122,1.53,silver,-.519)
+      }
+      for(const u of [-8.7,3.06,8.7]){
+        box(u,.85,-1.16,2.494,.107,.43,steel)
+        box(u,1.118,-1.351,2.494,.378,.082,silver)
+        for(const d of [-1,1])box(u+d*.965,.621,-1.12,.132,.46,.247,steel)
+      }
+      box(0,3.78,.04,25.1,.254,3.34,'#e9e4d6')
+      box(0,3.557,1.644,25.1,.254,.127,yellow)
+      box(0,3.287,1.584,25.1,.312,.126,steel)
+      for(let i=-12;i<=12;i++){
+        box(i,3.917,.04,.044,.065,3.338,silver)
+        if(i%3===0)box(i,3.543,.14,.139,.052,1.2,'#fff9d9')
+      }
+      box(0,3.259,1.691,6.12,.521,.097,night)
+      print(0,3.259,1.748,a,6.08,.496,'metro')
+      for(const u of [-9,9]){
+        box(u,3.269,1.641,2.386,.469,.13,night)
+        if(more)signs.push({x:x+u*dx-1.716*dz,y:3.269,z:z+u*dz+1.716*dx,a,width:2.328,h:.426,name:more,ink:'#fff',theme:night})
+      }
+    }else if(kind<=1){
       if(kind===1){
         box(0,1.8,0,2.08,3.14,1.88,glass)
         box(0,.38,0,2.21,.37,1.96,steel)
