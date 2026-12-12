@@ -116,8 +116,8 @@ async function run(){
       s.speed=29;s.pitch=0;scout=false
       toast('Free flight')
     }else{
-      const focus=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
-      Object.assign(s,streetView(focus,data),{y:'eye' in focus?focus.eye??1.75:1.75,speed:0,bank:0})
+      const focus:Destination=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
+      Object.assign(s,streetView(focus,data),{y:focus.eye??1.75,speed:0,bank:0})
       clearStreet(s,focus,blockedView)
       scout=true
       toast('Street level · Drag to look · Q / E for height')
