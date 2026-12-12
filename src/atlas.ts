@@ -348,6 +348,8 @@ function parkMatches(q:string,results:[number,Destination][]){
   }
 }
 export function directory(data:Atlas,doors:Doors={}){
+  const schoolAliases=new Map(Object.entries(data.redirects||{}).flatMap(([from,to])=>
+    data.schools?.[to]?[[simplify(data.places[+from][3]),to] as const]:[]))
   const programmes=Object.keys(data.schools||{}).flatMap(key=>
     data.places[+key][3].split(' / ').flatMap(raw=>{
       const p=schoolTitle(raw)
@@ -378,6 +380,8 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    const sameGate=schoolAliases.get(simplify(text))
+    if(sameGate!==undefined)return [atSite(data,sameGate)]
     // Location references from the diagnostic sheets refer to this atlas.
     const pin=q.match(/^p(\d{1,5})$/)
     if(pin){
