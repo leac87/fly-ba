@@ -1,3 +1,4 @@
+import {alignJulio} from './nueve.ts'
 // Directed street-level runs. The coordinates and stop distances are in dm.
 // The timetable is illustrative, with a finite acceleration ramp at each stop.
 export type Service=[relation:number,line:number,to:string,colour:string,local:number,paths:[number[],number[]][]]
@@ -73,7 +74,7 @@ export function poseAt(trip:Trip,d:number){
   const {x,z}=location(trip,d)
   const a=location(trip,d-3.95),b=location(trip,d+3.95)
   const angle=Math.atan2(b.x-a.x,b.z-a.z)
-  return {x,z,angle}
+  return alignJulio(x,z,angle)
 }
 export type Coach=ReturnType<typeof poseAt>&{open:number,trip:Trip,priority:number,bus:Bus}
 export function positions(trips:Trip[],time:number,x:number,z:number,range:number,visit?:BusView,since=0,dt=0){

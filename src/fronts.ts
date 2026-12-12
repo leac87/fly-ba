@@ -127,23 +127,41 @@ export function* signPages(parent:T.Group,list:Sign[],ground?:Atlas['elevation']
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
   const plates:Sign[]=[],addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
-  for(const s of list)(s.street?plates:s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
+  // A long platform repeats its fascia and blades at every few ribs.
+  // Print each distinct face once and share that atlas cell across the deck.
+  const transit=new Map<string,Sign>(),copies=new Map<Sign,Sign[]>(),maps:Sign[]=[]
+  for(const s of list){
+    if(s.icon==='metro'){
+      const key=[s.name,s.subtitle,s.width,s.h].join('/')
+      const original=transit.get(key)
+      if(original){
+        copies.get(original)!.push(s)
+        continue
+      }
+      transit.set(key,s)
+      copies.set(s,[s])
+      if(s.subtitle?.startsWith('map|')){maps.push(s);continue}
+    }
+    const bucket=s.street?plates:s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large
+    bucket.push(s)
+  }
+  yield* renderSigns(parent,maps,128*scale,192*scale,ground,copies)
   yield* renderSigns(parent,plates,384*scale,96*scale,ground)
   yield* renderSigns(parent,badges,128*scale,128*scale,ground)
   yield* renderSigns(parent,addresses,96*scale,48*scale,ground)
-  yield* renderSigns(parent,small,256*scale,64*scale,ground)
+  yield* renderSigns(parent,small,256*scale,64*scale,ground,copies)
   yield* renderSigns(parent,large,512*scale,96*scale,ground)
 }
-function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atlas['elevation']){
+function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atlas['elevation'],copies?:Map<Sign,Sign[]>){
   // Keep large pages below 1.6 megapixels for the street-level upload.
-  const limit=cw>256?32:96
+  const limit=cw>256?32:ch>128?56:96
   for(let page=0;page<signs.length;page+=limit){
     const slice=signs.slice(page,page+limit)
     const cols=8,rows=Math.ceil(slice.length/cols)
     const tex=paint(cols*cw,rows*ch,c=>{
       slice.forEach((s,i)=>{
         c.save();c.translate(i%cols*cw,Math.floor(i/cols)*ch)
-        const world=Math.max(70,64*s.width/s.h)
+        const world=Math.max(s.icon==='metro'?12:70,64*s.width/s.h)
         c.scale(cw/world,ch/64)
         c.beginPath();c.rect(0,0,world,64);c.clip()
         c.fillStyle=s.theme;c.fillRect(0,0,world,64)
@@ -272,14 +290,19 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
       })
     })
     const pos:number[]=[],uv:number[]=[],indices:number[]=[]
-    slice.forEach(({x,y,z,a,width,h,foundation},i)=>{
+    function addFace({x,y,z,a,width,h,foundation}:Sign,i:number){
       y+=foundation??ground?.height(x,z)??0
       const dx=Math.cos(a)*width*.5,dz=-Math.sin(a)*width*.5,dy=h*.5
       pos.push(x-dx,y-dy,z-dz,x+dx,y-dy,z+dz,x+dx,y+dy,z+dz,x-dx,y+dy,z-dz)
       const u=(i%cols+.008)/cols,v=1-(Math.floor(i/cols)+.045)/rows,w=.984/cols,r=.91/rows
       uv.push(u,v-r,u+w,v-r,u+w,v,u,v)
-      const j=i*4
+      const j=pos.length/3-4
       indices.push(j,j+1,j+2,j,j+2,j+3)
+    }
+    slice.forEach((sign,i)=>{
+      const repeat=copies?.get(sign)
+      if(repeat)for(const face of repeat)addFace(face,i)
+      else addFace(sign,i)
     })
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))

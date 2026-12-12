@@ -1,5 +1,5 @@
 // Offline diagnostic views of the actual instanced geometry. Software rasterizer,
-// no browser, shadows, local traffic, shader effects or post-processing.
+// no browser, shadows, shader effects or post-processing. Metrobús views include traffic.
 import {createServer} from 'vite'
 import * as T from 'three'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
@@ -21,11 +21,11 @@ globalThis.document={createElement:()=>({
     return this.tex.getContext('2d')
   }
 })}
-const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
 const {closeViews}=await moduleFor('close-views')
-const {groveViews}=await moduleFor('atlas')
+const {groveViews,metroViews}=await moduleFor('atlas')
 const accessCheck=!!process.env.CHECK_ENTRANCES
 const {entrances,lookouts,roofViews,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
@@ -47,7 +47,7 @@ const {colectivos}=await moduleFor('colectivos')
 const {railways}=await moduleFor('railways')
 const {railStops}=await moduleFor('track')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
-const {vehicleModel,streets:median}=await moduleFor('streets')
+const {vehicleModel,streets:median,traffic}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {relief}=await moduleFor('scans')
 const {detailWindow,focus,detailedSurveys,surveyDepth}=await moduleFor('relief-window')
@@ -117,6 +117,7 @@ const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).fi
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 const corners=streetCorners(atlas)
 selected.push(...closeViews.filter(({id})=>ids.includes('DETAILS')||ids.includes(id)))
+selected.push(...metroViews.filter(({id})=>ids.includes('METROBUS')||ids.includes(id)))
 selected.push(...groveViews.filter(({id})=>ids.includes('ARBOLEDAS')||ids.includes(id)))
 selected.push(...roofViews.filter(({id,street})=>ids.includes(id)||ids.includes(street?'VEREDAS':'TEJADOS')))
 if(tour&&corners.tour.length!==48)throw Error('Missing corner launch')
@@ -179,7 +180,9 @@ B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
 const movingStairs=escalators(floor,atlas)
-const buses=selected.some(p=>p.item.bus)?colectivos(floor,atlas.buses):null
+const transitViews=selected.some(p=>/^MB\d\d$/.test(p.id))
+const cars=transitViews?traffic(floor,streets):null
+const buses=transitViews||selected.some(p=>p.item.bus)?colectivos(floor,atlas.buses):null
 const rail=railways(floor,atlas.rail,atlas.trackside,streets,solids)
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
@@ -424,7 +427,9 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
   rail.focus(item.train,0)
   rail(Number(process.env.RAIL_TIME||0),state)
   buses?.focus(item.bus,0)
-  buses?.update(Number(process.env.BUS_TIME||0),state)
+  const time=Number(process.env.BUS_TIME||0)
+  const coaches=buses?.update(time,state,undefined,transitViews)
+  cars?.(time,state,coaches,()=>true,true)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   const elevation=heightAt(state.x,state.z)
   cam.position.set(state.x,elevation+state.y,state.z)

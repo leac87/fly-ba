@@ -90,7 +90,12 @@ export class LandingTraffic {
     const closing=s.speed+speed*forward
     const along=closing<0?-ahead:ahead
     const reach=clamp(Math.abs(closing)*2.2+12,s.speed<4?72:29,130)
-    const danger=gap>=-3&&gap<this.ceiling&&along>=-16&&along<reach&&Math.abs(across)<19
+    const width=8.7+Math.abs(crossing)*(truck?5.4:1.65)+(truck?.55:0)
+    // The long stopping distance is for queues along the aircraft's path.
+    // Keep the next intersection and lanes beyond the wingtips flowing.
+    const crosses=Math.abs(crossing)>.55
+    const conflict=s.speed>=4||(crosses?Math.abs(ahead)<(truck?14:10)+s.speed*1.5:Math.abs(across)<width)
+    const danger=conflict&&gap>=-3&&gap<this.ceiling&&along>=-16&&along<reach&&Math.abs(across)<19
     if(!d&&!danger)return
     if(!d){
       const side=Math.sign(Math.abs(across)<4&&Math.abs(crossing)>.55?crossing:across)||1
@@ -113,10 +118,9 @@ export class LandingTraffic {
       // the centreline while the driver is still clearing the first wing.
       const sideNow=across+dx*this.cos+dz*this.sin
       if(d.side*sideNow< -4)d.side=-d.side
-      const width=8.7+Math.abs(crossing)*(truck?5.4:1.65)+(truck?.55:0)
       const incoming=crossing*d.side<-.55
       const stop=9+d.halfLength+speed*.24
-      const blocked=s.speed<4&&Math.abs(crossing)<.55&&Math.abs(across)<width&&along>7+d.halfLength
+      const blocked=s.speed<4&&!crosses&&along>7+d.halfLength
       const near=clamp((reach-along)/(reach-15),0,1)
       const low=clamp((this.ceiling-gap)/(this.ceiling-4),0,1)
       if(blocked){

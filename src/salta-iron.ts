@@ -72,8 +72,8 @@ function build(){
   bar(ring,0,1,1,.03)
   // Mirrored C scrolls wrap the central ring. A second set of tighter
   // curls fills the four corners and the canted ends of the railing.
-  const inner=new T.Path().moveTo(0,.194)
-    .bezierCurveTo(.17,.194,.125,.324,.238,.277)
+  const inner=new T.Path().moveTo(0,.187)
+    .bezierCurveTo(.17,.188,.125,.327,.244,.272)
     .bezierCurveTo(.324,.247,.224,.16,.196,.234)
   const sweep=new T.Path().moveTo(.309,0)
     .bezierCurveTo(.144,.12,.343,.317,.564,.257)
@@ -83,14 +83,20 @@ function build(){
   const corner=new T.Path().moveTo(.834,.24)
     .bezierCurveTo(.75,.49,.567,.304,.415,.403)
     .bezierCurveTo(.322,.474,.276,.325,.364,.353)
+  const bud=new T.Path().moveTo(0,.299)
+    .bezierCurveTo(.051,.284,.157,.347,.113,.391)
+    .bezierCurveTo(.072,.433,.035,.358,.079,.36)
   const end=new T.Path().moveTo(.21,.402)
     .bezierCurveTo(-.24,.34,.18,.05,-.117,0)
     .bezierCurveTo(-.366,-.04,-.141,.21,-.111,.091)
   for(const sx of [-1,1]){
     bar(link,0,sx,1)
     for(const sy of [-1,1]){
-      for(const p of [inner,sweep,corner])bar(p,0,sx,sy)
+      for(const p of [inner,sweep,corner,bud])bar(p,0,sx,sy)
+      // Short collar tying each volute back to the oval.
+      bar(new T.Path().moveTo(.127,.102).quadraticCurveTo(.19,.13,.257,.073),0,sx,sy)
       bar(end,sx*(half+shoulder)/2,sx,sy)
+      bar(new T.Path().moveTo(.044,.19).quadraticCurveTo(.126,.289,.27,.179),sx*(half+shoulder)/2,sx,sy)
     }
   }
   return {slab:stone.geometry(),bead:bead.geometry(),rail:iron.geometry()}

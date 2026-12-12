@@ -1,3 +1,5 @@
+import {metroStops} from './metrobus-views.ts'
+import {metroView,platforms,boarding} from './metrobus.ts'
 import {streetCorners,atCorner} from './corners.ts'
 import {charcasDoor} from './charcas.ts'
 import {diagonalView,islandView} from './diagonal.ts'
@@ -300,6 +302,7 @@ const groveStops:typeof poolStops=[
   ['AR16','Parque Centenario · El lago','Caballito',-4810,382,-.348,-.942,266],
 ]
 export const groveViews=groveStops.map(parkView)
+export const metroViews=metroStops.map(parkView)
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -412,6 +415,7 @@ export function listedSite(data:Atlas,number:number){
   if(p&&activeListing(p))return atSite(data,id)
 }
 export function siteLink(data:Atlas,hash:string){
+  if(/^#mb\d\d$/i.test(hash))return metroViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   if(/^#ar\d\d$/i.test(hash))return groveViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   const pin=hash.match(/^#p(\d{1,5})$/i)
   if(pin)return listedSite(data,+pin[1])
@@ -552,19 +556,19 @@ export function entrances(data:Atlas){
 export function stationStops(data:Atlas){
   const best=new Map<string,{item:Destination;score:number}>()
   for(const group of Object.values(data.civic||{}))for(const [kind,u,v,angle,name,info] of group){
-    if(kind>2||!name)continue
-    const subte=kind!==2,id=(subte?info[0]:'metro')+name
+    if(kind>=2||!name)continue
+    const id=info[0]+name
     const point=stopPlacement(kind,u,v,angle)
     if(!point)continue
     const {x,z,a}=point
-    const gate=subte&&access([kind,u,v,angle,name,info])
+    const gate=access([kind,u,v,angle,name,info])
     const score=(gate&&gate.way?-.5:0)+(gate&&gate.exit?2:0)+(kind===1?4:0)+(Math.abs(x)<54&&Math.abs(z)<1170?1:0)
       +(name==='ACOYTE'&&Math.hypot(x+5081.7,z-1363.5)<6?-8:0)
     if((best.get(id)?.score??Infinity)<=score)continue
-    const label=(subte?'Subte ':'Metrobus ')+title(name)
-    const note=subte?'Línea '+info[0]+(info.length>1?' · '+info.slice(1).split('').join(' / '):''):info
+    const label='Subte '+title(name)
+    const note='Línea '+info[0]+(info.length>1?' · '+info.slice(1).split('').join(' / '):'')
     // Approach the entrance at an angle, seeing both the railing and roundel.
-    const forward=subte?7:13,side=kind===0?6.7:2.5
+    const forward=7,side=kind===0?6.7:2.5
     const ox=forward*Math.sin(a)-side*Math.cos(a),oz=forward*Math.cos(a)+side*Math.sin(a)
     const item:Destination={x,z,label,note,yaw:-a,entrance:7,view:[x+ox,z+oz,Math.atan2(-ox,oz),.045]}
     if(gate){
@@ -577,6 +581,21 @@ export function stationStops(data:Atlas){
       item.eye=1.75
     }
     best.set(id,{item,score})
+  }
+  const lines=new Map<string,Set<string>>()
+  for(const p of platforms){
+    const id='metro/'+p.line+'/'+p.name
+    // Opposing or staggered decks share a search result. Keep every
+    // service number while using the longest platform for the approach.
+    const prior=best.get(id)
+    const routes=lines.get(id)??new Set<string>()
+    lines.set(id,routes)
+    for(const r of p.bays)for(const number of r[3].split(' '))if(number)routes.add(number)
+    const note=p.line+' · '+[...routes].join(' ')
+    if(prior&&prior.score>=p.length){prior.item.note=note;continue}
+    const view=metroView(p)
+    const [u,v]=p.bays[0],{x,z}=boarding(p,u,v)
+    best.set(id,{score:p.length,item:{x,z,label:'Metrobus '+p.name,note,view,yaw:view[2],entrance:7,eye:1.76}})
   }
   return [...best.values()].map(p=>p.item)
 }
@@ -733,6 +752,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^mb\d\d$/.test(q))return metroViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
+    if(/^(?:metrobus|metrobus 9 de julio)$/.test(q)||q==='9 de julio'&&/^\s*(?:avenida|av\.?)[ ]/i.test(text))
+      return metroViews.filter(p=>q==='metrobus'||p.id<='MB08').map(p=>p.item)
     if(q==='cochabamba 1414')return [detailView('D10')]
     if(/^(?:diagonal norte|diagonal norte y esmeralda|diagonal norte y peron|peron y esmeralda|esmeralda y peron)$/.test(q))
       return [groveViews[1].item,islandView(),...[15577,11485,41774,37361].map(id=>listedSite(data,id)).filter((p):p is Destination=>!!p)]

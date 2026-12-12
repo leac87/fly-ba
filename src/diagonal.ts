@@ -36,7 +36,7 @@ export function districtFront(lot:string,road:number){
 export function diagonalView(id:number,x:number,z:number):[number,number,number,number]|undefined{
   if(x<320||x>390||z<226||z>295)return
   const pose=id===15577?[2.04,10.97,7.32,.2,.133]:id===11485?[34.12,10.1,25.71,-1.8,.19]:
-    id===41774?[42.1,16.5,25.58,-1.62,.663]:id===37361?[21,10.7,24,30.28,.346]:undefined
+    id===41774?[42.1,16.5,25.58,-1.62,.663]:id===37361?[21,10.7,29.9,29.83,.192]:undefined
   if(!pose)return
   const [u,v,a,b,pitch]=pose,from=onDiagonal(u,v),at=onDiagonal(a,b)
   return [from.x,from.z,Math.atan2(at.x-from.x,from.z-at.z),pitch]

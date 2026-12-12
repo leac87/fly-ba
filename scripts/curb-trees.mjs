@@ -17,6 +17,7 @@ const {trunkRadius,inPark,fittedTrunks}=await load('tree-forms')
 const {contains,stopPlacement,districtAt}=await load('atlas')
 const {streetCorners}=await load('corners')
 const {subteClearance}=await load('subte')
+const {metroClearance}=await load('metrobus')
 await server.close()
 
 const base=process.env.FLY_OUTPUT||'public/metro'
@@ -122,7 +123,9 @@ for(const [i,j,,,num] of data.tiles){
         contains(p,0,(px+pad*(r.dx*f-r.dz*g))*5,(pz+pad*(r.dz*f+r.dx*g))*5)))))continue
       if(obstacles.some(([a,b])=>(px-a/2)**2+(pz-b/2)**2<2.78**2))continue
       if(fixtures.some(([a,b,reach])=>(px-a)**2+(pz-b)**2<reach**2))continue
-      if(camera(px,pz,true)||nearPost(px,pz,1.9)||gate(px,pz,1.76))continue
+      // Keep the same platform clearance as separateTrees so the renderer
+      // can retain the trunk at the surveyed curb position.
+      if(camera(px,pz,true)||nearPost(px,pz,1.9)||gate(px,pz,1.76)||metroClearance(px,pz,.8))continue
       if(doors.some(([a,b,rot,w,,,site])=>{
         const dx=Math.cos(rot*.001),dz=-Math.sin(rot*.001)
         const u=(px-a/4)*dx+(pz-b/4)*dz,v=(pz-b/4)*dx-(px-a/4)*dz

@@ -170,15 +170,16 @@ test('camera responds consistently at 30 and 120 Hz and respects cockpit, scout 
   assert.ok(view.lead===0)
 })
 
-test('wind and engine rise with airspeed, and pausing or muting also silences car horns',()=>{
+test('wind and engine rise with airspeed, and pausing or muting silences horns and crashes',()=>{
   const previous=globalThis.AudioContext
-  const gains=[],notes=[]
+  const gains=[],notes=[],sources=[]
   const param=()=>({value:0,setTargetAtTime(value,time,ramp){assert.ok(ramp>0);this.value=value},
     setValueAtTime(value){this.value=value},linearRampToValueAtTime(value){this.value=value},
     exponentialRampToValueAtTime(value){assert.ok(value>0);this.value=value}})
   const node=()=>({connect(other){this.output=other;return other},start(){},stop(t){this.end=t},setPeriodicWave(){},frequency:param()})
-  let motor,filter
+  let motor,filter,ctx
   globalThis.AudioContext=class {
+    constructor(){ctx=this}
     currentTime=0
     sampleRate=500
     createGain(){const gain=Object.assign(node(),{gain:param()});gains.push(gain);return gain}
@@ -187,7 +188,7 @@ test('wind and engine rise with airspeed, and pausing or muting also silences ca
     createBiquadFilter(){return filter=node()}
     createPeriodicWave(){}
     createBuffer(){return {getChannelData:()=>new Float32Array(1500)}}
-    createBufferSource(){return node()}
+    createBufferSource(){const source=node();sources.push(source);return source}
     resume(){}
   }
   try{
@@ -211,13 +212,22 @@ test('wind and engine rise with airspeed, and pausing or muting also silences ca
       assert.equal(panner.pan.value,horn.pan)
       assert.equal(panner.output,master)
     }
+    sound.impact(.8,12)
+    sound.impact(.8,12)
+    assert.equal(sources.length,2) // Wind and one crash, even on a simultaneous pileup.
+    assert.equal(sources[1].output.output.output,master)
+    ctx.currentTime=1
     sound.update(boostLimit,false)
     sound.honk(horn)
+    sound.impact(.8,12)
+    assert.equal(sources.length,2)
     assert.equal(notes.length,3)
     assert.equal(master.gain.value,0)
     sound.toggle()
     sound.update(boostLimit,true)
     sound.honk(horn)
+    sound.impact(.8,12)
+    assert.equal(sources.length,2)
     assert.equal(notes.length,3)
     assert.equal(master.gain.value,0)
   }finally{

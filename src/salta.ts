@@ -9,6 +9,8 @@ const ivory='#f0e7d7',cream='#e5d9c6',stone='#c5b9a6',shade='#84796c'
 const iron='#302d30',wood='#80432c',frame='#efeade',green='#9ab174'
 const sides=[-1,1]
 const first=3.94
+const framePosts=[-half,-shoulder,-1.41,0,1.41,shoulder,half]
+const railBends=[-half,-shoulder,-2.2,-1.41,-.84,0,.84,1.41,2.2,shoulder,half]
 
 // June 2024, facing east from Salta. Left to right as seen from the
 // street. Blind positions and furnishings behind the screens are estimates.
@@ -42,7 +44,6 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
     box((l+r)/2,y,(v+end)/2,Math.hypot(r-l,end-v)+.003,H,D,tint,0,Math.atan2(v-end,r-l))
   }
   const ironwork=saltaIron()
-  const {panel,mount}=saltaPanels()
   function slab(y:number,color:string){
     for(const [key,tint] of [['slab',ivory],['bead','#b0a492'],['rail',color]] as const){
       if(air&&key!=='slab')continue
@@ -52,18 +53,11 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
   // The full-width masonry terrace is unique to the first floor.
   box(0,first-.16,.706,w-.12,.32,1.44,ivory)
   box(0,first+1.01,1.294,w-.17,.127,.248,stone)
-  if(air){
-    for(let i=1;i<levels.length;i++){
-      const y=first+pitch*i
-      slab(y,iron)
-      box(axis,y+.96,1.445,2*half,.074,.117,i===5?green:iron)
-      if(i===1||i===4)box(axis,y+1.16,1.318,2*half,2.33,.08,i===1?'#4f7456':'#695452')
-    }
-    return
-  }
+  const {panel,mount}=saltaPanels()
   function compressor(u:number,y:number,depth:number,scale=1){
     const v=.194+depth/2,r=scale*.219
     box(u,y,v,.814*scale,.55*scale,depth,'#d7d3c8')
+    if(air)return
     box(u+.285*scale,y+.185*scale,v+depth/2,.158,.052,.018,'#638593')
     const at=u-.132*scale
     oval(at,y,v+depth/2,r,r,.009,'#615f58')
@@ -76,8 +70,12 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
   }
   function opening(u:number,y:number,W:number,H:number,drop:number,tone:string,grate=false){
     const mid=y+H/2,top=y+H
-    box(u,mid,.153,W+.185,H+.18,.057,shade)
     box(u,mid,.189,W,H,.04,tone)
+    if(air){
+      if(drop)box(u,top-H*drop/2,.257,W,H*drop,.036,stone)
+      return
+    }
+    box(u,mid,.153,W+.185,H+.18,.057,shade)
     for(const e of sides){
       box(u+e*(W/2+.05),mid,.225,.1,H+.205,.167,frame)
       box(u+e*(W/2+.122),mid,.181,.045,H+.267,.084,cream)
@@ -92,7 +90,7 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
       const low=top-H*drop
       const width=W-.026
       box(u,(top+low)/2,.257,width,H*drop,.036,cream)
-      panel('blind',u-width/2,u+width/2,low,top,.28,.28,0,1)
+      panel('blind',u-width/2,u+width/2,low,top,.28,.28,0,1,drop)
       box(u,low+.016,.282,width,.035,.042,stone)
     }
     if(grate){
@@ -104,6 +102,11 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
 
   function pot([offset,r,tint,height]:Pot,y:number,terrace=false){
     const u=(terrace?0:axis)+offset,v=(terrace?1.12:lip(offset)-.165)-r
+    if(air){
+      box(u,y+r*.7,v,1.8*r,1.4*r,1.8*r,tint)
+      if(height)box(u,y+r*1.4+height*.45,v,1.7*r,height*.9,1.7*r,'#52693c')
+      return
+    }
     const tube=(alt:number,radius:number,H:number,col:string)=>batch.column(X(u,v),alt,Z(u,v),radius,H,col)
     tube(y+r*.68,r*.89,1.36*r,tint)
     tube(y+r*1.34,r,.25*r,tint)
@@ -121,6 +124,26 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
   function railing(y:number,level:number){
     const tint=level===6?'#b5be88':iron
     slab(y,tint)
+    if(air){
+      // Follow the slab even when the forged scrolls are too small to read.
+      for(const [i,u] of railBends.entries()){
+        const v=lip(u)-.068
+        if(u!==0)box(axis+u,y+.51,v,.061,1.02,.061,tint)
+        if(i===0)continue
+        const l=railBends[i-1],start=lip(l)-.068
+        for(const q of [.105,1.01])segment(axis+l,axis+u,y+q,start,v,.064,.071,tint)
+      }
+      for(const e of sides){
+        box(axis+e*half,y+1.01,.77,.069,.064,lip(half)-.23,tint)
+        box(axis+e*half,y+.51,.77,.057,1.02,.057,tint)
+        box(axis,y+.55+e*.31,lip(0)-.068,.052,.3,.05,tint)
+      }
+      for(let j=0;j<8;j++){
+        const angle=j*Math.PI/4
+        box(axis+.165*Math.sin(angle),y+.55-.165*Math.cos(angle),lip(0)-.068,.143,.052,.05,tint,angle)
+      }
+      return
+    }
     for(const e of sides){
       const end=axis+e*half,d=lip(half)-.068
       box(end,y-.104,(d+.14)/2,.034,.204,d-.015,cream)
@@ -136,32 +159,30 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
       for(let j=0;j<8;j++)box(end,y+.54,.235+j*(d-.23)/8,.023,.936,.023,tint)
       if(level===2)box(end-e*.031,y+.53,(d+.173)/2,.033,.891,d-.172,'#9b9c97')
     }
-    for(const e of sides){
-      box(axis,y+.54+e*.283,lip(0)-.068,.028,.217,.028,tint)
-      for(const u of [-.096,.096])box(axis+u,y+.54+e*.317,lip(0)-.068,.132,.03,.029,tint,e*Math.sign(u)*.47)
-    }
+    for(const e of sides)box(axis,y+.54+e*.283,lip(0)-.068,.028,.217,.028,tint)
   }
 
   function second(y:number){
     const top=y+pitch-.207
     // Grey sheet behind the scrollwork, then a separate green steel cage.
-    for(let i=-20;i<20;i++){
-      const l=i*half/20,r=(i+1)*half/20
+    const sections=air?5:20
+    for(let i=-sections;i<sections;i++){
+      const l=i*half/sections,r=(i+1)*half/sections
       segment(axis+l,axis+r,y+.534,lip(l)-.136,lip(r)-.136,.878,.029,i<0?'#9b9e9e':'#adaca3')
     }
-    const posts=[-half,-shoulder,-1.41,0,1.41,shoulder,half]
-    for(const [i,u] of posts.entries()){
+    for(const [i,u] of framePosts.entries()){
       const v=lip(u)-.086
       box(axis+u,(top+y+1)/2,v,.036,top-y-1,.044,green)
       if(i===0)continue
-      const l=posts[i-1],start=lip(l)-.086
+      const l=framePosts[i-1],start=lip(l)-.086
       for(const q of [y+1.018,y+1.79,top-.025])segment(axis+l,axis+u,q,start,v,.028,.032,green)
+      if(air)continue
       panel('wire',axis+l,axis+u,y+1.027,top,start+.011,v+.011,0,(u-l)/2.41)
       for(const t of [.24,.73])box(axis+l+t*(u-l),y+1.764,start+t*(v-start)+.018,.026,.068,.027,iron)
     }
     for(const e of sides){
       const x=axis+e*half,v=lip(half)-.086
-      panel('wire',x,x,y+1.027,top,.21,v,0,.5)
+      if(!air)panel('wire',x,x,y+1.027,top,.21,v,0,.5)
       for(const q of [y+1.04,y+1.79,top-.025])box(x,q,(v+.19)/2,.035,.027,v-.17,green)
       box(x,(top+y+1)/2,.231,.043,top-y-1,.046,green)
     }
@@ -174,7 +195,11 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
       [-1.72,-.97,.97,1.72,1.09,1.18],[-.94,-.19,1.33,1.692,1.187,1.307],
       [-.91,-.13,.98,1.288,1.182,1.294],[-.36,1.16,1.03,2.338,1.317,1.153],
       [1.16,2.16,.98,1.779,1.155,1.086],[2.11,3.28,.95,2.277,1.072,1.175]
-    ])panel('leaves',axis+l,axis+r,y+low,y+high,v,end)
+    ]){
+      if(air)segment(axis+l,axis+r,y+(low+high)/2,v,end,high-low,.035,'#47684a')
+      else panel('leaves',axis+l,axis+r,y+low,y+high,v,end)
+    }
+    if(air)return
     for(const u of [-2.2,-.97,-.26,1.17,2.13]){
       for(let j=0;j<6;j++)oval(axis+u+.043*Math.sin(j*4),y+1.63-.105*j,lip(u)-.217,.039,.073,.035,j%2?'#385f45':'#56815b',Math.sin(j*2))
     }
@@ -185,11 +210,12 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
     for(let j=0;j<6;j++){
       const u=axis+half*(j/2.5-1)
       box(u,(y+1+top)/2,1.215,.032,top-y-1,.061,'#49474b')
-      if(j)panel('wire',u-half/2.5,u,y+1,top,1.209,1.209,0,.55)
+      if(j&&!air)panel('wire',u-half/2.5,u,y+1,top,1.209,1.209,0,.55)
     }
     for(const q of [y+1,y+1.71,top-.034])box(axis,q,1.215,half*2,.036,.046,'#49474b')
     box(axis,top-.135,1.092,6.597,.137,.166,'#913c4e')
     box(axis,top-.315,1.067,6.56,.228,.039,'#e5d6bd')
+    if(air)return
     for(let i=-11;i<=11;i++)oval(axis+i*.281,top-.415,1.067,.146,.059,.021,cream)
     box(axis,top-.392,1.048,6.55,.023,.053,'#73404b')
     for(const e of sides)box(axis+e*1.628,top-.29,1.104,3.209,.033,.032,shade,e*.075)
@@ -201,14 +227,14 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
   for(const e of sides)box(e*(w/2-.074),h/2,.146,.108,h,.107,cream)
   for(const [i,storey] of levels.entries()){
     const level=i+1,y=first+pitch*i
-    panel('lime',-w/2,w/2,y,y+pitch,.129)
+    if(!air)panel('lime',-w/2,w/2,y,y+pitch,.129)
     const main=level===1
     opening(axis-1.51,y+(main?.65:.04),1.54,main?1.417:2.109,storey.blinds[0],'#59676c',main)
     opening(axis+1.54,y+.04,1.733,2.11,storey.blinds[1],'#435860',main)
     opening(3.679,y+.925,.743,1.064,0,storey.side,main)
-    if(i>=2)box(3.65,y+1.447,.249,.731,1.027,.019,storey.side)
-    if(i===5)box(3.65,y+1.447,.281,.036,1.027,.029,frame)
-    if(i>=4){
+    if(!air&&i>=2)box(3.65,y+1.447,.249,.731,1.027,.019,storey.side)
+    if(!air&&i===5)box(3.65,y+1.447,.281,.036,1.027,.029,frame)
+    if(!air&&i>=4){
       box(3.042,y+1.935,.217,.203,.134,.043,shade)
       for(let j=0;j<4;j++)box(3.042,y+1.885+j*.032,.251,.213,.011,.042,cream)
     }
@@ -231,6 +257,18 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
     for(const p of storey.pots)pot(p,y,main)
   }
 
+  // Two closed shops at 666, then the inset double timber door at 668.
+  const granite='#67433c',door=3.48
+  box(0,1.556,.06,w,3.092,.185,granite)
+  box(-2.778,1.608,.278,3.265,2.81,.185,shade)
+  box(.696,1.312,.252,2.575,2.307,.145,'#463e3b')
+  box(.696,2.731,.278,2.575,.534,.138,'#a03228')
+  box(door,1.557,.204,1.942,2.85,.095,air?wood:'#392d27')
+  if(air){
+    box(0,h+.057,.279,w,.25,.557,ivory)
+    return
+  }
+
   // Exposed service runs, small flues and the stepped coping.
   for(const u of [2.681,4.541,4.601]){
     box(u,first+pitch*3.5,.198,.018,pitch*7,.023,shade)
@@ -243,35 +281,28 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
   box(2.985,h-2.143,.4,.134,1.131,.157,'#9fa8ac')
   box(2.985,h-1.59,.276,.135,.159,.389,'#858f92')
   for(const [offset,width,tint] of [[-.287,.376,stone],[-.215,.433,ivory],[-.105,.508,cream],[.057,.557,ivory],[.211,.583,stone]] as const)
-    box(0,h+offset,width/2,w+.063,.155,width,tint)
+    box(0,h+offset,width/2,w+.05,.155,width,tint)
 
-  // Two closed shops at 666, then the inset double timber door at 668.
-  const granite='#67433c',door=3.48
-  box(0,1.556,.06,w,3.092,.185,granite)
   box(0,3.351,.168,w,.654,.314,cream)
   for(const [u,width] of [[-4.635,.431],[-.867,.553],[2.241,.521],[4.571,.484]]){
     box(u,1.541,.333,width,3.037,.51,granite)
     for(let j=1;j<6;j++)box(u,.033+j*.491,.592,width,.009,.015,'#513833')
   }
-  box(-2.778,1.608,.278,3.265,2.81,.185,shade)
   panel('shutter',-4.387,-1.157,.173,2.962,.393)
   for(const u of [-4.373,-1.179])box(u,1.582,.446,.087,2.82,.17,iron)
   box(-2.779,3.011,.473,3.28,.079,.191,wood)
   compressor(-4.269,3.342,.565,1.01)
-  box(.696,1.312,.252,2.575,2.307,.145,'#463e3b')
-  box(.696,2.731,.278,2.575,.534,.138,'#a03228')
   for(let j=0;j<=6;j++)box(-.57+j*.42,2.716,.383,.04,.587,.082,iron)
   for(const q of [.206,2.436,2.997])box(.697,q,.417,2.578,.076,.082,iron)
   for(const u of [-.519,.451,1.935])box(u,1.332,.411,.062,2.214,.09,iron)
-  for(let j=0;j<2;j++)panel('grille',-.55+j*1.26,.71+j*1.26,.182,2.998,.467)
-  box(door,1.557,.204,1.942,2.85,.095,'#392d27')
+  for(let j=0;j<2;j++)for(let k=0;k<2;k++)panel('grille',-.55+j*1.26,.71+j*1.26,.182+k*1.408,1.59+k*1.408,.467)
   box(door,2.692,.277,1.91,.548,.078,'#776b50')
   for(const e of sides){
     const u=door+e*.454
     box(u,1.31,.298,.901,2.231,.121,wood)
     box(u,1.477,.361,.769,1.686,.042,iron)
     box(u,1.477,.398,.706,1.617,.043,e<0?'#5a4f39':'#4d4942')
-    panel('grille',u-.355,u+.355,.669,2.282,.431)
+    for(let j=0;j<3;j++)panel('grille',u-.355,u+.355,.669+j*.538,1.207+j*.538,.431)
     box(u,1.247,.443,.761,.034,.048,iron)
     box(u,.408,.367,.753,.278,.034,'#643b29')
     box(u,.239,.403,.883,.159,.064,'#89766a')

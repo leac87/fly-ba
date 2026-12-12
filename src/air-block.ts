@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {metroClearance} from './metrobus.ts'
 import {decode,SIZE,type Atlas,type Tile} from './atlas.ts'
 import {facades,roofs} from './skyline.ts'
 import {cutouts,roofFaces} from './cutouts.ts'
@@ -97,6 +98,7 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
       if(bank&&bank.length!==4)continue
       const move=rows===tile[2]?fits.get(n):undefined
       const a=move?move[0]*2:bank?bank[2]:u,b=move?move[1]*2:bank?bank[3]:v
+      if(metroClearance(a/2,b/2,.8))continue
       const group=treeFamily(type,rows===tile[2]?measurements?.[n]:0)
       const {width,depth}=crownSize(h,group,.5)
       const x=Math.round(a*2),z=Math.round(b*2),r=(group===4||group===20?Math.min(3.41,h*.43):width)*4

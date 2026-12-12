@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {julioAsphalt,julioPavement} from './nueve'
 import {diagonalCrossing} from './diagonal'
 import type {Atlas} from './atlas'
 import {refineGrade} from './grade'
@@ -241,7 +242,7 @@ export class Sheet{
 let pavementMaterial:T.MeshLambertMaterial|undefined
 export function sidewalkEnabled(p:number[]){
   const x=p[0]*.1,z=p[1]*.1
-  return !(Math.abs(x)<68&&Math.abs(z)<1150||cabildoCrossing(x,z))
+  return !(julioPavement(x,z,2)||cabildoCrossing(x,z))
 }
 export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation'],trees:number[][]=[],inlets?:import('./inlets').Inlet[]){
   if(!walks?.length)return
@@ -313,8 +314,9 @@ export function terrain(group:T.Group,data:Atlas){
   floor(maxX,minZ,26000-maxX,maxZ-minZ)
   for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
   // Include the 9 de Julio backing on the same cut pass as the sidewalks.
-  for(let x=-66;x<66;x+=12)for(let z=-1500;z<1500;z+=20)
-    sheet(x,z).strip(x+6,z,x+6,z+20,12,-.03,'#59636b')
+  for(let x=-90;x<66;x+=12)for(let z=-1212;z<1779;z+=12)
+    sheet(x,z).strip(x+6,z,x+6,Math.min(1779,z+12),12,-.03,'#59636b')
+  julioAsphalt((p,y,tint)=>sheet(p[0],p[1]).polygon(p,y,tint,1,0))
   // Roads and land use immediately outside the municipal survey. The
   // shore and the surveyed city remain above this contextual layer.
   for(const [kind,...path] of data.fringe?.areas||[]){
@@ -353,7 +355,7 @@ export function terrain(group:T.Group,data:Atlas){
     }
     for(let i=2;i<p.length;i+=2){
       const x=p[i-2]/2,z=p[i-1]/2,u=p[i]/2,v=p[i+1]/2
-      if(Math.abs(x)<64&&Math.abs(z)<1150)continue
+      if(julioPavement(x,z))continue
       const s=sheet(x,z)
       if(kind==='rail'){
         s.strip(x,z,u,v,3.5,.29,'#938b7c')
@@ -378,6 +380,7 @@ export function terrain(group:T.Group,data:Atlas){
   // Narrow backing strips on mapped routes outside the survey carriageway.
   // Only crossings of the park layer need to render above road height.
   for(const [t,x,z,u,v] of data.busways||[]){
+    if(julioPavement((x+u)/20,(z+v)/20))continue
     const length=Math.hypot(x-u,z-v)
     const dx=.73*(u-x)/length,dz=.73*(v-z)/length
     sheet(x/10,z/10).strip(x/10-dx,z/10-dz,u/10+dx,v/10+dz,3.59,t===2?.194:.114,'#5c636a',0)
@@ -395,7 +398,7 @@ export function terrain(group:T.Group,data:Atlas){
     }
   }
   for(const p of data.blocks){
-    if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
+    if(julioPavement(p[0]/2,p[1]/2,3)&&p.every((x,i)=>i%2||Math.abs(x)<172))continue
     sheet(p[0]/2,p[1]/2).polygon(p,.102,'#b3aa9b')
   }
   for(const [kind,...p] of data.trackside?.cover||[]){
@@ -403,7 +406,7 @@ export function terrain(group:T.Group,data:Atlas){
   }
   for(const p of data.parks){
     const x=p[0]/2,z=p[1]/2
-    if(Math.abs(x)<65&&Math.abs(z)<1170)continue
+    if(julioPavement(x,z))continue
     sheet(x,z).polygon(p,.185,'#90ae5a')
   }
   for(const rows of Object.values(data.courtFloors||{}))for(const [type,...ring] of rows){
@@ -491,7 +494,7 @@ export function terrain(group:T.Group,data:Atlas){
     for(let j=2;j<p.length;j+=2){
       const x=p[j-2]/2,z=p[j-1]/2,u=p[j]/2,v=p[j+1]/2
       const length=Math.hypot(u-x,v-z)
-      if(length<.5||Math.abs((x+u)/2)<64&&Math.abs((z+v)/2)<1150||n.includes('MUJER')&&x>1260)continue
+      if(length<.5||type<3&&julioPavement((x+u)/2,(z+v)/2)||n.includes('MUJER')&&x>1260)continue
       const dx=(u-x)/length,dz=(v-z)/length
       const profile=roadProfile(type,profiles[ri],(j-2)*2)
       const {width:w,center,surface}=profile

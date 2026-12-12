@@ -1,7 +1,7 @@
 import {closeViews,detailRoute,detailView,providenciaCorner} from './close-views'
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {metroViews,lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -185,7 +185,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
     const found:Destination[]=!category&&query?list.search(query):[]
-    const items:Destination[]=category?matches:found[0]?.cornerTour?found:query?
+    const items:Destination[]=category?matches:found[0]?.cornerTour||found[0]?.lookout?.startsWith('MB')?found:query?
       [...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...found]:[...suggested,...views,...list.barrios]
     const trainsOnly=!category&&items.length===40&&items.every(p=>p.train)
     if(trainsOnly)items.push(...terminalViews.map(p=>p.item))
@@ -233,6 +233,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Comercios','Try “Farmacias Caballito”, “Kioscos Palermo” or “Supermercados”')
       if(!category&&!query&&i===5&&data.rooftops)
         routeButton('Tejados','16 blocks · Switch between rooftops and street level')
+      if(!category&&!query&&i===5)
+        routeButton('Metrobus',metroViews.length+' views · 9 de Julio, stations and boulevards')
       if(!category&&!query&&i===5&&data.groves)
         routeButton('Arboledas','16 views · Tipas on Melián, jacarandás and the Rosedal')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
@@ -389,10 +391,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     open();dialog.showModal()
     const detail=choice.lookout?.startsWith('D')
     const rooftop=choice.lookout?.startsWith('J')
+    const metro=choice.lookout?.startsWith('MB')
     const grove=choice.lookout?.startsWith('AR')
-    category='';search.value=grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    category='';search.value=metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     listResults()
-    if(detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()
