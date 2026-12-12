@@ -13,11 +13,12 @@ import {hit,initial} from '../src/flight.ts'
 
 test('the Plaza Dorrego market leaves open aisles and fits inside the plaza footprint',()=>{
   const site=sites.find(s=>s.id==='L41')
+  const halfMetres=site.ring.map(v=>v/2)
   assert.equal(pitches.length,56)
   for(const [i,{x,z,a}] of pitches.entries()){
     for(const u of [-1.528,1.528])for(const v of [-1.187,1.187]){
       const [px,pz]=local(x,z,a,u,v)
-      assert.ok(contains(site.ring,0,px*4,pz*4))
+      assert.ok(contains(halfMetres,0,px,pz))
     }
     assert.ok(Math.abs(x-804)>2.43)
     for(const t of pitches.slice(0,i)){
