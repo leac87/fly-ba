@@ -15,6 +15,7 @@ export function historyViewer(data:Atlas,pause:()=>void){
     past.hidden=!f
     if(f){
       street=title(data.names[f[7]])+(f[5]?' '+f[5]:'')
+      if(f[10]==='2-033-005')street='Bolívar 263'
       el('parcelName').textContent=street+' · Archive'
     }
   }
