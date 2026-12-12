@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {airspeed,boostLimit,cruiseLimit,fly,initial} from '../src/flight.ts'
+import {airspeed,boostLimit,cruiseLimit,DEG,fly,initial} from '../src/flight.ts'
 import {aerialView,flightPriority} from '../src/stream-work.ts'
 import {guide} from '../src/guide.ts'
 import {FlightView} from '../src/flight-view.ts'
@@ -11,13 +11,15 @@ test('normal throttle, boost, coast, release and braking stay continuous at both
   let v=initial().speed
   for(let i=0;i<300;i++)v=airspeed(v,1,1/90)
   assert.equal(v,cruiseLimit)
-  for(let i=0;i<300;i++)v=airspeed(v,1,1/90,true)
-  assert.equal(v,165)
+  for(let i=0;i<450;i++)v=airspeed(v,1,1/90,true)
+  assert.equal(v,boostLimit)
+  assert.equal(v*3.6,800)
+  assert.equal(airspeed(v,1,.1,true,-.5),boostLimit)
   assert.equal(airspeed(v,0,.1,true),v)
   const taper=airspeed(v,1,.1,false)
-  assert.ok(taper>161&&taper<165)
+  assert.ok(taper>v-4&&taper<v)
   assert.ok(airspeed(v,-1,.1)<taper)
-  for(let i=0;i<400;i++)v=airspeed(v,0,1/90)
+  for(let i=0;i<540;i++)v=airspeed(v,0,1/90)
   assert.equal(v,55)
   assert.equal(airspeed(15,-1,.1,true),15)
 })
@@ -25,7 +27,7 @@ test('normal throttle, boost, coast, release and braking stay continuous at both
 test('guided flight and manual turns respond to boost, while forced return eases off',()=>{
   const s=initial()
   let travel=0
-  for(let i=0;i<1200;i++)travel=guide(s,travel,1/300,1,true)
+  for(let i=0;i<1800;i++)travel=guide(s,travel,1/300,1,true)
   assert.equal(s.speed,boostLimit)
   const before=s.yaw,throttle={turn:1,lift:0,gas:1,boost:true}
   for(let i=0;i<150;i++)fly(s,throttle,1/300,false)
@@ -35,8 +37,41 @@ test('guided flight and manual turns respond to boost, while forced return eases
   assert.ok(s.speed<boostLimit)
 })
 
+function maneuver(s,turn,lift,seconds){
+  const input={turn,lift,gas:0,boost:true}
+  for(let i=0;i<seconds*360;i++)fly(s,input,1/360,false)
+  return s
+}
+
+test('left, right, climb and dive inputs taper progressively with airspeed',()=>{
+  for(const direction of [-1,1]){
+    let previous
+    for(const speed of [15,27,cruiseLimit,110,165,boostLimit]){
+      const level={...initial(),bank:0,yaw:0,speed}
+      const turn=maneuver({...level},direction,0,.5)
+      const vertical=maneuver({...level},0,direction,.2)
+      const angles=[turn.yaw,turn.bank,vertical.pitch].map(a=>a*direction/DEG)
+      assert.ok(angles.every(a=>a>0))
+      if(previous)assert.ok(angles.every((a,i)=>a<previous[i]),'speed '+speed)
+      if(speed===27)assert.ok(angles[0]>24&&angles[2]>26)
+      if(speed===boostLimit)assert.ok(angles[0]>3&&angles[0]<7&&angles[2]>5&&angles[2]<10)
+      previous=angles
+    }
+  }
+})
+
+test('low-speed controls reverse promptly and level out on release, including partial stick input',()=>{
+  const s={...initial(),yaw:0,bank:0}
+  maneuver(s,.5,.5,.2)
+  assert.ok(s.bank>.35&&s.bank<.5&&s.pitch>.25&&s.pitch<.4)
+  maneuver(s,-.5,-.5,.12)
+  assert.ok(s.bank<0&&s.pitch<0)
+  maneuver(s,0,0,.4)
+  assert.ok(Math.abs(s.bank)<.01&&Math.abs(s.pitch)<.01)
+})
+
 test('load the current sector and forward corridor first, including after a U-turn',()=>{
-  const s={...initial(),x:0,z:0,yaw:0,speed:165}
+  const s={...initial(),x:0,z:0,yaw:0,speed:boostLimit}
   const score=()=>flightPriority(s,(id,x,z)=>Math.hypot(x,id-z))
   assert.equal(score()(0),0)
   assert.ok(score()(-500)<score()(260))
@@ -54,7 +89,7 @@ test('detail switching has separate thresholds for approaches and departures',()
   assert.equal(aerialView(s,false),false)
   s.y=20
   assert.equal(aerialView(s,true),false)
-  s.speed=165
+  s.speed=boostLimit
   assert.equal(aerialView(s,false),true)
   assert.equal(aerialView(initial(),false),false)
 })
@@ -77,7 +112,7 @@ test('a single stall does not switch resolution, sustained pressure does, HUD-si
 })
 
 test('camera responds consistently at 30 and 120 Hz and respects cockpit, scout and reduced motion',()=>{
-  const s={...initial(),speed:165,bank:.84}
+  const s={...initial(),speed:boostLimit,bank:.84}
   const view=new FlightView(),other=new FlightView()
   assert.equal(view.fov(false,0,false),54)
   for(let i=0;i<30;i++)view.update(s,1/30,false,false)
@@ -121,13 +156,13 @@ test('wind and engine rise smoothly with airspeed and the master gain stays mute
     const [master,wind]=gains
     sound.update(27,true)
     const pitch=motor.frequency.value,level=wind.gain.value,low=filter.frequency.value
-    sound.update(165,true)
+    sound.update(boostLimit,true)
     assert.ok(master.gain.value>0&&master.gain.value<.16)
     assert.ok(motor.frequency.value>pitch&&wind.gain.value>level&&filter.frequency.value>low)
-    sound.update(165,false)
+    sound.update(boostLimit,false)
     assert.equal(master.gain.value,0)
     sound.toggle()
-    sound.update(165,true)
+    sound.update(boostLimit,true)
     assert.equal(master.gain.value,0)
   }finally{
     if(previous===undefined)delete globalThis.AudioContext
