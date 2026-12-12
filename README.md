@@ -68,9 +68,13 @@ Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1
 
 ## Piletas
 
-Search **piletas** and choose **Street view** to start at one of twelve camera positions. **Y01** looks over the paired pools on Aimé Painé. **Y04** puts you beside the curved pool on Juana Manso. **Y05** frames Parque Norte, and **Y07** through **Y10** take you from the roof to the starting blocks and diving platforms at Parque Olímpico in Villa Soldati. These are virtual viewpoints, including private courtyards.
+Search **piletas**, select a result and choose **Open view** to start at one of twelve camera positions. **Y01** looks over the paired pools on Aimé Painé. **Y04** puts you beside the curved pool on Juana Manso. **Y05** frames Parque Norte, and **Y07** through **Y10** take you from the roof to the starting blocks and diving platforms at Parque Olímpico in Villa Soldati. These are virtual viewpoints, including private courtyards.
 
 The municipal building outlines contain 3,775 restored openings across 3,281 sections. Smaller wings can have separate roofs inside an opening. The collision model tests them independently. Of 284 mapped pools, 202 fit exposed ground or the separately modeled Olympic hall, nine are fitted to likely terraces and 31 have dedicated sports models. Another 42 have ambiguous or covered outlines and retain their original ground mapping. The planting, decking, lane markings, pavilion interior and furniture are interpretations. The [city’s account of the Olympic pools](https://buenosaires.gob.ar/gcaba_historico/noticias/la-federacion-de-natacion-de-buenos-aires-entrena-en-el-parque-olimpico) gives the hall dimensions.
+
+Search **lagos** for six more views of Palermo, including the Rosedal, Jardín Japonés and Lago de Regatas. Across the city, 42 mapped islands on 25 lakes now break the water surface. Their additional 647 tree crowns are estimated from the aerial survey. Six running and cycling circuits now leave their centres open. [View the pool and lake gallery](Piletas-y-lagos.png).
+
+At Plaza Irlanda try **P942** for the school entrance at Seguí 863 and **Capilla Dillon** for the rose window at 921. The two views use the October 2025 Street View reference and the municipal survey. Heights, garden planting, ironwork, plaque and roof slopes are approximations. [Compare the two entrances](Dillon.png).
 
 ## Tejados
 
@@ -426,6 +430,7 @@ pnpm run audit:roofs
 python scripts/horizon.py
 python scripts/lightwells.py --apply
 python scripts/court_gardens.py --apply
+python scripts/lake_islands.py --apply
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs

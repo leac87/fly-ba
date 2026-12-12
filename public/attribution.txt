@@ -131,4 +131,6 @@ Escuelas · The two updated corner studies use visual references from Google Map
 
 Patios y piletas · Building openings come from the interior rings of the Buenos Aires Tejido survey. Pool outlines use OpenStreetMap data. The 2017 city orthophoto informed garden and terrace estimates. Google Maps was used for visual comparison in Puerto Madero, Parque Norte and Villa Soldati. No Maps imagery is included. The aquatic pavilion is an original interpretation using the city’s published dimensions and the two mapped pools. https://buenosaires.gob.ar/gcaba_historico/noticias/la-federacion-de-natacion-de-buenos-aires-entrena-en-el-parque-olimpico
 
+Lagos · Island outlines and running circuits derive from OpenStreetMap. Tree positions combine the public census with canopy estimates from the 2017 city survey. Maps was used for visual checks at Plaza Irlanda, the Rosedal and Lago de Regatas. The new original Instituto Monseñor Dillon and chapel models use street-level observations on Almirante Seguí (October 2025) and the city catalogue for the 863 and 921 entrances. https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-FEERR-LCABA-LCABA-6922-26-ANX-22.pdf#page=3
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
