@@ -8,6 +8,7 @@ import {simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
+import {shopStyle,blades,signFace,emblem} from './shops'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -47,12 +48,12 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
   const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
-  for(const s of list)(s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85?small:large).push(s)
+  for(const s of list)(s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85?small:large).push(s)
   renderSigns(parent,badges,128,128)
   renderSigns(parent,addresses,96,48)
   renderSigns(parent,small,256,64)
@@ -74,7 +75,12 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.icon){
+        if(s.blade){
+          if(s.blade==='chemist')c.clearRect(0,0,world,64)
+          emblem(c,s.blade,world*.5,32)
+        }else if(s.brand){
+          signFace(c,s.brand,world,s.name)
+        }else if(s.icon){
           printTransit(c,s,world)
         }else if(s.street){
           c.fillStyle='#eef3f0';c.font='bold 31px Arial';c.textAlign='left'
@@ -201,8 +207,10 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       for(let j=.16;j<w;j+=.31)block(j-w/2,1.6,0,.043,2,.07,dark)
     }
     if(shop){
-      const [,,ink]=themes.find(([re])=>re.test(tag))||[null,null,'#fff7dc']
-      const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:themes.find(([re])=>re.test(tag))?.[1]||tones[Math.floor(rng()*tones.length)]
+      const brand=name&&!school?shopStyle(simplify(name)):undefined
+      const color=themes.find(([re])=>re.test(tag))
+      const ink=brand?.ink||color?.[2]||'#fff7dc'
+      const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const inventory=merchandise(tag)
       const glassH=Math.min(h-.92,2.64)
       if(!gate){
@@ -247,9 +255,31 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
+        if(brand)signs[signs.length-1].brand=brand.id
       }else if(kindName&&/^(KIOSCO|VERDULERIA|PANADERIA|FARMACIA|FERRETERIA|CARNICERIA|HELADERIA|CAFÉ|PIZZERIA|LIBRERÍA|PELUQUERIA)$/.test(kindName)){
         const text=kindName.replace(/ERIA$/,'ERÍA')
         sign(0,sy,.56,signWidth-.09,.77,text,base,ink)
+      }
+      // A projecting, double-sided sign remains legible down the block.
+      const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
+      if(!school&&!gate&&w>3.36&&blades.has(blade)){
+        const u=(w-1)*.5,depth=1.138,y=sy+.157
+        const round=blade==='chemist',bw=.877
+        block(u,y+.274,.654,.058,.052,.789,dark)
+        block(u,y-.264,.654,.058,.052,.789,dark)
+        if(!round)block(u,y,depth,.126,bw,bw,base)
+        for(const side of [-1,1]){
+          const shift=u+side*.074
+          signs.push({x:x+shift*dx-depth*dz,y,z:z+shift*dz+depth*dx,a:a+side*Math.PI/2,width:bw,h:bw,name,theme:base,ink,blade})
+        }
+      }
+      if(brand&&!gate&&w>=4){
+        for(const side of [-1,1])block(side*(w-.173)/2,h/2,.317,.148,h-.18,.36,base)
+        const stripe=brand.id==='farmacity'?'#b7c62f':brand.id==='carrefour'&&/express/i.test(name)?'#62a53b':base
+        for(const offset of [0,.141])block(0,1.087+offset,.39,w-.245,offset?.04:.098,.025,stripe)
+        if(brand.id==='mostaza'||brand.id==='army'){
+          for(const side of [-1,1])block(side*(w*.405),.507,.417,w*.18,.53,.128,'#a32927')
+        }
       }
       if(school){
         schoolTrim(campus,w,h4/4,glassH,base,block,face)
@@ -267,7 +297,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
           for(let i=1;i<=count;i++)
             sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
         }
-      }else if(!gate&&rng()<.39&&w<14&&!/^(mostaza|army|farmacity|banco|bbva|santander|mcdonald|carrefour)\b/.test(tag)){
+      }else if(!gate&&!brand&&rng()<.39&&w<14&&!/^(banco|mcdonald)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
