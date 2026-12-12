@@ -198,8 +198,8 @@ export function marketArt(group:T.Group){
     if(side){
       const sign=(t:number,v=.66,h=3.45,y=1.8)=>print(x+v*Math.sin(a),y,z+v*Math.cos(a),1.244*r,h,1536,t,512,t?204:90,a)
       if(corner){
-        print(x+.452*Math.sin(a),1.57,z+.452*Math.cos(a),1.25*r,3.1,side<0?0:768,576,768,224,a)
-        if(side<0)print(x+.677*Math.sin(a),2.43,z+.677*Math.cos(a),3.53,.677,395,615,359,57,a)
+        print(x+.452*Math.sin(a),1.57,z+.452*Math.cos(a),1.25*r,3.1,768,side<0?800:576,768,224,a)
+        if(side<0)print(x+.684*Math.sin(a),2.51,z+.684*Math.cos(a),.723,.674,414+1536,7,78,70,a)
       }else if(wing){
         if(side<0&&index===2)sign(0,.666,.72,3.16)
         if(side>0)sign(index===0?498:702,.662,3.25,1.691)
@@ -226,7 +226,7 @@ export function marketArt(group:T.Group){
         print(x+(m?.248:-.29)*1.254*r,m?2.519:2.621,z+.531,m?4.724:2.219,
           m?.868:.75,m?395:844,m?615:612,m?359:170,m?57:51)
       }
-      print(x+Math.sign(index)*(edge?-1:1)*r*.815,9.98,z+.687,1.439,9.38,1536,906,512,118,0,true)
+      print(x-Math.sign(index)*r*.815,9.98,z+.687,1.439,9.38,1536,906,512,118,0,true)
     }
   }
   const g=new T.BufferGeometry()
