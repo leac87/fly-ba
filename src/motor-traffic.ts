@@ -89,13 +89,21 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
       for(let j=0;j<n;j++){
         const truck=heavy||lane===lanes-1&&randomUnit()<.17
         const offset=merging?(lane+randomUnit()*.25)/lanes:randomUnit()*.48
-        moving.push({lateral:(lane+.5)/lanes,speed,reverse,truck,at:(j+offset)*r.length/n,
+        moving.push({lateral:(lane+.5)/lanes,speed,reverse,truck,waiting:false,at:(j+offset)*r.length/n,
           fleet:fleets[(truck?7:0)+Math.floor(randomUnit()*(truck?3:7))]})
       }
     }
     return {r,moving}
   })
   const matrix=new T.Matrix4(),euler=new T.Euler()
+  type Car=typeof series[number]['moving'][number]
+  const pending:{car:Car;move:NonNullable<ReturnType<LandingTraffic['avoid']>>;slope:number}[]=[]
+  function draw(fleet:T.InstancedMesh,x:number,y:number,z:number,angle:number,slope:number){
+    if(fleet.count>=fleet.instanceMatrix.count)return
+    euler.set(slope,angle,0,'YXZ')
+    matrix.makeRotationFromEuler(euler).setPosition(x,y+.022,z)
+    fleet.setMatrixAt(fleet.count++,matrix)
+  }
   let prevX=Infinity,prevZ=Infinity,previous=0,near:typeof series=[]
   return (time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean,scout=false,landing?:LandingTraffic)=>{
     const dt=Math.max(0,Math.min(.1,time-previous))
@@ -107,8 +115,10 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
     }
     for(const m of fleets)m.count=0
     if(s.y>1370)return
+    pending.length=0
     for(const {r,moving} of near){
       for(const car of moving){
+        if(car.waiting){car.at-=dt*car.speed;car.waiting=false}
         const {lateral,speed,reverse,at,fleet,truck}=car
         if(fleet.count>=fleet.instanceMatrix.count)continue
         const phase=(time*speed+at)%r.length
@@ -134,15 +144,17 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
         const q=driveAt(link,along,off)
         const range=(s.x-q.x)**2+(s.z-q.z)**2
         if(range>1070**2||scout&&range<49&&Math.abs(s.y-q.y)<4.2)continue
-        let angle=q.yaw+(reverse?Math.PI:0)
+        const angle=q.yaw+(reverse?Math.PI:0),slope=reverse?-q.slope:q.slope
         const detour=landing?.avoid(car,q.x,q.y,q.z,angle,speed,truck)
-        if(detour){q.x=detour.x;q.z=detour.z;angle=detour.angle}
-        if(detour?.hold)car.at-=dt*speed
+        if(detour){pending.push({car,move:detour,slope});continue}
         if(inView&&!inView(q.x,q.y+1.7,q.z,9))continue
-        euler.set(reverse?-q.slope:q.slope,angle,0,'YXZ')
-        matrix.makeRotationFromEuler(euler).setPosition(q.x,q.y+.022,q.z)
-        fleet.setMatrixAt(fleet.count++,matrix)
+        draw(fleet,q.x,q.y,q.z,angle,slope)
       }
+    }
+    landing?.resolve()
+    for(const {car,move,slope} of pending){
+      car.waiting=move.hold
+      if(!inView||inView(move.x,move.y+1.7,move.z,9))draw(car.fleet,move.x,move.y,move.z,move.angle,slope)
     }
     for(const m of fleets)if(m.count)m.instanceMatrix.needsUpdate=true
   }
