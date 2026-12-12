@@ -35,6 +35,7 @@ https://data.buenosaires.gob.ar/dataset/calesitas
 The cultural registry and plaza records help identify neighborhood carousels. Positions, ride sizes and operations reflect a mix of eras.
 https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
 https://data.buenosaires.gob.ar/dataset/arbolado-espacios-verdes
+The 2017–18 street and 2011 park inventories from Buenos Aires Data supply positions, tree names, height, diameter and street bed levels. Some street trees have been fitted to nearby surveyed pavement. Branches, leaf colours, seasonal flowering, bark and tree-bed artwork are interpretations.
 https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo
 https://data.buenosaires.gob.ar/dataset/farmacias
 https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos
