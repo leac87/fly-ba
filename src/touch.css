@@ -128,7 +128,6 @@ html.touch{
   .touch .label svg{width:13px;height:13px}
   .touch .value span{font-size:22px;min-width:0}
   .touch .value small{font-size:10px}
-  .touch .guided [hidden]#remaining:before{content:none}
 }
 @media(max-width:370px){
   html.touch{--side:10px;--dial:60px;--stick:96px;--throttle:50px}
@@ -144,7 +143,7 @@ html.touch{
 @media(max-height:535px){
   html.touch{--side:22px;--dial:66px;--stick:106px;--throttle:52px}
   .touch .location{font-size:12px}
-  .touch #toast,.touch #past:not([hidden]){top:var(--top);max-width:38vw}
+  .touch #toast,.touch #past:not([hidden]){top:var(--top);max-width:min(38vw,100% - var(--left) - var(--right) - 320px)}
   .touch #hud{gap:6px 12px}
   .touch #start,.touch #auto{height:46px;min-height:44px}
   .touch [data-state=ready] #startHint{font-size:12px}
@@ -157,3 +156,60 @@ html.touch{
   .touch #shade footer{margin:4px 0}
   .touch #resume{height:44px;margin-bottom:0}
 }
+
+/* Leave room for the map and the results list, even with browser bars open. */
+.touch .finder{left:var(--left);top:var(--top);bottom:var(--bottom);backdrop-filter:none}
+.touch .zoomTools{top:var(--top);right:var(--right)}
+.touch .credits{bottom:var(--bottom);right:var(--right);font-size:10px;pointer-events:none}
+.touch .credits a{pointer-events:auto}
+.touch .query input{font-size:16px;-webkit-user-select:text}
+.touch .collections{margin:5px 10px 0}
+.touch .collections button{min-height:37px;padding:3px 4px}
+.touch .finder h3{margin-top:10px;margin-bottom:5px}
+.touch .depart button,.touch .levels button{min-height:44px}
+.touch .depart{margin-top:7px}
+.touch .selection{padding:9px 0}
+@media(max-width:719px) and (orientation:portrait){
+  .touch #explorer{--sheet:min(100% - var(--top) - 155px,clamp(392px,59%,530px) + env(safe-area-inset-bottom,0px))}
+  .touch .finder{
+    left:0;top:auto;bottom:0;width:100%;height:var(--sheet);
+    padding-bottom:env(safe-area-inset-bottom,0px);border-radius:22px 22px 0 0
+  }
+  .touch .credits{bottom:var(--sheet);right:0;font-size:9px}
+  .touch .mapHead{padding:5px 0}
+  .touch .query{padding:8px}
+  .touch .selection{padding:8px 0 12px}
+  .touch #chosenInfo{margin-bottom:5px}
+}
+@media(max-height:535px) and (orientation:landscape){
+  .touch .finder{
+    top:max(5px,env(safe-area-inset-top,0px));bottom:max(5px,env(safe-area-inset-bottom,0px));
+    left:max(6px,env(safe-area-inset-left,0px));width:clamp(263px,42vw,340px);
+    border-radius:16px
+  }
+  .touch .finder .mapHead{padding:1px 0}
+  .touch .finder :is(.mapHead,.query,.selection){margin-left:10px;margin-right:10px}
+  .touch .collections{margin:1px 6px 0}
+  .touch .collections button{min-height:31px}
+  .touch #results button{padding:6px 12px}
+  .touch .finder h3{margin:6px 12px}
+  .touch .selection{padding:5px 0}
+  .touch .depart{margin-top:4px}
+  .touch .credits{font-size:9px;bottom:max(5px,env(safe-area-inset-bottom,0px))}
+}
+@media(max-height:360px){
+  .touch .finder .mapHead{position:absolute;right:0;top:1px;margin-right:5px}
+  .touch .finder .mapHead :is(h2,img),.touch .finder h3:first-child:not(:only-child){display:none}
+  .touch .finder .query{margin:6px 54px 0 9px}
+  .touch .levels button{flex-direction:row;flex-wrap:wrap;min-height:36px;height:36px;align-content:center}
+  .touch #chosenInfo{display:none}
+  .touch #chosen{margin-bottom:4px}
+  .touch .collections button{padding:0 2px}
+}
+.touch #explorer.typing .finder{
+  inset:var(--visible-top) 0 auto;height:var(--visible-height);width:100%;border:0;
+  border-radius:0;padding:4px var(--right) 0 var(--left);background:#0e2334
+}
+.touch #explorer.typing :is(.selection,.credits,.collections,.zoomTools,.mapHead h2,.mapHead img){display:none}
+.touch #explorer.typing .mapHead{position:absolute;top:4px;right:var(--right);margin:0;padding:0}
+.touch #explorer.typing .query{margin:0 52px 0 0;min-height:44px;padding:4px 10px}
