@@ -84,7 +84,10 @@ def encode(name,preview=False):
     if name=='catedral':alpha&=y>13.23
     if name=='cabildo':
         alpha&=(y<26.88)|((y<29.61)&(dist<.095))
-        alpha&=(y>11.57)|~((abs(x)<1.53)|(abs(abs(x)-7.48)<1.41)|(abs(abs(x)-12.19)<1.54))
+        for u in [0,-7.48,7.48,-12.19,12.19]:
+            for base in [0,5.54]:
+                arch=np.maximum(y-base-3.11,0)**2+(x-u)**2
+                alpha&=~((arch<1.42**2)&(y>=base))
     if name=='colon':alpha&=y>5.1
     light=rgb[:,:,0]*.27+rgb[:,:,1]*.59+rgb[:,:,2]*.14
     light=median_filter(light,3)
