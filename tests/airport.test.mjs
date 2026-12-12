@@ -17,7 +17,7 @@ const atlas=unpack('index')
 const dt=1/90,neutral={turn:0,lift:0,gas:0}
 const place=(u,v=0)=>({x:airportX(u,v),z:airportZ(u,v)})
 const ready=()=>takeoffPoint(airportViews[0].item).state
-const approach=(dir=1)=>({...initial(),...place(1200),yaw:airportYaw+(dir<0?Math.PI:0),bank:0,speed:25,pitch:-.06,y:1.895})
+const approach=(dir=1)=>({...initial(),...place(1200),yaw:airportYaw+(dir<0?Math.PI:0),bank:0,speed:25,pitch:-.06,y:.008})
 
 test('airport layout, alignment and survey replacements agree with the loaded sectors',()=>{
   assert.ok(data.length>2600&&data.length<2750)
@@ -74,6 +74,7 @@ test('a gentle approach can land in either direction, brake and go again',()=>{
     assert.equal(pilot(s,neutral,dt,false),'landing')
     assert.equal(s.runway,'taxi')
     assert.equal(s.y,ready().y)
+    assert.equal(s.y,0)
     for(let i=0;i<3/dt;i++)pilot(s,{...neutral,gas:-1},dt,false)
     assert.equal(s.speed,0)
     const events=[]
@@ -89,7 +90,7 @@ test('a gentle approach can land in either direction, brake and go again',()=>{
     assert.equal(pilot({...approach(),...params},neutral,dt,false),'hard')
   }
   const outside={...approach(),...place(1234,-45)}
-  assert.equal(pilot(outside,neutral,dt,false),undefined)
+  assert.equal(pilot(outside,neutral,dt,false),'landing')
   assert.equal(outside.runway,undefined)
 })
 test('the actual airport mesh allows departure and yields the runway to the player',async()=>{

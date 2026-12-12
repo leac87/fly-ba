@@ -167,7 +167,7 @@ function write(node:HTMLElement,text:string){
 export function instruments(s:State){
   write(speed,Math.round(s.speed*3.6).toString())
   speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
-  write(alt,s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
+  write(alt,s.y>0&&s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
   const aim=guided?OFFICE:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')

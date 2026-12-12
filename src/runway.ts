@@ -18,12 +18,13 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?
     const strip=!!s.runway
     const gas=returning?1:input.gas
     if(strip&&gas)s.runway=gas<0?'taxi':'roll'
-    if(!strip&&s.speed>=streetTakeoffSpeed&&(returning||input.lift>0&&gas>=0||gas>0&&input.lift===0&&s.speed>=25)){
+    const liftOff=input.lift>0&&gas>=0||gas>0&&input.lift===0&&s.speed>=25
+    if(!strip&&s.speed>=streetTakeoffSpeed&&(returning||liftOff)){
       s.pitch=.22
       fly(s,input,dt,returning,ground)
       return 'takeoff'
     }
-    const power=s.runway==='roll'||gas>0
+    const power=s.runway==='roll'||gas>0&&s.speed<25
     const drag=(gas<0?8.7:2.94)+Math.max(0,s.speed-42)*.7
     s.speed=Math.max(0,s.speed+(power?(gas>0?5.9:4.65):-drag)*dt)
     let steer=input.turn*Math.min(1.25,13/Math.max(1,s.speed))

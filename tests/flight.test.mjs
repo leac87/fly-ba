@@ -81,9 +81,11 @@ test('ground, tower and nonrectangular footprint collision checks',()=>{
   const state={...initial(),x:0,z:0}
   assert.equal(hit(state,[]),'Obelisco')
   assert.equal(hit({...state,y:72},[]),null)
-  assert.equal(hit({...state,y:0},[]),'Street')
+  assert.equal(hit({...state,y:0},[]),'Obelisco')
+  for(const y of [0,.01,1.49])assert.equal(hit({...state,x:21,y},[]),null)
   const triangle=[{x:30,z:30,w:20,d:20,h:65,rotation:0,outline:[130,1,40,40,80,40,40,80]}]
   assert.equal(hit({...state,x:22,z:22},triangle),'Building')
+  assert.equal(hit({...state,x:22,z:22,y:0},triangle),'Building')
   assert.equal(hit({...state,x:36,z:36},triangle),null)
 })
 test('the flyable corridor includes four blocks in both directions at the endpoints and on the route',()=>{

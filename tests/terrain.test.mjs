@@ -72,7 +72,8 @@ test('free flight can meet a rising street, hold a roof clearance and respect th
   const s={...initial(),bank:0,x:200,z:300,yaw:Math.PI/2,speed:25,y:4}
   const slope={height:x=>.04*x}
   for(let i=0;i<270;i++)fly(s,idle,1/90,false,slope)
-  assert.equal(hit(s,[]),'Street')
+  close(s.y,1)
+  assert.equal(hit(s,[]),null)
   const b={x:s.x,z:s.z,w:20,d:20,h:12,rotation:0,foundation:9}
   s.y=12
   assert.equal(hit(s,[b],slope),null)
