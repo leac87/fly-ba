@@ -1,0 +1,14 @@
+{
+  "name": "fly-ba-diagonal-777",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "build": "tsc --strict --noEmit --target es2022 --module esnext --moduleResolution bundler src/ypf-777.ts && node --experimental-strip-types scripts/export-glb.mjs && node scripts/build.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "three": "0.180.0",
+    "typescript": "~5.9.3"
+  }
+}

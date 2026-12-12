@@ -1,0 +1,17 @@
+{
+  "name": "fly-ba-metrobus-study",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "tsc && node scripts/preview.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "render": "node scripts/render.mjs 0 1 2 3 4 5"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "@types/three": "0.180.0",
+    "esbuild": "0.28.2",
+    "three": "0.180.0",
+    "typescript": "5.9.3"
+  }
+}

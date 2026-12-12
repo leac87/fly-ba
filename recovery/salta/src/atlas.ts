@@ -1,0 +1,1 @@
+export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?,number?,number?]
