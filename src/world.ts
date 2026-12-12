@@ -1,5 +1,9 @@
 import * as T from 'three'
-import {blocks,type Survey} from './city'
+import {landmarksAndScreens} from './city'
+import {terrain} from './ground'
+import {venues,prepareVenues} from './venues'
+import {sectors} from './sectors'
+import {type Atlas,type Skyline} from './atlas'
 import {plaza} from './plaza'
 import {streets,traffic} from './streets'
 import {Batch,random} from './shapes'
@@ -8,7 +12,7 @@ import {OFFICE,approach,initial,type State,type Solid} from './flight'
 
 function atmosphere(scene:T.Scene){
   const sky=new T.Group()
-  const dome=new T.Mesh(new T.SphereGeometry(3400,40,20),new T.ShaderMaterial({
+  const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
     side:T.BackSide,depthWrite:false,
     vertexShader:`varying vec3 pos;
     void main(){ pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
@@ -72,33 +76,29 @@ function atmosphere(scene:T.Scene){
   sun.shadow.normalBias=0.13
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun)
-  const distant=new Batch()
-  for(let i=0;i<2350;i++){
-    const x=rng()*3200-1800,z=rng()*3880-1760
-    if(Math.hypot(x-Math.max(0,Math.min(1600,x)),z-Math.max(0,Math.min(640,x*.39)))<1270)continue
-    if(x>1190)continue
-    const h=18+Math.pow(rng(),2.5)*117
-    distant.box(x,h/2,z,25+rng()*34,h,27+rng()*32,rng()<.4?'#95a9b6':'#b4b8b4')
-  }
-  distant.mount(scene,false,false)
-  return sky
+  return {sky,sun}
 }
 
-export function world(canvas:HTMLCanvasElement,data:Survey){
+export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
-  // Only the city casts into this large map. Its lighting is static.
+  // Reuse the shadow map until the surrounding sectors change.
   renderer.shadowMap.autoUpdate=false
   renderer.shadowMap.needsUpdate=true
-  const camera=new T.PerspectiveCamera(54,1,0.54,4100)
+  const camera=new T.PerspectiveCamera(54,1,0.54,28000)
   const scene=new T.Scene(),city=new T.Group()
-  const sky=atmosphere(scene)
+  const {sky,sun}=atmosphere(scene)
+  const fog=scene.fog as T.FogExp2
+  prepareVenues(data)
   const solids:Solid[]=[]
   const batch=new Batch()
-  const animateCity=blocks(city,batch,solids,data)
-  streets(city,batch,data)
-  const flags=plaza(city,batch), vehicles=traffic(city,data)
+  const roads=terrain(city,data)
+  const animateCity=landmarksAndScreens(city,batch,solids)
+  venues(city,batch,data,solids)
+  streets(city,batch)
+  const flags=plaza(city,batch), vehicles=traffic(city,roads)
+  const stream=sectors(scene,data,far,roads)
   batch.mount(city)
   const plane=airplane()
   scene.add(city,plane.pivot)
@@ -116,19 +116,33 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
   const target=document.getElementById('target')!
-  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean){
+  let shadowClock=0,refresh=true
+  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
+    if(stream.update(s))refresh=true
+    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>360||refresh&&time-shadowClock>1.15){
+      sun.position.set(s.x-1060,1600,s.z-953)
+      sun.target.position.set(s.x,0,s.z)
+      renderer.shadowMap.needsUpdate=true
+      refresh=false;shadowClock=time
+    }
+    fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
+    sky.position.y=0
     animateCity(time)
     flags(time)
-    vehicles(time)
+    vehicles(time,s)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
     pitch=snap?s.pitch:approach(pitch,s.pitch,6.3,dt)
     roll=snap?0:approach(roll,s.bank,5.6,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
-    const near=cockpit?.3:1.2
+    const near=scout?.09:cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     if(camera.near!==near){camera.near=near;camera.updateProjectionMatrix()}
     plane.display(time,s,cockpit)
-    if(cockpit){
+    plane.pivot.visible=!scout
+    if(scout){
+      camera.position.set(s.x,s.y,s.z)
+      camera.rotation.set(T.MathUtils.clamp(s.pitch+elevate,-1.555,1.43),-s.yaw-look,0,'YXZ')
+    }else if(cockpit){
       camera.position.set(0,1.09,-0.12).applyQuaternion(plane.pivot.quaternion).add(plane.pivot.position)
       camera.quaternion.copy(plane.pivot.quaternion)
       camera.rotateY(-look)
@@ -138,22 +152,24 @@ export function world(canvas:HTMLCanvasElement,data:Survey){
       const chase=distance*(portrait?Math.max(1,0.9/camera.aspect):1)
       // Keep even the wide camera on this side of the monument during a low pass.
       const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6)):chase
-      const tilt=(mode===0?-0.178:-0.40)+pitch*0.76+elevate
+      const aerial=T.MathUtils.smoothstep(s.y,160,1350)
+      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)
       const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
       camera.position.y=Math.max(2.2,camera.position.y)
     }
-    sky.position.copy(camera.position)
+    sky.position.set(camera.position.x,0,camera.position.z)
+    sky.children[1].visible=s.y<490
     renderer.render(scene,camera)
     marker.set(OFFICE.x,36,OFFICE.z).project(camera)
-    target.hidden=marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
+    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
     if(!target.hidden){
       target.style.left=(marker.x+1)*50+'%'
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render}
+  return {solids,render,warm:stream.warm,collision:stream.collision}
 }
 
