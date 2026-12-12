@@ -250,19 +250,22 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const rng=random(12)
   const cars=['#ffc332','#ffbf24','#ffbf24','#a8bec7','#e3e2da','#f5f5ec','#e14c36','#487eaf','#414d5d','#c6d5db']
     .map((shade,i)=>({color:new T.Color(shade),taxi:i<3}))
-  const vehicle:{lane:number; speed:number; offset:number; color:T.Color; taxi:boolean; side:number; street?:StreetCar}[]=[]
+  type Vehicle={lane:number; speed:number; offset:number; color:T.Color; taxi:boolean; side:number; street?:StreetCar
+    x:number;z:number;angle:number;waiting:boolean;move?:ReturnType<LandingTraffic['avoid']>}
+  const vehicle:Vehicle[]=[]
+  const pose={x:0,z:0,angle:0,waiting:false}
   for(const s of [-1,1])for(let i=1;i<9;i++){
     const num=27
     for(let j=0;j<num;j++){
       const paint=cars[Math.floor(cars.length*rng())]
       vehicle.push({offset:((j+rng()*0.56)/num-0.5)*1100,side:s,
         lane:i<=6?13.45+(i-1)*4.1:56.4+(i-7)*4.3,
-        speed:9.5+(i%5)*1.13,...paint})
+        speed:9.5+(i%5)*1.13,...paint,...pose})
     }
   }
   const pool=Array.from({length:440},()=>{
     const street=new StreetCar()
-    vehicle.push({speed:0,side:1,offset:0,lane:0,...cars[Math.floor(rng()*cars.length)],street})
+    vehicle.push({speed:0,side:1,offset:0,lane:0,...cars[Math.floor(rng()*cars.length)],street,...pose})
     return street
   })
   const update=streetFlow(streets,pool)
@@ -294,27 +297,34 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     // Keep the 9 de Julio loop seam at least half a kilometre away
     // while flying along the central avenue.
     const center=Math.max(-550,Math.min(550,s.z))
+    const avenue=Math.abs(s.x)<=1300&&Math.abs(s.z)<=1900
+    // Stage all colours and both directions before committing matrices.
+    // This also simulates queued cars that are behind the camera.
+    for(const v of vehicle){
+      if(v.street){
+        if(!v.street.current)continue
+        v.x=v.street.x;v.z=v.street.z;v.angle=v.street.angle
+      }else{
+        if(!avenue)continue
+        if(v.waiting)v.offset-=dt*v.speed
+        const z=v.z=((v.offset+1650+t*v.speed+center*v.side)%1100-550)*-v.side+center
+        v.x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
+        const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
+        v.angle=bend+(v.side>0?pi:0)
+      }
+      v.move=landing?.avoid(v,v.x,v.street?.y??0,v.z,v.angle,v.street?.speed??v.speed)
+    }
+    landing?.resolve()
     for(const {body,far,list} of fleets){
       body.paint.count=far.paint.count=0
       for(const v of list){
-        let x:number,z:number,a:number
-        if(v.street){
-          if(!v.street.current)continue
-          x=v.street.x;z=v.street.z;a=v.street.angle
-        }else{
-          if(Math.abs(s.x)>1300||Math.abs(s.z)>1900)continue
-          z=((v.offset+1650+t*v.speed+center*v.side)%1100-550)*-v.side+center
-          x=v.side*(v.lane<40?lane(v.lane,z):v.lane)
-          const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
-          a=bend+(v.side>0?pi:0)
-        }
+        if(v.street?!v.street.current:!avenue)continue
+        const {x,z,angle:a}=v.move??v
         const y=v.street?.y??0
-        const detour=landing?.avoid(v,x,y,z,a,v.street?.speed??v.speed)
-        if(detour){x=detour.x;z=detour.z;a=detour.angle}
         const visible=inView(x,y+1,z,3.4)
-        const blocked=detour?.hold||visible&&giveWay(x,z,a,buses)
+        const blocked=v.move?.hold||visible&&giveWay(x,z,a,buses)
         if(v.street)v.street.waiting=blocked
-        else if(blocked)v.offset-=dt*v.speed
+        else v.waiting=blocked
         if(!visible)continue
         // Only clear the eye itself when walking. The chase camera sits
         // behind the aircraft and can still see the car underneath it.
