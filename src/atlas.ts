@@ -111,7 +111,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;train?:[number,number];bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;airport?:boolean;park?:boolean;train?:[number,number];trainCode?:string;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -421,7 +421,7 @@ export function directory(data:Atlas,doors:Doors={}){
       const p=schoolTitle(raw)
       return p?[{...p,site:+key,raw,kind:simplify(p.type).replace('escuela ','')}]:[]
     }))
-  const trainStations=railStops(data.rail||[]).map(p=>p.item)
+  const trainStations=railStops(data.rail||[]).map((p,i)=>({...p.item,trainCode:'T'+String(i+1).padStart(2,'0')}))
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
     if(!activeListing(p))return ''
