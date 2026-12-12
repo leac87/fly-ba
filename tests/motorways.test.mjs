@@ -102,7 +102,11 @@ test('each exit makes a single named sign, and supports never make signs',async(
     const {motorwayTraffic}=await server.ssrLoadModule('/src/motor-traffic.ts')
     const {vehicleModel}=await server.ssrLoadModule('/src/streets.ts')
     const network=motorNetwork(atlas),signs=[]
-    assert.equal(network.architecture.children.length,2)
+    assert.deepEqual(network.architecture.children.map(o=>o.name),['Puente Nicolás Avellaneda','Puente Ezequiel Demonty'])
+    for(const bridge of network.architecture.children){
+      assert.ok(bridge.children.reduce((sum,m)=>sum+m.count,0)>350)
+      assert.ok(bridge.children.every(m=>m.instanceMatrix.array.every(Number.isFinite)))
+    }
     for(const key of network.local.keys())highwayDetails({box(){}},atlas,key,signs)
     assert.equal(signs.length,78)
     assert.equal(data.boards.length,signs.length)
