@@ -323,7 +323,7 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const interior=interiorLocation(p)
   if(interior==='Abasto Shopping'){
     const front=lookouts[33].item
-    return {x:front.x,z:-113.125,yaw:front.yaw,view:front.view,site:id,label:title(name),note:'Abasto Shopping · Entrada por Corrientes 3247'}
+    return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,yaw:front.yaw,view:front.view,site:id,label:title(name),note:'Abasto Shopping · Entrada por Corrientes 3247'}
   }
   const note=interior?interior+' · Interior · '+address:p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
     p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base

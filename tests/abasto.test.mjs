@@ -55,6 +55,7 @@ test('mall tenants use a real entrance view instead of an outside shop at their 
     const p=data.places[id],item=atSite(data,id)
     assert.ok(marketTenant(p),p[3])
     assert.equal(item.site,id)
+    assert.deepEqual([item.x,item.z],[p[6]/4,p[7]/4])
     assert.deepEqual(item.view,entrance.view)
     assert.ok(item.note.includes('3247'))
   }
