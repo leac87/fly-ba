@@ -48,9 +48,11 @@ function hall(stop:Stop,b:Batch,near:Batch,solids:Solid[]){
       const glass=i>=n/2-2&&i<n/2+2||i===2||i===n-3
       brace(mid+u,h,mid+v,k,start+depth/2,.18,glass?'#adc3c1':mitre?'#83928b':'#868887',depth+.2)
       box(mid+u,h-.14,start+depth/2,.129,.203,depth,post)
+      if(i>0)box(mid+u,h+.087,start+depth/2,.109,.183,depth+.19,glass?'#526767':'#6f7d76')
       for(let j=0;j<=ribs;j++){
         const at=start+j*step
         brace(mid+u,h-.36,mid+v,k-.36,at,.415,post,.28)
+        if(glass||j%2===0)brace(mid+u,h+.11,mid+v,k+.11,at,.106,glass?'#566764':'#74827d',.164)
         const m=mid+u*.944,o=mid+v*.944
         inner.brace(m,h-1.36,o,k-1.36,at,.149,post,.142)
         inner.brace(mid+u,h-.38,m,h-1.36,at,.124,post,.136)
@@ -65,6 +67,7 @@ function hall(stop:Stop,b:Batch,near:Batch,solids:Solid[]){
     for(let j=0;j<=ribs;j++){
       const v=start+step*j
       const u=mid-r
+      box(mid,base+rise+.514,v,width*.096,.943,.177,post)
       box(u,base/2,v,.55,base,.61,post)
       box(u,1.08,v,.9,2.15,.9,'#8d8370')
       box(u,base-.65,v,1.07,.45,.86,post)
