@@ -1,3 +1,4 @@
+import gardens from './gardens.json' with {type:'json'}
 import classics from './classics.json' with {type:'json'}
 import extraGrounds from './grounds.json' with {type:'json'}
 import envelopes from './envelopes.json' with {type:'json'}
@@ -67,7 +68,7 @@ export const offices=sites.filter(s=>s.id[0]==='B').map((s,i)=>({
 const replaced=new Map<number,Set<number>>()
 const distant=new Set<number>()
 const pair=(x:number,z:number)=>x*262144+z
-for(const {suppress} of [...offices,...Object.values(extraGrounds),...Object.values(classics)])for(const [x,z,h] of suppress){
+for(const {suppress} of [...offices,...Object.values(extraGrounds),...Object.values(classics),...Object.values(gardens)])for(const [x,z,h] of suppress){
   const k=pair(x,z)
   if(!replaced.has(k))replaced.set(k,new Set())
   replaced.get(k)!.add(h)
