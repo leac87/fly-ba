@@ -7,7 +7,7 @@ import {Engine} from './audio'
 import {pilot} from './runway'
 import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
 import {guide,pathLength,cornerPan,panAngle} from './guide'
-import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
+import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
 import {explorer} from './explorer'
 import {detailLink} from './close-views'
 import {historyViewer} from './memory'
@@ -62,7 +62,7 @@ async function run(){
   for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
   if(fringe){fringe.paths.length=0;fringe.areas.length=0}
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
-  const entry=detailLink(location.hash)
+  const entry=detailLink(location.hash)??siteLink(data,location.hash)
   el('load').lastChild!.textContent='Preparing scenery…'
   if(!entry)await warm(initial())
   let scout=false,destination:Destination|undefined

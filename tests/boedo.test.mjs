@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {atSite} from '../src/atlas.ts'
+import {atSite,siteLink} from '../src/atlas.ts'
 import {boedoCell,boedoRow,boedoFronts} from '../src/boedo.ts'
 import {streetView} from '../src/navigation.ts'
 import {parcelPicker} from '../src/parcel-view.ts'
@@ -12,6 +12,14 @@ import {glazing} from '../src/shopfront.ts'
 
 const file=name=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+name+'.bin')))
 const data=file('index'),tile=file(boedoCell)
+
+test('site links reach the same entrances as Explore and respect redirects and closures',()=>{
+  for(const id of [14486,20551,20540,1991,613])assert.deepEqual(siteLink(data,'#p'+id),atSite(data,id))
+  for(const hash of ['#P99999','#P1?x=1','P14486','#D02','#P-1','#P123456',''])assert.equal(siteLink(data,hash),undefined)
+  const [from,to]=Object.entries(data.redirects)[0]
+  assert.deepEqual(siteLink(data,'#P'+from),atSite(data,to))
+  assert.equal(siteLink({...data,places:[[0,0,'shoe_store','Cerrado permanentemente','',3]],redirects:{}},'#P0'),undefined)
+})
 
 test('shoe and perfume aisles follow the tenant and leave pharmacy counters alone',()=>{
   assert.equal(perfumery('pigmento','cosmetics','pigmento'),true)

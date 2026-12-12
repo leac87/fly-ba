@@ -380,6 +380,17 @@ export function floatingMuseum(p:Place){
   if(p[0]===1403&&p[1]===122&&/Corbeta/.test(p[3]))return lookouts[26].item
   if(p[0]===1429&&p[1]===652&&/Fragata/.test(p[3]))return lookouts[28].item
 }
+// Direct links and Explore must resolve closures and superseded addresses
+// the same way. These numbers identify one release of the city directory.
+export function listedSite(data:Atlas,number:number){
+  const id=data.redirects[number]??number
+  const p=data.places[id]
+  if(p&&activeListing(p))return atSite(data,id)
+}
+export function siteLink(data:Atlas,hash:string){
+  const pin=hash.match(/^#p(\d{1,5})$/i)
+  if(pin)return listedSite(data,+pin[1])
+}
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
@@ -811,9 +822,8 @@ export function directory(data:Atlas,doors:Doors={}){
     // Location references from the diagnostic sheets refer to this atlas.
     const pin=q.match(/^p(\d{1,5})$/)
     if(pin){
-      const id=data.redirects[+pin[1]]??+pin[1]
-      const p=data.places[id]
-      if(p&&activeListing(p))return [atSite(data,id)]
+      const item=listedSite(data,+pin[1])
+      if(item)return [item]
     }
     if(/^(?:escuelas por barrio|escuelas de buenos aires|escuelas portenas|escuelas destacadas|school tour)$/.test(q))
       return districtSchools.map(i=>({...atSite(data,i),schoolTour:true}))
