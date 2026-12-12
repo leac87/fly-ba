@@ -11,6 +11,7 @@ export function shopTag(name:string,category:string,parcel:string){
 // A named tenant's type takes precedence over words in its trading name.
 // In particular a barrio or surname such as Flores is not a florist.
 const specialty:Record<string,Finish>={
+  musical_instrument_store:'music',musical_instrument:'music',lighting_store:'lighting',party_supply_store:'party',gift_shop:'party',printing_service:'print',
   antiques:'antiques',antique_store:'antiques',travel_agency:'travel',dance_school:'dance',dance_studio:'dance',
   fabric:'bolts',fabric_store:'bolts',sewing:'notions',wool:'notions',
   jewelry:'jewels',jewellery:'jewels',jewelry_store:'jewels',watches:'jewels',
@@ -42,6 +43,15 @@ export function merchandise(tag:string,category=''):Finish{
   if(/^sport ?club\b/.test(tag))return 'fitness'
   if(/^fravega\b/.test(tag))return 'electronics'
   if(Object.hasOwn(specialty,category))return specialty[category]
+  if(/\b(?:imprenta|servicios graficos|fotocopias|impresiones)\b/.test(tag))return 'print'
+  if(/\b(?:cotillon|regalos)\b/.test(tag))return 'party'
+  if(/\binstrumentos musicales\b/.test(tag))return 'music'
+  if(/\biluminacion\b/.test(tag))return 'lighting'
+  if(/\bcobro de facturas\b/.test(tag))return 'ticket'
+  if(tag==='blanco'||tag==='tapiceria')return 'bolts'
+  if(tag==='arreglo de ropa')return 'tailor'
+  if(tag==='vidrieria')return 'frames'
+  if(tag==='panalera')return 'market'
   if(/\b(?:antiguedades|antique store)\b/.test(tag))return 'antiques'
   if(/\b(?:agencia de viajes|travel agency)\b/.test(tag))return 'travel'
   if(/\b(?:escuela de danzas|dance studio)\b/.test(tag))return 'dance'
@@ -79,13 +89,13 @@ export function merchandise(tag:string,category=''):Finish{
   if(/\b(?:(?:maxi ?)?kiosco|maxikiosko|kiosk|open 25|el jevi|kiosko)\b/.test(tag))return 'kiosk'
   if(/\b(bank|banco|bbva|santander|credicoop|banking)\b/.test(tag))return 'bank'
   if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
-  if(/electrodom|celular|telefonia|appliance|electronica|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
+  if(/electrodom|celular|telefonia|appliance|electronic[ao]|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
   if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
   if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
   if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
   if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
   if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'
-  if(/coffee|cafe|\bbar\b|parrill|restaura|dining|pizza|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald|burger king|havanna|bonafide|starbucks/.test(tag))return 'coffee'
+  if(/coffee|cafe|\bbar\b|parrill|restaura|dining|pizz|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald|burger king|havanna|bonafide|starbucks/.test(tag))return 'coffee'
   if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|lottery|loteria|carrefour|coto\b|sandwich|pet shop|bazar|fiambr|dieteti|dietetica|health food/.test(tag))return 'market'
   return 'lounge'
 }
