@@ -22,7 +22,7 @@ def read(name):
     # libarchive supports both zip and rar as used by different GCBA surveys.
     entries=subprocess.check_output(['tar','-tf',str(file)]).decode('utf-8','replace').splitlines()
     for path in entries:
-        if not path.lower().endswith('.las'):continue
+        if not path.lower().endswith('.las') or 'utm' in path.lower():continue
         proc=subprocess.Popen(['tar','-xOf',str(file),path],stdout=subprocess.PIPE)
         h=proc.stdout.read(227)
         if not h.startswith(b'LASF'):raise ValueError('Invalid LAS file')
