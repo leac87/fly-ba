@@ -1,11 +1,11 @@
 """Shared, metre-based map coordinates and public data sources for CABA."""
-import math, json, gzip, zipfile, struct, urllib.request, shutil
+import os, math, json, gzip, zipfile, struct, urllib.request, shutil
 from pathlib import Path
 import shapely as sh
 from shapely.affinity import affine_transform
 
 cache=Path('.geo')
-output=Path('public/metro')
+output=Path(os.environ.get('FLY_OUTPUT','public/metro'))
 output.mkdir(parents=True,exist_ok=True)
 cache.mkdir(exist_ok=True)
 size=384
