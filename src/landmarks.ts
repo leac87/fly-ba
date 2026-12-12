@@ -22,12 +22,6 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
       }
     }
   }
-  const pyramid=new T.CylinderGeometry(0.7,2.5,12,4,1,false,pi/4)
-  b.box(833,2.2,563,7,4.4,7,white)
-  b.add(pyramid,833,10.4,563,1,1,1,white)
-  b.column(833,17.5,563,0.5,3,white)
-  b.column(906,13.5,561,0.22,27,'#cbc4b5')
-
   // Cathedral, with a neoclassical portico and green dome.
   shape(742,448,46,84,16.4,'#d3bca4')
   b.box(742,16.5,448,46,0.8,85,sand)
