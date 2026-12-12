@@ -36,16 +36,15 @@ def shore():
     sh.prepare(clip)
     out=[]
     for f in pp:
-     if not f.is_area():continue
-     t=f.tags
-     if not(t.get('natural')=='water' or t.get('waterway')=='riverbank'):continue
-     for ring in f.outer_rings():
-      pt=[project(n.lon,n.lat) for n in ring if n.location.valid()]
-      if len(pt)<3:continue
-      poly=sh.Polygon(pt).buffer(0)
-      if poly.area<7800 or not clip.intersects(poly):continue
-      out.append([f.orig_id(),dict(t),pt])
-    
+        if not f.is_area():continue
+        t=f.tags
+        if not(t.get('natural')=='water' or t.get('waterway')=='riverbank'):continue
+        for ring in f.outer_rings():
+            pt=[project(n.lon,n.lat) for n in ring if n.location.valid()]
+            if len(pt)<3:continue
+            poly=sh.Polygon(pt).buffer(0)
+            if poly.area<7800 or not clip.intersects(poly):continue
+            out.append([f.orig_id(),dict(t),pt])
     packed(path,out)
     return out
 
@@ -160,10 +159,16 @@ def grades(coords,arcs,end,cross):
         lift=8.8+7.2*max(0,level-1)
         bridge=bool(f&2)
         target=(lift if bridge else -6.71 if f&4 or f&32 and f&8 else 4.9 if f&16 else -1.7 if f&8 else .31)
-        if a['name']=='Puente Nicolás Avellaneda':target=23.4
+        if a['name']=='Puente Nicolás Avellaneda':target=25.25
         for k,j in enumerate(nodes):
             weight=((dl[k-1] if k else 0)+(dl[k] if k<len(dl) else 0))*.5
-            want([(j,1)],target,math.sqrt(weight/20)*(1.24 if f&4 else .62 if f&1 else 1))
+            if a['name']=='Puente Ezequiel Demonty':
+                # Both ornamental gates sit on shore, 199 m apart. The
+                # OSM road way continues a further block past the south one.
+                dist=a['dist'][k] if a['osm']==262962972 else a['dist'][-1]-a['dist'][k]
+                target=.43+5.72*max(0,1-((dist-102)/100)**2)**1.5
+                want([(j,1)],target,7)
+            else:want([(j,1)],target,math.sqrt(weight/20)*(1.24 if f&4 else .62 if f&1 else 1))
             if f&4 and f&32:constrain([(j,1)],-7.6,-5.88)
             if k>0:
                 i=nodes[k-1]
@@ -242,7 +247,7 @@ def supports(arcs,tree,y,ground):
             d=(k+.5)*g.length/number
             if g.length<12 or (not f&2 and (f&16 or elevation(a,y,d)<4.61)):continue
             if a['name']=='Puente Nicolás Avellaneda' and 3871<g.interpolate(d).y<3967:continue
-            if a['name'] in ('Puente Victorino de La Plaza','Puente Pueyrredón','Puente Bosch'):continue
+            if a['name'] in ('Puente Victorino de La Plaza','Puente Pueyrredón','Puente Bosch','Puente Ezequiel Demonty'):continue
             for shift in [0,-3,3,-6,6,-9,9,-12,12]:
                 v=d+shift
                 if not 3<v<g.length-3:continue
@@ -282,7 +287,7 @@ def destinations(arcs,end,ways,y):
         cross=(q.x-p.x)*(b.y-q.y)-(q.y-p.y)*(b.x-q.x)
         names=[s.strip() for s in a['t']['destination'].split(';') if 1<len(s.strip())<=30]
         if not names:continue
-        if 'Avelleneda' in names:names[names.index('Avelleneda')]='Avellaneda'
+        names=[s.replace('Avelleneda','Avellaneda').replace('Nuñez','Núñez') for s in names]
         boards.append([upstream,round(10*v),1 if cross>=0 else -1,' · '.join(names[:2])])
         occupied.append(point)
     return boards,gates
