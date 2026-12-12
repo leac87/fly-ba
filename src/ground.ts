@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
 import {sector} from './atlas'
+import {cabildoCrossing} from './belgrano'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
@@ -225,6 +226,7 @@ export function terrain(group:T.Group,data:Atlas){
 
 export function roadDetails(b:Batch,roads:Segment[],key:string){
   for(const {x,z,dx,dz,length,type,first,last,id} of roads){
+    if(cabildoCrossing(x+dx*length*.5,z+dz*length*.5))continue
     const rng=random(Math.round(x*14+z*9)+id)
     const a=Math.atan2(dx,dz)
     const high=type>=3,y=high?.78:.17
