@@ -50,7 +50,7 @@ export function skipBuilding(x:number,z:number,data:Atlas){
   return false
 }
 
-function separateTrees(tile:Tile){
+export function separateTrees(tile:Tile){
   const seen=new Set<string>()
   const frontage=tile[1]
   const trees:number[][]=[]
@@ -188,8 +188,8 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
   stations(b,atlas,name)
-  frontages(g,b,tile[1],atlas,roads,name)
-  roadDetails(b,roads,name,atlas.buses)
+  const occupied=frontages(g,b,tile[1],atlas,roads,name)
+  roadDetails(b,roads,name,atlas.buses,occupied)
   parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
   return g
