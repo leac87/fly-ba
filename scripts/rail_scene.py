@@ -24,6 +24,11 @@ def levels(routes):
             for i in range(0,len(p),4):
                 t=max(0,min(1,1-max(0,p[i]-hi,lo-p[i])/248))
                 p[i+3]=max(p[i+3],round(.36+6.42*t,2))
+        if r['relation']==4572178:
+            # Lisandro de la Torre: published platform level 10.6 m.
+            for i in range(0,len(p),4):
+                blend=max(0,min(1,1-max(0,abs(p[i]-6650.8)-131)/619))
+                p[i+3]=max(p[i+3],round(6.78+2.75*blend,2)) if blend else p[i+3]
         gauge=1000 if r['line'].startswith('Belgrano') else 1435 if r['line']=='Urquiza' else 1676
         r['gauge']=gauge
         result.append((sh.LineString(list(zip(p[1::4],p[2::4]))),p,gauge))
@@ -261,6 +266,16 @@ def platforms(data,features):
             result=[deck for _,deck in platforms]
             result[0]['side']=side
             fit_boarding(result[0],path,d,side,r['gauge'])
+            if height>2:
+                access=[]
+                for _,kind,t,points in features:
+                    if kind not in ('steps','elevator') or t.get('layer','').startswith('-'):continue
+                    if min(math.dist((x,z),point) for point in points)>126:continue
+                    if kind=='elevator':
+                        access.append([round(n*10) for n in points[0]])
+                    elif math.dist(points[0],points[-1])>9:
+                        access.append([round(n*10) for point in (points[0],points[-1]) for n in point])
+                if access:result[0]['access']=access
             r['decks'][name]=result
             stops.append((name,x,z,yaw,result,height,r['line']))
     print(len(stops),'stops',len(used),'platforms')
