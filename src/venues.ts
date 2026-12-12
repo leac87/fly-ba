@@ -10,7 +10,9 @@ export const highlights:Destination[]=[
   {x:1372,z:3611,label:'La Bombonera',note:'Boca Juniors',yaw:-.86},
   {x:-2573,z:-3915,label:'Planetario Galileo Galilei',note:'Palermo'},
   {x:-1017,z:-2499,label:'Floralis Genérica',note:'Recoleta'},
-  {x:-1047,z:614,label:'Congreso de la Nación',note:'Balvanera',yaw:-pi/2},
+  {x:-1048,z:625,label:'Congreso de la Nación',note:'Balvanera',yaw:-pi/2},
+  {x:-420,z:624,label:'Palacio Barolo',note:'Av. de Mayo 1370',yaw:pi},
+  {x:682,z:-886,label:'Edificio Kavanagh',note:'Retiro',yaw:2.55},
   {x:-2900,z:-5095,label:'Aeroparque Jorge Newbery',note:'Costanera Norte',yaw:2.214},
   {x:-12921,z:2868,label:'Estadio José Amalfitani',note:'Vélez Sarsfield'}
 ]
