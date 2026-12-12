@@ -185,10 +185,25 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
   }
 }
 
-export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
+// Approach in first person. A chase camera would be inside the opposite
+// building here. Integrate the last second of braking independently of FPS.
+function approachDistance(t:number){
+  const brake=clamp(t-1.5,0,1)
+  return Math.min(1.5,t)+brake*(1-brake*.5)
+}
+
+export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas):Launch{
   const state=initial()
-  const scout=height<2
-  if(scout)Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
+  const scout=height==='entrance'||height<2
+  if(scout){
+    Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
+    if(height==='entrance'&&target.arrivalKmh){
+      state.glide=state.speed=target.arrivalKmh/3.6
+      const d=state.speed*approachDistance(2.5)
+      state.x-=Math.sin(state.yaw)*d
+      state.z+=Math.cos(state.yaw)*d
+    }
+  }
   else{
     let yaw=target.yaw??(Math.atan2(-target.x,target.z)||Math.PI)
     const distance=height>1000?height*.61:height>400?height*1.12:height*2.09
@@ -212,6 +227,18 @@ export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
 }
 
 export function explore(s:State,dt:number,turn:number,forward:number,side:number,elevation:number,tilt:number,fast:boolean){
+  if(s.glide){
+    if(turn||forward||side||elevation||tilt||fast)s.glide=undefined
+    else{
+      const step=s.glide*(approachDistance(s.time+dt)-approachDistance(s.time))
+      s.x+=Math.sin(s.yaw)*step
+      s.z-=Math.cos(s.yaw)*step
+      s.time+=dt
+      s.speed=s.glide*clamp(2.5-s.time,0,1)
+      if(!s.speed)s.glide=undefined
+      return
+    }
+  }
   s.yaw+=turn*dt*1.69
   s.pitch=clamp(s.pitch+tilt*dt*1.22,-1.54,1.41)
   const speed=Math.min(75,3.75+s.y*.105)*(fast?3:1)

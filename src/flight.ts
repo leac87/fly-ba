@@ -14,6 +14,8 @@ export const angleDelta = (a:number, b:number) => Math.atan2(Math.sin(b-a), Math
 export interface State {
   x:number; y:number; z:number; yaw:number; pitch:number; bank:number; speed:number; time:number
   runway?:'roll'|'taxi'|'climb'
+  // Initial speed (m/s) of a short first-person approach to a saved view.
+  glide?:number
 }
 
 export function initial():State {

@@ -260,6 +260,7 @@ async function run(){
   })
   canvas.onpointerdown=e=>{
     if(drag||phase==='paused'||phase==='crashed')return
+    s.glide=undefined
     canvas.setPointerCapture(e.pointerId)
     drag={x:e.clientX,y:e.clientY,id:e.pointerId}
   }
@@ -317,9 +318,9 @@ async function run(){
         const move=down('KeyW')-down('KeyS')+touch.lift
         const turn=down('ArrowRight')-down('ArrowLeft')+touch.turn
         explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
-        if(move||down('KeyA','KeyD')){
+        if(s.x!==oldX||s.z!==oldZ){
           if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
-            s.x=oldX;s.z=oldZ
+            s.x=oldX;s.z=oldZ;s.glide=undefined;s.speed=0
           }
         }
       }else for(let left=dt;left>0;){
