@@ -103,38 +103,8 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[],displays:Displays){
         if(more)signs.push({x:x+u*dx-1.716*dz,y:3.269,z:z+u*dz+1.716*dx,a,width:2.328,h:.426,name:more,ink:'#fff',theme:night})
       }
     }else if(kind<=1){
-      if(kind===1){
-        box(0,1.8,0,2.08,3.14,1.88,glass)
-        box(0,.38,0,2.21,.37,1.96,steel)
-        for(const u of [-1,0,1])for(const v of [-.93,.93])box(u,1.89,v,.093,3.21,.08,silver)
-        box(0,3.49,0,2.31,.22,2.08,steel)
-        box(0,2.97,.97,2.08,.48,.115,night)
-        print(0,2.97,1.035,a,2.06,.48,'station')
-        continue
-      }
-      // Acoyte-style iron railing, double handrail and an enamel disc
-      // suspended between fluted posts. The stair opening uses graded treads.
-      box(.05,.222,0,6.26,.084,1.96,steel)
-      for(let i=0;i<17;i++){
-        const color=new T.Color('#938978').multiplyScalar(Math.pow(1-i/18,1.75))
-        b.box(x+dx*(i*.357-2.91),.27,z+dz*(i*.357-2.91),.335,.019,1.72,color,a)
-      }
-      for(const v of [-.93,.93]){
-        box(.05,.39,v,6.29,.23,.13,'#a69c87')
-        for(const h of [.51,1.11,1.28])box(0,h,v,6.33,.057,.07,steel)
-        for(let i=-15;i<=15;i++)box(i*.203,.891,v,.032,.79,.038,steel)
-        for(const u of [-3.12,0,3.12])box(u,.92,v,.085,1.13,.084,steel)
-        box(-1.94,.875,v*.83,2.21,.062,.066,silver,-.48)
-        box(-3.12,1.95,v,.144,3.59,.152,steel)
-        for(const t of [-.048,.048])box(-3.21,2,v+t,.03,3.41,.031,'#6b766f')
-        for(const h of [.39,1.32,3.71])box(-3.12,h,v,.239,.103,.242,steel)
-      }
-      for(let j=-4;j<=4;j++)box(3.15,.87,j*.21,.04,.81,.036,steel)
-      box(3.15,1.27,0,.071,.071,1.94,steel)
-      for(const y of [3.21,3.51])box(-3.12,y,0,.08,.06,1.94,steel)
-      for(const side of [-1,1])print(-3.12+side*.073,3.37,0,a+side*pi/2,1.06,1.06,'subte')
-      box(1.52,1,.971,2.98,.494,.121,night)
-      print(1.52,1,1.041,a,2.97,.486,'station')
+      const point=access([kind,x4,z4,theta,name,more])
+      if(point)entrance(b,signs,point)
     }else if(kind===2||kind===5){
       const platform=kind===2
       const w=platform?14:4.23,h=platform?3.43:2.58
