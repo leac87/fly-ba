@@ -316,6 +316,8 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
     }
   }
   return (x:number,z:number,car:boolean)=>boedoClear(x,z)||diagonalClear(x,z)||access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+    // Yellow curb between the school entrance and the San José corner.
+    ||car&&x> -527&&x< -509&&z>2221&&z<2227
     ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 

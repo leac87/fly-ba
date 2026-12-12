@@ -359,7 +359,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function depart(mode:Departure){
     if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice))
     const height=mode==='view'?1.75:approach?'entrance':flightHeight
-    return travel(atlasPoint(choice,height,data))
+    return travel(atlasPoint(choice,height,data,innerWidth/innerHeight))
   }
   async function start(mode:Departure){
     if(loading)return

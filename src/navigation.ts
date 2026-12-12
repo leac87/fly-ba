@@ -187,19 +187,23 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
 
 // Approach in first person. A chase camera would be inside the opposite
 // building here. Integrate the last second of braking independently of FPS.
+const brakeAt=1.5,stopAt=brakeAt+1
 function approachDistance(t:number){
-  const brake=clamp(t-1.5,0,1)
-  return Math.min(1.5,t)+brake*(1-brake*.5)
+  const brake=clamp(t-brakeAt,0,1)
+  return Math.min(brakeAt,t)+brake*(1-brake*.5)
 }
 
-export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas):Launch{
+export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas,aspect=1):Launch{
   const state=initial()
   const scout=height==='entrance'||height<2
   if(scout){
     Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
-    if(height==='entrance'&&target.arrivalKmh){
-      state.glide=state.speed=target.arrivalKmh/3.6
-      const d=state.speed*approachDistance(2.5)
+    if(target.arrivalKmh){
+      // In portrait, allow for the nearer edge of the six-metre sign
+      // and the number on its right. Keep the measured street view on desktop.
+      const margin=clamp(5.3/aspect-9.25,0,3.5)
+      if(height==='entrance')state.glide=state.speed=target.arrivalKmh/3.6
+      const d=margin+state.speed*approachDistance(stopAt)
       state.x-=Math.sin(state.yaw)*d
       state.z+=Math.cos(state.yaw)*d
     }
@@ -234,7 +238,7 @@ export function explore(s:State,dt:number,turn:number,forward:number,side:number
       s.x+=Math.sin(s.yaw)*step
       s.z-=Math.cos(s.yaw)*step
       s.time+=dt
-      s.speed=s.glide*clamp(2.5-s.time,0,1)
+      s.speed=s.glide*clamp(stopAt-s.time,0,1)
       if(!s.speed)s.glide=undefined
       return
     }

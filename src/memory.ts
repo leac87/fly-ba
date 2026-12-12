@@ -22,6 +22,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Doc
       const number=f[12]!==undefined?f[12]>>>1:data.posted?.[f[6]]??f[5]
       street=title(data.names[f[7]])+(number?' '+number:'')
       if(f[10]==='11-076-007'&&f[7]===355)street='Av. Santa Fe 1860'
+      if(f[10]==='14-028-000A'&&f[7]===1248)street='Cochabamba 1414'
       if(f[10]==='2-033-005')street='Bolívar 263'
       if(f[10]==='2-035-001')street='Cabildo · Bolívar 65'
       if(f[6]===29446)street='Obelisco · Plaza de la República'

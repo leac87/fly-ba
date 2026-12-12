@@ -55,6 +55,8 @@ function entrance(f:Front,near:boolean){
   }
 
   // Square grey tiles, a jointed fascia and two long sign-light arms.
+  b(-1.9,.235,2.929,13.4,.043,.163,'#e5b63e')
+  b(-1.9,.148,2.993,13.4,.193,.027,'#c39832')
   for(let j=1;j<26;j++)b(-11.15+j*.3,.756,.06,.008,.89,.017,'#7d8898')
   for(const y of [.466,.764,1.064])b(-7.24,y,.061,7.82,.009,.018,'#7d8898')
   for(let j=1;j<13;j++)b(-11.15+1.205*j,4.69,.036,.013,1.5,.018,'#d8d8d4')
@@ -326,7 +328,7 @@ function classrooms(f:Front,near:boolean){
 // and sightline checks. These two street trees and the courtyard cypress
 // are absent from the address-based row on this side of Cochabamba.
 export function providenciaTrees(){
-  return [[-5.41,2.36,13,2,26],[3.71,2.36,12,5,31],[-10.34,-11.38,14,21,43]].map(([u,v,h,type,cm])=>{
+  return [[-5.48,2.36,13,2,20],[3.71,2.36,12,5,31],[-10.34,-11.38,14,21,43]].map(([u,v,h,type,cm])=>{
     const [x,z]=local(gate.x,gate.z,gate.angle,u,v)
     return [x*2,z*2,h,0,1,(type<<8)|cm]
   })
