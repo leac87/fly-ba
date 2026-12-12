@@ -12,6 +12,7 @@ import numpy as np
 from PIL import Image
 from geo import cache, output, wgs, math, json, gzip, sh, packed, size
 from aerial import pixel, tilecache
+from py_straight_skeleton import compute_skeleton
 
 
 def read(name):
@@ -99,36 +100,73 @@ def mapped():
 
 
 def footprint(path):
-    if not 4<=len(path)//2<=8:return
+    if not 4<=len(path)//2<=22:return
     pts=list(zip(path[0::2],path[1::2]))
     sides=[]
     for i,(x,z) in enumerate(pts):
         a,b=pts[i-1]
         dx,dz=x-a,z-b
         ln=math.hypot(dx,dz)
-        if ln<4.5:return
-        # Strictly convex, clockwise on the X/Z map. This rules out
-        # bridging a patio or projecting a ridge across a re-entrant edge.
-        for j,(u,v) in enumerate(pts):
-            if j!=i and j!=(i-1)%len(pts) and (u-a)*dz-(v-b)*dx<.18*ln:return
+        if ln<1.5:return
         sides.append((ln,dx/ln,dz/ln))
     _,dx,dz=max(sides)
     u=[(x*dx+z*dz)*.25 for x,z in pts]
     v=[(x*dz-z*dx)*.25 for x,z in pts]
     length,width=max(u)-min(u),max(v)-min(v)
-    if min(width,length)<3.8 or max(width,length)>26 or min(width,length)>13:return
+    if min(width,length)<3.6 or max(width,length)>30 or min(width,length)>19:return
     if max(width,length)>3.75*min(width,length):return
     area=sum(u[i-1]*v[i]-v[i-1]*u[i] for i in range(len(pts)))/2
-    if area<.78*width*length or area>253:return
+    if area<.48*width*length or area>290:return
     return dx,dz,(min(v)+max(v))/2,width
+
+
+def ridges(path,pitch,stats):
+    # The sector uses clockwise X/Z rings. Reflect Z for the mathematical
+    # Y-up plane. Keep the original vertex numbers for the eaves.
+    x0,z0=path[:2]
+    p=[((x-x0)/4,(z0-z)/4) for x,z in zip(path[::2],path[1::2])]
+    poly=sh.Polygon(p)
+    if not poly.is_valid or not poly.exterior.is_ccw:return
+    try:
+        sk=compute_skeleton(exterior=p,holes=[])
+        faces=[f[:-1] for f in sk.get_faces()]
+    except (ValueError,RuntimeError,ArithmeticError,IndexError,AssertionError,KeyError):
+        stats['degenerate']+=1
+        return
+    if len(faces)!=len(p):return
+    height=max(v.time for v in sk.nodes)
+    if height<1.35:return
+    slope=min([0,.32,.42,.535][pitch],2.15/height)
+    if slope<.235:return
+    pts=p.copy()
+    nodes=[]
+    for v in sk.nodes[len(p):]:
+        x,y,h=round(v.position.x*1000),round(v.position.y*1000),round(v.time*slope*1000)
+        if h<=0:return
+        pts.append((x*.001,y*.001))
+        nodes.extend([x,-y,h])
+    total=0
+    links=Counter()
+    for j,f in enumerate(faces):
+        if len(f)<3 or f[:2]!=[j,(j+1)%len(p)]:return
+        piece=sh.Polygon([pts[i] for i in f])
+        if not piece.is_valid or not piece.exterior.is_ccw or piece.area<.007:return
+        total+=piece.area
+        for i,b in enumerate(f):
+            a=f[i-1]
+            if i!=1:links[min(a,b),max(a,b)]+=1
+    # A matched pair for every internal edge prevents loose caps. All
+    # facets must cover exactly the original ring after millimetre packing.
+    if abs(total-poly.area)>.001 or any(n!=2 for n in links.values()):return
+    return nodes,faces
 
 
 def sample(cell,rows,walls,ignore,block,stats,examples):
     i,j=map(int,cell.split('_'))
     codes=np.zeros(len(rows),dtype=np.uint8)
-    if not rows:return ''
+    if not rows:return ['',{}]
     src=pixels([r[3:] for r in rows],(i+.5)*size,(j+.5)*size)
-    if src is None:return base64.b64encode(codes).decode()
+    if src is None:return [base64.b64encode(codes).decode(),{}]
     who,rgb,world=src
     r,g,b=rgb.T
     value=(r+g+b)/3
@@ -148,7 +186,7 @@ def sample(cell,rows,walls,ignore,block,stats,examples):
                      [1,6,11,16,21],default=26)
     shade=np.digitize(level,[98,126,151,185])
     codes[ok]=(groups+shade)[ok]
-    start=0
+    profiles={}
     candidate=np.flatnonzero(ok & (warm>=total*.63) & (warm>=5))
     positions=np.cumsum([1+(len(row)+4)//8 for row in rows])
     if positions[-1]!=len(walls):raise ValueError('Wall count mismatch '+cell)
@@ -175,6 +213,9 @@ def sample(cell,rows,walls,ignore,block,stats,examples):
         delta=abs(np.median(value[section][left])-np.median(value[section][right]))
         if delta<7 and warm[n]<total[n]*.84:continue
         pitch=3 if delta>=29 else 2 if delta>=14 else 1
+        profile=ridges(row[3:],pitch,stats)
+        if not profile:continue
+        profiles[int(n)]=profile
         codes[n]|=pitch<<5
         stats['pitch '+str(pitch)]+=1
         examples.append((cell,int(n),round(x,2),round(z,2),int(row[0]),round(dx,3),round(dz,3),int(warm[n]),int(total[n]),round(float(delta),2)))
@@ -183,7 +224,7 @@ def sample(cell,rows,walls,ignore,block,stats,examples):
     stats['sampled']+=int(np.count_nonzero(codes))
     stats['measured red']+=int(np.count_nonzero(((codes&31)>0)&((codes&31)<=5)))
     stats['sections']+=len(rows)
-    return base64.b64encode(codes).decode()
+    return [base64.b64encode(codes).decode(),profiles]
 
 
 def main():
