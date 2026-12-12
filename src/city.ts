@@ -4,6 +4,7 @@ import {corrientes} from './corrientes'
 import {Batch} from './shapes'
 import {landmarks} from './landmarks'
 import {riverfront} from './port'
+import {natatorio} from './aquatic-centre'
 import type {Atlas} from './atlas'
 
 export class Surfaces {
@@ -40,6 +41,7 @@ export class Surfaces {
 export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:Atlas){
   const screens=corrientes(group,b,solids)
   landmarks(group,b,solids)
+  natatorio(b,solids)
   const water=data.port?riverfront(group,b,solids,data.port):undefined
   return (time:number)=>{water?.(time);screens(time)}
 }

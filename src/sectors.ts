@@ -28,6 +28,7 @@ import {gardenRows} from './front-garden'
 import {balconies,roofEquipment} from './upper-floors'
 import {cutouts,innerTrim} from './cutouts'
 import {basins,courtPlants,poolSides} from './basins'
+import {natatorioInterior} from './aquatic-centre'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
@@ -362,6 +363,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   parkFurniture(b,atlas.plazas?.[cell],paving)
   courtPlants(b,atlas.courtFloors?.[cell])
   poolSides(b,atlas,cell)
+  if(cell==='-16_18')natatorioInterior(b)
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
