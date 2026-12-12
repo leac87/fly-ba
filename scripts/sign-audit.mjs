@@ -14,7 +14,7 @@ const unpack=name=>JSON.parse(gunzipSync(readFileSync(data+'/'+name+'.bin')))
 const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
-const seen=new Set(),generic=[]
+const seen=new Set(),generic={}
 for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,rows=unpack(key)[1]
   const {signs}=layoutFrontages(batch,rows,atlas,[],key)
@@ -43,7 +43,7 @@ for(const [i,j] of atlas.tiles){
     add(metrics,'signed');t[1]++
     if(s.brand){add(metrics,'brand-specific');t[2]++}
     if(source===1){add(metrics,'school');t[3]++}
-    const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])))
+    const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
     if(!s.school&&s.h===.91)add(generic,finish)
     out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district])
   }
