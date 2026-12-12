@@ -1,3 +1,4 @@
+import {mujerAxis,bridgePoint,spans,piers,pivot,stays,deckTop} from './puente.ts'
 import inventory from './gardens.json' with {type:'json'}
 import {fountain} from './fountains.ts'
 import {equestrian} from './bronzes.ts'
