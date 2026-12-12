@@ -76,12 +76,21 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
   const banks=atlas.treeBanks?.[id],off=atlas.fields?.exclude[id]
   const measurements=treeProfiles(atlas.groves?.[id],tile[2].length)
   const fits=fittedTrunks(atlas.treeRows?.[id],atlas.treeCurbs?.[id])
+  // A cluster of trees can share one address pin. Draw the original
+  // point once, followed by only those siblings with their own fitted
+  // pavement positions, matching the rules used by the near builder.
+  const pins=new Set<number>()
   const ring=[0,1,2,3,4].map(n=>[Math.cos(n*2*Math.PI/5),Math.sin(n*2*Math.PI/5)])
   let trees=0
   for(const rows of [tile[2],tile[4],atlas.fields?.crowns[id],atlas.islandTrees?.[id]]){
     if(!rows)continue
     for(const [n,[u,v,h,type]] of rows.entries()){
       if(++trees%96===0)yield
+      if(rows===tile[2]){
+        const pin=u*131072+v
+        if(pins.has(pin)&&!fits.has(n))continue
+        pins.add(pin)
+      }
       if(h<4)continue
       if((rows===tile[2]||rows===tile[4])&&off?.some(([x,z])=>u===x&&v===z))continue
       const bank=rows===tile[2]?banks?.find(p=>p[0]===u&&p[1]===v):undefined
