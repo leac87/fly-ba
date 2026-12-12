@@ -189,7 +189,23 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     return view.intersectsSphere(bound)
   }
   const target=document.getElementById('target')!
-  let shadowClock=0,refresh=true,closeUp=false
+  let shadowClock=0,refresh=true,closeUp=false,firstDraw=true
+  function primeViews(s:State){
+    // Shader compilation alone does not upload unseen geometry or textures.
+    // Draw the other bearings once, behind the loading screen, into a small
+    // viewport on the same framebuffer so the driver uses the same programs.
+    const scan=new T.PerspectiveCamera(83,1.6,camera.near,camera.far)
+    scan.position.copy(camera.position)
+    scan.position.y+=52
+    renderer.setViewport(0,0,48,30)
+    renderer.setScissor(0,0,48,30)
+    renderer.setScissorTest(true)
+    for(let i=0;i<4;i++){
+      scan.rotation.set(-.42,-s.yaw-i*Math.PI/2,0,'YXZ')
+      renderer.render(scene,scan)
+    }
+    setViewport()
+  }
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
     const resolution=quality.sample(performance.now(),!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
     if(resolution!==scale){scale=resolution;setViewport()}
@@ -278,6 +294,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       mesh.visible=camera.position.distanceToSquared(sphere.center)<visible*visible
     }
     survey(camera,height(camera.position.x,camera.position.z))
+    if(firstDraw){firstDraw=false;primeViews(s)}
     renderer.render(scene,camera)
     marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
     target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
