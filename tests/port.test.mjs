@@ -8,6 +8,9 @@ import {directory} from '../src/atlas.ts'
 import {Batch} from '../src/shapes.ts'
 import {cranes} from '../src/port-cranes.ts'
 import {ships} from '../src/port-ships.ts'
+import {piers,bridgePoint,deckTop,landTop,stays,spans,rise,lean} from '../src/puente.ts'
+import {replacedVolume} from '../src/towers.ts'
+import {riversideSections,telecomSouth} from '../src/dock-offices.ts'
 
 const data=JSON.parse(gunzipSync(readFileSync('public/metro/index.bin')))
 const port=data.port
@@ -19,6 +22,39 @@ function wet(x,z){
   }
   return inside
 }
+test('Dique 3 approaches meet both quays and the mast and anchors meet the moving span',()=>{
+  for(const [u,x,z] of [[spans[0][0],1397.5,550],[spans[2][1],1571,542]]){
+    const p=bridgePoint(u)
+    assert.ok(Math.hypot(p.x-x,p.z-z)<.01)
+    assert.equal(wet(p.x,p.z),false)
+  }
+  for(const u of piers){
+    const p=bridgePoint(u)
+    assert.ok(wet(p.x,p.z))
+  }
+  assert.ok(spans[1][1]-spans[1][0]===102.5)
+  assert.deepEqual(spans.map(p=>p.slice(2)),[[landTop,deckTop],[deckTop,deckTop],[deckTop,landTop]])
+  for(const {anchor,top,height} of stays){
+    assert.ok(anchor>piers[0]&&anchor<piers[1])
+    assert.ok(Math.abs((height-deckTop)*lean-(top-piers[1])*rise)<1e-8)
+  }
+})
+
+test('Dique 4 custom wings take the place of the seven old sections',()=>{
+  const rows=JSON.parse(gunzipSync(readFileSync('public/metro/3_-2.bin')))[0]
+  const keys=rows.map(([h,,, ...p])=>{
+    const x=p.filter((_,i)=>i%2===0),z=p.filter((_,i)=>i%2)
+    return [Math.min(...x)+Math.max(...x),Math.min(...z)+Math.max(...z),h]
+  })
+  for(const [x,z,h] of [...telecomSouth,...riversideSections]){
+    assert.equal(keys.filter(([u,v,k])=>u===x&&v===z&&h===k).length,1)
+    assert.ok(replacedVolume(x/8,z/8,h/4))
+  }
+  const [item]=directory(data).search('Madero Riverside')
+  assert.equal(item.label,'Madero Riverside')
+  assert.equal(wet(...item.view),false)
+})
+
 test('one port surface preserves both shores and the reserve, with no reversed or missing triangles',()=>{
   const geometry=basin(port.rings)
   const p=geometry.attributes.position,idx=geometry.index.array
