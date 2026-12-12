@@ -18,7 +18,7 @@ export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
   motor?:import('./motor').MotorData
-  fringe?:{paths:number[][];areas:number[][];buildings:number[][]}
+  fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
