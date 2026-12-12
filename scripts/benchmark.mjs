@@ -8,6 +8,8 @@ import {spawn} from 'node:child_process'
 const root=process.argv[2]||'.'
 const frames=Number(process.env.FRAMES||240),step=Number(process.env.STEP||50)
 const profile=!!process.env.PROFILE, uncapped=!!process.env.UNCAPPED
+const warm=Number(process.env.WARM||45)
+const shots=(process.env.SHOTS||'').split(',').filter(Boolean).map(Number)
 const chrome=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe','/usr/bin/google-chrome','/usr/bin/chromium','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(p=>p&&existsSync(p))
 if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 
@@ -15,8 +17,8 @@ if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
   plugins:[{name:'measure-flight',enforce:'pre',transform(code,id){
     if(id.endsWith('/src/main.ts'))return code
-      .replace('frame(last)', 'frame(last);launch()')
-      .replace('requestAnimationFrame(frame)', 'if(!window.bench.start())return;requestAnimationFrame(frame)')
+      .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch))return;requestAnimationFrame(frame)')
+      .replace('now-last<30','false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
     if(id.endsWith('/src/world.ts'))return code
@@ -26,16 +28,16 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('renderer.render(scene,camera)','window.bench.shadow=renderer.shadowMap.needsUpdate;renderer.render(scene,camera);window.bench.end(renderer,s)')
   }}]})
 const files=new Map(bundle.output.map(o=>['/'+o.fileName,o.code??o.source]))
-function measure({frames,step,profile}){
+function measure({frames,step,profile,warm,shots}){
   const post=(data)=>fetch('/results',{method:'POST',body:JSON.stringify(data)})
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
   console.error=(...args)=>post({error:args.join(' ')})
   const times=[],draws=[]
-  let n=-2,last,mark,row,info
+  let n=-warm-1,last,mark,row,info
   window.bench={
     dt:step/1000,
-    start(){
+    start(launch){
       const start=performance.now()
       if(n>=0){row.interval=start-last;times.push(row)}
       if(++n===frames){
@@ -44,6 +46,7 @@ function measure({frames,step,profile}){
       }
       last=mark=start
       row={}
+      if(!n)launch()
       return true
     },
     tick(key){
@@ -54,7 +57,7 @@ function measure({frames,step,profile}){
     prepare(renderer){
       if(info)return
       const gl=renderer.getContext(),ext=gl.getExtension('WEBGL_debug_renderer_info')
-      info={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames,step}
+      info={gpu:ext?gl.getParameter(ext.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),width:gl.drawingBufferWidth,height:gl.drawingBufferHeight,frames,step,warm}
       post({ready:info})
       if(profile){
         const draw=renderer.renderBufferDirect
@@ -72,11 +75,12 @@ function measure({frames,step,profile}){
       this.tick('render')
       const {calls,triangles}=renderer.info.render
       Object.assign(row,{calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
-      if(n===-1)info.startup=performance.now()
+      if(n===-warm)info.startup=performance.now()
+      if(shots.includes(n))post({frame:n,shot:renderer.domElement.toDataURL()})
     }
   }
 }
-const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile})+')</script>'
+const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
 function summarize({info,times,draws}){
   console.log({...info,uncapped})
@@ -102,6 +106,7 @@ const server=createServer(async(req,res)=>{
     const data=JSON.parse(body)
     res.end()
     if(data.error)fail(Error(data.error))
+    else if(data.shot)writeFileSync('.geo/frame-'+data.frame+'.png',Buffer.from(data.shot.split(',')[1],'base64'))
     else if(data.ready)console.log('Rendering',data.ready)
     else finish(data)
     return
