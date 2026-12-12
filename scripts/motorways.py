@@ -135,7 +135,27 @@ def crossings(arcs,tree):
             for pt in sh.get_parts(a['line'].intersection(b['line'])):
                 if pt.geom_type=='Point':yield above,below,arcs[above]['line'].project(pt),arcs[below]['line'].project(pt)
 
-def grades(coords,arcs,end,cross):
+def street_crossings(data,skip,arcs,tree):
+    # Grade order on municipal streets, excluding parallel service lanes
+    # and slip roads that meet the surface street at their terminal node.
+    removed=set(skip)
+    for ri,r in enumerate(data['roads']):
+        if ri in removed or r[1] not in (1,2):continue
+        line=traced(r,6)
+        for idx in tree.query(line,predicate='crosses'):
+            a=arcs[idx];f=a['flags']
+            if not f&(2|8) or f&(4|64):continue
+            g=a['line']
+            for pt in sh.get_parts(line.intersection(g)):
+                if pt.geom_type!='Point':continue
+                d=g.project(pt);m=line.project(pt)
+                p,q=g.interpolate(max(0,d-4)),g.interpolate(d+4)
+                u,v=line.interpolate(max(0,m-4)),line.interpolate(m+4)
+                if abs((u.x-v.x)*(p.x-q.x)+(u.y-v.y)*(p.y-q.y))>.718*u.distance(v)*p.distance(q):continue
+                if f&1 and min(d,g.length-d)<4 and min(m,line.length-m)<6:continue
+                yield int(idx),d,ri,m
+
+def grades(coords,arcs,end,cross,streets=()):
     n=len(coords)
     loss=[];targets=[];limits=[];low=[];high=[]
     def constrain(coeff,lo=-np.inf,hi=np.inf):
@@ -194,14 +214,24 @@ def grades(coords,arcs,end,cross):
         constrain(coeff,7.21)
         if b['layer']==0:want(mix(b,db),.31,6.45)
         if b['layer']<0:want(mix(a,da),.31,6.45)
-    matrix=sparse(loss,n);bounds=sparse(limits,n)
+    # Keep the ordering at highway interchanges mandatory. For surface
+    # crossings a nonnegative slack lets the grade ease back to ground
+    # where a short entrance ramp also crosses a municipal street.
+    for j,(ia,d,ri,m) in enumerate(streets):
+        a=arcs[ia]
+        sign=-1 if a['flags']&8 else 1
+        slack=n+j
+        constrain([(slack,1)],0)
+        want([(slack,1)],0,18 if a['flags']&1 else 36)
+        constrain([(k,v*sign) for k,v in mix(a,d)]+[(slack,1)],6.39 if sign<0 else 6.75)
+    matrix=sparse(loss,n+len(streets));bounds=sparse(limits,n+len(streets))
     solver=osqp.OSQP()
     solver.setup(P=sp.triu(matrix.T@matrix,format='csc'),q=-matrix.T@np.array(targets),A=bounds,l=np.array(low),u=np.array(high),
         verbose=False,max_iter=12500,eps_abs=.0006,eps_rel=.00004)
     result=solver.solve(raise_error=False)
     print('Grade solution',result.info.status,'iterations',result.info.iter,'nodes',n)
     assert result.info.status.startswith('solved')
-    return result.x
+    return result.x[:n]
 
 def traced(points,offset):
     return sh.LineString(list(zip([v*.5 for v in points[offset::2]],[v*.5 for v in points[offset+1::2]])))
@@ -298,9 +328,12 @@ def compile():
     coords,arcs,end=segments(ways)
     tree=sh.STRtree([a['line'] for a in arcs])
     cross=list(crossings(arcs,tree))
-    y=grades(coords,arcs,end,cross)
     data=json.load(gzip.open(output/'index.bin'))
     skip,minor,ground=align_survey(data,arcs,tree)
+    streets=list(street_crossings(data,skip,arcs,tree))
+    y=grades(coords,arcs,end,cross,streets)
+    print('Local clearances',Counter('clear' if abs(elevation(arcs[j],y,d))>=6.15 else 'limited' for j,d,ri,m in streets))
+    covers=sorted({ri for j,d,ri,m in streets if elevation(arcs[j],y,d)<-5.3})
     piers=supports(arcs,tree,y,ground)
     boards,gates=destinations(arcs,end,ways,y)
     links=[];names=['']
@@ -318,7 +351,7 @@ def compile():
     print('Replaced GCBA rows',Counter(data['roads'][i][1] for i in skip))
     print('Length',round(sum(a['line'].length for a in arcs)/1000,2),'km',stats)
     print('Max grade',max(round(float(np.max(np.abs(np.diff(y[a['nodes']])/a['lengths']))),4) for a in arcs))
-    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards,water=shoreline()))
+    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards,covers=covers,water=shoreline()))
 
 if __name__=='__main__':compile()
 
