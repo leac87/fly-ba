@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {airportSky,airportBody} from './aep-frame'
+import {airportSky,airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
@@ -92,7 +92,7 @@ function separateTrees(tile:Tile){
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile)
   const {trees}=motorNetwork(atlas)
-  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)
+  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)
   tile[2]=tile[2].filter(clear)
   if(tile[4])tile[4]=tile[4].filter(clear)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
