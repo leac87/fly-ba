@@ -71,25 +71,11 @@ export function railStops(routes:Railway[]){
       const id=r.line+'/'+name
       if(seen.has(id))continue
       seen.add(id)
-      const loc=railPoint(r,d+offset)
-      const a=loc.yaw-side*Math.PI/2
-      const x=loc.x+4.16*side*loc.dz,z=loc.z-4.16*side*loc.dx
-      const far=loc.y>2
-      const forward=far?19:9.32,along=-direction*(far?23:12.75)
-      const ox=forward*Math.sin(a)-along*loc.dx,oz=forward*Math.cos(a)-along*loc.dz
-      const eye:[number,number,number,number]=[x+ox,z+oz,Math.atan2(-ox,oz),Math.atan2(loc.y+1.65,Math.hypot(ox,oz))]
-      if(far){
-        const palermo=name==='Palermo'&&r.line==='San Martín'
-        const distance=palermo?24:20
-        const ex=loc.x-side*loc.dz*distance-loc.dx*(palermo?13:12)
-        const ez=loc.z+side*loc.dx*distance-loc.dz*(palermo?13:12)
-        const ox=palermo?10:17.7,oz=palermo?5:12
-        eye[0]=ex;eye[1]=ez
-        eye[2]=Math.atan2(side*loc.dz*ox+loc.dx*oz,side*loc.dx*ox-loc.dz*oz)
-        eye[3]=Math.atan2((palermo?4.88:loc.y)-1.75,Math.hypot(ox,oz))+.086
-      }
-      stops.push({name,route:r,d,side,length,offset,loc,angle:a,
-        item:{label:'Estación '+name,note:'Tren · '+r.line,x,z,yaw:-a,entrance:13,view:eye}})
+      const loc=railPoint(r,d),decks=r.decks?.[name]||[]
+      const boarding=decks.length?boardingView(r,name,d,decks[0]):undefined
+      const eye:[number,number,number,number]=[loc.x+4*side*loc.dz,loc.z-4*side*loc.dx,-loc.yaw,0]
+      const item=boarding?.item??{label:'Estación '+name,note:'Tren · '+r.line,x:loc.x,z:loc.z,yaw:eye[2],view:eye}
+      stops.push({name,route:r,d,side,length,offset,loc,angle:loc.yaw-side*Math.PI/2,item,decks,boarding})
     }
   }
   return stops
