@@ -220,7 +220,7 @@ function display(o){
   const distantShader=highFlight&&o.parent===background&&!o.userData.overview
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
-  const lifted=atlas.elevation&&!aircraft.has(o)
+  const lifted=atlas.elevation&&!o.userData.founded&&!aircraft.has(o)
   if(o.frustumCulled&&!o.isInstancedMesh){
     sphere.copy(g.boundingSphere).applyMatrix4(o.matrixWorld)
     if(lifted)sphere.radius+=27
@@ -341,8 +341,8 @@ for(const [n,{item,id}] of selected.entries()){
   const {near,walls,trees}=streetScene(state.x,state.z,state.y)
   const [fromX,fromZ]=[state.x,state.z]
   if(item.pose){} 
-  else if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)||trunkInView(p,trees)))
-  else while(hit(state,solids)||hit(state,walls))state.y+=12
+  else if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls,atlas.elevation)||trunkInView(p,trees)))
+  else while(hit(state,solids)||hit(state,walls,atlas.elevation))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
   parks(Number(process.env.RIDE_TIME||0),state)
@@ -358,7 +358,7 @@ for(const [n,{item,id}] of selected.entries()){
   if(plane){
     plane.pivot.visible=item.seconds!==undefined
     if(plane.pivot.visible){
-      if(hit(state,solids)||hit(state,walls))throw Error('Aircraft collision at '+item.seconds)
+      if(hit(state,solids)||hit(state,walls,atlas.elevation))throw Error('Aircraft collision at '+item.seconds)
       plane.display(item.seconds,state,false)
       plane.pivot.position.y+=elevation
       cam.rotation.set(item.tilt,-state.yaw-item.look,0,'YXZ')
