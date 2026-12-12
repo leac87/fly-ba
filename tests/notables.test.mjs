@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {directory,districtAt,sector} from '../src/atlas.ts'
 import {cafes,joinCafeBays,returns} from '../src/notables.ts'
 import {atlasPoint} from '../src/navigation.ts'
+import {curbViews} from '../src/curb-views.ts'
 import {parkedCar} from '../src/parked.ts'
 import {Batch} from '../src/shapes.ts'
 import {Group} from 'three'
@@ -30,8 +31,12 @@ test('historic cafés resolve by name, public site ID and barrio',()=>{
     const search=list.search(name)
     assert.ok(search.find(p=>p.site===site),name)
     if(name!=='9 de Julio')assert.equal(search[0].site,site,name)
-    const s=atlasPoint(byId,1.75,data)
-    assert.ok(s)
+    for(const level of [1.75,135,700,3000]){
+      const {scout,state}=atlasPoint(byId,level,data)
+      assert.equal(scout,level===1.75)
+      assert.ok([state.x,state.y,state.z,state.yaw,state.pitch].every(Number.isFinite))
+      assert.equal(state.y,level)
+    }
   }
   assert.equal(list.search('9 de Julio')[0].label,'Subte 9 de Julio')
   assert.equal(list.search('notables café las violetas')[0].site,2575)
@@ -72,6 +77,24 @@ test('terraces stream from named fronts in all 48 barrios',()=>{
   assert.equal(coverage.size,48)
   assert.deepEqual(sources,[1236,298,584,5])
   assert.equal(n,4707)
+})
+
+test('protect the street launch point and sightline for every named entrance',()=>{
+  const occupied=curbViews(data)
+  assert.equal(occupied,curbViews(data))
+  let views=0
+  for(const [site,p] of data.places.entries()){
+    if(p.length<10||data.redirects[site]!==undefined)continue
+    const [point]=list.search('P'+site)
+    if(!point)continue
+    const {state:s}=atlasPoint(point,1.75,data)
+    assert.ok(occupied(s.x,s.z,false))
+    assert.ok(occupied(s.x,s.z,true))
+    assert.ok(occupied(s.x+Math.sin(s.yaw)*1.5,s.z-Math.cos(s.yaw)*1.5,true))
+    views++
+  }
+  assert.ok(views>42000)
+  assert.equal(occupied(45000,45000,true),false)
 })
 
 test('each parked silhouette reuses a body and trim mesh across paint colours',()=>{
