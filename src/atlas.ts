@@ -228,6 +228,13 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    // Location references from the diagnostic sheets refer to this atlas.
+    const pin=q.match(/^p(\d{1,5})$/)
+    if(pin){
+      const id=data.redirects[+pin[1]]??+pin[1]
+      const p=data.places[id]
+      if(p&&activeListing(p))return [atSite(data,id)]
+    }
     const results:[number,Destination][]=[]
     for(const item of [...special,...barrios]){
       const k=simplify(item.label)
