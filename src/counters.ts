@@ -143,7 +143,8 @@ function groceryBay(s:Shop,x:number,index:number,accent:string){
   const mural=brand!=='dia'&&!dark&&r%5===0
   if(mural)print(x,top*.5+.125,.273,span,top-.211,r%2?'frutas':'pan')
   else{
-    window(x,top*.5+.135,.257,span,top-.155,'market',r%2===1)
+    if(r%4===1)print(x,top*.5+.135,.257,span,top-.155,'almacen')
+    else window(x,top*.5+.135,.257,span,top-.155,'market',r%2===1)
     const posted=site===2142?index===0:site===28001||r%4!==1
     if(posted){
       const w=Math.min(span*.8,site===2142?.845:1.421),h=Math.min(1.524,top-1.052,w*1.444)
@@ -176,7 +177,7 @@ function kioskBay(s:Shop,x:number,index:number,accent:string){
       const u=x+span*((i+.5)/n-.5),v=span/n
       const blue=site===8799||(seed+index+i)%2===0
       b(u,.175+high*.5,.308,v-.025,high,.212,blue?'#244686':'#962530')
-      print(u,.179+high*.5,.424,v-.135,high-.113,blue?i?'agua':'heladera':'gaseosas')
+      print(u,.179+high*.5,.424,v-.135,high-.113,blue?i?'agua':'heladera':i?'bebidas':'gaseosas')
       b(u+.08,1.135,.46,.035,.577,.069,steel)
     }
     if((site===8799||seed%4===0)&&count>2){
