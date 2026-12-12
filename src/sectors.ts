@@ -15,6 +15,7 @@ import {overview} from './overview'
 import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
+import {wingFinish,wingBays,wingTrim} from './school-wings'
 import {foundationDepth} from './terrain'
 import {streetCorners} from './corners'
 import {stairCuts,subteClearance} from './subte'
@@ -208,6 +209,8 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const rng=random(seed)
   let hasHall=false
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
+  const wings=atlas.schoolWings?.[cell]
+  let nextWing=0
   const survey=atlas.rooftops?.[cell],colors=survey&&decode(survey[0])
   const study=studiedSectors.get(cell)
   if(colors&&colors.length!==tile[0].length)throw Error('Roof survey and footprint order disagree at '+cell)
@@ -215,6 +218,10 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   for(const p of tile[0]){
     if(++index%32===0)yield
     const elevation=plans.read(p)
+    if(wings&&wings[nextWing]===index-1){
+      if(elevation)elevation.school=wings[nextWing+1]
+      nextWing+=2
+    }
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
     const outline=[p[0]/2,p[1]]
     const path:T.Vector2[]=[]
@@ -240,7 +247,8 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     solids.push({x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip})
     walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
-    const levels=floors(h,elevation),kind=elevation?.kind??0
+    const wing=elevation?.school===undefined?undefined:wingFinish(atlas,elevation.school,h)
+    const levels=wing?.levels??floors(h,elevation),kind=elevation?.kind??0
     if(hall)hasHall=true
     else if(hip){
       rooftops.hip(hip,h+(foundation??0),roof)
@@ -251,21 +259,21 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
-      if(style===16||len<1.15||h<2.7){
+      if(!wing&&(style===16||len<1.15||h<2.7)){
         const skirt=walls.skirt
         panels.push([(a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,style,Math.atan2(a.y-e.y,e.x-a.x),foundation])
         continue
       }
       const role=exposure(elevation,i)
-      const residential=elevation&&role>=edge.street&&h>=5.16?
+      const residential=!wing&&elevation&&role>=edge.street&&h>=5.16?
         homeAt((a.x+e.x)*.5,(a.y+e.y)*.5,(e.x-a.x)/len,(e.y-a.y)/len,len,kind):0
       if(residential&&elevation){
         elevation.homes??=new Uint8Array(path.length)
         elevation.homes[i]=residential
       }
-      const surface=residential||finish(style,role,kind,h)
+      const surface=wing?(role===edge.boundary||len<2.25?31:wing.style):residential||finish(style,role,kind,h)
       const cap=surface>=16?8:16,cols=surface>=16?8:12
-      const span=bays(len,surface)
+      const span=wing?wingBays(len,surface):bays(len,surface)
       // Split at whole windows and slab lines. Adjacent sections keep the
       // same floor pitch, even above the first repeat of the wall texture.
       for(let j=0;j<span;j+=cols){
@@ -274,12 +282,13 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
         const bx=a.x+(e.x-a.x)*v,bz=a.y+(e.y-a.y)*v
         for(let f=0;f<levels;f+=cap){
           const rows=Math.min(cap,levels-f)
-          walls.wall(ax,az,bx,bz,h*rows/levels,surface,tint,f*h/levels,n,rows)
+          walls.wall(ax,az,bx,bz,h*rows/levels,surface,wing?1:tint,f*h/levels,n,rows,wing?.colour)
         }
       }
     }
   }
   plans.check()
+  if(wings&&nextWing!==wings.length)throw Error('School sections and footprint order disagree at '+cell)
   yield
   const packedRoofs=rooftops.pack()
   yield
@@ -360,6 +369,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     b.foundation=o.foundation
     const studyEdges=study&&study.x4===p[2]*2&&study.z4===p[3]*2?study.edges:undefined
     const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
+    const wing=o.elevation?.school===undefined?undefined:wingFinish(atlas,o.elevation.school,h)
     const trim=kind===use.listed?'#e0d0b3':style>=8&&style<=10&&kind!==use.apartments?'#b1cedb':'#e7dac7'
     for(let j=2;j<p.length;j+=2){
       const i=j+2<p.length?j+2:2
@@ -369,6 +379,11 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
       if(studyEdges?.includes((j-2)/2)||dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
+      if(wing){
+        if(!o.roof&&len>=4.5)b.box(u,h+.1,v,len+.032,.256,.262,wing.trim,angle)
+        wingTrim(b,u,v,angle,len,h,wing,role)
+        continue
+      }
       if(!o.roof&&len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
