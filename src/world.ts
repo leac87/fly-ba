@@ -278,9 +278,10 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6+extra)):chase
       const aerial=T.MathUtils.smoothstep(s.y,160,1350)
       const rooftop=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
-      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05:0)
+      const short=touch?1-T.MathUtils.smoothstep(innerHeight,300,500):0
+      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05+short*.07:0)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
-      displacement.set(0,follow*(touch?.112:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
+      displacement.set(0,follow*(touch?.112-short*.085:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
       camera.position.copy(plane.pivot.position).add(displacement)
       // Separate the sight line from the chase boom. Manual glances
       // and the guided tour retain their authored framing.
