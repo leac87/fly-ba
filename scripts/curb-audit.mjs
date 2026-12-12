@@ -54,8 +54,8 @@ const inView=curbViews(data)
 const nothing=()=>{}
 const dummy=new Proxy({},{get:()=>nothing})
 const count=[
-  {cars:0,lamps:0,carConflicts:0,lampConflicts:0},
-  {cars:0,lamps:0,carConflicts:0,lampConflicts:0}
+  {cars:0,lamps:0,carConflicts:0,lampConflicts:0,blockedGates:0},
+  {cars:0,lamps:0,carConflicts:0,lampConflicts:0,blockedGates:0}
 ]
 for(const [i,j] of data.tiles){
   const cell=i+'_'+j,segments=map.get(cell)
@@ -71,11 +71,13 @@ for(const [i,j] of data.tiles){
         if(y!==3.75)return
         c.lamps++
         if(inView(x,z,false))c.lampConflicts++
+        if(access.blocks(x,z,false))c.blockedGates++
       },
       add(g,x,y,z,w,h,d,color){
         if(g.hasAttribute('color'))return
         c.cars++
         if(inView(x,z,true))c.carConflicts++
+        if(access.blocks(x,z,true))c.blockedGates++
       }
     }
     roadDetails(audit,segments,cell,data.buses,pass?occupied:undefined)
@@ -83,6 +85,6 @@ for(const [i,j] of data.tiles){
 }
 console.log('Original kerb candidates',count[0])
 console.log('Rendered after clearance',count[1])
-if(count[1].carConflicts||count[1].lampConflicts||count[1].cars<count[0].cars*.8||
+if(count[1].blockedGates||count[1].carConflicts||count[1].lampConflicts||count[1].cars<count[0].cars*.8||
   count[1].lamps<count[0].lamps*.9||count[1].cars<1000||count[1].lamps<1000)
   throw Error('Check street camera clearance and remaining kerbside density')
