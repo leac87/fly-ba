@@ -55,6 +55,17 @@ function layoutRows(rows:Front[],atlas:Atlas,cell:string){
     return entry
   })
   return fitBays(joinCafeBays(adjusted),atlas).map(r=>{
+    if(r[10]==='97-001K-000'&&r[2]===-1527){
+      // The fitted bays belong on the outside of Fortabat's dock-side
+      // piers. Its custom model projects beyond the parcel frontage.
+      const entry=r.slice() as Front
+      const a=.0362,c=Math.cos(a),s=Math.sin(a)
+      const along=(r[0]/4-1541.75)*s+(r[1]/4+388.38)*c
+      entry[0]=4*(1541.75-8.86*c+along*s)
+      entry[1]=4*(-388.38+8.86*s+along*c)
+      entry[2]=-1535
+      return entry
+    }
     const lift=clearance[r[6]]
     if(!lift)return r
     const entry=r.slice() as Front
