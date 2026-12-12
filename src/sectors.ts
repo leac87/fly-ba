@@ -1,12 +1,12 @@
 import * as T from 'three'
-import {airportSky,airportBody,airportTree} from './aep-frame'
+import {airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
 import {rides,rideRoof} from './roundabouts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
 import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
-import {replacedVolume,replacedSkyline} from './towers'
+import {replacedVolume} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
 import {Batch,random} from './shapes'
@@ -23,8 +23,7 @@ import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
 import {hit,type Solid,type State} from './flight'
 
-const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
-const facades=['#ded4bd','#ecd3b8','#dcd7c9','#cbbcaa','#d6ccc3','#dfac88','#d6d7cf','#b7c6cd','#81a3b6','#93aab8','#6096ad','#ece2cd','#cd9176','#decba2','#d8d6c8','#e2dbce','#bca892']
+import {roofs,facades,skyline} from './skyline'
 function dispose(g:T.Group){
   g.removeFromParent()
   g.traverse(o=>{
@@ -223,46 +222,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   const {local:edges,chunks}=motorNetwork(data)
   for(const [id,part] of edges)if(part.pieces.length||part.items.length)valid.add(id)
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
-  const backdrop=new Map<string,T.InstancedMesh>()
-  const cube=new T.BoxGeometry(),transform=new T.Matrix4()
-  // Give the skyline a legible floor rhythm without generating individual
-  // windows in distant sectors. Fade down to the mean tint below one pixel.
-  const distantMaterial=new T.MeshLambertMaterial()
-  distantMaterial.onBeforeCompile=shader=>{
-    shader.vertexShader='varying vec3 cityBay;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
-      #include <begin_vertex>
-      float span = abs(normal.x) > .5 ? instanceMatrix[2].z : instanceMatrix[0].x;
-      cityBay = vec3(uv.x*max(2.,floor(span/3.25+.5)),uv.y*max(1.,floor(instanceMatrix[1].y/3.25+.5)),abs(normal.y));
-    `)
-    shader.fragmentShader='varying vec3 cityBay;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
-      #include <color_fragment>
-      vec2 w = fwidth(cityBay.xy);
-      vec2 a = abs(fract(cityBay.xy)-.5);
-      vec2 mask = 1.-smoothstep(vec2(.305,.277)-.5*w,vec2(.305,.277)+.5*w+vec2(.001),a);
-      float aperture = mix(mask.x*mask.y,.335,smoothstep(.28,.9,max(w.x,w.y)));
-      diffuseColor.rgb = mix(diffuseColor.rgb,vec3(.091,.152,.206),aperture*.75*(1.-cityBay.z));
-      diffuseColor.rgb *= 1.0-cityBay.z*.13;
-    `)
-  }
-  const palette=facades.map(c=>new T.Color(c))
-  for(const [i,j,layer] of far){
-    const mesh=new T.InstancedMesh(cube,distantMaterial,layer.length/7)
-    let towers=0,mid=0,count=0
-    for(let n=0;n<layer.length;n+=7){
-      const h=layer[n]/4
-      if(replacedSkyline(layer[n+1],layer[n+2])||airportSky(layer[n+1],layer[n+2]))continue
-      if(h>=28)towers++
-      if(h>=13)mid++
-      transform.makeScale(layer[n+3],h,layer[n+4]).setPosition(layer[n+1],h/2,layer[n+2])
-      mesh.setMatrixAt(count,transform)
-      mesh.setColorAt(count++,palette[layer[n+5]])
-    }
-    mesh.count=count
-    mesh.userData={towers,mid,all:count}
-    mesh.boundingSphere=new T.Sphere(new T.Vector3((i+.5)*SIZE,46,(j+.5)*SIZE),350)
-    mesh.visible=false
-    parent.add(mesh);backdrop.set(key(i,j),mesh)
-  }
+  const backdrop=skyline(parent,data,far)
   let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0
   function request(id:string){
     if(!survey.has(id))return Promise.resolve<Tile>([[],[],[]])
@@ -280,8 +240,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     const result=geometry(tile,data,seed,id)
     loaded.set(id,{...result,tile,seed})
     parent.add(result.g)
-    const distant=backdrop.get(id)
-    if(distant)distant.visible=false
+    backdrop.hide(id)
     loading.delete(id)
     changed=true
   }
@@ -313,11 +272,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
         dispose(o.trim);o.trim=undefined;changed=true
       }
     }
-    for(const [id,m] of backdrop){
-      const d=distance(id,s.x,s.z)
-      m.count=s.y>1100||d>2900?m.userData.towers:s.y>535||d>1350?m.userData.mid:m.userData.all
-      m.visible=m.count>0&&!loaded.has(id)&&d<farRange
-    }
+    backdrop.refresh(s.y,farRange,id=>distance(id,s.x,s.z),loaded)
     want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
       .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
