@@ -6,6 +6,7 @@ import type {Solid} from './flight'
 const pi=Math.PI
 const green='#5b9b4b',ivory='#fff7df',concrete='#bfb9ad'
 export const highlights:Destination[]=[
+  {x:-6651,z:-4964,label:'Cabildo y Juramento',note:'Belgrano',yaw:-.566,view:[-6638.5,-4966.2,-2.097,.09]},
   {x:-5921,z:-6786,label:'Estadio Monumental',note:'River Plate',yaw:.75},
   {x:1372,z:3611,label:'La Bombonera',note:'Boca Juniors',yaw:-.86},
   {x:-2573,z:-3915,label:'Planetario Galileo Galilei',note:'Palermo'},
