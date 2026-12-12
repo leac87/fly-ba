@@ -3,6 +3,7 @@
 import {createServer} from 'vite'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
+import {counterIndex} from './counter-index.mjs'
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages,customZone}=await load('fronts')
@@ -31,7 +32,7 @@ function countShop(kind,id,x,z,w){
     if(branches.has(id))throw Error('Duplicate shop window at '+id)
     branches.add(id)
     item.named++
-    if(process.env.COUNTER_REPORT)selected.push([id,kind,barrio,w])
+    selected.push([id,kind,barrio,w])
   }
 }
 for(const [i,j] of atlas.tiles){
@@ -129,6 +130,7 @@ if(!process.env.SIGN_REPORT){
 }
 if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43384||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
+  counterIndex(selected,atlas)
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
   const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
