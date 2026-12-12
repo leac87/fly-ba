@@ -26,6 +26,7 @@ import {upperHouses} from './house-edges'
 import {frontGable,studyVolume,studiedSectors} from './home-references'
 import {gardenRows} from './front-garden'
 import {balconies,roofEquipment} from './upper-floors'
+import {cutouts,innerTrim} from './cutouts'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
@@ -220,7 +221,7 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const rng=random(seed)
   let hasHall=false
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
-  const wings=atlas.schoolWings?.[cell]
+  const wings=atlas.schoolWings?.[cell],wells=atlas.lightwells?.[cell]
   let nextWing=0
   const survey=atlas.rooftops?.[cell],colors=survey&&decode(survey[0])
   const study=studiedSectors.get(cell)
@@ -251,11 +252,15 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const code=colors?.[index-1]??0,tone=code&31
     const style=historic?0:p[1],roof=historic?'#ac9577':roofPaint[tone]||roofs[p[2]],tint=.76+rng()*.29
-    const hip=code>=32&&survey&&!historic&&!hall?roofShape(p,survey[1][index-1]):undefined
+    const raw=wells?.[index-1]
+    const holes=raw&&cutouts(raw,.25)
+    const hip=!holes&&code>=32&&survey&&!historic&&!hall?roofShape(p,survey[1][index-1]):undefined
     outline[1]=style
     const foundation=atlas.elevation?.height(x,z)
     if(house)outline[0]=2*h
-    solids.push({x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip})
+    const solid:Solid={x,z,w,d,h:house?h:measured,rotation:0,outline,elevation,foundation,roof:hip}
+    if(raw)solid.courts=raw.map(r=>[0,0,...r.map(v=>v*.5)])
+    solids.push(solid)
     walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
     const wing=elevation?.school===undefined?undefined:wingFinish(atlas,elevation.school,h)
@@ -266,16 +271,18 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       const gable=house&&frontGable(house,hip)
       if(gable)rooftops.hip(gable,h+(foundation??0),roof)
     }
-    else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2])
-    for(let i=0;i<path.length;i++){
-      const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
+    else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2],holes)
+    for(let r=-1;r<(holes?.length??0);r++){
+      const ring=r<0?path:holes![r]
+      for(let i=0;i<ring.length;i++){
+      const a=ring[i],e=ring[(i+1)%ring.length],len=a.distanceTo(e)
       if(len<.08)continue
       if(!wing&&(style===16||len<1.15||h<2.7)){
         const skirt=walls.skirt
         panels.push([(a.x+e.x)/2,(h-skirt)/2,(a.y+e.y)/2,len,h+skirt,style,Math.atan2(a.y-e.y,e.x-a.x),foundation])
         continue
       }
-      const role=exposure(elevation,i)
+      const role=r<0?exposure(elevation,i):len<2.2?edge.boundary:edge.open
       const residential=!wing&&elevation&&role>=edge.street&&h>=5.16?
         homeAt((a.x+e.x)*.5,(a.y+e.y)*.5,(e.x-a.x)/len,(e.y-a.y)/len,len,kind):0
       if(residential&&elevation){
@@ -293,7 +300,8 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
         const bx=a.x+(e.x-a.x)*v,bz=a.y+(e.y-a.y)*v
         for(let f=0;f<levels;f+=cap){
           const rows=Math.min(cap,levels-f)
-          walls.wall(ax,az,bx,bz,h*rows/levels,surface,wing?1:tint,f*h/levels,n,rows,wing?.colour)
+          walls.wall(ax,az,bx,bz,h*rows/levels,surface,r<0?(wing?1:tint):tint*.82,f*h/levels,n,rows,wing?.colour)
+        }
         }
       }
     }
@@ -421,7 +429,8 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
         }
       }
     }
-    if(w*d>68&&h>=4.2)roofEquipment(o.roof?undefined:b,p,h,x,z,kind,rng)
+    if(o.courts)innerTrim(b,o)
+    if(w*d>68&&h>=4.2)roofEquipment(o.roof?undefined:b,p,h,x,z,kind,rng,false,o.courts)
   }
   b.foundation=undefined
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
@@ -468,7 +477,8 @@ function* flightDetails(solids:Solid[],seed:number){
     if(!p||h<3.9||w*d<34||o.roof)continue
     b.foundation=o.foundation
     const kind=elevation?.kind??0
-    if(w*d>68)roofEquipment(b,p,h,x,z,kind,rng,true)
+    if(o.courts)innerTrim(b,o,true)
+    if(w*d>68)roofEquipment(b,p,h,x,z,kind,rng,true,o.courts)
     for(let i=2;i<p.length;i+=2){
       const j=i+2<p.length?i+2:2
       const dx=(p[j]-p[i])*.5,dz=(p[j+1]-p[i+1])*.5
