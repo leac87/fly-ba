@@ -11,7 +11,8 @@ import {venues,prepareVenues} from './venues'
 import {sectors} from './sectors'
 import {type Atlas,type Skyline} from './atlas'
 import {plaza} from './plaza'
-import {streets,traffic} from './streets'
+import {motorwayTraffic} from './motor-traffic'
+import {vehicleModel,streets,traffic} from './streets'
 import {Batch,random} from './shapes'
 import {airplane} from './plane'
 import {OFFICE,approach,initial,type State,type Solid} from './flight'
@@ -109,6 +110,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
+  const flow=motorwayTraffic(city,data,vehicleModel)
   const railwayTraffic=railways(city,data.rail||[])
   const stream=sectors(city,data,far,roads)
   batch.mount(city)
@@ -153,6 +155,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     animateCity(time)
     flags(time)
     vehicles(time,s)
+    flow(time,s)
     railwayTraffic(time,s)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
     pitch=snap?s.pitch:approach(pitch,s.pitch,6.3,dt)
