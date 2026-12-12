@@ -403,7 +403,9 @@ export function stationStops(data:Atlas){
     const item:Destination={x,z,label,note,yaw:-a,entrance:7,view:[x+ox,z+oz,Math.atan2(-ox,oz),.045]}
     if(gate){
       const approach=gateView(gate)
-      item.view=approach.view
+      item.x=gate.x;item.z=gate.z
+      item.yaw=approach.yaw
+      item.view=[gate.eyeX,gate.eyeZ,approach.yaw!,.021]
       item.label='Subte '+gate.station
       item.lookout=gate.id
       item.eye=1.75
