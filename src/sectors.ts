@@ -6,7 +6,7 @@ import {Surfaces} from './city'
 import {frontages} from './fronts'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,type Segment} from './ground'
-import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector} from './atlas'
+import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
 import {hit,type Solid,type State} from './flight'
 
 const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
@@ -35,7 +35,40 @@ export function skipBuilding(x:number,z:number,data:Atlas){
   return false
 }
 
+function separateTrees(tile:Tile){
+  const seen=new Set<string>()
+  const frontage=tile[1]
+  const trees:number[][]=[]
+  for(const tree of tile[2]){
+    const [u,v,h,type]=tree
+    const id=u+'/'+v
+    if(seen.has(id))continue
+    seen.add(id)
+    let x=u/2,z=v/2
+    // Some census points represent an entire address. Project street trees
+    // back to the pavement, leaving a clear line of sight to entrance signs.
+    let cost=Infinity,nearest:Front|undefined
+    for(const f of frontage){
+      const dx=f[0]/4-x,dz=f[1]/4-z,d=dx*dx+dz*dz
+      if(d<cost&&d<210){cost=d;nearest=f}
+    }
+    if(nearest){
+      const [ax,az,r,w,,,site]=nearest
+      const nx=Math.sin(r*.001),nz=Math.cos(r*.001)
+      const depth=(x-ax/4)*nx+(z-az/4)*nz
+      let along=(x-ax/4)*nz-(z-az/4)*nx
+      if(depth>-.6&&depth<12&&Math.abs(along)<w/8+2){
+        const curb=depth<4?2.48:Math.min(3.15,depth)
+        if(site>=0&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
+        x=ax/4+nx*curb+nz*along;z=az/4+nz*curb-nx*along
+      }
+    }
+    trees.push([x*2,z*2,h,type])
+  }
+  tile[2]=trees
+}
 function geometry(tile:Tile,atlas:Atlas,seed:number){
+  separateTrees(tile)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
   const rng=random(seed)
   const solids:Solid[]=[]
@@ -258,6 +291,26 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     return null
   }
-  return {warm,update,collision}
+  function visibleFront(s:State){
+    let front:Front|undefined,best=Infinity
+    const ax=Math.sin(s.yaw),az=-Math.cos(s.yaw)
+    for(const [id,tile] of loaded){
+      if(distance(id,s.x,s.z)>64)continue
+      for(const f of tile.tile[1]){
+        if(!f[10])continue
+        const x=f[0]/4-s.x,z=f[1]/4-s.z
+        const depth=ax*x+az*z
+        if(depth<.7||depth>50)continue
+        const lateral=Math.abs(az*x-ax*z)
+        if(lateral>Math.min(16,depth*.53+2))continue
+        const facing=-ax*Math.sin(f[2]/1000)-az*Math.cos(f[2]/1000)
+        if(facing<.1)continue
+        const score=depth*.22+Math.max(0,lateral-f[3]/8)*2+lateral+6*(1-facing)
+        if(score<best){front=f;best=score}
+      }
+    }
+    return front
+  }
+  return {warm,update,collision,visibleFront}
 }
 
