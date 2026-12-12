@@ -1,0 +1,152 @@
+Fly BA | Buenos Aires
+
+Geographic information adapted from Buenos Aires Data, Gobierno de la Ciudad Autónoma de Buenos Aires (GCBA).
+Licensed under Creative Commons Attribution 2.5 Argentina.
+https://creativecommons.org/licenses/by/2.5/ar/
+https://data.buenosaires.gob.ar/dataset/barrios
+https://data.buenosaires.gob.ar/dataset/calles
+https://data.buenosaires.gob.ar/dataset/calles/resource/juqdkmgo-302-resource
+Street boards use the municipal road segments, traffic direction, comuna and block limits, with matching accents and spelling from OpenStreetMap contributors. Post positions, colors, lettering and brackets are estimates. The panels illustrate game scenery.
+https://buenosaires.gob.ar/gcaba_historico/noticias/la-ciudad-renovo-casi-el-80-de-su-mobiliario-ubano
+https://data.buenosaires.gob.ar/es/dataset/elevacion-terreno
+Ground elevations are interpolated from the GCBA contour layer. Terrain is smoothed and adjusted at structures, playing fields, platforms, the airfield and water. Elevations are illustrative.
+https://data.buenosaires.gob.ar/dataset/veredas
+The game estimates tree bed locations from the street tree census and available sidewalk space. Soil, edges, slatted covers and paving finishes are illustrative.
+https://data.buenosaires.gob.ar/dataset/sumideros
+Storm inlets use the five GCBA zones. The game registers the footprints against the sidewalk edges and models representative windows and iron grates. Individual sizes, patterns and materials are approximate.
+https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MIGC-MIGC-454-25-ANX-4.pdf
+https://data.buenosaires.gob.ar/dataset/tejido-urbano
+Residential architecture uses spatially checked parcel codes from Áreas de Protección Histórica, the land-use register and color cues from GCBA's 2017 aerial tiles. A heritage review does not establish that an older building or its finishes survive. Door, garage and balcony designs and their exact placement are illustrative.
+https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica
+https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188
+https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2
+Parcel identifiers in the municipal Listado de Inmuebles Catalogados inform the choice of historic ornament. Building finishes, balcony details, roof textures and equipment are illustrations.
+https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf
+https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d
+Selected exterior relief meshes and material colour values are derived from GCBA laser scans.
+The optional USIG photograph viewer retrieves images from the city service on request. Its dated photographs are credited in the viewer.
+https://data.buenosaires.gob.ar/dataset/manzanas
+https://data.buenosaires.gob.ar/dataset/parcelas
+https://data.buenosaires.gob.ar/dataset/espacios-verdes
+https://data.buenosaires.gob.ar/dataset/espacios-culturales
+https://data.buenosaires.gob.ar/dataset/permisos-uso-espacio-publico-area-gastronomica
+Historic café names were matched to the cultural registry. Some outdoor seating locations draw on sidewalk permits for the listed addresses and OpenStreetMap outdoor_seating tags. Furniture layouts and diners are illustrative.
+https://data.buenosaires.gob.ar/dataset/calesitas
+The cultural registry and plaza records help identify neighborhood carousels. Positions, ride sizes and operations reflect a mix of eras.
+https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
+https://data.buenosaires.gob.ar/dataset/arbolado-espacios-verdes
+The 2017–18 street and 2011 park inventories from Buenos Aires Data supply positions, tree names, height, diameter and street bed levels. Some street trees have been fitted to nearby surveyed pavement. Branches, leaf colours, seasonal flowering, bark and tree-bed artwork are interpretations.
+Diagonal Norte at Perón and Esmeralda. City architectural guide and October 2025 Google Maps Street View consulted for visual reference. The shop renderings, stone façades, clock, street furniture and monument are original approximations. The café replaces a conflicting earlier listing at this frontage.
+https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo
+https://data.buenosaires.gob.ar/dataset/farmacias
+https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos
+Some storefronts combine land-use records with Overture listings or the city's pharmacy, restaurant and cultural directories. A trade such as "Ferretería" on its own indicates the surveyed activity. Tenant dates, sign designs and window contents are approximate.
+https://data.buenosaires.gob.ar/dataset/establecimientos-educativos
+Includes Establecimientos Educativos and Padrón de Establecimientos Educativos. School numbers combine the local register with matched OpenStreetMap names.
+Storefronts and signs are artistic interpretations. Business names and trademarks belong to their respective owners.
+https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
+Roof color estimates and additional vegetation locations are derived from the public GCBA 2017 aerial survey. Estimated canopy locations and heights are illustrative.
+Subte access points, equipment and destinations are based on the city register. Stair orientations use mapped OpenStreetMap steps where matched. Other alignments, finishes and motion are illustrative.
+https://data.buenosaires.gob.ar/dataset/bocas-subte
+Line H destination reference from Emova, Guía del usuario 2026, page 2.
+https://emova.com.ar/wp-content/uploads/2026/04/Guia-del-usuario-2026-a.pdf#page=2
+https://data.buenosaires.gob.ar/dataset/colectivos-paradas
+https://data.buenosaires.gob.ar/dataset/metrobus
+https://data.buenosaires.gob.ar/dataset/mobiliario-urbano
+The kiosk shapes draw on the city's design manual and 2016 public space report. Positions are fitted to the simulated pavement. The magazine covers, undated newspaper layouts, flower selections and stock arrangements are original illustrations.
+https://buenosaires.gob.ar/gcaba_historico/desarrollourbano/manualdedisenourbano/equipamiento/instalaciones-especiales/puesto-de-diarios-y-revistas
+https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MAYEPGC-MAYEPGC-114-16-ANX.pdf#page=21
+https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas
+https://data.buenosaires.gob.ar/dataset/carteles-escolares-semaforizados
+https://data.buenosaires.gob.ar/dataset/semaforos
+The local projection, geometry reduction, palette estimates, placement and rendered graphics are adaptations.
+Optional historic photographs are requested directly from the GCBA USIG service on demand. Credits and dates follow its individual records. No historic photographs are included in the game.
+
+© OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+Park names and outlines, play equipment, benches, tables, exercise stations, carousels, fountains and court geometry use the Buenos Aires extract. Equipment designs, game markings, miniature paintings, flags and animation are illustrative.
+Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, garden paths, bridges, memorial alignments, park furniture, lane counts and surfaces. The artistic details and viewing positions are estimates.
+The colectivo network uses route relations, bus stops, terminus names and colour tags from OpenStreetMap. Paths, stop furniture and lane adjustments are adapted to the street model. The vehicle designs, line colours, destination displays and service timings are illustrations.
+The commuter rail models use selected route relations, tracks, gauges, stops, viaducts, platform outlines, steps, lifts, railway land, buffer stops, crossings and electrification from OpenStreetMap. The height profiles, canopies, entrances, signs, rolling stock, parked vehicles and game timetables are interpretations.
+Retiro Mitre architecture and shed dimensions https://www.argentina.gob.ar/estacion-retiro
+Constitución architecture https://www.argentina.gob.ar/capital-humano/cultura/monumentos/estacion-plaza-constitucion
+Retiro and Constitución heritage guide https://turismo.buenosaires.gob.ar/sites/turismo/files/751%20-%20Guia%20de%20Patrimonio_Parte%203.pdf
+Mitre elevated stations https://buenosaires.gob.ar/gcaba_historico/noticias/lisandro-de-la-torre-la-nueva-estacion-elevada-del-viaducto-mitre
+San Martín viaduct https://buenosaires.gob.ar/gcaba_historico/desarrollourbano/desarrollo/viaducto-ffcc-san-martin
+Train appearance references https://cdi.mecon.gob.ar/bases/doc/trenrodante/209.pdf#page=14 and https://cdi.mecon.gob.ar/bases/doc/trenrodante/213.pdf#page=20
+Road alignments and lane information, selected exit names, toll points, riverbank and dock geometry, and mapped streets, buildings and land use outside the city come from the same OpenStreetMap extract. Heights, support placements, traffic, street signs, portals and gantries are illustrated.
+Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
+Aeroparque uses OpenStreetMap runway and taxiway alignments, aprons, aircraft stands, boarding bridges, gates, hangar footprints and service roads, with terminal geometry adapted from the GCBA building survey. Aircraft, traffic, terminal fittings, concession fronts and signage are artistic interpretations.
+OpenStreetMap data and the derived place and street database are available under ODbL 1.0.
+https://opendatacommons.org/licenses/odbl/1-0/
+The machine readable database is supplied with the game in metro/*.bin. Each is gzip-compressed UTF-8 JSON. A portable copy embeds the same files as base64 in the HTML. For field meanings see README.md.
+
+Microsoft Global ML Building Footprints, Argentina, quadkeys 210321300 and 210321301, 2026-02-23. Selected exterior footprints were simplified into oriented rectangles, deduplicated against mapped buildings and given estimated heights. Roof divisions and vegetation are illustrative.
+https://github.com/microsoft/GlobalMLBuildingFootprints
+Community Data License Agreement – Permissive 2.0 https://cdla.dev/permissive-2-0/
+
+The regional aerial backdrop beyond the modeled city uses OpenStreetMap contributors’ roads, railways, land uses, parks, water features and mapped buildings, plus Microsoft Global ML Building Footprints from the two Argentina quadkeys above. Roof and land colours, trees and shadows are illustrative. The scene uses original rasterized drawings.
+
+Overture Maps Foundation places, release 2026-11-18.0, filtered to public points of interest in Buenos Aires. Source attribution and notices at https://overturemaps.org/attribution/ and https://docs.overturemaps.org/guides/places/
+Data providers include Meta, Microsoft, Foursquare and other Overture contributors.
+CDLA-Permissive-2.0 https://cdla.dev/permissive-2-0/
+Apache License 2.0 https://www.apache.org/licenses/LICENSE-2.0
+CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+School façade references and coarse color estimates are informed by historical parcel photographs in the GCBA / USIG archive. Credits include Dirección General de Planeamiento Urbano, Ministerio de Desarrollo Urbano, Gobierno de la Ciudad de Buenos Aires and Catrelsa (Catastros y Relevamientos S.A.). The photographs are not bundled with the game.
+https://servicios.usig.buenosaires.gob.ar/
+https://fotos.usig.buenosaires.gob.ar/
+Additional architectural references for Escuela Presidente Roca and Escuela Técnica Otto Krause
+https://buenosaires.gob.ar/gcaba_historico/noticias/edificio-de-la-escuela-presidente-roca-un-templo-grecorromano-para-el
+https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/
+
+Port shoreline, dock outlines, mapped cranes, piers, breakwaters and moorings © OpenStreetMap contributors, ODbL. Cargo yard palette hints from GCBA aerial imagery (2017). Ship fittings, yard occupancy and local finishes are illustrative.
+https://www.openstreetmap.org/copyright
+https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
+Puerto Madero historical context from GCBA. Museum ship dimensions from Armada Argentina.
+https://buenosaires.gob.ar/gcaba_historico/laciudad/barrios/puerto-madero
+https://www.argentina.gob.ar/armada/museos/buque-uruguay
+https://www.argentina.gob.ar/armada/museos/buque-presidente-sarmiento
+
+Puente de la Mujer architectural reference from the GCBA heritage guide.
+https://turismo.buenosaires.gob.ar/sites/turismo/files/751%20-%20Guia%20de%20Patrimonio_Parte%203.pdf#page=61
+Office architecture references from KPF, MRA+A and Madero Riverside.
+https://www.kpf.com/project/telecom-headquarters
+https://mraya.com.ar/project/madero-riverside/
+https://www.maderoriverside.com.ar/wp-content/uploads/2022/05/MemoriaTecnicaMR.pdf
+
+The building on Corrientes 992 was visually compared with June and October 2025 Google Street View panoramas from 9 de Julio and Corrientes. The geometry, menu illustrations and lettering are original game assets. No panorama imagery is embedded.
+https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.603663%2C-58.380931&heading=142&pitch=3&fov=45
+McDonald's at Dique 3 has both an avenue and a dock frontage. The scene combines historical business records and fitted entrances. School lettering also uses the city directory.
+https://www.totalmedios.com/nota/19248/mcdonalds-inauguro-un-nuevo-local-en-puerto-madero
+https://buscatuescuela.buenosaires.gob.ar/establecimientos/show-establecimientos/2521
+
+Visual references for Comercios (Google Maps Street View). The game uses original artwork and does not include panorama images.
+Farmacity, Cabildo 1848 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.564599%2C-58.454614&heading=235&pitch=2&fov=85
+Farmacity, Corrientes 3202 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604069%2C-58.410554&heading=221&pitch=2&fov=85
+Día, Riobamba 1014 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.597097%2C-58.394754&heading=294&pitch=2&fov=85
+Día, Santa Fe 4550 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.579062%2C-58.424907&heading=235&pitch=2&fov=85
+Carrefour Express and Día, Corrientes 1974–1978 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604525%2C-58.394769&heading=177&pitch=2&fov=85
+El Jevi, Santa Fe 5064 · https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.576806%2C-58.431190&heading=200&pitch=2&fov=85
+
+Casas y jardines · Exterior studies for the 16 Tejados stops use USIG Fotos de Parcelas (1997–2010) and visual references from Google Maps Street View (April 2019 to October 2025). Use H at each stop for the archive and the street reference. All geometry and material drawings are original. The GCBA parcel fronts and building outlines also guide estimates of front garden depth. No Street View or USIG photographs are embedded.
+https://servicios.usig.buenosaires.gob.ar/usig-js/3.0/ejemplos/FotosParcela.html
+https://data.buenosaires.gob.ar/dataset/parcelas
+
+Abasto · The former produce market uses the municipal survey envelope, descriptions of the barrel and groin vaults, and visual checks in Google Maps of Corrientes (September 2024), Agüero and Anchorena (October 2025). The clock, window grilles, vaults and retail art are original interpretations. No map images are included.
+https://www.modernabuenosaires.org/obras/20s-a-70s/ex-mercado-de-abasto-proveedor
+https://static.buenosaires.gob.ar/sites/default/files/media/document/2020/09/17/bfe1d71fe7d64e3381d981786e16458a15eafa57.pdf#page=57
+
+Escuelas · The two updated corner studies use visual references from Google Maps Street View along Pedro Morán and Nazca (July 2025), Cuba and Echeverría (June 2024). The game uses original geometry and illustrations. The school registry, municipal parcel IDs, land use and building survey supply the additional school wings. The public tree census, sidewalk geometry and aerial survey inform the estimated positions of trees grouped at one address.
+
+Patios y piletas · Building openings come from the interior rings of the Buenos Aires Tejido survey. Pool outlines use OpenStreetMap data. The 2017 city orthophoto informed garden and terrace estimates. Google Maps was used for visual comparison in Puerto Madero, Parque Norte and Villa Soldati. No Maps imagery is included. The aquatic pavilion is an original interpretation using the city’s published dimensions and the two mapped pools. https://buenosaires.gob.ar/gcaba_historico/noticias/la-federacion-de-natacion-de-buenos-aires-entrena-en-el-parque-olimpico
+
+Lagos · Island outlines and running circuits derive from OpenStreetMap. Tree positions combine the public census with canopy estimates from the 2017 city survey. Maps was used for visual checks at Plaza Irlanda, the Rosedal and Lago de Regatas. The new original Instituto Monseñor Dillon and chapel models use street-level observations on Almirante Seguí (October 2025) and the city catalogue for the 863 and 921 entrances. https://documentosboletinoficial.buenosaires.gob.ar/publico/PL-FEERR-LCABA-LCABA-6922-26-ANX-22.pdf#page=3
+
+Pistas y campos · Tracks, field events, golf holes, the covered paths and the sports hall outlines are derived from OpenStreetMap contributors. The 2017 Buenos Aires aerial survey informed tree placement. Google Maps was used for visual checks in Palermo, Núñez, Liniers, Parque Chacabuco and Villa Soldati. The game includes original geometry and no Google imagery. Additional references include the CeNARD description, the Hipódromo's annual report and the city sports complex records.
+https://www.argentina.gob.ar/predios-nacionales/centro-nacional-de-alto-rendimiento-deportivo-cenard
+https://www.palermo.com.ar/assets/upload/app_noticia/file/618__acdd7a7883e5d1564a7eed1b8ebb9da4.pdf#page=8
+https://buenosaires.gob.ar/gcaba_historico/parque-olimpico-0
+
+Av. Boedo 819–831 uses original artwork and geometry based on the street survey and visual checks in Google Maps Street View from October 2025. No Street View images are included.
+https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.622809,-58.416360&heading=265&pitch=4&fov=75
+
+The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.

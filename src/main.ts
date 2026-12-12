@@ -1,0 +1,378 @@
+import './style.css'
+import './map.css'
+import './touch.css'
+import {touchControls} from './touch'
+import {ElevationGrid,type TerrainData} from './terrain'
+import {Engine} from './audio'
+import {pilot} from './runway'
+import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
+import {guide,pathLength,cornerPan,panAngle} from './guide'
+import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
+import {explorer} from './explorer'
+import {detailLink} from './close-views'
+import {historyViewer} from './memory'
+import {clearStreet,explore,streetView} from './navigation'
+import {el,instruments,prepareMap,setCourse} from './hud'
+import {world} from './world'
+import type {Relief} from './scans'
+
+const canvas=el('game') as HTMLCanvasElement
+const coarse=matchMedia('(pointer: coarse)')
+const touchUI=()=>document.documentElement.classList.contains('touch')
+function selectTouch(active:boolean){
+  document.documentElement.classList.toggle('touch',active)
+}
+selectTouch(coarse.matches)
+coarse.addEventListener('change',()=>selectTouch(coarse.matches))
+// Convertible laptops can have a mouse as the primary pointer.
+window.addEventListener('pointerdown',e=>{
+  if(!coarse.matches&&e.target===canvas)selectTouch(e.pointerType!=='mouse')
+  if(e.pointerType==='touch')selectTouch(true)
+},true)
+type Phase='ready'|'playing'|'paused'|'crashed'
+async function run(){
+  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights,corners,rooftops,patios]=await Promise.all([
+    unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),
+    unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),
+    unpack<import('./bus-service').Service[]>('colectivos'),unpack<number[][]>('busways'),
+    unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls'),unpack<Atlas['horizon']>('horizon'),
+    unpack<TerrainData>('terrain'),unpack<Atlas['corners']>('corners'),unpack<Atlas['rooftops']>('rooftops'),
+    unpack<Atlas['patios']>('patios')
+  ])
+  data.corners=corners
+  data.elevation=new ElevationGrid(heights)
+  data.horizon=horizon
+  data.walls=walls
+  data.rooftops=rooftops
+  data.patios=patios
+  data.plazas=plazas
+  data.busways=busways
+  data.buses=buses
+  data.motor=motor
+  data.fringe=fringe
+  el('load').lastChild!.textContent='Building Buenos Aires…'
+  await new Promise(requestAnimationFrame)
+  prepareMap(data)
+  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
+  // The terrain, skyline and navigational map are now built. Release the
+  // input polygons, while keeping the live road and address indexes.
+  far.length=0
+  data.horizon=undefined
+  data.busways=undefined
+  for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
+  if(fringe){fringe.paths.length=0;fringe.areas.length=0}
+  const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
+  const entry=detailLink(location.hash)??siteLink(data,location.hash)
+  el('load').lastChild!.textContent='Preparing scenery…'
+  if(!entry)await warm(initial())
+  let scout=false,destination:Destination|undefined
+  let arrival:{x:number;z:number;yaw:number;site:number}|undefined
+  function rememberDoor(target:Destination){
+    arrival=target.site===undefined?undefined:{x:s.x,z:s.z,yaw:s.yaw,site:target.site}
+  }
+  let boundsClock=0
+  let assisted=true,travel=0,visited=false
+  function autopilot(value:boolean){
+    assisted=value
+    document.body.classList.toggle('guided',value)
+    document.body.classList.toggle('customStart',!!destination)
+    setCourse(value,destination)
+    el('auto').setAttribute('aria-pressed',String(value))
+    const restart=!value&&phase==='playing'
+    el('auto').title=value?'Take control (G)':restart?'Restart the guided route (G)':'Follow the route (G)'
+    el('auto').firstChild!.textContent=restart?'Restart route':'Autopilot'
+    el('auto').setAttribute('aria-label',restart?'Restart guided route':'Autopilot')
+  }
+  function toggleGuide(){
+    if(!assisted&&(phase==='playing'||destination||scout))reset(phase==='playing')
+    autopilot(!assisted)
+    toast(assisted?'Guided flight to Salesforce':'Free flight')
+  }
+  el('auto').onclick=toggleGuide
+  const engine=new Engine()
+  let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
+  let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
+  let look=0,elevate=0,pan=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
+  const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
+  const touch=controls.input
+  const held=new Set<string>()
+  let timer=0
+  function toast(msg:string){
+    el('toast').textContent=msg
+    el('toast').classList.toggle('visible',!!msg)
+    clearTimeout(timer)
+    timer=window.setTimeout(()=>el('toast').classList.remove('visible'),2000)
+  }
+  function release(){
+    held.clear()
+    drag=null
+    controls.release()
+  }
+  function change(next:Phase){
+    phase=next
+    autopilot(assisted)
+    document.body.dataset.state=phase
+    const dialog=next==='paused'||next==='crashed'
+    el('shade').hidden=!dialog
+    el('hud').inert=dialog
+    if(dialog){
+      release()
+      el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
+      el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
+      el('guideAgain').hidden=assisted
+      el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
+      el('resume').focus({preventScroll:true})
+    }
+    engine.update(s.speed,!scout&&phase==='playing')
+    el('faster').setAttribute('aria-label',scout?'Rise':'Faster, slide up for boost')
+    el('slower').setAttribute('aria-label',scout?'Descend':'Slower')
+    el('camera').setAttribute('aria-label',scout?'Return to plane':'Change camera')
+    lastHud=-1
+  }
+  function reset(start:boolean){
+    s=initial()
+    busFocus(undefined,time)
+    trainFocus(undefined,time)
+    scout=false;destination=undefined;document.body.classList.remove('scout')
+    boundsClock=0
+    travel=0
+    visited=false
+    release()
+    returning=false
+    look=elevate=0
+    snap=true
+    if(!start)mode=0
+    change(start?'playing':'ready')
+    toast('')
+  }
+  function pause(){
+    if(phase==='crashed'){reset(false);return}
+    if(phase==='paused'){change(previous);return}
+    previous=phase
+    change('paused')
+  }
+  function launch(){
+    if(phase==='crashed') reset(true)
+    else change('playing')
+  }
+  const obstacle=localHit(solids)
+  function blocked(point:typeof s){return !!(obstacle(point,scout)||collision(point,scout))}
+  function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
+  function toggleScout(){
+    s.runway=undefined
+    s.glide=undefined
+    if(scout){
+      scout=false
+      s.y=Math.max(130,s.y)
+      while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
+      s.speed=29;s.pitch=0
+      toast('Free flight')
+    }else{
+      const focus:Destination=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
+      Object.assign(s,streetView(focus,data),{y:focus.eye??1.75,speed:0,bank:0})
+      if(focus.train)trainFocus(focus.train,time)
+      scout=true
+      clearStreet(s,focus,blockedView)
+      rememberDoor(focus)
+      toast(touchUI()?'Street level · Drag above to look':'Street level · Drag to look · Q / E for height')
+    }
+    release()
+    look=elevate=0;mode=0;snap=true
+    document.body.classList.toggle('scout',scout)
+    autopilot(false)
+    change('playing')
+  }
+  function switchView(){
+    if(scout){toggleScout();return}
+    mode=(mode+1)%3
+    look=elevate=0
+    toast(['Chase camera','Cockpit camera','Wide camera'][mode])
+    snap=true
+  }
+  function audio(){
+    engine.toggle()
+    el('audio').setAttribute('aria-pressed',String(engine.enabled))
+    const title=engine.enabled?'Sound on':'Sound off'
+    el('audio').setAttribute('aria-label',title)
+    el('audio').title=title+' (M)'
+    engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
+    toast(title)
+  }
+  el('start').onclick=launch
+  el('camera').onclick=switchView
+  el('audio').onclick=audio
+  el('pause').onclick=pause
+  el('resume').onclick=launch
+  el('reset').onclick=()=>reset(false)
+  el('guideAgain').onclick=()=>{autopilot(true);reset(true)}
+  let beforeMap:Phase='ready'
+  const navigator=explorer(data,()=>s,()=>{
+    beforeMap=phase
+    release();engine.update(0,false)
+  },()=>{
+    last=performance.now();change(beforeMap)
+  },async launch=>{
+    await warm(launch.state)
+    busFocus(launch.destination.bus,time)
+    trainFocus(launch.destination.train,time)
+    s=launch.state;destination=launch.destination;scout=launch.scout
+    if(scout){clearStreet(s,destination,blockedView);rememberDoor(destination)}
+    else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
+    document.body.classList.toggle('scout',scout)
+    snap=true;returning=false;travel=0;boundsClock=0;visited=true
+    look=elevate=0;mode=s.y>=700?2:0
+    last=performance.now()
+    autopilot(false)
+    change(scout?'playing':'ready')
+    toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
+  })
+  const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey||navigator.dialog.open||history.dialog.open)return
+    const code=e.code
+    if(inputs.includes(code)||code==='Space')e.preventDefault()
+    if(e.repeat)return
+    if(code==='KeyF'){e.preventDefault();navigator.show();return}
+    if(code==='Escape'||code==='KeyP'){pause();return}
+    if(code==='KeyR'){reset(phase!=='ready');return}
+    if(code==='Space'){
+      if(phase==='playing')pause()
+      else launch()
+      return
+    }
+    if(phase==='paused'||phase==='crashed')return
+    if(code==='KeyV'){toggleScout();return}
+    if(scout&&code==='KeyH'){history.show();return}
+    if(code==='KeyG')toggleGuide()
+    if(code==='KeyM')audio()
+    if(code==='KeyC')switchView()
+    if(inputs.includes(code)){
+      if(phase==='ready')launch()
+      held.add(code)
+    }
+  })
+  window.addEventListener('keyup',e=>held.delete(e.code))
+  window.addEventListener('blur',()=>{release();if(phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()})
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()
+    if(document.hidden)engine.update(s.speed,false)
+    last=performance.now()
+  })
+  canvas.onpointerdown=e=>{
+    if(drag||phase==='paused'||phase==='crashed')return
+    s.glide=undefined
+    canvas.setPointerCapture(e.pointerId)
+    drag={x:e.clientX,y:e.clientY,id:e.pointerId}
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return
+    look=(drag.x-e.clientX)*5/Math.max(innerWidth,innerHeight*.7)
+    elevate=clamp((drag.y-e.clientY)*2/innerHeight,-0.91,0.4)
+  }
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return
+    if(scout){
+      s.yaw+=look;s.pitch=clamp(s.pitch+elevate,-1.54,1.41);look=elevate=0
+    }
+    drag=null
+  }
+  let redraw=true
+  window.addEventListener('resize',()=>{redraw=true;controls.release();drag=null})
+  window.addEventListener('pagehide',()=>{release();engine.update(s.speed,false)})
+  const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
+  function frame(now:number){
+    requestAnimationFrame(frame)
+    if(navigator.dialog.open||history.dialog.open){last=now;return}
+    if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
+    // A second window on the launch screen can otherwise compete for the
+    // same GPU throughout a flight. Finish warming, then rest until focus.
+    if(!redraw&&phase==='ready'&&!drag){
+      if(time>2&&!document.hasFocus()){last=now;return}
+      if(now-last<30)return
+    }
+    redraw=false
+    const dt=clamp((now-last)/1000,0,0.1)
+    last=now
+    if(phase==='ready'||phase==='playing')time+=dt
+    if(!drag){look=approach(look,0,6,dt);elevate=approach(elevate,0,6,dt)}
+    if(phase==='playing'){
+      const input={
+        turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touch.turn,-1,1),
+        lift:clamp(down('ArrowUp')-down('ArrowDown')+touch.lift,-1,1),
+        gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
+        boost:touch.boost||!!down('ShiftLeft','ShiftRight')
+      }
+      if(assisted&&(input.turn||input.lift)){
+        autopilot(false)
+        if(!touchUI())toast('Free flight')
+      }
+      boundsClock-=dt
+      if(boundsClock<=0){
+        const outside=cityDistance(data,s.x,s.z)
+        if(!scout&&outside>LIMIT&&!returning){returning=true;toast('Turning back toward Buenos Aires')}
+        if(outside<LIMIT-70&&returning){returning=false;toast('You have control')}
+        boundsClock=.45
+      }
+      if(scout){
+        const oldX=s.x,oldZ=s.z
+        const move=down('KeyW')-down('KeyS')+touch.lift
+        const turn=down('ArrowRight')-down('ArrowLeft')+touch.turn
+        explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
+        if(s.x!==oldX||s.z!==oldZ){
+          if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
+            s.x=oldX;s.z=oldZ;s.glide=undefined;s.speed=0
+          }
+        }
+      }else for(let left=dt;left>0;){
+        // Bound travel per collision check even at full boost.
+        const step=Math.min(left,1/90,.65/Math.max(s.speed,1))
+        left-=step
+        if(assisted)travel=guide(s,travel,step,input.gas,input.boost)
+        else{
+          const event=pilot(s,input,step,returning,data.elevation)
+          if(event==='overrun'||event==='hard'){change('crashed');break}
+          if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
+          if(event==='free')toast('Free flight')
+        }
+        if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
+          visited=true
+          toast('Salesforce · Juana Manso 999')
+        }
+        if(blocked(s)){change('crashed');break}
+      }
+      if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
+    }
+    if(lastHud<0||now-lastHud>=33){
+      instruments(s)
+      if(arrival&&(!scout||Math.hypot(s.x-arrival.x,s.z-arrival.z)>1.4||Math.cos(s.yaw-arrival.yaw)<.993))
+        arrival=undefined
+      history.track(scout&&s.y<24?visibleFront(s,arrival?.site):undefined)
+      engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
+      lastHud=now
+    }
+    const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
+    orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
+    // Glance left at the clock tower as the pilot banks into Diagonal Norte.
+    // A short glance keeps the avenue ahead in view on tall screens.
+    const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
+    const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
+    pan=snap||mode!==0?0:approach(pan,corner,9,dt)
+    const sounds=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
+    if(phase==='playing'){
+      if(sounds.horn)engine.honk(sounds.horn)
+      if(sounds.impact)engine.impact(sounds.impact.strength,Math.hypot(s.x-sounds.impact.x,s.z-sounds.impact.z))
+    }
+    snap=false
+  }
+  if(entry)await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')
+  frame(last)
+  el('load').remove()
+}
+run().catch(err=>{
+  console.error(err)
+  el('load').textContent=String(err).includes('WebGL')?
+    'Could not start the flight. Check that WebGL 2 is enabled and reload.':
+    'The city data could not load. Reload the page or open the complete Fly-BA.html file.'
+})
+

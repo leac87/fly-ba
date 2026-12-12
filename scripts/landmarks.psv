@@ -1,0 +1,201 @@
+code|osm|name
+A01|w185738988|Casa Rosada
+A02|r2468981|Congreso de la Nación
+A03|w23633911|Teatro Colón
+A04|w265344159|Catedral Metropolitana
+A05|n767690911|Cabildo de Buenos Aires
+A06|w1386044833|Palacio Barolo
+A07|w102440659|Edificio Kavanagh
+A08|w17444532|Palacio Libertad
+A09|r1376292|Palacio de Aguas Corrientes
+A10|r9327492|Palacio Paz
+A11|r20146398|Palacio San Martín
+A12|r6537593|Palacio de Justicia
+A13|w23633886|Legislatura Porteña
+A14|w288804117|Casa de la Cultura
+A15|w23633890|Edificio del Ministerio de Obras Públicas
+A16|w262327258|Edificio Alas
+A17|r3229679|Colegio Nacional de Buenos Aires
+A18|n341120136|El Ateneo Grand Splendid
+A19|n340141702|Café Tortoni
+A20|w28263519|Galerías Pacífico
+A21|w708071953|Confitería El Molino
+A22|w476390086|Teatro Gran Rex
+A23|n669126570|Teatro Nacional Cervantes
+A24|n1678485810|Teatro San Martín
+A25|n4455272994|Teatro Avenida
+A26|w18514760|Biblioteca Nacional Mariano Moreno
+A27|r18164209|Facultad de Derecho
+A28|w18613538|Facultad de Ingeniería · Las Heras
+A29|w23651686|Instituto Félix F. Bernasconi
+A30|r1636222|Facultad de Medicina
+A31|w54041468|Museo Nacional de Bellas Artes
+A32|w619353732|Museo Nacional de Arte Decorativo
+A33|w23621021|MALBA
+A34|w53638821|Colección de Arte Amalia Lacroze de Fortabat
+A35|w183679077|Usina del Arte
+A36|w122969767|Museo Histórico Nacional
+A37|w239518532|Museo de Arte Moderno
+A38|w151077351|Fundación Proa
+A39|w34609151|Hotel de Inmigrantes
+A40|w158893271|Mercado de San Telmo
+A41|w303890025|Abasto Shopping
+A42|r3228119|Manzana de las Luces
+A43|w149549652|Basílica del Santísimo Sacramento
+A44|w176335924|Basílica Nuestra Señora del Pilar
+A45|w239347480|San Ignacio de Loyola
+A46|r2354152|Basílica de San Francisco
+A47|w55595034|Centro Cultural Islámico Rey Fahd
+A48|n2262235866|Palacio Duhau
+A49|n454517417|Alvear Palace Hotel
+A50|w187131431|Ex Banco de Londres
+B01|w185230283|Torre YPF
+B02|w23859285|Torre IBM
+B03|w53857432|Torre Prourban
+B04|w53947024|Torre BankBoston
+B05|w492673244|Torre BBVA
+B06|w611221580|Torre Banco Macro
+B07|w325930016|Torre Galicia Central
+B08|w53648173|Edificio Telecom
+B09|w441529543|Salesforce · Juana Manso 999
+B10|w202358169|Torre Bouchard
+B11|w202358168|Torre Bouchard Plaza
+B12|w262166985|Edificio República
+B13|w53949507|Edificio Carlos Pellegrini
+B14|w53949511|Torre Conurban
+B15|w53949505|Torre Catalinas Norte
+B16|w123416487|Madero Office
+B17|w54117823|Torre Fortabat
+B18|w53938528|Torre IRSA
+B19|w53949709|Laminar Plaza
+B20|w53949718|Torre Catalinas Plaza
+B21|w53950024|Torre Alem Plaza
+B22|w23859284|Torre Madero
+B23|w53950869|Bouchard 710
+B24|w265165227|Torre Mirafiori
+B25|w150884965|Edificio Chacofi
+B26|w1327049323|Edificio Chacofi II
+B27|w195959420|Edificio Comega
+B28|w476182422|Edificio SAFICO
+B29|w196224490|Telefónica de Argentina
+B30|w205190413|Edificio Intecons
+B31|w252281267|Intercontinental Plaza
+B32|w288586704|Edificio Pampa Energía
+B33|w288586705|Torre La Buenos Aires
+B34|w438197078|Panamericana Plaza
+B35|w473091091|Belgrano Office
+B36|w1328390507|Torre Odeón
+B37|w1392898480|Bolsa de Comercio · Anexo
+B38|r13419047|World Trade Center I
+B39|w265344160|Banco Santander
+B40|w670374316|Bellini Esmeralda
+B41|w474375282|Buenos Aires Marriott
+B42|w149548230|Sheraton Buenos Aires
+B43|w476182407|Hotel Las Naciones
+B44|w415906190|Alvear Icon Hotel
+B45|w53638705|Hilton Buenos Aires
+B46|w53648657|Brisas Office Building
+B47|w1441894576|Santander Tecnología
+B48|w271347805|Mercedes-Benz Argentina
+B49|w53638707|Porteño Plaza I
+B50|w53648491|Porteño Plaza III
+S01|r1646999|Estadio Monumental
+S02|w248598885|La Bombonera
+S03|w23243149|Estadio José Amalfitani
+S04|r4164015|Estadio Pedro Bidegain
+S05|r17351933|Estadio Tomás Adolfo Ducó
+S06|r4161394|Estadio Diego Armando Maradona
+S07|w205381819|Estadio Arquitecto Ricardo Etcheverri
+S08|r4422344|Estadio Don León Kolbowski
+S09|r4564154|Estadio Nueva Chicago
+S10|w1180128986|Estadio Islas Malvinas
+S11|w817982687|Estadio Juan Pasquale
+S12|w213959212|Estadio Claudio Chiqui Tapia
+S13|w1413408304|Estadio Nueva España
+S14|w122590838|Estadio Alfredo Ramos
+S15|w797229949|Estadio Roberto Larrosa
+S16|w164764290|Estadio Saturnino Moure
+S17|w114003428|Estadio Guillermo Laza
+S18|w309064317|Estadio Enrique Sexto
+S19|w52527760|Court Central Guillermo Vilas
+S20|w114007015|Estadio Mary Terán de Weiss
+S21|w30755463|Luna Park
+S22|w702175944|Movistar Arena
+S23|w119958258|Estadio Obras Sanitarias
+S24|w184846381|Campo Argentino de Polo
+S25|w18772836|Hipódromo de Palermo
+S26|w19224331|Autódromo Oscar y Juan Gálvez
+S27|w1488589570|CeNARD
+S28|w120102416|Club Hípico Argentino
+S29|r7477107|Gimnasia y Esgrima de Buenos Aires
+S30|w293246917|Club Ciudad de Buenos Aires
+S31|w18546087|Club de Amigos
+S32|w39450465|Club Harrods Gath y Chaves
+S33|w294261998|Parque Presidente Sarmiento
+S34|w28320394|Ex Velódromo de Buenos Aires
+S35|w956495173|Polideportivo Roberto Pando
+S36|w1273963184|Microestadio Lionel Messi
+S37|w233469728|Polideportivo Vélez Sarsfield
+S38|w326624723|Gimnasia y Esgrima de Villa del Parque
+S39|w837212941|Club Arquitectura
+S40|w205346898|Campo Club Italiano
+S41|w136792935|Polideportivo Martín Fierro
+S42|w369948136|Polideportivo Colegiales
+S43|w1423326314|Polideportivo Benito Quinquela Martín
+S44|r1504160|Complejo Polideportivo Las Malvinas
+S45|r3143421|Polideportivo Santojanni
+S46|r12765684|Polideportivo Juan Bautista Alberdi
+S47|w192796955|Polideportivo Costa Rica
+S48|w53160522|Polideportivo Pereyra
+S49|r3670041|Campo deportivo Ciudad Universitaria
+S50|r12589067|Polideportivo Avellaneda
+L01|w1332861812|Obelisco
+L02|w176336341|Floralis Genérica
+L03|w1224777740|Planetario Galileo Galilei
+L04|w52563680|Torre Monumental
+L05|@|Puente de la Mujer
+L06|@|Puente Transbordador Nicolás Avellaneda
+L07|w144844726|Caminito
+L08|r17076039|Plaza de Mayo
+L09|w720034699|Pirámide de Mayo
+L10|r17076041|Monumento a Manuel Belgrano
+L11|w711146386|Monumento de los Españoles
+L12|w185737974|Monumento a los Dos Congresos
+L13|w176333996|Fuente de las Nereidas
+L14|n667772497|Monumento al General San Martín
+L15|w679619857|Monumento a Carlos María de Alvear
+L16|w183842128|Cementerio de la Recoleta
+L17|w9936900|Cementerio de la Chacarita
+L18|w124121413|Jardín Japonés
+L19|w9937501|Jardín Botánico Carlos Thays
+L20|w466823688|El Rosedal de Palermo
+L21|r13880533|Ecoparque
+L22|w9939231|Parque Centenario
+L23|w17441757|Parque Lezama
+L24|w446000100|Parque Rivadavia
+L25|w333286476|Parque Saavedra
+L26|w18795068|Parque Chacabuco
+L27|r12589066|Parque Avellaneda
+L28|r533095|Parque Patricios
+L29|r3670045|Parque de la Memoria
+L30|w20852729|Parque de los Niños
+L31|r9408356|Parque Las Heras
+L32|r533604|Parque Los Andes
+L33|w260534010|Parque de la Ciudad
+L34|w159783726|Torre Espacial
+L35|w53183874|Espacio Memoria y Derechos Humanos
+L36|w11666492|Plaza Italia
+L37|r531073|Plaza San Martín
+L38|w23620740|Plaza Francia
+L39|w10241456|Barrancas de Belgrano
+L40|w684506479|Plaza Arenales
+L41|w31364659|Plaza Dorrego
+L42|w19217173|Plaza Almagro
+L43|w129870639|Plaza Pueyrredón de Flores
+L44|w1054302986|Plaza Houssay
+L45|w17491701|Plaza Miserere
+L46|w17493172|Plaza del Congreso
+L47|r454905|Plaza Lavalle
+L48|r6791007|Plaza Inmigrantes de Armenia
+L49|w28737396|Plaza Libertad
+L50|w10596785|Plaza República Oriental del Uruguay

@@ -1,0 +1,336 @@
+import * as T from 'three'
+import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
+import {FlightView} from './flight-view'
+import {heritage} from './heritage'
+import {belgrano} from './belgrano'
+import {surveyMeshes,type Relief} from './scans'
+import {landmarksAndScreens} from './city'
+import {escalators} from './subte-scene'
+import {stairCuts} from './subte'
+import {railways} from './railways'
+import {colectivos} from './colectivos'
+import {calesitas} from './calesitas'
+import {fountains} from './spray'
+import {airport} from './airport'
+import {topography} from './topography'
+import {terrain} from './ground'
+import {structures} from './structures'
+import {stadiums} from './arena'
+import {venues,prepareVenues} from './venues'
+import {sectors} from './sectors'
+import {blockReader} from './blocks'
+import {type Atlas,type Skyline} from './atlas'
+import {plaza} from './plaza'
+import {motorwayTraffic} from './motor-traffic'
+import {LandingTraffic} from './landing-traffic'
+import {trafficEffects} from './traffic-effects'
+import {vehicleModel,streets,traffic} from './streets'
+import {Batch,random} from './shapes'
+import {airplane} from './plane'
+import {OFFICE,approach,initial,type State,type Solid} from './flight'
+
+// Keep the original metres per shadow texel over the nearby blocks.
+const flightShadow={left:-710,right:710,top:530,bottom:-530}
+const districtShadow=mobileGraphics?{left:-830,right:830,top:640,bottom:-640}:{left:-1400,right:1400,top:1070,bottom:-1070}
+const streetShadow={left:-111,right:111,top:111,bottom:-111}
+const flightShadowSize=mobileGraphics?1024:2048
+function atmosphere(scene:T.Scene){
+  const sky=new T.Group()
+  const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
+    side:T.BackSide,depthWrite:false,
+    vertexShader:`varying vec3 pos;
+    void main(){ pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:`varying vec3 pos;
+    void main(){
+      vec3 v=normalize(pos);
+      float y=clamp(v.y,0.,1.);
+      vec3 horizon=vec3(0.60,0.742,0.838);
+      horizon+=vec3(.24,.16,.075)*smoothstep(.0,.049,y);
+      vec3 c=mix(horizon,vec3(.066,.481,.93),1.-exp(-y*9.));
+      c=mix(c,vec3(.022,.225,.66),smoothstep(.035,.57,y));
+      float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,-.47))));
+      c+=vec3(.6,.425,.23)*pow(glow,10.)+vec3(.9)*smoothstep(.998,.999,glow);
+      gl_FragColor=vec4(c,1.);
+      #include <colorspace_fragment>
+    }`
+  }))
+  // Let foreground depth reject hidden sky and pavement fragments.
+  dome.renderOrder=12
+  sky.add(dome)
+  const rng=random(99),cloud=new Batch(),clouds=new T.Group()
+  const puff=new T.IcosahedronGeometry(1,1)
+  const cloudMat=new T.ShaderMaterial({
+    vertexShader:`varying float exposure;
+      void main(){
+        exposure=.64+dot(normal,vec3(-.21,.25,.09))+instanceMatrix[3].y*.0002;
+        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+      }`,
+    fragmentShader:`varying float exposure;
+      void main(){
+        vec3 col=mix(vec3(.57,.73,.89),vec3(1.,.992,.957),smoothstep(.33,.86,exposure));
+        gl_FragColor=vec4(col,1.);
+        #include <colorspace_fragment>
+      }`
+  })
+  const nearClouds=[[Math.PI-.29,.157,79],[Math.PI+.245,.103,52],[Math.PI+.48,.218,89],[Math.PI-.025,.068,27],[Math.PI-.64,.211,109]]
+  for(let i=-nearClouds.length;i<63;i++){
+    const d=1420+rng()*790
+    const [a,level,size]=i<0?nearClouds[-i-1]:[i*2.4,i%3?.055+rng()*.284:.45+rng()*.38,25+rng()*68]
+    const h=d*level
+    if(i>=0&&Math.abs(Math.sin(a))<.7&&Math.cos(a)<0&&h/d<.43)continue
+    const cx=Math.sin(a)*d, cz=-Math.cos(a)*d
+    for(let j=-4;j<=4;j++){
+      const offset=j*size*0.48
+      const r=size*(1-Math.abs(j)*0.164)*(0.55+rng()*0.6)
+      cloud.add(puff,cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
+        r*1.26,r*0.87,r,'#ffffff',-a,0,0,cloudMat)
+    }
+    cloud.add(puff,cx,h-size*0.13,cz,2.43*size,size*0.138,size,'#ffffff',-a,0,0,cloudMat)
+  }
+  cloud.mount(clouds,false,false,mobileGraphics?1300:0,1)
+  sky.add(clouds)
+  scene.add(sky)
+  scene.fog=new T.FogExp2('#c5dcec',0.00118)
+  scene.add(new T.HemisphereLight('#e0efff','#f5e6ed',1.67))
+  const sun=new T.DirectionalLight('#fff2dc',3.11)
+  sun.position.set(800-1060,1600,305-953)
+  sun.target.position.set(800,0,305)
+  scene.add(sun.target)
+  sun.castShadow=true
+  sun.shadow.mapSize.set(flightShadowSize,flightShadowSize)
+  Object.assign(sun.shadow.camera,{near:10,far:4040,...flightShadow})
+  sun.shadow.bias=-0.000046
+  sun.shadow.normalBias=0.13
+  sun.shadow.camera.updateProjectionMatrix()
+  scene.add(sun)
+  return {sky,sun,clouds}
+}
+
+export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Relief[]){
+  const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  // Reuse the shadow map until the surrounding sectors change.
+  renderer.shadowMap.autoUpdate=false
+  renderer.shadowMap.needsUpdate=true
+  const camera=new T.PerspectiveCamera(54,1,0.54,28000)
+  const scene=new T.Scene(),city=new T.Group()
+  const {sky,sun,clouds}=atmosphere(scene)
+  const elevation=data.elevation
+  const setTerrain=elevation&&topography(elevation)
+  const height=(x:number,z:number)=>elevation?.height(x,z)??0
+  const fog=scene.fog as T.FogExp2
+  prepareVenues(data)
+  const solids:Solid[]=[]
+  const batch=new Batch()
+  batch.cuts=stairCuts(data)
+  const readBlock=blockReader(data)
+  const roads=terrain(city,data)
+  const pavement=city.children.filter(child=>child.userData.pavement) as T.Mesh[]
+  const airfield=airport(city,solids)
+  const water=fountains(city)
+  const carousels=calesitas(city,solids)
+  const bus=colectivos(city,data.buses!)
+  const animateCity=landmarksAndScreens(city,batch,solids,data)
+  venues(city,batch,data,solids)
+  const sport=stadiums(city,solids)
+  const buildings=structures(city,solids,batch.cuts,data.areas,data.elevation)
+  heritage(city,batch,solids)
+  belgrano(city,solids,batch)
+  const survey=surveyMeshes(city,reliefs,renderer)
+  streets(city,batch)
+  const flags=plaza(city,batch), vehicles=traffic(city,roads)
+  const flow=motorwayTraffic(city,data,vehicleModel)
+  const drivers=new LandingTraffic()
+  const signals=trafficEffects(city,drivers)
+  const motion=escalators(city,data)
+  const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
+  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air)
+  batch.mount(city,true,true,288,1500)
+  const plane=airplane()
+  city.add(plane.shadow)
+  scene.add(city,plane.pivot)
+  scene.matrixAutoUpdate=city.matrixAutoUpdate=false
+  setTerrain?.(city)
+
+  const quality=new FlightResolution()
+  let native=1,scale=1
+  // A live drawing-buffer resize can stall until all GPU work finishes.
+  // Keep it allocated and stretch only the bottom-left viewport instead.
+  function setViewport(){
+    const w=Math.floor(innerWidth*native*scale),h=Math.floor(innerHeight*native*scale)
+    renderer.setViewport(0,0,w/native,h/native)
+    renderer.setScissor(0,0,w/native,h/native)
+    renderer.setScissorTest(scale!==1)
+    canvas.style.transformOrigin='bottom left'
+    canvas.style.transform=scale===1?'':`scale(${canvas.width/w},${canvas.height/h})`
+  }
+  function resize(){
+    native=pixelRatio(innerWidth,innerHeight,window.devicePixelRatio)
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,native)
+    setViewport()
+    camera.aspect=innerWidth/innerHeight
+    camera.fov=camera.aspect<1?63:54
+    camera.updateProjectionMatrix()
+  }
+  resize()
+  window.addEventListener('resize',resize)
+  // Compile the other bearings and the cockpit while the first survey
+  // tiles load. Otherwise a turn can block on a new shader mid-flight.
+  const programs=renderer.compileAsync(scene,camera).then(()=>{
+    // Three defers uniform lookups and shader diagnostics until the first
+    // draw. Resolve these while loading so turns don't force a GPU sync.
+    for(const program of renderer.info.programs??[])program.getUniforms()
+  })
+  async function warm(s:State){
+    await Promise.all([programs,survey.ready,stream.warm(s)])
+  }
+  const chaseView=new FlightView(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  let yaw=initial().yaw,pitch=0,roll=0,rooftop=0
+  const displacement=new T.Vector3()
+  const marker=new T.Vector3()
+  const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
+  // Fleet meshes move every frame and have no automatic frustum culling.
+  // Test each pose before writing the shared instance buffers.
+  function inView(x:number,y:number,z:number,r:number){
+    bound.center.set(x,height(x,z)+y,z)
+    bound.radius=r
+    return view.intersectsSphere(bound)
+  }
+  const target=document.getElementById('target')!
+  let shadowClock=0,refresh=true,closeUp=false,highSun=false,firstDraw=true
+  function primeViews(s:State){
+    // Shader compilation alone does not upload unseen geometry or textures.
+    // Draw the other bearings once, behind the loading screen, into a small
+    // viewport on the same framebuffer so the driver uses the same programs.
+    const scan=new T.PerspectiveCamera(83,1.6,camera.near,camera.far)
+    scan.position.copy(camera.position)
+    scan.position.y+=52
+    renderer.setViewport(0,0,48,30)
+    renderer.setScissor(0,0,48,30)
+    renderer.setScissorTest(true)
+    for(let i=0;i<4;i++){
+      scan.rotation.set(-.42,-s.yaw-i*Math.PI/2,0,'YXZ')
+      renderer.render(scene,scan)
+    }
+    setViewport()
+  }
+  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
+    const resolution=quality.sample(performance.now(),mobileGraphics?s.time>0:!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
+    if(resolution!==scale){scale=resolution;setViewport()}
+    const h=height(s.x,s.z)
+    if(stream.update(s))refresh=true
+    if(sport(s))refresh=true
+    if(carousels(time,s))refresh=true
+    if(buildings(s,snap))refresh=true
+    const detail=scout&&s.y<54
+    const high=s.y>(highSun?285:335)
+    if(closeUp!==detail||highSun!==high){
+      highSun=high
+      closeUp=detail
+      const resolution=flightShadowSize*(detail?2:1)
+      if(sun.shadow.mapSize.x!==resolution){
+        sun.shadow.map?.dispose()
+        sun.shadow.map=null
+        sun.shadow.mapSize.set(resolution,resolution)
+      }
+      Object.assign(sun.shadow.camera,detail?streetShadow:high?districtShadow:flightShadow)
+      sun.shadow.normalBias=detail?.025:high?.28:.13
+      sun.shadow.bias=high?-.000092:-.000046
+      sun.shadow.camera.updateProjectionMatrix()
+      snap=true
+    }
+    // Preserve the old boost cadence (155 m at 165 m/s) as speed rises.
+    const shadowStep=detail?40:Math.max(155,s.speed*.94)
+    if(snap||Math.hypot(s.x-sun.target.position.x,s.z-sun.target.position.z)>shadowStep||refresh&&time-shadowClock>(detail?1.15:2.5)){
+      sun.position.set(s.x-1060,1600+h,s.z-953)
+      sun.target.position.set(s.x,h,s.z)
+      renderer.shadowMap.needsUpdate=true
+      refresh=false;shadowClock=time
+    }
+    fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
+    animateCity(time)
+    airfield(time,s,scout)
+    water(time,s)
+    flags(time)
+    railwayTraffic(time,s)
+    motion(time,s)
+    const touch=document.documentElement.classList.contains('touch')
+    const narrow=touch?1-T.MathUtils.smoothstep(camera.aspect,.45,1):0
+    chaseView.update(s,dt,snap,reduced.matches,touch)
+    const response=chaseView.speed
+    yaw=snap?s.yaw:approach(yaw,s.yaw,7.4+response*7+narrow*4,dt)
+    pitch=snap?s.pitch:approach(pitch,s.pitch,6.3+response*6,dt)
+    roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
+    const portrait=camera.aspect<1
+    const cockpit=mode===1
+    const near=scout?scoutNear(s.y):cockpit?.24:s.y<13?.35:s.y>650?4:1.2
+    const fov=chaseView.fov(portrait,mode,scout,narrow)
+    if(camera.near!==near||Math.abs(camera.fov-fov)>.002){
+      camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()
+    }
+    plane.display(time,s,cockpit)
+    plane.pivot.position.y+=h
+    plane.pivot.visible=!scout
+    if(scout)plane.shadow.visible=false
+    if(scout){
+      camera.position.set(s.x,s.y+h,s.z)
+      camera.rotation.set(T.MathUtils.clamp(s.pitch+elevate,-1.555,1.43),-s.yaw-look,0,'YXZ')
+    }else if(cockpit){
+      camera.position.set(0,1.09,-0.12).applyQuaternion(plane.pivot.quaternion).add(plane.pivot.position)
+      camera.quaternion.copy(plane.pivot.quaternion)
+      camera.rotateY(-look)
+      camera.rotateX(-0.084+elevate)
+    }else{
+      const distance=mode===0?20:36
+      const chase=distance*Math.max(1,(.9-.10*narrow)/camera.aspect)
+      const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
+      // A long portrait boom needs to shorten only when it lines up with
+      // the monument. Otherwise the plane's wings would fill the screen.
+      const clearance=Math.abs(s.x*Math.cos(angle)+s.z*Math.sin(angle))
+      const extra=touch?chase*T.MathUtils.smoothstep(clearance,6,24):0
+      const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6+extra)):chase
+      const aerial=T.MathUtils.smoothstep(s.y,160,1350)
+      const tiltDown=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
+      rooftop=snap||!touch?tiltDown:approach(rooftop,tiltDown,5,dt)
+      const short=touch?1-T.MathUtils.smoothstep(innerHeight,300,500):0
+      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05+short*.07:0)
+      camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
+      displacement.set(0,follow*(touch?.112-short*.085:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
+      camera.position.copy(plane.pivot.position).add(displacement)
+      // Separate the sight line from the chase boom. Manual glances
+      // and the guided tour retain their authored framing.
+      if(!track)camera.rotateY(-chaseView.lead*Math.max(0,1-2*Math.abs(look)))
+      camera.position.y=Math.max(2.2+height(camera.position.x,camera.position.z),camera.position.y)
+    }
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    const landing=drivers.begin(s,time,scout)
+    vehicles(time,s,bus.update(time,s,inView,scout,landing),inView,scout,landing)
+    flow(time,s,inView,scout,landing)
+    signals(time,reduced.matches)
+    sky.position.set(camera.position.x,0,camera.position.z)
+    clouds.visible=s.y<490
+    // Beyond this distance exponential fog transmits under 0.04% of
+    // the surface. Keep the continuous backing sheet out to the horizon.
+    const fogLimit=2.8/fog.density
+    for(const mesh of pavement){
+      const sphere=mesh.geometry.boundingSphere!
+      const visible=fogLimit+sphere.radius+27
+      mesh.visible=camera.position.distanceToSquared(sphere.center)<visible*visible
+    }
+    survey(camera,height(camera.position.x,camera.position.z))
+    if(firstDraw){firstDraw=false;primeViews(s)}
+    renderer.render(scene,camera)
+    marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
+    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
+    if(!target.hidden){
+      target.style.left=(marker.x+1)*50+'%'
+      target.style.top=(1-marker.y)*50+'%'
+    }
+    const impact=drivers.impacts.at(-1)
+    return {horn:drivers.horn(),impact:impact?.time===time?impact:undefined}
+  }
+  return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
+}
+
