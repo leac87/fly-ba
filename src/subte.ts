@@ -32,8 +32,8 @@ export function access(row:Civic){
   if(!record)return
   const [key,number,flags,to,face,way,address,defaultX,defaultZ]=record
   const id='U'+String(key).padStart(3,'0')
-  // These inferred openings otherwise face the Cabildo, a shelter or a lift.
-  const side=key===30||key===144||key===156?-face:face
+  // Keep inferred approaches away from walls and sidewalk furniture.
+  const side=key===30||key===144||key===156||key===219?-face:face
   const lift=kind===1,mechanical=!!(flags&2)&&!lift,mixed=mechanical&&!!(flags&1)
   const a=theta*.001,angle=a+(side<0?Math.PI:0)
   const [du,dv]=fit[key]??[0,0],dx=Math.cos(a),dz=-Math.sin(a)
@@ -93,7 +93,7 @@ export function subteClearance(data:Atlas){
   return views.get(data)!
 }
 // Custom pavement, pedestrian islands and plaza plots also need the holes,
- // independently of the road network's motorway cuts.
+// independently of the road network's motorway cuts.
 const subway=new WeakMap<Atlas,Excavation>()
 export function stairCuts(data:Atlas){
   if(!subway.has(data)){

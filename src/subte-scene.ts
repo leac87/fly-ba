@@ -109,10 +109,17 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
     for(const h of [.421,1.334,3.71])box(-3.12,h,v,.22,.091,.236,steel)
   }
   // Tactile approach paving and stair nosings.
-  box(-3.543,.087,0,.783,.321,1.977,'#a79984')
-  box(-3.565,.252,0,.39,.038,1.657,'#d7ae58')
+  const green=p.key===27||p.key===189||p.key===190||p.key===2||p.key===153
+  const pad=green?.103:0
+  if(green){
+    box(-4.23,.183,0,2.103,.313,2.343,'#c4b397')
+    for(const v of [-1,1])box(-4.23,.345,v*1.12,2.12,.033,.092,'#ddd1bb')
+    for(const u of [-4.96,-4.52,-4.08])box(u,.342,0,.014,.008,2.172,'#948978')
+  }
+  box(-3.543,.087+pad,0,.783,.321,1.977,'#a79984')
+  box(-3.565,.252+pad,0,.39,.038,1.657,'#d7ae58')
   for(const u of [-3.693,-3.564,-3.436])for(let j=-7;j<=7;j++)
-    box(u,.278,j*.102,.046,.015,.046,'#edd28d')
+    box(u,.278+pad,j*.102,.046,.015,.046,'#edd28d')
   for(let j=-4;j<=4;j++)box(3.126,.872,j*.206,.037,.81,.035,dark)
   box(3.126,1.278,0,.076,.08,1.906,dark)
   for(const y of [3.13,3.569])box(-3.12,y,0,.112,.069,1.865,dark)
