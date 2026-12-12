@@ -28,7 +28,8 @@ export function floors(h:number,p?:Elevation){
   const pitch=p?.kind===use.listed?3.89:p?.kind===use.industry?4.92:p?.kind===use.apartments?2.91:3.22
   return Math.max(1,Math.round(h/pitch))
 }
-export function finish(style:number,role:number,kind:number,h:number,seed:number){
+export function finish(style:number,role:number,kind:number,h:number){
+  const seed=style*17+style%3
   if(role===edge.boundary)return seed%5===0?17:16
   if(kind===use.listed)return seed%2===0?18:19
   if(kind===use.industry)return 22
