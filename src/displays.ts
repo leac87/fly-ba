@@ -9,6 +9,7 @@ import * as T from 'three'
 import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
+import {prints,drawPrint,type Print} from './counter-art'
 
 export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room
 const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
@@ -349,6 +350,25 @@ function displays(){
       c.restore()
     }
   })
+  return glassMaterial(tex)
+}
+let printMaterial:T.MeshLambertMaterial|undefined
+let fixedPrintMaterial:T.MeshLambertMaterial|undefined
+const across=5,down=Math.ceil(prints.length/across)
+function counterWindows(){
+  const width=256
+  const map=paint(width*across,width*down,c=>{
+    for(const [i,kind] of prints.entries()){
+      c.save()
+      c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      drawPrint(c,kind,random(829+i*1977))
+      c.restore()
+    }
+  })
+  return glassMaterial(map)
+}
+function glassMaterial(tex:T.Texture){
   const m=new T.MeshLambertMaterial({map:tex})
   m.onBeforeCompile=shader=>{
     shader.vertexShader='attribute float pane; varying float glazing; varying vec3 look;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
@@ -374,6 +394,7 @@ function displays(){
 // One mesh per sector, shared material. Add depth with door frames, railings,
 // cornices and awnings in front of these illustrated window and masonry panels.
 export class Displays{
+  private posters?:Displays
   foundation?:number
   ground?:import('./terrain').GroundLevel
   pos:number[]=[]
@@ -384,16 +405,27 @@ export class Displays{
     if(w<=.08||h<=.08)return
     const i=types.indexOf(kind)+(alt?types.length:0)
     const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
+    const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
+    this.plane(x,y,z,a,w,h,u,v,.984/cols,.984/rows,glass)
+  }
+  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print){
+    if(w<=.08||h<=.08)return
+    const posters=this.posters??=new Displays(),i=prints.indexOf(kind)
+    posters.ground=this.ground
+    posters.foundation=this.foundation
+    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,1)
+  }
+  private plane(x:number,y:number,z:number,a:number,w:number,h:number,u:number,v:number,du:number,dv:number,glass:number){
     const base=this.pos.length/3
     y+=this.foundation??this.ground?.height(x,z)??0
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
-    const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.pane.push(glass,glass,glass,glass)
-    this.uv.push(u,v-.984/rows,u+.984/cols,v-.984/rows,u+.984/cols,v,u,v)
+    this.uv.push(u,v-dv,u+du,v-dv,u+du,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
-  mount(group:T.Group){
+  mount(group:T.Group,posters=false){
+    this.posters?.mount(group,true)
     if(!this.indices.length)return
     const g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(this.pos,3))
@@ -401,7 +433,9 @@ export class Displays{
     g.setAttribute('pane',new T.Float32BufferAttribute(this.pane,1))
     g.setIndex(this.indices)
     g.computeVertexNormals()
-    const m=new T.Mesh(g,this.ground?(fixedMaterial??=displays()):(material??=displays()))
+    const mat=posters?(this.ground?(fixedPrintMaterial??=counterWindows()):(printMaterial??=counterWindows())):
+      this.ground?(fixedMaterial??=displays()):(material??=displays())
+    const m=new T.Mesh(g,mat)
     m.userData.founded=!!this.ground
     m.userData.unique=m.receiveShadow=true
     group.add(m)
