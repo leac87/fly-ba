@@ -50,6 +50,7 @@ def audit():
             for p in platforms:
                 u,w,_=np.asarray(p['path']).reshape(-1,3).T
                 decks.append((float(np.ptp(lookup(field,u*.1,w*.1))),name))
+    assert len(decks)==102 and max(decks)[0]<.01
     print(len(decks),'platforms, height range per centreline',np.percentile([v for v,_ in decks],[50,95,100]).round(3),max(decks))
     print('Reference heights',[(name,float(lookup(field,np.array([x]),np.array([z]))[0])) for name,x,z in [
         ('Obelisco',0,0),('Plaza de Mayo',833,561),('Salesforce',1641,644),('Zabala',-5481,-4652)]])
