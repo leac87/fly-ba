@@ -164,12 +164,14 @@ export function streets(group:T.Group,b:Batch){
     let x=(side>0?65.5:-68)+rng()*1.9-.95
     const z=i<82?(rng()-.5)*382:i%2?-19-rng()*36:8+rng()*18
     if(z>-15&&z<7)continue
-    if(b.cuts?.overlaps(x,z,.57,1.36))x=66.63+(x-65.5)*.16
-    const size=.81+rng()*.24
-    for(const leg of [-1,1])b.box(x+leg*.114,.54*size,z+leg*.045,.164,.81*size,.21,'#343945')
-    b.box(x,1.26*size,z,.5,.7*size,.36,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae','#efebde','#903e3a']))
-    b.oval(x,1.78*size,z,.18,.21,.19,pick(['#a67152','#d29a70','#bc7953']))
-    b.oval(x,1.9*size,z,.19,.114,.19,pick(['#46312b','#242328','#85604c']))
+    const size=.862+rng()*.195
+    const coat=pick(['#c8b49c','#293747','#d58447','#508b96','#efebde','#903e3a','#6a7b6c','#506374'])
+    const skin=pick(['#a67152','#d29a70','#bc7953','#edc098']),hair=pick(['#46312b','#242328','#85604c','#ad9480'])
+    if(b.cuts?.overlaps(x,z,.52,1.85))x=side>0?66.66+(x-65.5)*.15:-68.32
+    if(b.cuts?.overlaps(x,z,.35,1.55)||!space(x,z,1.02))continue
+    const waiting=Math.abs(z)<24&&i%4===0
+    const a=(waiting?-side*pi*.5:i%2?pi:0)+.341*Math.sin(i*44.3)
+    pedestrian(b,x,z,side>0&&Math.abs(z)<49?.27:.225,a,size,67+i,coat,skin,hair,!waiting)
   }
 }
 
