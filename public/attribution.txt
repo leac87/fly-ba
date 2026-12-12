@@ -35,6 +35,9 @@ https://data.buenosaires.gob.ar/dataset/bocas-subte
 https://data.buenosaires.gob.ar/dataset/colectivos-paradas
 https://data.buenosaires.gob.ar/dataset/metrobus
 https://data.buenosaires.gob.ar/dataset/mobiliario-urbano
+The kiosk shapes draw on the city's design manual and 2016 public space report. Positions are fitted to the simulated pavement. The magazine covers, undated newspaper layouts, flower selections and stock arrangements are original illustrations.
+https://buenosaires.gob.ar/gcaba_historico/desarrollourbano/manualdedisenourbano/equipamiento/instalaciones-especiales/puesto-de-diarios-y-revistas
+https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MAYEPGC-MAYEPGC-114-16-ANX.pdf#page=21
 https://data.buenosaires.gob.ar/dataset/estaciones-bicicletas-publicas
 https://data.buenosaires.gob.ar/dataset/carteles-escolares-semaforizados
 https://data.buenosaires.gob.ar/dataset/semaforos
