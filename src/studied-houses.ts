@@ -3,12 +3,13 @@
 // tenants, and the back half of each surveyed roof retain their own models.
 import type {Finish} from './displays'
 import type {Access} from './curb-access.ts'
+import type {Plant} from './front-garden.ts'
 import type {HomeStudy} from './home-references.ts'
 import type {Box,Panel,Tag} from './houses.ts'
 const white='#efece0',cream='#e2d6bc',iron='#26282b',bronze='#67513c',silver='#bdc2bd',shadow='#2a2526'
 const rust='#993f32',slate='#36444a',buff='#b19a7d',ochre='#b6884b',glass='#354951'
 export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
-  box:Box,panel:Panel,tag:Tag,access:Access,x:number,z:number,dx:number,dz:number){
+  box:Box,panel:Panel,tag:Tag,access:Access,x:number,z:number,dx:number,dz:number,plant:Plant){
   const {id,eave:h}=study
   if(id===4&&a!==-2580)return false
   const wide=w+.16
@@ -119,8 +120,8 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       for(let j=0;j<Math.ceil(width/.53);j++){
         const q=u+width*((j+.5)/Math.ceil(width/.53)-.5)
         const t=.5+Math.sin(q*3.1)*.21
-        box(q,.254+t/2,v-.47,.562,t,.516,'#415438')
-        box(q,.245+t,v-.441,.425,.288,.418,j%2?'#657348':'#53673f',0,.2*Math.sin(q*4))
+        plant(q,.296+t*.7,v-.49,.332,t,.352,'#415438')
+        plant(q+.092,.245+t*1.309,v-.45,.283,.317,.279,j%2?'#657348':'#53673f')
       }
     }
   }
@@ -161,6 +162,7 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       portal(3.404,1.357,2.49,iron,'pasillo')
       plate(2.47)
       garden(.449,4.022,1.61,'#985638',.219,iron)
+      for(const u of [-1.079,2.007])plant(u,.567,.797,.468,.413,.394,'#546436')
       break
     }
     case 2:{
@@ -229,12 +231,12 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       garage(2.944,2.773,2.183,'metal',cream)
       blind(2.944,.188,2.73,1.99,white,.373,4)
       portal(5.01,1.005,2.223,white,'vidrio')
-      garden(-2.143,7.065,1.761,buff,.458,iron)
-      facing('laja',-2.143,.341,7.065,.431,1.884,true,1.858)
-      rail(2.958,.166,2.815,1.628,1.761,iron)
-      rail(5.006,.166,1.171,1.628,1.761,iron)
-      for(const u of [-5.564,1.434,4.334,5.718])box(u,.77,1.761,.211,1.49,.267,buff)
-      plate(4.334,1.214,1.931)
+      garden(-2.143,7.065,3.851,buff,.458,iron)
+      facing('laja',-2.143,.341,7.065,.431,3.974,true,1.858)
+      rail(2.958,.166,2.815,1.628,3.851,iron)
+      rail(5.006,.166,1.171,1.628,3.851,iron)
+      for(const u of [-5.564,1.434,4.334,5.718])box(u,.77,3.851,.211,1.49,.267,buff)
+      plate(4.334,1.214,4.021)
       break
     }
     case 6:{
@@ -242,6 +244,7 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       for(const u of [-3.574,-.14,2.815])pane(u,.916,1.824,1.309,bronze,'postigos',u<0)
       portal(4.536,1.112,2.203,bronze)
       garden(-.736,9.283,3.622,white,.721,iron,true)
+      for(let i=-2;i<=2;i++)plant(.71*i,1.503,2.79,.594,.623+.206*Math.cos(i),.61,i%2?'#57693d':'#4c643e')
       rail(4.612,.175,1.42,1.721,3.622,iron)
       for(const u of [-3.87,1.588,3.884])box(u,.577,3.761,.412,.41,.047,slate)
       plate(3.884,1.45,3.797)
@@ -545,7 +548,8 @@ export function studiedHouse(study:HomeStudy,a:number,w:number,door:number,
       rail(-4.657,.156,1.207,2.043,1.184,ochre,7)
       for(let i=0;i<22;i++){
         const u=-3.613+i*.409,t=.778+Math.sin(i*.501)*.517
-        box(u,1.272,.758,.53,t,.443,i%3?'#3d5037':'#496341',0,.255*Math.cos(i))
+        plant(u,1.372,.758,.393,t,.415,i%3?'#3d5037':'#496341')
+        if(i%4===0)plant(u,1.353+t*.66,1.205,.292,.301,.246,'#617445')
       }
       wall('#aa7548',2.663,0,-8.681,6.521,1.334)
       facing('stone',-8.681,1.362,6.512,2.69,1.464)

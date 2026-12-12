@@ -23,6 +23,7 @@ import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
 import {upperHouses} from './house-edges'
 import {frontGable,studyVolume,studiedSectors} from './home-references'
+import {gardenRows} from './front-garden'
 import {balconies,roofEquipment} from './upper-floors'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
@@ -109,7 +110,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   const stalls=(atlas.civic[cell]||[]).flatMap(([kind,u,v,t])=>kind===3||kind===4?
     [{x:u/4,z:v/4,c:Math.cos(t*.001),s:Math.sin(t*.001),w:kind===3?1.72:1.92}]:[])
   const seen=new Set<string>()
-  const frontage=tile[1]
+  const frontage=gardenRows(tile[1],cell,atlas.homeLifts?.[cell])
   // Trees only consider entrances within 14.5 m. Scatter the doors into
   // neighboring bins in source order to preserve the original tie break.
   const doors=new Map<number,Front[]>()
@@ -144,7 +145,8 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       const depth=(x-ax/4)*nx+(z-az/4)*nz
       let along=(x-ax/4)*nz-(z-az/4)*nx
       if(depth>-.6&&depth<12&&Math.abs(along)<w/8+2){
-        const curb=depth<4?2.48:Math.min(3.15,depth)
+        const fence=(nearest[14]??0)*.1
+        const curb=fence+Math.min(3.15,Math.max(2.48,depth-fence))
         if((site>=0||featureParcel(nearest[10]))&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
         x=ax/4+nx*curb+nz*along;z=az/4+nz*curb-nx*along
       }

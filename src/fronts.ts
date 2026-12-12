@@ -367,7 +367,8 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
     }
     const study=byParcel.get(smp)
-    if(study&&(kind===1&&site<0||study.id===10)&&studiedHouse(study,theta,w,door,block,face,sign,access,x,z,dx,dz))continue
+    if(study&&(kind===1&&site<0||study.id===10)&&studiedHouse(study,theta,w,door,block,face,sign,access,x,z,dx,dz,
+      (u,y,v,r,t,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,r,t,d,tint,a)))continue
     if(featureParcel(smp)){
       const rio=smp==='43-169-007'
       lobby(block,rio)

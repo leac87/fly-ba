@@ -5,15 +5,17 @@ import survey from './front-gardens.json' with {type:'json'}
 // Indices belong to the uncut rows. Do not stretch a setback if a shop
 // or a second frontage later changes the length of the wall.
 const layers:Record<string,number[]>=survey
-export function gardenRows(rows:Front[],cell:string){
+export function gardenRows(rows:Front[],cell:string,shifts?:number[]){
   const records=layers[cell]
   if(!records?.length)return rows
   const copy=rows.slice()
+  let j=0
   for(const code of records){
     const i=code>>7,f=rows[i]
     if(!f||f[4]!==1||f[6]>=0||!f[8]||f[9])continue
     const r=copy[i]=f.slice() as Front
-    r[14]=code&127
+    while(shifts&&j<shifts.length&&shifts[j]<i)j+=2
+    r[14]=(code&127)+(shifts?.[j]===i?shifts[j+1]*.1:0)
   }
   return copy
 }
