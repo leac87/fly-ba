@@ -44,7 +44,6 @@ body.scout #scoutKeys{display:flex}
 }
 @media(max-width:719px){
  .finder{top:auto;bottom:0;left:0;width:100%;height:min(57svh,520px);border-radius:22px 22px 0 0}
- .finder:focus-within:has(#search:focus){height:80svh}
  .mapHead{padding:10px 0}
  .mapHead h2{font-size:23px}
  .query{padding:7px 11px}
@@ -55,9 +54,8 @@ body.scout #scoutKeys{display:flex}
  .levels button{height:38px}
  #go{height:41px;margin-top:7px}
  .zoomTools{top:13px;right:13px}
- .credits{bottom:57svh;font-size:9px}
+ .credits{bottom:min(57svh,520px);font-size:9px}
  #place{max-width:37vw}
- .finder:has(#search:focus) .selection{display:none}
 }
 @media(max-height:625px){
  .mapHead{padding:5px 0}
