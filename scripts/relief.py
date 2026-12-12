@@ -104,6 +104,13 @@ def encode(name,preview=False,close=False):
     light=median_filter(light,3)
     light=gaussian_filter(light,.6)
     light=light+.42*(light-gaussian_filter(light,4))
+    if close:
+        # The historic survey has mottling and large shadows cast by trees.
+        # Preserve changes at architectural scale while reducing per-return noise.
+        medium=gaussian_filter(light,2.32)
+        shade=gaussian_filter(medium,11)
+        target=114 if name=='legislatura' else 103
+        light=target+.62*(shade-target)+.69*(medium-shade)+.23*(light-medium)
     refs,pal=tones[name]
     if name=='catedral':
         # The lowest returns include the backs of people crossing the square.
@@ -127,6 +134,11 @@ def encode(name,preview=False,close=False):
     clean=median_filter(depth,size=3)
     smooth=gaussian_filter(clean,1.23)
     d=smooth+np.clip(gaussian_filter(clean,.71)-smooth,-.12,.12)
+    if close:
+        # The dense sample can pick up outliers left by passing cars or
+        # window reflections. Limit high frequencies to a few centimetres.
+        low_pass=gaussian_filter(d,2.8)
+        d=low_pass+np.clip((d-low_pass)*.72,-.055,.055)
     if name=='cabildo':
         d=np.clip(d*.55+.24,-1.63,.94)
     if name=='casa':
