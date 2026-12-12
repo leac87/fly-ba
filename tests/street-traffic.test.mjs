@@ -58,7 +58,7 @@ function poses(city){
 test('crossing a 384 m sector boundary does not repaint or remove nearby traffic',()=>{
   const roads=Array.from({length:8},(_,i)=>segment(2250+i*12,36+i*7,90,100+i))
   const city=new Group(),update=traffic(city,index(roads))
-  const s={...initial(),x:2238,z:55,y:3}
+  const s={...initial(),x:2200,z:55,y:3}
   const draw=()=>update(0,s,[],()=>true)
   draw()
   const before=poses(city)
@@ -128,6 +128,27 @@ test('9 de Julio cars stay in motion across the old 550 metre loop boundary',()=
   assert.ok(crossed>10)
 })
 
+test('motorway traffic merges into a narrower deck without losing instances',async()=>{
+  const {motorwayTraffic}=await server.ssrLoadModule('/src/motor-traffic.ts')
+  const {vehicleModel}=await server.ssrLoadModule('/src/streets.ts')
+  const city=new Group(),s={...initial(),x:150,z:0,y:6}
+  const motor={names:['Test'],gates:[],boards:[],piers:[],links:[
+    [1,0,3,1050,0,80,0,0,500,1500,0,500],
+    [2,0,1,380,0,80,1500,0,500,3000,0,500]
+  ]}
+  const update=motorwayTraffic(city,{motor},vehicleModel)
+  let previous
+  for(let j=0;j<300;j++){
+    update(j/30,s,()=>true)
+    const positions=city.children.map(m=>Array.from({length:m.count},(_,i)=>m.instanceMatrix.array[i*16+12]))
+    assert.equal(positions.flat().length,8)
+    if(previous)for(let i=0;i<positions.length;i++)for(const x of previous[i]){
+      if(x>135&&x<165)assert.ok(positions[i].some(u=>u>x&&u-x<1))
+    }
+    previous=positions
+  }
+})
+
 test('nearby sidewalks and fixtures survive both switches between low and fast flight',async()=>{
   const {sectors}=await server.ssrLoadModule('/src/sectors.ts')
   const unpack=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')))
@@ -147,11 +168,12 @@ test('nearby sidewalks and fixtures survive both switches between low and fast f
   const before=getMeshes()
   const walk=before.find(m=>m.geometry.attributes.finish)
   const lamp=before.find(m=>m.isInstancedMesh&&m.geometry.type==='CylinderGeometry')
-  assert.ok(walk&&lamp)
+  const parked=before.find(m=>m.isInstancedMesh&&m.geometry.attributes.color&&m.material.vertexColors)
+  assert.ok(walk&&lamp&&parked)
   for(const speed of [90,35,90,35]){
     await stream.warm({...s,speed})
     const after=getMeshes()
-    assert.ok(after.includes(walk)&&after.includes(lamp))
+    assert.ok(after.includes(walk)&&after.includes(lamp)&&after.includes(parked))
     assert.equal(after.filter(m=>m.geometry.attributes.finish).length,1)
   }
 })
