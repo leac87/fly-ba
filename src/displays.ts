@@ -14,7 +14,7 @@ import {prints,drawPrint,type Print} from './counter-art'
 import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
 
 export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms,'empanadas','granja']
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=14,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
@@ -41,7 +41,7 @@ function displays(){
       if(rooms.includes(kind as Room))diningRoom(c,kind as Room,i>=types.length,rng)
       else if(homePlates.includes(kind as HomePlate))homePlate(c,kind as HomePlate,rng,i>=types.length)
       else if(stallPanels.includes(kind as StallPanel))stallPanel(c,kind as StallPanel,rng,i>=types.length)
-      else if(kind==='gelato'||kind==='granja'||kind==='empanadas')foodCase(c,kind,rng,i>=types.length)
+      else if(kind==='gelato')foodCase(c,kind,rng,i>=types.length)
       else if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
       else if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
       else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
@@ -403,6 +403,10 @@ export class Displays{
   pane:number[]=[]
   add(x:number,y:number,z:number,a:number,w:number,h:number,kind:Finish,alt=false){
     if(w<=.08||h<=.08)return
+    // The main 4032 px atlas is full. These four bays fit the shared
+    // 256 px counter sheet with the same foundation and glazing shader.
+    if(kind==='granja')return this.print(x,y,z,a,w,h,alt?'granja-B':'granja-A')
+    if(kind==='empanadas')return this.print(x,y,z,a,w,h,alt?'empanadas-B':'empanadas-A')
     const i=types.indexOf(kind)+(alt?types.length:0)
     const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
     const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
