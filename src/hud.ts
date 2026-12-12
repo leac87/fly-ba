@@ -1,4 +1,5 @@
 import {cruiseLimit,DEG,OFFICE,type State} from './flight'
+import {mobileGraphics} from './flight-resolution'
 import {route,location} from './guide'
 import {districtAt,type Atlas,type Destination} from './atlas'
 export const el=(id:string)=>document.getElementById(id)!
@@ -32,7 +33,8 @@ function heading(yaw:number){
   c.fillText(String(Math.round(degrees)%360).padStart(3,'0')+'°',200,54)
 }
 export const chart=document.createElement('canvas')
-export const mapScale=.19,mapX=14900,mapZ=9650
+const chartScale=mobileGraphics?.5:1
+export const mapScale=.19*chartScale,mapX=14900,mapZ=9650
 let atlas:Atlas,goal:Destination|undefined
 let guided=true
 export function setCourse(follow:boolean,destination?:Destination){
@@ -42,7 +44,7 @@ export function setCourse(follow:boolean,destination?:Destination){
 }
 export function prepareMap(data:Atlas){
   atlas=data
-  chart.width=3940;chart.height=4050
+  chart.width=3940*chartScale;chart.height=4050*chartScale
   const c=chart.getContext('2d')!
   c.scale(mapScale,mapScale)
   c.translate(mapX,mapZ)
@@ -102,6 +104,7 @@ export function prepareMap(data:Atlas){
   }
   c.fillStyle='#619273';c.fillRect(-19,-121,38,242)
 }
+const pointer=new Path2D('M0 -35 Q6 -35 6 -14 L32 3 L32 10 L6 4 L5 21 L14 30 L14 34 L0 31 L-14 34 L-14 30 L-5 21 L-6 4 L-32 10 L-32 3 L-6 -14 Q-6 -35 0 -35Z')
 function minimap(s:State){
   const scale=s.y>180?Math.max(.026,95/s.y):.54
 
@@ -155,7 +158,6 @@ function minimap(s:State){
   circle(nx,ny,23,'#102639ee')
   c.fillStyle='white';c.font='bold 28px Arial';c.textAlign='center';c.fillText('N',nx,ny+10)
   c.lineJoin='round';c.lineWidth=6;c.strokeStyle='#162939';c.fillStyle=gold
-  const pointer=new Path2D('M0 -35 Q6 -35 6 -14 L32 3 L32 10 L6 4 L5 21 L14 30 L14 34 L0 31 L-14 34 L-14 30 L-5 21 L-6 4 L-32 10 L-32 3 L-6 -14 Q-6 -35 0 -35Z')
   c.stroke(pointer);c.fill(pointer)
 }
 const speed=el('speed'),alt=el('alt'),place=el('place'),remaining=el('remaining')
@@ -170,7 +172,8 @@ export function instruments(s:State){
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
   write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
-  heading(s.yaw-2.86*DEG)
-  minimap(s)
+  const touch=document.documentElement.classList.contains('touch')
+  if(!touch)heading(s.yaw-2.86*DEG)
+  if(!touch||document.body.dataset.state==='playing')minimap(s)
 }
 
