@@ -100,7 +100,7 @@ The compiler linked 1,212,572 of 1,226,404 building sections to parcel identifie
 
 Complete matching entries in [the city’s listed property register](https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf) identify 4,659 parcels with a street or recessed edge. The historic treatment adds pilasters, cornices, ironwork and window mouldings. Other finishes include exposed brick, roller shutters, garages and industrial cladding. Balcony rails, awnings, plants, air conditioners and roof equipment are illustrated. The roof colour classes come from the municipal aerial survey. Material, wear, position of individual details and dates of construction are estimates. Dedicated landmark models can replace these general treatments.
 
-A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers. Another 199,618 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
+A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers. Another 199,613 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
 
 ## Bares notables and sidewalk cafés
 
