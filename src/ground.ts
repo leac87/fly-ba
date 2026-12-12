@@ -1,0 +1,195 @@
+import * as T from 'three'
+import type {Atlas} from './atlas'
+import {sector} from './atlas'
+import {Batch,random} from './shapes'
+
+const pi=Math.PI
+export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number}
+
+// Triangulate once, grouped into chunks so the frustum excludes distant districts.
+class Sheet{
+  points:number[]=[]
+  colors:number[]=[]
+  faces:number[]=[]
+  tint=new T.Color()
+  vertex(x:number,z:number,y:number){
+    this.points.push(x,y,z)
+    this.colors.push(this.tint.r,this.tint.g,this.tint.b)
+  }
+  polygon(coords:number[],height:number,color:string){
+    if(coords.length<6)return
+    const pts:T.Vector2[]=[]
+    this.tint.set(color)
+    const start=this.points.length/3
+    for(let j=0;j<coords.length;j+=2){
+      const x=coords[j]*.5,z=coords[j+1]*.5
+      pts.push(new T.Vector2(x,z))
+      this.vertex(x,z,height)
+    }
+    for(const [a,b,c] of T.ShapeUtils.triangulateShape(pts,[]))this.faces.push(start+a,start+c,start+b)
+  }
+  strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string){
+    const len=Math.hypot(u-x,v-z)
+    if(len<.15)return
+    this.tint.set(color)
+    const start=this.points.length/3
+    const a=(v-z)/len*w/2,b=(x-u)/len*w/2
+    this.vertex(x-a,z-b,height);this.vertex(x+a,z+b,height)
+    this.vertex(u+a,v+b,height);this.vertex(u-a,v-b,height)
+    this.faces.push(start,start+2,start+1,start,start+3,start+2)
+  }
+  mesh(mat:T.Material){
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(this.points,3))
+    g.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+    g.setIndex(this.faces)
+    g.computeVertexNormals()
+    const mesh=new T.Mesh(g,mat)
+    mesh.receiveShadow=true
+    return mesh
+  }
+}
+
+export function terrain(group:T.Group,data:Atlas){
+  const sheets=new Map<number,Sheet>()
+  const streets=new Map<string,Segment[]>()
+  const sheet=(x:number,z:number)=>{
+    const id=Math.floor(x/1536)*100+Math.floor(z/1536)
+    if(!sheets.has(id))sheets.set(id,new Sheet())
+    return sheets.get(id)!
+  }
+  const shared=new Batch()
+  shared.ground(-5000,0,62000,62000,'#687176',-.45)
+  // La Plata's shore includes dock basins and the irregular edges of the reserve.
+  for(const [kind,...p] of data.ways){
+    if(kind==='shore'){
+      sheet(0,0).polygon([...p,-24000,-36000,47000,-36000,47000,35000],-.18,'#669ba7')
+      continue
+    }
+    for(let i=2;i<p.length;i+=2){
+      const x=p[i-2]/2,z=p[i-1]/2,u=p[i]/2,v=p[i+1]/2
+      if(Math.abs(x)<64&&Math.abs(z)<1150)continue
+      const s=sheet(x,z)
+      if(kind==='rail'){
+        s.strip(x,z,u,v,3.5,.29,'#938b7c')
+        const d=Math.hypot(x-u,z-v)
+        if(d>0)for(const k of [-.76,.76]){
+          const dx=(v-z)*k/d,dz=(x-u)*k/d
+          s.strip(x+dx,z+dz,u+dx,v+dz,.21,.313,'#524d48')
+        }
+      }else if(kind==='runway'||kind==='taxiway'){
+        s.strip(x,z,u,v,kind==='taxiway'?23:50,.33,'#515964')
+        const d=Math.hypot(x-u,z-v)
+        for(let r=0;r<d-15;r+=32){
+          const dx=(u-x)/d,dz=(v-z)/d
+          s.strip(x+dx*r,z+dz*r,x+dx*(r+14),z+dz*(r+14),1.1,.39,'#e6dfbd')
+        }
+      }else if(kind==='bridge')s.strip(x,z,u,v,9,.65,'#64676a')
+      else if(kind==='cycleway')s.strip(x,z,u,v,2.4,.242,'#7f9882')
+      else if(kind==='path'||kind==='pedestrian')s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0')
+      else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
+    }
+  }
+  for(const p of data.blocks)sheet(p[0]/2,p[1]/2).polygon(p,.102,'#c7bca9')
+  for(const p of data.parks){
+    const x=p[0]/2,z=p[1]/2
+    if(Math.abs(x)<65&&Math.abs(z)<1170)continue
+    sheet(x,z).polygon(p,.185,'#90ae5a')
+  }
+  for(const [kind,sport,,...p] of data.areas){
+    const x=p[0]/2,z=p[1]/2
+    if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
+    const s=sheet(x,z)
+    const tone=kind==='water'?'#4e8997':kind==='swimming_pool'?'#4cbec7':kind==='wood'?'#729957':kind==='track'?'#c38167':sport==='tennis'?'#ba7652':sport==='basketball'?'#b38661':'#679755'
+    s.polygon(p,kind==='water'?.337:kind==='pitch'?.329:.216,tone)
+    if(kind==='pitch'){
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)
+        s.strip(p[j]/2,p[j+1]/2,p[i]/2,p[i+1]/2,.2,.35,'#f4f2dc')
+    }
+  }
+  const turf=sheet(-3200,-5000)
+  turf.strip(-3994,-5916,-1861,-4318,192,.112,'#8d9d57')
+  for(const [id,type,low,high,dir,cycle,...p] of data.roads){
+    const n=data.names[id]
+    for(let j=2;j<p.length;j+=2){
+      const x=p[j-2]/2,z=p[j-1]/2,u=p[j]/2,v=p[j+1]/2
+      const length=Math.hypot(u-x,v-z)
+      if(length<.5||Math.abs((x+u)/2)<64&&Math.abs((z+v)/2)<1150||n.includes('MUJER')&&x>1260)continue
+      const dx=(u-x)/length,dz=(v-z)/length
+      const w=[3.8,7.25,14.2,18.4,7.4][type]
+      const s=sheet(x,z)
+      const raised=type===3||type===4
+      const h=raised?.72:.129
+      s.strip(x-dx*.85,z-dz*.85,u+dx*.85,v+dz*.85,w,h,type===0?'#c5b4a4':raised?'#646570':'#5c636a')
+      if(type===2||raised)s.strip(x,z,u,v,.16,h+.018,'#e0c582')
+      if(cycle&&type!==0&&!raised)s.strip(x+dz*(w/2-.84),z-dx*(w/2-.84),u+dz*(w/2-.84),v-dx*(w/2-.84),1.48,.164,'#548877')
+      const seg={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high}
+      const keys=new Set<string>()
+      for(let k=0;k<=Math.ceil(length/100);k++){
+        const d=Math.min(length,k*100)
+        keys.add(sector(x+dx*d,z+dz*d))
+      }
+      for(const k of keys){
+        if(!streets.has(k))streets.set(k,[])
+        streets.get(k)!.push(seg)
+      }
+    }
+  }
+  const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
+  for(const surface of sheets.values())group.add(surface.mesh(mat))
+  shared.mount(group,false,true)
+  return streets
+}
+
+export function roadDetails(b:Batch,roads:Segment[],key:string){
+  for(const {x,z,dx,dz,length,type,first,last,id} of roads){
+    const rng=random(Math.round(x*14+z*9)+id)
+    const a=Math.atan2(dx,dz)
+    const high=type>=3,y=high?.78:.17
+    const width=[3.8,7.25,14.2,18.4,7.4][type]
+    const fits=(d:number)=>sector(x+d*dx,z+d*dz)===key
+    if(type>0&&length>20)for(let d=10;d<length-8;d+=8){
+      if(!fits(d))continue
+      if(type===2||type===3){
+        for(const off of [-width/4,width/4])b.ground(x+d*dx+dz*off,z+d*dz-dx*off,.11,3.9,'#e2ded3',y,a)
+      }else if(length>50)b.ground(x+dx*d,z+dz*d,.1,3.4,'#dedad2',y,a)
+    }
+    if(high||type===0||length<22)continue
+    for(const end of [0,1]){
+      if(end===0&&!first||end===1&&!last)continue
+      const d=end===0?8.4:length-8.4
+      if(!fits(d))continue
+      const u=x+d*dx,v=z+d*dz
+      for(let i=.48;i<width;i+=1.04){
+        const off=i-width*.5
+        b.ground(u+dz*off,v-dx*off,.47,3.13,'#f0eee1',.215,a)
+      }
+      if(type===2){
+        const side=end===0?-1:1
+        b.column(u+side*dz*7.63,2.94,v-side*dx*7.63,.09,5.9,'#48505a')
+        b.box(u+side*dz*5.35,5.65,v-side*dx*5.35,4.75,.14,.17,'#4e5656',a)
+        b.box(u+side*dz*3.5,5.15,v-side*dx*3.5,.52,1.47,.49,'#2a3238',a)
+        b.box(u+side*dz*3.5+dx*.28,4.78,v-side*dx*3.5+dz*.28,.24,.24,.09,'#65d59b',a)
+      }
+    }
+    for(let d=16;d<length-8;d+=30){
+      const side=rng()<.5?-1:1
+      if(!fits(d))continue
+      const off=(width/2+.62)*side
+      const px=x+dx*d+dz*off,pz=z+dz*d-dx*off
+      b.column(px,3.75,pz,.085,7.5,'#63675f')
+      b.box(px-dz*side,7.45,pz+dx*side,2.26,.088,.13,'#646960',a)
+      b.box(px-2*dz*side,7.42,pz+2*dx*side,.89,.17,.41,'#dedacf',a)
+      if(rng()>.43){
+        const off=side*(width/2-.96)
+        const u=x+dx*d+dz*off,v=z+dz*d-dx*off
+        const color=['#b94e45','#d6dad8','#22303d','#a4afb5','#576f83','#f1eddb'][Math.floor(rng()*6)]
+        b.box(u,.4,v,1.82,.45,3.58,'#252a2e',a)
+        b.box(u,.9,v,1.88,.78,4.16,color,a)
+        b.box(u,1.39,v,1.68,.54,2.67,'#354556',a)
+        b.box(u,1.68,v,1.64,.13,2.36,color,a)
+      }
+    }
+  }
+}
+
