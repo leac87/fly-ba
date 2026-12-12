@@ -227,7 +227,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       const color=themes.find(([re])=>re.test(tag))
       const ink=brand?.ink||color?.[2]||'#fff7dc'
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||color?.[1]||tones[Math.floor(rng()*tones.length)]
-      const inventory=merchandise(tag)
+      const inventory=merchandise(tag,place?.[2])
       const glassH=Math.min(h-.92,2.64)
       if(!gate){
         if(!h4)block(0,h/2,-.881,w,h,1.87,paint)
