@@ -31,7 +31,7 @@ async function run(){
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
-  const {solids,render,busFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
+  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined
@@ -99,6 +99,7 @@ async function run(){
   function reset(start:boolean){
     s=initial()
     busFocus(undefined,time)
+    trainFocus(undefined,time)
     scout=false;destination=undefined;document.body.classList.remove('scout')
     boundsClock=0
     travel=0
@@ -133,6 +134,7 @@ async function run(){
     }else{
       const focus:Destination=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
       Object.assign(s,streetView(focus,data),{y:focus.eye??1.75,speed:0,bank:0})
+      if(focus.train)trainFocus(focus.train,time)
       clearStreet(s,focus,blockedView)
       rememberDoor(focus)
       scout=true
@@ -175,6 +177,7 @@ async function run(){
   },async launch=>{
     await warm(launch.state)
     busFocus(launch.destination.bus,time)
+    trainFocus(launch.destination.train,time)
     s=launch.state;destination=launch.destination;scout=launch.scout
     if(scout){clearStreet(s,destination,blockedView);rememberDoor(destination)}
     else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
