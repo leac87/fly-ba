@@ -13,6 +13,10 @@ export function lip(u:number){
 // A single reusable section per finish. Sweep profiles rather than
 // overlapping straight boxes at each bend in the slab and handrail.
 type Point=[number,number,number]
+const span=Array.from({length:49},(_,i)=>{
+  const j=Math.abs(i-24)
+  return Math.sign(i-24)*(j<=20?j*shoulder/20:shoulder+(j-20)*(half-shoulder)/4)
+})
 class Sections{
   vertices:number[]=[]
   indices:number[]=[]
@@ -29,10 +33,7 @@ class Sections{
     }
   }
   band(profile:number[][]){
-    this.strip(Array.from({length:49},(_,i)=>{
-      const x=(i-24)*(i<4||i>44?half/24:shoulder/20)
-      return profile.map(([y,v]):Point=>[x,y,v+lip(x)])
-    }))
+    this.strip(span.map(x=>profile.map(([y,v]):Point=>[x,y,v+lip(x)])))
   }
   geometry(){
     const g=new T.BufferGeometry()
@@ -45,8 +46,6 @@ class Sections{
 
 function build(){
   const stone=new Sections(),bead=new Sections(),iron=new Sections()
-  // Counter-clockwise in the depth / height plane when facing left.
-  const span=Array.from({length:49},(_,i)=>(i-24)*(i<4||i>44?half/24:shoulder/20))
   stone.strip(span.map(x=>[
     [x,0,.06],[x,0,lip(x)],[x,-.032,lip(x)+.027],
     [x,-.155,lip(x)+.027],[x,-.205,lip(x)-.025],[x,-.205,.06]
@@ -92,8 +91,6 @@ function build(){
     for(const sy of [-1,1]){
       for(const p of [inner,sweep,corner])bar(p,0,sx,sy)
       bar(end,sx*(half+shoulder)/2,sx,sy)
-      bar(ring,sx*.089,.32,.32)
-      break
     }
   }
   return {slab:stone.geometry(),bead:bead.geometry(),rail:iron.geometry()}
