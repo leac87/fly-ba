@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,paint,random,panel} from './shapes'
 import type {Solid} from './flight'
-const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f',steel='#b67a23'
+const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f'
 export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   const rng=random(44)
   const shape=(x:number,z:number,w:number,d:number,h:number,color:string,rotation=0)=>{
@@ -152,31 +152,6 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
     b.oval(x,base+3,z,r*1.1,r*1.4,r*1.1,'#53666b')
     b.spire(x,base+r*2.3,z,1,6,'#516671')
   }
-  // Docks and light wind ripples. The waterfront is rotated relative to downtown.
-  const waterTexture=paint(512,512,c=>{
-    c.fillStyle='#3c8995';c.fillRect(0,0,512,512)
-    for(let i=0;i<16000;i++){
-      c.fillStyle=rng()>.48?'#084b6152':'#aadcd53a'
-      c.fillRect(rng()*512,rng()*512,rng()*20+2,rng()*1.55+.35)
-    }
-  })
-  waterTexture.wrapS=waterTexture.wrapT=T.RepeatWrapping
-  waterTexture.repeat.set(3,12)
-  const water=new T.MeshPhongMaterial({map:waterTexture,shininess:75,specular:'#97b4bb'})
-  const flat=new T.PlaneGeometry(1,1)
-  for(const [x,z,d] of [[1451,-123,635],[1487.5,614,691],[1515,1323,571],[1548,1996,622]]){
-    b.add(flat,x,0.41,z,160,d,1,white,0.044,-pi/2,0,water,false)
-    for(const k of [-1,1]) b.box(x+k*82,0.51,z-k*3.61,4.4,1.2,d,'#a39885',0.044)
-  }
-  for(const [x,z] of [[1467,230],[1503,998],[1530,1647]]){
-    b.add(flat,x,0.4,z,42,97,1,white,0.044,-pi/2,0,water,false)
-    b.box(x,2.15,z,174,2.3,18,'#6e7576',0.044)
-  }
-  for(let i=0;i<62;i++){
-    const z=-400+rng()*542,x=1403+(i%5)*19+0.044*z
-    b.oval(x,1.3,z,2.45,1.7,7,white)
-    b.column(x,8,z,0.12,16,white)
-  }
   // Puente de la Mujer. Build the inclined pylon and each stay in deck coordinates.
   const bridge=new T.Group()
   bridge.position.set(1484,0,546);bridge.rotation.y=0.044
@@ -200,32 +175,7 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   }
   solids.push({x:1484,z:546,w:175,d:6,h:6,rotation:0.044})
   for(let j=0;j<10;j++)solids.push({x:1508+4*j,z:545-j*.18,w:4,d:3,h:8+j*3.6,rotation:0})
-  // ARA Presidente Sarmiento, moored on the west quay.
-  b.oval(1423,2.5,647,7.6,5.5,49,white,0.044)
-  b.box(1423,7,647,11,2,78,'#c8a978',0.044)
-  for(const z of [620,647,674]){
-    b.column(1423,24,z,0.57,38,white)
-    for(let j=0;j<4;j++)b.box(1423,19+j*6,z,24-j*3,0.55,0.58,'#e5ddc9')
-    for(const s of [-1,1])beam(group,[1423,42,z],[1423+s*5,6,z+s*16],0.11,0.11,'#d3ccb0')
-  }
-  for(const z of [631,660])b.column(1423,13,z,1.75,10,'#cd9a4c')
-
-  // Dockside gantries, lattice booms and the brick granaries on Alicia Moreau de Justo.
-  for(const z of [310,427,689,939]){
-    const x=1487+.044*(z-614)+88
-    for(const s of [-1,1]){
-      b.box(x,1.76,z+s*4,7.5,1.72,1.7,'#62584e')
-      b.box(x,7,z+s*3,1,12.5,1,steel,-.044,s*.18)
-      b.box(x+3,7,z+s*3,1,12.5,1,steel,-.044,s*.18)
-    }
-    b.box(x,13,z,8,2,8,steel)
-    b.box(x+1,16,z+1,5,4,4,'#e2a02d')
-    b.box(x+1,19,z,6,.81,6,steel)
-    for(const s of [-1,1])b.box(x-6,24,z+s*.74,.55,25,.55,'#c78926',0,0,.66)
-    for(let j=0;j<9;j++)b.box(x-j*1.53,16+j*1.97,z,.36,.35,1.86,steel)
-    b.column(x-13.5,22,z,.092,22,'#4d4536')
-    b.box(x-13.5,10.8,z,.91,1.45,.82,steel)
-  }
+  // Reclaimed brick warehouses on Alicia Moreau de Justo.
   for(const [x,z,h] of [[1369,370,18.9],[1374,496,18.9],[1385,746,19.6],[1390,868,20.7]]){
     for(const side of [-1,1]){
       b.box(x+side*6,h+1.2,z,13,.72,99,'#797876',.044,0,-side*.19)
@@ -281,6 +231,6 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   fa.box(26,16,0,2,32,11,'#d7d8d3')
   fa.box(-8,3.2,0,32,.52,4,white)
   fa.mount(office)
-  return (time:number)=>{waterTexture.offset.set(time*0.012,time*0.009)}
+
 }
 
