@@ -1,4 +1,5 @@
 import {boostLimit,clamp,cruiseLimit,minSpeed} from './flight.ts'
+import type {Horn} from './landing-traffic.ts'
 
 export class Engine {
   private ctx?:AudioContext
@@ -6,6 +7,8 @@ export class Engine {
   private motor?:OscillatorNode
   private wind?:GainNode
   private filter?:BiquadFilterNode
+  private hornWave?:PeriodicWave
+  private active=false
   enabled=false
 
   toggle(){
@@ -37,7 +40,34 @@ export class Engine {
     if(this.enabled)void this.ctx.resume()
   }
 
+  honk({distance,pan,truck}:Horn){
+    const ctx=this.ctx
+    if(!ctx||!this.enabled||!this.active)return
+    const t=ctx.currentTime
+    const duration=truck?.37:.16+Math.random()*.14
+    const pitch=(truck?274:398)*(.94+Math.random()*.12)
+    const envelope=ctx.createGain(),position=ctx.createStereoPanner()
+    position.pan.value=pan
+    envelope.connect(position).connect(this.volume!)
+    const gain=.85/(1+distance/32)
+    envelope.gain.setValueAtTime(0,t)
+    envelope.gain.linearRampToValueAtTime(gain,t+.014)
+    envelope.gain.setValueAtTime(gain,t+duration)
+    envelope.gain.exponentialRampToValueAtTime(.001,t+duration+.065)
+    this.hornWave??=ctx.createPeriodicWave(new Float32Array(8),new Float32Array([0,1,.62,.45,.18,.12,.06,.03]))
+    for(const ratio of [1,1.255]){
+      const note=ctx.createOscillator()
+      note.setPeriodicWave(this.hornWave)
+      note.frequency.setValueAtTime(pitch*ratio*1.025,t)
+      note.frequency.exponentialRampToValueAtTime(pitch*ratio,t+.045)
+      note.connect(envelope)
+      note.start(t)
+      note.stop(t+duration+.07)
+    }
+  }
+
   update(speed:number,active:boolean){
+    this.active=active
     if(!this.ctx)return
     const t=this.ctx.currentTime
     const rush=clamp((speed-minSpeed)/(boostLimit-minSpeed),0,1)
