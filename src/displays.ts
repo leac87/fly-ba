@@ -119,13 +119,13 @@ function displays(){
           for(let y=0;y<170;y+=11)for(let x=-19*(y/11%2);x<320;x+=38)box(x,y,37,10,pick(['#975339','#8e4d35','#6c382d','#ae6c44']))
           if(kind==='grill'){
             box(10,26,300,37,'#4b4b4d');box(10,63,300,80,'#301d18')
-            for(let j=0;j<63;j++)oval(17+rand()*284,126-rand()*7,3+4*rand(),26*rand(),pick(['#e45417','#ab3614','#f5ba54']))
+            for(let j=0;j<63;j++)oval(17+rng()*284,126-rng()*7,3+4*rng(),26*rng(),pick(['#e45417','#ab3614','#f5ba54']))
             for(let j=0;j<22;j++)box(j*14+7,120,2,58,'#383133')
-            for(let j=0;j<8;j++)oval(25+j*38,141+rand()*8,17,8,pick(['#8c3a23','#d1814e','#d4a05a']),rand()*.75)
+            for(let j=0;j<8;j++)oval(25+j*38,141+rng()*8,17,8,pick(['#8c3a23','#d1814e','#d4a05a']),rng()*.75)
           }else if(kind==='pizza'){
             oval(130,128,121,88,'#c98a59')
             oval(130,128,98,66,'#281c1a')
-            for(let j=0;j<39;j++)oval(47+rand()*157,115+rand()*19,4,7+rand()*22,pick(['#ba3712','#f7b536','#dc6328']))
+            for(let j=0;j<39;j++)oval(47+rng()*157,115+rng()*19,4,7+rng()*22,pick(['#ba3712','#f7b536','#dc6328']))
             box(14,138,231,12,'#77726c')
             for(let j=0;j<13;j++){box(229,144-j*7,85,6,'#d5ba8d');box(251,145-j*7,36,4,accent)}
           }else{
@@ -144,7 +144,7 @@ function displays(){
             for(let j=0;j<3;j++){
               const x=52+j*107
               oval(x,158,51,13.5,'#34363a');oval(x,156,47,12,'#dc9243');oval(x,155,43,10,'#fcd278')
-              for(let k=0;k<9;k++)oval(x+rand()*62-31,150+rand()*9,4,2.7,pick(['#b23826','#a9472c','#45642a']))
+              for(let k=0;k<9;k++)oval(x+rng()*62-31,150+rng()*9,4,2.7,pick(['#b23826','#a9472c','#45642a']))
             }
           }else for(const x of [41,201]){box(x,141,60,27,'#272932');box(x+3,145,54,19,'#426071')}
           for(let j=0;j<32;j++)box(j*10,184,3,83,'#1c17214d')
