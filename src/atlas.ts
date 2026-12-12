@@ -17,6 +17,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  buses?:import('./bus-service').Service[]
   motor?:import('./motor').MotorData
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
   schools:Record<number,Campus>
@@ -89,7 +90,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 const highwayStops:[string,string,string,number,number,number,number,number,number,number,number][]=[
