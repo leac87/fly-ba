@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {paint} from './shapes'
 import type {State} from './flight'
+import {onRunway} from './aep-frame'
 
 const pi=Math.PI
 const yellow='#ffb414',sun='#ffca21',black='#202533',blue='#394964',cream='#fff4d6'
@@ -155,8 +156,17 @@ export function airplane(){
   const gauges=[-1,0,1].map(i=>mesh(new T.CircleGeometry(0.118,40),new T.MeshBasicMaterial({map:gaugeMap}),i*0.281,0.535-Math.abs(i)*0.04,-1.175,cockpit))
   let previous=0
   const display=(time:number,state:State,inside:boolean)=>{
-    pivot.position.set(state.x,state.y+(state.runway?0:Math.sin(time*2.1)*0.038),state.z)
-    pivot.rotation.set(state.pitch,-state.yaw,-state.bank,'YXZ')
+    // At zero clearance the main tyres touch the pavement. Rotate about
+    // their axle as the tail settles, then blend back to the flight pose.
+    const {x,y,z}=state
+    const free=T.MathUtils.smoothstep(y,0,4)
+    const rolling=.09+.092*(1-T.MathUtils.smoothstep(state.speed,3,23))
+    const pitch=T.MathUtils.lerp(rolling,state.pitch,free)
+    const pavement=onRunway(x,z)?.404:Math.abs(x)<64&&Math.abs(z)<1150?0:.13
+    const axle=1.19*Math.cos(pitch)-1.29*Math.sin(pitch)
+    const gear=(pavement+.293+axle)*(1-T.MathUtils.smoothstep(y,4,16))
+    pivot.position.set(x,y+gear+(state.runway?0:Math.sin(time*2.1)*.038*free),z)
+    pivot.rotation.set(pitch,-state.yaw,-state.bank*T.MathUtils.smoothstep(y,0,6),'YXZ')
     // Integrate angular velocity. Multiplying by total elapsed time made
     // small throttle changes jump the propeller on longer flights.
     const elapsed=T.MathUtils.clamp(time-previous,0,.1)
