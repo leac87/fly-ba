@@ -50,7 +50,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -148,6 +148,13 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
 }
 
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
+  const {signs,displays}=layoutFrontages(b,rows,atlas,roads,cell)
+  displays.mount(parent)
+  panels(parent,signs)
+}
+
+// Keep the same sign plan for the live renderer and the citywide label audit.
+export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
   const signs:Sign[]=[],displays=new Displays()
   sidewalk(b,signs,atlas.civic[cell]||[])
   for(const r of roads){
@@ -192,7 +199,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       if(width>0&&height>0)b.box(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,color,a,rx)
     }
     function sign(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string,subtitle?:string,isSchool=false){
-      signs.push({x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
+      signs.push({site,x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,a,width,h:height,name:label,theme,ink,subtitle,school:isSchool})
     }
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
@@ -345,7 +352,6 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       }
     }
   }
-  displays.mount(parent)
-  panels(parent,signs)
+  return {signs,displays}
 }
 
