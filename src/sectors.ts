@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {airportSky,airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
+import {rides,rideRoof} from './roundabouts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
 import {censusTree} from './botany'
@@ -92,7 +93,10 @@ function separateTrees(tile:Tile){
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile)
   const {trees}=motorNetwork(atlas)
-  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)
+  const [i,j]=cell.split('_').map(Number)
+  const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
+  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)&&airportTree(u*.5,v*.5)&&
+    !park.some(p=>(u*.5-p.x)**2+(v*.5-p.z)**2<(p.r+.45)**2)
   tile[2]=tile[2].filter(clear)
   if(tile[4])tile[4]=tile[4].filter(clear)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
@@ -113,7 +117,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     // The mapped north arch is a solid survey volume. Its replacement
     // preserves the two roadway openings and pedestrian lodges.
     if(atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943)continue
-    if(airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
+    if(rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
