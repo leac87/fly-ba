@@ -79,9 +79,9 @@ def profile(name,x):
     if name=='catedral':return 22.33-t*.267
     if name=='congreso':return np.where(t>35.5,27.9,24.48)
     if name=='colon':return np.where(t<19.1,42.53-t*.49,np.where(t<23.1,25.64,23.54))
-def encode(name,preview=False):
+def encode(name,preview=False,close=False):
     angle,cx,cz,floor,width,height,low,high=views[name]
-    scale=20 if name!='congreso' else 18
+    scale=48 if close else (20 if name!='congreso' else 18)
     rgb,depth,dist=sample(name,scale)
     h,w=depth.shape
     x=((np.arange(w)+.5)/scale-width/2)[None,:]
@@ -114,7 +114,10 @@ def encode(name,preview=False):
     pixels=np.stack([np.interp(light,refs,palette[:,i]) for i in range(3)],axis=2)
     rgba=np.concatenate((pixels,alpha[:,:,None]*255),axis=2).astype('uint8')
     tex=Image.fromarray(rgba)
-    if preview:tex.save(root/(name+'-tone.png'))
+    if close:
+        # Desktop and phone GPUs can share a colour page under 4K.
+        tex=tex.resize((round(width*36),round(height*36)),Image.Resampling.LANCZOS)
+    if preview:tex.save(root/(name+('-detail.png' if close else '-tone.png')))
     payload=io.BytesIO()
     tex.save(payload,format='WEBP',quality=90,method=5)
     # Retain 3D reveals at windows, arches, cornices and columns. Restrict
@@ -137,15 +140,37 @@ def encode(name,preview=False):
     if name=='cck':d=np.clip(2.34+d*.52,1.58,3.13)
     if name=='legislatura':d=np.clip(2.82+d*.46,1.97,3.52)
     if name=='dique':d=np.clip(.74+d*.38,.16,1.04)
+    if close:
+        # The high-frequency grid comes from the point returns at 48/m.
+        # The extra east and south edges align with the coarser grid.
+        # Each of these façades has 1.55 metres of relief after clipping.
+        assert name in ('cck','legislatura')
+        offset=158 if name=='cck' else 197
+        grid=np.clip(np.rint(d*100)-offset,0,155).astype('uint8')
+        grid=np.pad(grid,((0,1),(0,1)),mode='edge')
+        return dict(id=name,rows=h+1,cols=w+1,offset=offset,
+          measured=int(np.count_nonzero(dist==0)),visible=int(np.count_nonzero(alpha)),
+          direct=int(np.count_nonzero((dist==0)&alpha)),
+          values=base64.b64encode(grid.tobytes()).decode(),
+          map=base64.b64encode(payload.getvalue()).decode())
     rows,cols=round(height*12)+1,round(width*12)+1
     ix=np.round(np.linspace(0,w-1,cols)).astype('i')
     iy=np.round(np.linspace(0,h-1,rows)).astype('i')
     grid=np.round(100*d[iy][:,ix]).astype(int)
     return dict(id=name,x=cx,z=cz,angle=angle,w=width,h=height,cols=cols,rows=rows,
         depth=grid.ravel().tolist(),map=base64.b64encode(payload.getvalue()).decode())
+def detail_pages():
+    for name in ('cck','legislatura'):
+        file=output/f'surface-{name}.bin'
+        surface=encode(name,True,True)
+        packed(file,surface)
+        print(file,file.stat().st_size,{k:v for k,v in surface.items() if k not in ('values','map')})
 if __name__=='__main__':
-    if len(sys.argv)>1:
+    if sys.argv[1:]==['--detail']:
+        detail_pages()
+    elif len(sys.argv)>1:
         for name in sys.argv[1:]:inspect(name)
     else:
         packed(output/'heritage.bin',[encode(k,True) for k in views])
         print('Heritage bytes',(output/'heritage.bin').stat().st_size)
+        detail_pages()
