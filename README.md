@@ -124,6 +124,24 @@ The neighborhood scenery adds 4,133 park features across 48 barrios. These inclu
 
 The entrance review covered 27 schools where the old sign faced a different street from the listed address. The revised placement uses a parcel on the named street or a street-facing wall of the school building. Unnumbered placements are marked approximate. Try **P707** for the [Carhué 2970 school](https://buenosaires.gob.ar/gcaba_historico/sedes-de-formacion-profesional-en-mataderos). Unresolved mismatches elsewhere in the city remain possible.
 
+## Bocas de Subte
+
+Press **F**, choose **All** and search **Subte** for 90 station and line combinations. Try **Subte B** for the 17 Line B stops. **Bocas de Subte** lists 374 distinct street entrances. **Bocas Acoyte** narrows the list to six on that corner. Choose **Stairs** to look down from the pavement and **Street view** to face the entrance again. [Compare twelve views across all six lines](Bocas-Subte.png).
+
+| Search | View |
+| --- | --- |
+| U068 | Line A at Rivadavia 4994, toward San Pedrito |
+| U068S | Moving steps at the same entrance |
+| U070 | Acoyte elevator |
+| U105 | Carlos Pellegrini at Corrientes and 9 de Julio |
+| U166S | Fixed and moving stairs side by side at Juan Manuel de Rosas |
+| Escaleras Acoyte | Four views from the top of the stairs |
+| Ascensores | 41 street elevators |
+
+The 333 stairwells include 71 animated escalators, of which 18 share an opening with a fixed stair. A further 41 access points use a lift model. Where one record lists multiple kinds of equipment including a lift, the lift takes priority. Fourteen records lack an equipment flag and use a conventional stair. The models cover the entrance and first flight. Walking continues at pavement height. The landings, materials, lift displays, motion and dimensions are illustrative.
+
+The [GCBA access register](https://data.buenosaires.gob.ar/dataset/bocas-subte) supplies identifiers, equipment, directions and 50 exit-only designations. The Line H destination follows the [Emova network guide](https://emova.com.ar/wp-content/uploads/2026/04/Guia-del-usuario-2026-a.pdf#page=2). A match to 94 OpenStreetMap stairways supplies an axis aligned to the curb. The other 239 stair directions are inferred. Positions are adjusted to the modeled sidewalk. Five source records have no separate model. The signage represents the source snapshot and does not report live service.
+
 ## Colectivos
 
 [See buses in 16 different street scenes](Colectivo-views.png). In **Explore**, select **All**, type **Línea 59 Munro**, choose the result, then choose **Street**. The doors open at the platform with the Obelisco behind the bus. Look for **Línea 29 La Boca** by the transporter bridge, **Línea 151 Saavedra** beside Congreso or **bus 152** in Retiro and Monserrat. Try **colectivo Caballito** for selected stops in a neighborhood. The turquoise line on the map shows the portions of that route used in the game.
@@ -229,6 +247,7 @@ pnpm run audit:curbs
 pnpm run audit:homes
 pnpm run audit:schools
 pnpm run audit:archives
+pnpm run audit:subte
 pnpm build
 pnpm preview
 ```
@@ -236,6 +255,8 @@ pnpm preview
 The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
 
 For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. Use `H` to inspect the road approaches and set `TRAFFIC=11.2` for a snapshot of motorway traffic at 11.2 seconds. Use `AEP` to inspect all six airport viewpoints. Use `BUS` to inspect all 230 bus viewpoints, or one identifier such as `BUS3807303` for the 59 toward Munro. Set `BUS_TIME=9` to see the departure after nine seconds. `DEPARTURES` accepts a JSON array of [seconds, look angle, tilt angle, label] entries for the runway experiment. Both angles are in radians. The renderer uses the scene meshes, survey textures and a software rasterizer. Set `STANDARD_SURVEY=1` to compare the original depth grids at A08 and A13. Use a view code such as `V03` or `V18` for a Miradores launch. Set `HORIZON=1` to include the distant meshes, overview layer and approximate atmospheric haze. The output omits flight camera motion, local car traffic, dynamic shadows and specialized shaders. Check the live game for final appearance and performance.
+
+The Subte audit samples 45 points per stairwell in the triangulated road, sidewalk and custom paving layers. For a camera check, run `node --expose-gc scripts/inspect-scenery.mjs SUBTE` with `CHECK_ENTRANCES=1`, `RANGE=32`, `VIEW_W=168` and `TEXTURE_SCALE=.24`. Pass `STEPS` to check tread visibility or individual IDs such as `U068 U068S`. Set `STEP_TIME=3` to move the escalators forward three seconds. Depth samples detect large obstructions in the static scene. They cannot check the wording, readability or appearance in live traffic. Use `FIT_ENTRANCES=1` on individual exterior views to try alternative cameras. Reviewed overrides live in `src/subte-views.json`. The access generator uses the fitted civic layer in `index.bin`, the original register and a cache of OSM stair data in `.geo/subte-geometry.json`. Regenerate that cache if changing the map extract.
 
 ## Street details
 
@@ -321,6 +342,7 @@ node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 python scripts/rail_scene.py
+python scripts/subte.py
 python scripts/terrain.py
 python scripts/terrain-audit.py
 node scripts/distant-exclude.mjs
@@ -333,6 +355,7 @@ pnpm run audit:curbs
 pnpm run audit:homes
 pnpm run audit:schools
 pnpm run audit:archives
+pnpm run audit:subte
 pnpm test
 pnpm build
 ```
