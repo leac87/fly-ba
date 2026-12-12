@@ -2,7 +2,7 @@ import * as T from 'three'
 import {decode,key,SIZE,type Atlas,type Skyline} from './atlas.ts'
 import {airportSky} from './aep-frame.ts'
 import {replacedSkyline} from './towers.ts'
-import {cutouts} from './cutouts.ts'
+import {cutouts,roofFaces} from './cutouts.ts'
 
 export const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
 export const facades=['#ded4bd','#ecd3b8','#dcd7c9','#cbbcaa','#d6ccc3','#dfac88','#d6d7cf','#b7c6cd','#81a3b6','#93aab8','#6096ad','#ece2cd','#cd9176','#decba2','#d8d6c8','#e2dbce','#bca892']
@@ -61,7 +61,7 @@ export function extrusion(data:string,courts?:Record<number,number[][]>,low?:num
     }
     const holes=raw?cutouts(raw,1):[]
     for(const ring of holes)for(const p of ring)point(p.x,h,p.y,0,1,0,0,0,roofColors[roof])
-    for(const [a,b,c] of T.ShapeUtils.triangulateShape(outline,holes))idx.push(cap+a,cap+c,cap+b)
+    for(const [a,b,c] of roofFaces(outline,holes))idx.push(cap+a,cap+c,cap+b)
     const levels=Math.max(1,Math.round((h-base)/12.5))
     const tint=palette[style]
     for(let r=-1;r<holes.length;r++)for(let i=0,ring=r<0?outline:holes[r],j=ring.length-1;i<ring.length;j=i++){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {ShapeUtils} from 'three'
-import {cutouts} from '../src/cutouts.ts'
+import {cutouts,roofFaces} from '../src/cutouts.ts'
 import {roofSeat} from '../src/upper-floors.ts'
 import {basins,basinShape} from '../src/basins.ts'
 import {hit} from '../src/flight.ts'
@@ -20,7 +20,7 @@ function verify(outer,holes,label){
   for(const hole of inner)assert.ok(ShapeUtils.area(hole)>0,label)
   const expected=-ShapeUtils.area(path)-inner.reduce((v,p)=>v+ShapeUtils.area(p),0)
   const pts=[...path,...inner.flat()]
-  const faces=ShapeUtils.triangulateShape(path,inner)
+  const faces=roofFaces(path,inner)
   let area=0
   for(const [i,j,k] of faces){
     const a=pts[i],b=pts[j],c=pts[k]
