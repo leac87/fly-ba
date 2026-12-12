@@ -12,6 +12,8 @@ import {publicDoor} from './public-doors'
 import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
+import {schoolBuilding,type Letter} from './school-building'
+import {reference} from './education'
 import {dwelling} from './residential'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
@@ -80,7 +82,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 export function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -134,6 +136,38 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
           c.fillText(s.name,12,24,world-24)
           c.font='bold 16px Arial';c.fillText(s.subtitle||'',13,49,world-36)
           c.fillStyle='#edc041';c.fillRect(world-18,40,6,15)
+        }else if(s.letter){
+          const relief=s.letter==='relief',painted=s.letter==='paint',brass=s.letter==='brass'
+          const face=relief||brass?'Georgia':'Arial'
+          const space=Math.max(56,world-(painted?7:27))
+          if(!painted){
+            c.strokeStyle=s.ink
+            c.lineWidth=brass?1:1.6;c.strokeRect(5.5,4,world-11,56)
+            if(relief||s.letter==='ceramic'){
+              c.lineWidth=.8;c.strokeRect(9.5,7,world-19,50)
+            }
+            for(const u of [11,world-11])for(const v of [11,53]){
+              c.beginPath();c.arc(u,v,1.68,0,Math.PI*2);c.fill()
+            }
+          }
+          function textLine(text:string,y:number,size:number){
+            c.font='bold '+size+'px '+face
+            if(relief){
+              c.fillStyle='#fff4d4';c.fillText(text,center+.94,y+1.42,space)
+              c.fillStyle=s.ink
+            }
+            c.fillText(text,center,y,space)
+          }
+          if(s.subtitle){
+            textLine(s.subtitle,20,16)
+            textLine(s.name,41,24)
+          }else if(s.name.length>world/16&&s.name.includes(' ')){
+            const words=s.name.split(' ')
+            let mid=1
+            while(mid<words.length-1&&words.slice(0,mid).join(' ').length<s.name.length/2-3)mid++
+            textLine(words.slice(0,mid).join(' '),21,20)
+            textLine(words.slice(mid).join(' '),43,20)
+          }else textLine(s.name,33,brass?24:32)
         }else if(s.school){
           c.strokeStyle=s.ink;c.lineWidth=1.4;c.strokeRect(9,7,world-18,50)
           const long=s.name.length>world/17
@@ -327,6 +361,35 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(smp==='11-060-001N'&&road===555){
       if(campus)castelli(block,sign)
+      continue
+    }
+    const plan=atlas.schoolFacades?.[site]
+    if(campus&&plan){
+      // Use only the portion of the wall kept by the shared-door allocator.
+      // A reviewed, continuous wall can continue past the old 18 m shop cap.
+      const full=reference.has(site)&&plan[2]&&plan[6]
+      const width=Math.min(full?51:18,Math.max(1.16,Math.min(w4,plan[1])/4-.24))
+      // The two original school pins fall on one portico. Its measured centre
+      // on Paseo Colón lies 4.5 m to the left of the numbered address marker.
+      const shift=site===134?-4.5:site===613?-2.17:0
+      const span=site===134?15.17:site===613?12.93:width
+      const number=atlas.posted?.[site]??door
+      schoolBuilding(site,campus,plan,span,names,number,{
+        block:(u,...p)=>block(u+shift,...p),
+        face:(u,...p)=>face(u+shift,...p),
+        pillar:(u,y,v,r,h,tint)=>b.column(x+(u+shift)*dx-v*dz,y,z+(u+shift)*dz+v*dx,r,h,tint),
+        board:(u,y,v,w,h,label,bg,ink,sub,letter)=>{
+          sign(u+shift,y,v,w,h,label,bg,ink,sub,h>=.3)
+          signs[signs.length-1].letter=letter
+        }
+      })
+      continue
+    }
+    if(site===15614&&atlas.schoolFacades?.[134]){
+      // Museum within the same technical school. A bronze plaque belongs
+      // beside the entrance, rather than a second storefront across it.
+      sign(-.86,1.76,1.064,2.043,.597,name,'#c9b386','#332923',undefined,true)
+      signs[signs.length-1].letter='brass'
       continue
     }
     if(place&&!school&&publicDoor(place[2],name,w,h,h4>0,block,sign))continue
