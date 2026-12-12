@@ -504,7 +504,9 @@ function* flightDetails(solids:Solid[],seed:number){
     }
   }
   yield
-  b.mount(g,false,true)
+  // The phone's narrow field of view often clips most of a whole sector.
+  // Split dense roof details so Three can skip the blocks outside it.
+  b.mount(g,false,true,mobileGraphics?128:0,1800)
   return g
 }
 
