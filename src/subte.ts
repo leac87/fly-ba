@@ -94,11 +94,23 @@ export function subteClearance(data:Atlas){
 }
 // Custom pavement, pedestrian islands and plaza plots also need the holes,
 // independently of the road network's motorway cuts.
+export function raisedPad(p:Access){
+  return p.key===27||p.key===189||p.key===190||p.key===2||p.key===153
+}
 const subway=new WeakMap<Atlas,Excavation>()
 export function stairCuts(data:Atlas){
   if(!subway.has(data)){
     const cuts=new Excavation([])
-    for(const p of portals(data))if(!p.lift)cuts.add(mouth(p))
+    for(const p of portals(data))if(!p.lift){
+      cuts.add(mouth(p))
+      if(raisedPad(p)){
+        // Trim the surface of the plaza at the edge of the raised approach.
+        // The underlying road surface still extends under this pad.
+        const dx=Math.cos(p.angle),dz=-Math.sin(p.angle)
+        cuts.add([[-5.25,-1.1],[-3.19,-1.1],[-3.19,1.1],[-5.25,1.1]].map(([u,v])=>
+          [p.x+u*dx-v*dz,p.z+u*dz+v*dx]))
+      }
+    }
     subway.set(data,cuts)
   }
   return subway.get(data)!

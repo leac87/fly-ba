@@ -3,7 +3,7 @@ import type {Batch} from './shapes'
 import type {Atlas} from './atlas'
 import type {Sign} from './fronts'
 import type {State} from './flight'
-import {lineColors,portals,type Access} from './subte.ts'
+import {lineColors,portals,raisedPad,type Access} from './subte.ts'
 
 const steel='#333e40',silver='#a7b1b3',ink='#172024',yellow='#fed443',china='#e1dccd'
 const half=Math.PI/2
@@ -109,7 +109,7 @@ export function entrance(b:Batch,signs:Sign[],p:Access){
     for(const h of [.421,1.334,3.71])box(-3.12,h,v,.22,.091,.236,steel)
   }
   // Tactile approach paving and stair nosings.
-  const green=p.key===27||p.key===189||p.key===190||p.key===2||p.key===153
+  const green=raisedPad(p)
   const pad=green?.103:0
   if(green){
     box(-4.23,.183,0,2.103,.313,2.343,'#c4b397')
