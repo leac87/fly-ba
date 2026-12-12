@@ -31,6 +31,7 @@ def datasets():
       'barrios.geojson':'innovacion-transformacion-digital/barrios/barrios.geojson',
       'establecimientos_educativos.geojson':'ministerio-de-educacion/establecimientos-educativos/establecimientos_educativos.geojson',
       'relevamiento-usos-del-suelo-2022-2024.csv':'secretaria-de-desarrollo-urbano/relevamiento-usos-suelo/relevamiento-usos-del-suelo-2022-2024.csv',
+      'parcelas_catastrales.zip':'secretaria-de-desarrollo-urbano/parcelas/parcelas_catastrales.zip',
       'frentes-parcelas.zip':'secretaria-de-desarrollo-urbano/parcelas/frentes-parcelas.zip',
       'parktrees.csv':'ministerio-de-espacio-publico-e-higiene-urbana/arbolado-espacios-verdes/arbolado-en-espacios-verdes.csv',
       'oferta_gastronomica.csv':'ente-de-turismo/oferta-establecimientos-gastronomicos/oferta_gastronomica.csv',
