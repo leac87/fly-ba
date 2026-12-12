@@ -177,7 +177,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
-      if(!category&&!query&&i===suggested.length)heading('Miradores · Street to skyline')
+      if(!category&&!query&&i===suggested.length){
+        routeButton('Puerto y río','8 views from Puerto Nuevo to La Boca')
+        heading('Miradores · Street to skyline')
+      }
+      if(!category&&!query&&p.lookout==='V25')heading('Puerto y río')
       if(!category&&!query&&i===suggested.length+views.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
       if(!p.lookout&&seen.some(s=>!s.lookout&&simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
