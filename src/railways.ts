@@ -108,7 +108,9 @@ function carriages(r:Railway,cab:boolean){
         v.fromBufferAttribute(geom.attributes.normal,k).applyNormalMatrix(n);norm.push(v.x,v.y,v.z)
         color.push(c.r,c.g,c.b)
       }
-      for(let k=0;k<geom.index!.count;k++)idx.push(base+geom.index!.getX(k))
+      const index=geom.index
+      if(index)for(let k=0;k<index.count;k++)idx.push(base+index.getX(k))
+      else for(let k=0;k<geom.attributes.position.count;k++)idx.push(base+k)
     }
     obj.dispose()
   }
