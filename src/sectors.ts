@@ -187,6 +187,7 @@ type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
   const roofscape=overview(parent,data)
   const valid=new Set(data.tiles.map(([i,j])=>key(i,j)))
+  const edges=motorNetwork(data).local
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=new Map<string,T.InstancedMesh>()
   const cube=new T.BoxGeometry(),transform=new T.Matrix4()
@@ -320,6 +321,15 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   function collision(s:State){
     if(s.y>267)return null
     const id=sector(s.x,s.z)
+    // Bridge spans and the opposite bank can straddle the tile manifest.
+    // Keep collision active on approaches outside a streamed survey tile.
+    const i=Math.floor(s.x/SIZE),j=Math.floor(s.z/SIZE)
+    for(let x=i-1;x<=i+1;x++)for(let z=j-1;z<=j+1;z++){
+      const k=key(x,z)
+      if(loaded.has(k))continue
+      const edge=edges.get(k)
+      if(edge&&hit(s,edge.solids))return 'Building' as const
+    }
     for(const [name,entry] of loaded){
       if(id!==name&&distance(name,s.x,s.z)>120)continue
       const crash=hit(s,entry.solids)
