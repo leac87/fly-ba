@@ -49,6 +49,11 @@ export class Excavation{
         if(Math.min(a.y,b.y)>.254)continue
         const w=r.width*.5+.086
         const loop:Point[]=[[a.x-a.nx*w,a.z-a.nz*w],[b.x-b.nx*w,b.z-b.nz*w],[b.x+b.nx*w,b.z+b.nz*w],[a.x+a.nx*w,a.z+a.nz*w]]
+        this.add(loop)
+      }
+    }
+  }
+  add(loop:Point[]){
         const x=loop.map(p=>p[0]),z=loop.map(p=>p[1])
         const h={loop,left:Math.min(...x),right:Math.max(...x),top:Math.min(...z),bottom:Math.max(...z)}
         this.left=Math.min(this.left,h.left);this.right=Math.max(this.right,h.right)
@@ -59,8 +64,6 @@ export class Excavation{
           if(!this.grid.has(key))this.grid.set(key,[])
           this.grid.get(key)!.push(h)
         }
-      }
-    }
   }
   apply(s:Surface){
     if(!this.count)return
