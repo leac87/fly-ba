@@ -49,6 +49,10 @@ const painted=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide})
 const whiteHull=hull(0xfff9e9,0xdbddcf),darkHull=hull(0xf2ead9,0x232f35)
 const paddleHull=hull(0xf6f0dd,0x6b3931,true)
 const yachtHull=hull(0xfffffb,0xdadedd,true)
+const freighter=hull(0x2b4558,0x253942,true)
+export function cargoHull(b:Batch,x:number,z:number,a:number,w:number,d:number){
+  b.add(freighter,x,0,z,w,11.39,d,'#ffffff',a,0,0,painted)
+}
 const glass='#375961',pine='#b78b59',rope='#434244'
 
 function museum(b:Batch,solids:Solid[],x:number,z:number,a:number,large:boolean){
@@ -142,7 +146,7 @@ function floatingHall(b:Batch,solids:Solid[],x:number,z:number,a:number,w:number
 
 // Berths line the two mapped floating pier axes of the sailing club.
 // Hull colours, rig and individual occupancy are illustrative.
-function marina(b:Batch,solids:Solid[]){
+function marina(b:Batch){
   const rng=random(9192)
   for(const [x,z,a,count,spacing] of [[1474.7,-385,.044,78,6.22],[1580,1789,.036,21,6.54]]){
     const {X,Z,box,pole}=frame(b,solids,x,z,a)
@@ -168,5 +172,5 @@ export function ships(b:Batch,solids:Solid[],port:Port){
     if(id===173065616||id===173065810)museum(b,solids,x,z,a,id===173065810)
     else floatingHall(b,solids,x,z,id===294910341?a+Math.PI:a,width*.1,length*.1,id===294910340?19.7:16)
   }
-  marina(b,solids)
+  marina(b)
 }
