@@ -75,6 +75,14 @@ function keepClear(atlas:Atlas){
       if(Math.abs(u*c-v*s)<(p.lift?1.18:3.79)+r&&Math.abs(u*s+v*c)<1.07+r)return true
       const a=p.eyeX-p.x,b=p.eyeZ-p.z,t=Math.max(0,Math.min(1,(a*u+b*v)/(a*a+b*b)))
       if((u-t*a)**2+(v-t*b)**2<(r+.76)**2)return true
+      // A lamp post by the first tread can still cut across the roundel
+      // even if the line to the middle of the shaft is entirely clear.
+      if(!p.lift){
+        const ax=-3.204*p.side*c,az=3.204*p.side*s
+        const dx=a-ax,dz=b-az
+        const k=Math.max(0,Math.min(1,((u-ax)*dx+(v-az)*dz)/(dx*dx+dz*dz)))
+        if((u-ax-k*dx)**2+(v-az-k*dz)**2<(r+1.01)**2)return true
+      }
     }
     return false
   }
