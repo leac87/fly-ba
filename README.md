@@ -48,6 +48,18 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Calesitas and neighborhood parks
+
+[See 20 views of the new scenery](Neighborhood-views.png). Press **F**, choose **All** and search for **calesitas**. Select **Street** at **C36** for the two-level Carrousel Siglo XVIII, **C40** for Parque Las Heras, **C55** for Parque Lezama or **C58** for Parque Rivadavia. Try **Calesita Elsa** in Belgrano or **Calesita Tatín** in Parque Chacabuco. The map shows the search matches. Move closer to see the horses, cars, biplanes, ducks, carriages and small painted panels. The ring by the entrance is a nod to the [sortija](https://www.buenosaires123.com.ar/paseos/calesitas.html).
+
+The 65 outdoor scenes span 37 neighborhoods. They draw on [Buenos Aires cultural spaces](https://data.buenosaires.gob.ar/dataset/espacios-culturales), [the historic inventory](https://www.cedom.gob.ar/legislacion/normas/leyes/RepoLeyes/anexos/al2554.html), [park records](https://data.buenosaires.gob.ar/dataset/calesitas) and [OpenStreetMap](https://www.openstreetmap.org/copyright). The rides evoke different years. Their decoration, equipment, mechanisms and operating status are interpretations. Two are stationary. The three locations with GCBA identifiers in `src/calesitas.json` use approximate cultural registry points. Several other centers are adjusted within the mapped grounds for walls and curb clearance. This collection excludes unconfirmed indoor locations.
+
+Try **ajedrez Ricchieri**, **básquet Las Toscaneras**, **hamacas Saavedra Lamas**, **fútbol Onega** or **tobogán Plaza Irlanda**. The street camera faces that feature. There are 974 such views at 416 named parks and recreation grounds, in addition to the four main collections. **V059**, **V157**, **V350** and **V397** are shortcuts to four examples.
+
+The neighborhood scenery adds 4,133 park features across 48 barrios. These include 657 pitches, courts and table tennis tables, 1,095 benches and 381 picnic tables, including 105 with chessboards. Of 789 playground items, 514 use individual map records. Where only the play area was mapped, 275 representative pieces were fitted inside clear areas. Sports markings, goals, nets, surfaces and equipment designs are illustrative. The park views use the facility coordinates with an approach chosen for visibility. The processing scripts skip areas already modeled in the main collection.
+
+The entrance review covered 27 schools where the old sign faced a different street from the listed address. The revised placement uses a parcel on the named street or a street-facing wall of the school building. Unnumbered placements are marked approximate. Try **P707** for the [Carhué 2970 school](https://buenosaires.gob.ar/gcaba_historico/sedes-de-formacion-profesional-en-mataderos). Unresolved mismatches elsewhere in the city remain possible.
+
 ## Colectivos
 
 [See buses in 16 different street scenes](Colectivo-views.png). In **Explore**, select **All**, type **Línea 59 Munro**, choose the result, then choose **Street**. The doors open at the platform with the Obelisco behind the bus. Look for **Línea 29 La Boca** by the transporter bridge, **Línea 151 Saavedra** beside Congreso or **bus 152** in Retiro and Monserrat. Try **colectivo Caballito** for selected stops in a neighborhood. The turquoise line on the map shows the portions of that route used in the game.
@@ -183,6 +195,7 @@ python scripts/branches.py
 python scripts/pavement.py
 python scripts/curbside.py
 python scripts/tenant_review.py
+python scripts/school_gates.py
 python scripts/architecture.py
 python scripts/catalog.py
 python scripts/envelopes.py
@@ -200,6 +213,8 @@ python scripts/forecourts.py
 python scripts/colectivos.py
 python scripts/busways.py
 python scripts/boarding.py
+python scripts/park_furniture.py
+python scripts/park_views.py
 node --experimental-strip-types scripts/bus-views.mjs
 node --experimental-strip-types scripts/join-fronts.mjs
 node --experimental-strip-types scripts/check-views.mjs --trim
@@ -214,6 +229,8 @@ pnpm build
 ```
 
 ## Data format
+
+- `plazas.bin` stores park and sports features keyed by 384 m sectors. Each row starts with its type, quarter-metre X and Z and angle in milliradians. Court dimensions and basins use decimetres. Play surface polygons use quarter metres. A final 1 on a playground item indicates an inferred placement. The derived cameras are in `src/plaza-views.json`. When changing the OSM extract, refresh the intermediate `.geo/park-furniture.json.gz` before running both park scripts. The reviewed school transfers in `scripts/school-gates.json` use the current survey and directory IDs.
 
 All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
 
