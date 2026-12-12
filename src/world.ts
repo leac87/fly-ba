@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {heritage} from './heritage'
+import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {terrain} from './ground'
 import {venues,prepareVenues} from './venues'
@@ -80,7 +81,7 @@ function atmosphere(scene:T.Scene){
   return {sky,sun}
 }
 
-export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
+export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Relief[]){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
@@ -98,6 +99,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
   heritage(city,batch,solids)
+  surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const stream=sectors(city,data,far,roads)
