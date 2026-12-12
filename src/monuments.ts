@@ -354,7 +354,8 @@ function spatial(kit:StructureKit,near:boolean){
     kit.column(x,91,z,4.66,182,'#c7c8bf')
     kit.column(x,185.5,z,2.196,9,white)
     kit.column(x,198.5,z,.439,19,iron)
-    kit.solids.push({x,z,w:9.4,d:9.4,h:191,rotation:0})
+    kit.solids.push({x,z,w:9.4,d:9.4,h:190,rotation:0})
+    kit.solids.push({x,z,w:.89,d:.89,h:208,rotation:0,minY:190})
     for(const [u,v,px,pz] of inventory.L34.cables){
       const dx=(px-u)/4,dz=(pz-v)/4
       const base:Vec=[px/4,.561,pz/4]
