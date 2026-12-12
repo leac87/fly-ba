@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {fitBays} from './bays'
 import {stationSign} from './forecourts'
 import {publicDoor} from './public-doors'
 import {officeEntrance} from './towers'
@@ -179,7 +180,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of rows){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of fitBays(rows,atlas)){
     const x=x4/4,z=z4/4
     if(customZone(x,z)||smp==='2-009-003'&&road===918||smp==='11-076-007'&&road===355||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
@@ -280,7 +281,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       if(!school&&!gate)tradeTrim(inventory,w,glassH,bay,doorX,base,variant,/barber/.test(tag),block,
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a))
       const cap=school?9:brand?11.5:inventory==='hotel'?5.17:inventory==='salon'||inventory==='optics'?6.235:11.5
-      const signWidth=Math.max(1.68,Math.min(w-.09,cap))
+      const signWidth=Math.max(.64,Math.min(w-.09,cap))
       const sy=glassH+(!school&&inventory==='hotel'?.692:.51)
       block(0,sy,.39,signWidth+.05,.97,.31,base)
       block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
