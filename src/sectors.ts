@@ -58,7 +58,11 @@ export function replacedSection(p:number[],x:number,z:number,h:number,atlas:Atla
   return !!atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943||
     rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
 }
-export function separateTrees(tile:Tile){
+export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
+  // The street-tree projection happens after the pavement fit. A census
+  // point a few metres away can otherwise land inside the vendor's counter.
+  const stalls=(atlas.civic[cell]||[]).flatMap(([kind,u,v,t])=>kind===3||kind===4?
+    [{x:u/4,z:v/4,c:Math.cos(t*.001),s:Math.sin(t*.001),w:kind===3?1.72:1.92}]:[])
   const seen=new Set<string>()
   const frontage=tile[1]
   const trees:number[][]=[]
@@ -95,12 +99,37 @@ export function separateTrees(tile:Tile){
       }
     }
     if(Math.abs(x+1116)<5.8&&Math.abs(z+923)<6)x=x< -1116?-1124.65:-1107.25
+    if(stalls.length){
+      const r=Math.min(.47,.145+h*.024)
+      const hit=(px:number,pz:number)=>stalls.find(q=>Math.abs((px-q.x)*q.c-(pz-q.z)*q.s)<q.w+r&&
+        Math.abs((px-q.x)*q.s+(pz-q.z)*q.c)<.959+r)
+      const q=hit(x,z)
+      if(q){
+        const depth=(x-q.x)*q.s+(z-q.z)*q.c
+        let best=Infinity,tx=x,tz=z
+        for(const side of [-1,1])for(const extra of [.13,1.06,2.36]){
+          const step=(q.w+r+extra)*side
+          const px=q.x+step*q.c+q.s*depth,pz=q.z-step*q.s+q.c*depth
+          if(hit(px,pz))continue
+          let score=Math.hypot(px-x,pz-z)+.28*Math.hypot(px-u*.5,pz-v*.5)
+          if(score>=best)continue
+          if(trees.some(([a,b])=>Math.hypot(px-a/2,pz-b/2)<1.15))score+=4
+          for(const f of frontage){
+            if(f[6]<0)continue
+            const a=px-f[0]/4,b=pz-f[1]/4
+            if(a*a+b*b<65&&Math.abs(a*Math.cos(f[2]*.001)-b*Math.sin(f[2]*.001))<r+.74)score+=4
+          }
+          if(score<best){best=score;tx=px;tz=pz}
+        }
+        x=tx;z=tz
+      }
+    }
     trees.push([x*2,z*2,h,type])
   }
   tile[2]=trees
 }
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
-  separateTrees(tile)
+  separateTrees(tile,atlas,cell)
   const {trees}=motorNetwork(atlas)
   const [i,j]=cell.split('_').map(Number)
   const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
@@ -354,4 +383,3 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   }
   return {warm,update,collision,visibleFront,obstructed}
 }
-
