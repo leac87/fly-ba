@@ -246,6 +246,40 @@ export function crypts(kit:StructureKit,items:Vault[],near:boolean){
     b(0,2.652,.141,w*.81,.159,.318,tint)
     if(h>2.92)b(0,2.864,.04,w*.442,.184,.097,'#756954')
     b(0,.301,.17,w*.84,.24,.439,granite)
+    if(x> -1500){
+      // Recoleta. Vary the grille, rose glazing, patinated copper roofs
+      // and votive arrangements without assigning names to the vaults.
+      const glass=['#4b8791','#50647f','#75505a','#41756c'][seed%4]
+      for(const e of [-1,1]){
+        b(e*u*.512,1.821,.175,u*.71,.424,.021,glass)
+        b(e*u*.512,1.066,.184,u*.628,.667,.034,granite)
+        for(const s of [-1,1])b(e*u*.512,1.802,.233,.034,.521,.055,brass,0,0,s*.524)
+        b(e*(u+.031),1.453,.218,.068,1.891,.139,cream)
+      }
+      if(h>3.4){
+        for(let m=0;m<14;m++){
+          const t=pi*(m+.5)/7
+          b(.274*Math.cos(t),3.026+.274*Math.sin(t),.193,.143,.054,.068,metal,0,0,t+pi/2)
+        }
+        for(let j=0;j<4;j++)b(0,3.026,.201,.531,.039,.075,brass,0,0,j*pi/4)
+      }
+      if(seed%7===0){
+        const [px,pz]=local(x,z,r,u*.887,d*.5+.364)
+        kit.column(px,.636,pz,.132,.421,metal)
+        for(let j=0;j<5;j++){
+          const t=j*2.39
+          kit.foliage(px+.15*Math.cos(t),.947+.09*Math.sin(t*2),pz+.12*Math.sin(t),.116,.121,.093,j%2?ivory:'#ad4654')
+        }
+      }
+      if(seed%9===0){
+        for(let j=0;j<10;j++){
+          const f=face(kit,x,z,r+j*pi/5)
+          f.block(0,h+.492,d*.357,.053,.923,.071,brass,0,-.36)
+        }
+        b(0,h+1.55,-d/2,.072,.684,.096,metal)
+        b(0,h+1.658,-d/2,.416,.077,.093,metal)
+      }
+    }
     if(seed%5===0){
       for(const e of [-1,1])b(e*w*.214,h+.302,.059,w*.474,.112,.193,cream,0,0,-e*.352)
     }
@@ -284,7 +318,34 @@ function entrance(kit:StructureKit,near:boolean,recoleta:boolean){
     for(let j=0;j<4;j++)b(e*(1.84+count*.078),1+j*1.109,.02,count*.156,.079,.093,iron)
   }
   const [px,pz]=local(x,z,a,0,3.999)
-  if(recoleta)kit.logo('REQUIESCANT IN PACE',px,7.533,pz,10.61,.779,a,'#635849')
+  if(recoleta){
+    kit.logo('REQUIESCANT IN PACE',px,7.533,pz,10.61,.779,a,'#635849')
+    for(const e of [-1,1]){
+      for(let i=0;i<7;i++){
+        const u=e*(8.569+i*1.023)
+        b(u,2.585,2.607,.897,4.832,.227,'#d9c4a8')
+        for(let j=0;j<9;j++)b(u,.498+j*.528,2.734,.979,.037,.053,granite)
+      }
+      for(const y of [.454,4.663,5.134])b(e*11.354,y,2.713,7.744,.231,.539,ivory)
+      for(let i=0;i<19;i++){
+        const u=e*(1.991+i*.304)
+        const h=5.419-i*.035
+        post(u,h,.022,.064,.297,brass)
+        b(u,2.81,.094,.053,1.147,.047,iron,0,0,.251)
+        b(u,2.81,.094,.053,1.147,.047,iron,0,0,-.251)
+      }
+      for(let j=0;j<32;j++){
+        const t=j*pi/16
+        b(e*6.349+.463*Math.cos(t),7.533+.463*Math.sin(t),4.019,.094,.083,.121,granite,0,0,t+pi/2)
+      }
+      b(e*6.349,7.524,4.058,.084,.611,.094,brass)
+      b(e*6.349,7.637,4.059,.396,.084,.089,brass)
+    }
+    for(let j=-6;j<=6;j++)for(let l=0;l<5;l++){
+      b(j*1.104,6.685,l*1.299-2.521,1.033,.134,1.147,granite)
+      b(j*1.104,6.579,l*1.299-2.521,.866,.076,.997,cream)
+    }
+  }
   for(let i=0;i<w;i+=.4)b(i-w/2,8.095,4.046,.19,.189,.211,ivory)
 }
 function greenhouse(kit:StructureKit,near:boolean,p:number[]){
