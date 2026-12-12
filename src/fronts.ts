@@ -171,6 +171,9 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
     const place=atlas.places[site]
+    // These portals have their own modeled lettering. Keep the POI in search.
+    if(place&&/^(?:Gran Rex|Teatro Avenida|Teatro Nacional Cervantes|Teatro San Martín|Museo Nacional de Bellas Artes|Fundación Proa|Edificio Kavanagh|Palacio Duhau - Park Hyatt Buenos Aires|Colección de Arte 'Amalia Lacroze de Fortabat')$/i.test(place[3]))continue
+    if(place?.[3]==='Alvear Palace Hotel'&&Math.abs(x+568)<42)continue
     if(!place&&officeEntrance(x,z))continue
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const campus=atlas.schools?.[site]
