@@ -12,7 +12,7 @@ const chrome=[process.env.CHROME_PATH,'C:/Program Files/Google/Chrome/Applicatio
 if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 
 // Build only the benchmark with timing probes. The game and portable file have no hooks.
-const [bundle]=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
+const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
   plugins:[{name:'measure-flight',enforce:'pre',transform(code,id){
     if(id.endsWith('/src/main.ts'))return code
       .replace('frame(last)', 'frame(last);launch()')
@@ -128,3 +128,4 @@ finally{
   server.close()
   rmSync(profileDir,{recursive:true,force:true,maxRetries:10,retryDelay:200})
 }
+
