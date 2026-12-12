@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {mobileGraphics} from './flight-resolution.ts'
 import type {Excavation} from './excavation'
 
 export function random(seed:number){
@@ -8,14 +9,19 @@ export function random(seed:number){
   }
 }
 
-export function paint(w:number,h:number, draw:(c:CanvasRenderingContext2D)=>void){
+export function paint(w:number,h:number, draw:(c:CanvasRenderingContext2D)=>void, nativePixels=false){
   const source=document.createElement('canvas')
-  source.width=w
-  source.height=h
-  draw(source.getContext('2d')!)
+  // Draw vector artwork directly into the smaller atlas. putImageData
+  // bypasses transforms, so pixel patterns explicitly opt out.
+  const scale=mobileGraphics&&!nativePixels&&w*h>=65536?.5:1
+  source.width=Math.ceil(w*scale)
+  source.height=Math.ceil(h*scale)
+  const ctx=source.getContext('2d')!
+  ctx.scale(source.width/w,source.height/h)
+  draw(ctx)
   const map=new T.CanvasTexture(source)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
+  map.anisotropy=mobileGraphics?2:4
   return map
 }
 
