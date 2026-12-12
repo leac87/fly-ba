@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {key,SIZE,type Atlas} from './atlas'
+import {mobileGraphics} from './flight-resolution'
 import type {State} from './flight'
 
 // At aircraft altitudes use the complete roof survey beneath a sparse layer of
@@ -7,7 +8,8 @@ import type {State} from './flight'
 export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void){
   const span=SIZE*8
   const regions=new Set(atlas.tiles.map(([x,z])=>key(Math.floor(x/8),Math.floor(z/8))))
-  const plane=new T.PlaneGeometry(span,span,96,96)
+  const steps=mobileGraphics?48:96
+  const plane=new T.PlaneGeometry(span,span,steps,steps)
   const loader=new T.TextureLoader()
   const records=Array.from(regions,id=>{
     const [i,j]=id.split('_').map(Number)
@@ -16,9 +18,21 @@ export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void
   function show(id:string,x:number,z:number,preload:boolean){
     const inline=document.getElementById('overview-'+id)
     const map=loader.load(inline?'data:image/webp;base64,'+inline.textContent:'/metro/overview/'+id+'.webp',texture=>{
+      if(!mesh.parent)return
+      // A city-wide view can retain 34 of these at once. Downsample before
+      // the first GPU upload, including when playing the embedded version.
+      if(mobileGraphics){
+        const tile=document.createElement('canvas')
+        tile.width=tile.height=512
+        const ctx=tile.getContext('2d')
+        if(ctx){
+          ctx.drawImage(texture.image,0,0,512,512)
+          texture.image=tile
+        }
+      }
       // A turn can reveal multiple 1024² survey images in one frame.
       // Upload the starting neighborhood while the other assets are loading.
-      if(preload&&mesh.parent)prepare(texture)
+      if(preload)prepare(texture)
     })
     map.colorSpace=T.SRGBColorSpace
     map.anisotropy=2
@@ -45,7 +59,9 @@ export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void
       if(s.y>184&&d<radius+(preload?800:0)&&!item.mesh)item.mesh=show(item.id,item.x,item.z,preload)
       else if((s.y<150||d>radius+900)&&item.mesh){
         item.mesh.removeFromParent()
-        item.mesh.material.map?.dispose()
+        const map=item.mesh.material.map
+        if(map?.image instanceof HTMLCanvasElement)map.image.width=map.image.height=0
+        map?.dispose()
         item.mesh.material.dispose()
         item.mesh=null
       }
