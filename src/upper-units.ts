@@ -10,8 +10,21 @@ export function upperFloor(address:string){
     ??address.match(/(?:^|\s)([1-9]\d?)\s*piso\b/i)
   if(m)return +m[1]
 }
+// At Abasto the frontage survey projected tenants through the walls of
+// both transepts. Keep those searchable at the public entrance. The
+// Starbucks terrace on the modern annex has its own exterior,
+// and the perfume and drive-through windows have bespoke elevations.
+export function marketTenant([x,z,,,address,,ax,az,angle]:Place){
+  if(x< -2751||x> -2605||z< -221||z> -111)return false
+  if(ax===-10411&&az===-856)return false
+  if(ax> -10988&&ax< -10592&&az> -460&&az< -436)return true
+  if(angle>=1220&&angle<=1235&&az>=-780&&az<=-480)return true
+  if(angle===-1825&&az>=-890&&az<=-717)return true
+  return /corrientes,? 3247|3247 (avenida )?corrientes|shopping abasto|abasto shopping/i.test(address)
+}
 export function interiorLocation(place:Place){
   const address=place[4]
+  if(marketTenant(place))return 'Abasto Shopping'
   if(/^Platea Norte Jorge Newbery/i.test(address))return 'Estadio Tomás A. Ducó'
   if(/Abasto Planta Alta/i.test(address)||upperFloor(address)&&/Recoleta Mall|Patio Bul+rich/i.test(address))return 'Shopping centre'
 }

@@ -159,7 +159,11 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [1402.85,595,2.547,.349,1.75,"Fragata Presidente Sarmiento · Dique 3"],
   [1514,794,-.14,-.22,57,"Puente de la Mujer · Dique 3"],
   [1614,1122,-.84,-.51,114,"Dique 2 · Azucena Villaflor"],
-  [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"]
+  [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"],
+  [-2697,-92,0,.813,1.75,"Abasto · Reloj"],
+  [-2696.875,-99,0,.155,1.75,"Abasto · Av. Corrientes 3247"],
+  [-2653,-50,-.49,-.35,48,"Abasto · Cinco naves"],
+  [-2789,-86,.946,-.53,88,"Abasto · Bóvedas desde Agüero"]
 ]
 // Sight lines across the escarpment and the southern slopes. Show the
 // change over 100 m along the direction of view, using the actual game grid.
@@ -317,6 +321,10 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const interior=interiorLocation(p)
+  if(interior==='Abasto Shopping'){
+    const front=lookouts[33].item
+    return {x:front.x,z:-113.125,yaw:front.yaw,view:front.view,site:id,label:title(name),note:'Abasto Shopping · Entrada por Corrientes 3247'}
+  }
   const note=interior?interior+' · Interior · '+address:p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
     p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const bar=notable.get(id)

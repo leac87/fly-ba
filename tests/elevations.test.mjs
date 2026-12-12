@@ -18,7 +18,8 @@ const atlas=unpack('index')
 
 test('Miradores opens each preview camera within the city and leaves ordinary address search intact',()=>{
   const db=directory(atlas)
-  assert.equal(db.search('Miradores').length,32)
+  assert.equal(db.search('Miradores').length,36)
+  assert.deepEqual(db.search('Miradores Abasto').map(t=>t.lookout),['V33','V34','V35','V36'])
   assert.deepEqual(db.search('Puerto y río').map(t=>t.lookout),['V25','V26','V27','V28','V29','V30','V31','V32'])
   assert.equal(db.search('corbeta uruguay')[0].lookout,'V27')
   assert.equal(db.search('fragata sarmiento')[0].lookout,'V29')
