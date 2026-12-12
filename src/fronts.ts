@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {publicDoor} from './public-doors'
 import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
@@ -200,6 +201,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       if(campus)castelli(block,sign)
       continue
     }
+    if(place&&!school&&publicDoor(place[2],name,w,h,h4>0,block,sign))continue
     if(!shop){
       if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign)
       continue
