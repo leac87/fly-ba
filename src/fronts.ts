@@ -1,4 +1,5 @@
 import * as T from 'three'
+import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
 import {stationSign} from './forecourts'
@@ -31,6 +32,7 @@ export function customZone(x:number,z:number){
     ||x>1610&&x<1676&&z>578&&z<710
 }
 
+const clearance:Record<number,number>=offsets
 const acrossBoundary:Record<number,number[]>=sharedFronts
 function layoutRows(rows:Front[],atlas:Atlas){
   const adjusted=rows.map(r=>{
@@ -40,7 +42,14 @@ function layoutRows(rows:Front[],atlas:Atlas){
     entry[0]=fix[0];entry[1]=fix[1];entry[3]=fix[2]
     return entry
   })
-  return fitBays(adjusted,atlas)
+  return fitBays(adjusted,atlas).map(r=>{
+    const lift=clearance[r[6]]
+    if(!lift)return r
+    const entry=r.slice() as Front
+    entry[0]+=lift*.04*Math.sin(r[2]*.001)
+    entry[1]+=lift*.04*Math.cos(r[2]*.001)
+    return entry
+  })
 }
 
 const themes:[RegExp,string,string][]=[
@@ -177,6 +186,19 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
 // Keep the same sign plan for the live renderer and the citywide label audit.
 export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
   const signs:Sign[]=[],displays=new Displays()
+  const indoor=new Map<string,Front[]>()
+  for(const r of rows){
+    const i=r[6],p=atlas.places[i]
+    if(!p||p[5]===1||p[2]==='fuel'||!activeListing(p)||atlas.redirects[i]!==undefined||r[3]>30)continue
+    const key=r[0]+' '+r[1]+' '+r[2]
+    if(!indoor.has(key))indoor.set(key,[])
+    indoor.get(key)!.push(r)
+  }
+  const shared=new Map<number,Front[]>()
+  for(const group of indoor.values()){
+    if(group.length<2||Math.max(...group.map(r=>r[3]))>group.length*9.48)continue
+    for(const row of group)shared.set(row[6],group)
+  }
   sidewalk(b,signs,atlas.civic[cell]||[])
   for(const r of roads){
     if(!r.post||sector(...r.post)!==cell)continue
@@ -194,7 +216,9 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
   }
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0] of layoutRows(rows,atlas)){
-    const x=x4/4,z=z4/4
+    const occupants=shared.get(site)
+    if(occupants&&occupants[0][6]!==site)continue
+    const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4
     if(customZone(x,z)||smp==='2-009-003'&&road===918||smp==='11-076-007'&&road===355||smp==='89-091-003E'&&road===579||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
@@ -227,6 +251,22 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     function face(u:number,y:number,v:number,width:number,height:number,finish:Finish,alt=false){
       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
     }
+    if(occupants){
+      const width=Math.max(...occupants.map(r=>r[3]))/4-.19
+      const strip=width*.89
+      const high=Math.min(3.64,2.33+.428*occupants.length)
+      block(0,high/2,.067,width,high,.238,bronze)
+      face(0,1.16,.211,width-.21,1.98,'entry')
+      block(0,1.16,.259,.079,2.06,.103,bronze)
+      for(const side of [-1,1])block(side*.123,1.29,.327,.048,.512,.089,'#ceba93')
+      block(0,high-.224*occupants.length,.348,strip+.071,.444*occupants.length+.029,.213,dark)
+      for(let i=0;i<occupants.length;i++){
+        const key=occupants[i][6]
+        const u=.473
+        signs.push({x:x-u*dz,z:z+u*dx,y:high-.222-.445*i,a,width:strip,h:.409,name:atlas.places[key][3],site:key,theme:i%2?'#e4d4b7':'#293b40',ink:i%2?'#3c3532':'#faf3da'})
+      }
+      continue
+    }
     if(smp==='11-060-001N'&&road===555){
       if(campus)castelli(block,sign)
       continue
@@ -238,7 +278,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(!h4&&!place)continue
     // Reserve open railings for set-back schools and other campuses.
-    const gate=!h4&&(school||/park|stadium|club|cementerio|cancha|field|grounds|jardin|sports centre/.test(tag))
+    const gate=!h4&&(school||merchandise(tag,place?.[2])!=='fitness'&&/park|stadium|club|cementerio|cancha|field|grounds|jardin|sports centre/.test(tag))
     if(gate){
       for(const side of [-1,1])block(side*(w/2-.14),1.5,0,.23,3,.26,paint)
       block(0,.47,0,w,.68,.16,paint)
