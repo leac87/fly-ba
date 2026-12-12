@@ -9,7 +9,8 @@ globalThis.Path2D=Path2D
 globalThis.document={createElement:()=>createCanvas(8,8)}
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const load=id=>server.ssrLoadModule('/src/'+id+'.ts')
-const {roadDetails,terrain}=await load('ground')
+const {roadDetails,terrain,sidewalkEnabled}=await load('ground')
+const {fitTreeBeds}=await load('tree-beds')
 const {layoutFrontages,clearFronts}=await load('fronts')
 const {curbViews}=await load('curb-views')
 const {separateTrees}=await load('sectors')
@@ -57,11 +58,15 @@ const count=[
   {cars:0,lamps:0,carConflicts:0,lampConflicts:0,blockedGates:0},
   {cars:0,lamps:0,carConflicts:0,lampConflicts:0,blockedGates:0}
 ]
+const pits=Array(6).fill(0)
+let streetTrees=0
 for(const [i,j] of data.tiles){
   const cell=i+'_'+j,segments=map.get(cell)
-  if(!segments?.length)continue
   const tile=unpack(cell)
   separateTrees(tile,data,cell)
+  streetTrees+=tile[2].length
+  fitTreeBeds((tile[3]||[]).filter(sidewalkEnabled),tile[2],bed=>pits[bed.variant]++,data.corners.inlets?.[cell])
+  if(!segments?.length)continue
   const {signs,access}=layoutFrontages(dummy,tile[1],data,[],cell,tile[2])
   const occupied=clearFronts(signs,data,access)
   for(const [pass,c] of count.entries()){
@@ -83,6 +88,7 @@ for(const [i,j] of data.tiles){
     roadDetails(audit,segments,cell,data.buses,pass?occupied:undefined)
   }
 }
+console.log('Street trees',streetTrees,'openings in pavement',pits.reduce((a,b)=>a+b),pits)
 console.log('Original kerb candidates',count[0])
 console.log('Rendered after clearance',count[1])
 if(count[1].blockedGates||count[1].carConflicts||count[1].lampConflicts||count[1].cars<count[0].cars*.8||

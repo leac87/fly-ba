@@ -207,13 +207,16 @@ export class Sheet{
 }
 
 let pavementMaterial:T.MeshLambertMaterial|undefined
-export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation'],trees:number[][]=[]){
+export function sidewalkEnabled(p:number[]){
+  const x=p[0]*.1,z=p[1]*.1
+  return !(Math.abs(x)<68&&Math.abs(z)<1150||cabildoCrossing(x,z))
+}
+export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation'],trees:number[][]=[],inlets?:import('./inlets').Inlet[]){
   if(!walks?.length)return
   const sheet=new Sheet()
   const streets:number[][]=[]
   for(const p of walks){
-    const sx=p[0]/10,sz=p[1]/10
-    if(Math.abs(sx)<68&&Math.abs(sz)<1150||cabildoCrossing(sx,sz))continue
+    if(!sidewalkEnabled(p))continue
     streets.push(p)
     const boedo=boedoSidewalk(p)
     if(boedo){
@@ -238,7 +241,7 @@ export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation
       sheet.strip(x,z,u,v,.104,.244,'#aca497')
     }
   }
-  fitTreeBeds(streets,trees,bed=>sheet.bed(bed))
+  fitTreeBeds(streets,trees,bed=>sheet.bed(bed),inlets)
   if(sheet.points.length){
     cuts?.apply(sheet)
     if(grid)refineGrade(sheet,grid)

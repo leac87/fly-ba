@@ -11,7 +11,7 @@ function contains(p:number[],x:number,z:number){
   return odd
 }
 
-export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)=>void){
+export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)=>void,drains:import('./inlets.ts').Inlet[]=[]){
   if(!trees.length||!walks.length)return
   const buckets=new Map<number,Patch[]>()
   // Coordinates stay in survey decimetres until the four corners fit.
@@ -75,6 +75,12 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
           Math.abs(dz*(x-p.x)-dx*(z-p.z))<(d+p.d)*.5+.05))overlaps=true
       }
       if(overlaps)continue
+      if(drains.some(([a,b,yaw])=>{
+        const rx=x-a*.01,rz=z-b*.01
+        if(Math.abs(rx)+Math.abs(rz)>3.25)return false
+        const co=Math.cos(yaw*.001),si=Math.sin(yaw*.001)
+        return Math.abs(rx*co-rz*si)<.88+w*.55&&Math.abs(rx*si+rz*co)<.57+d*.55
+      }))continue
       const bed={x,z,dx,dz,w,d,variant}
       const key=i*32768+j,group=fitted.get(key)
       if(group)group.push(bed)
