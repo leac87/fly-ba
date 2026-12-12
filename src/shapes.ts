@@ -26,13 +26,22 @@ const cone=new T.CylinderGeometry(0.04,1,1,12)
 const flat=new T.PlaneGeometry(1,1)
 export const stone=new T.MeshLambertMaterial()
 export const bright=new T.MeshBasicMaterial()
+// Architecture with a surveyed foundation has already been raised by its
+// builder. Keep its instanced draws separate from terrain-following props.
+const builtStone=new T.MeshLambertMaterial()
+const builtBright=new T.MeshBasicMaterial()
 const temp=new T.Object3D()
 type Pack={ matrices:number[], colors:number[], casting:boolean }
 
 // Draw thousands of repeated details with one call for each shape and material.
 export class Batch {
+  foundation?:number
   private packs=new Map<T.BufferGeometry,Map<T.Material,Pack>>()
   add(shape:T.BufferGeometry, x:number,y:number,z:number, w:number,h:number,d:number, color:T.ColorRepresentation, ry=0,rx=0,rz=0, mat:T.Material=stone, casting=true) {
+    if(this.foundation!==undefined&&(mat===stone||mat===bright)){
+      y+=this.foundation
+      mat=mat===stone?builtStone:builtBright
+    }
     if(!this.packs.has(shape)) this.packs.set(shape,new Map())
     const shapes=this.packs.get(shape)!
     if(!shapes.has(mat)) shapes.set(mat,{matrices:[],colors:[],casting})
@@ -84,6 +93,7 @@ export class Batch {
   mount(parent:T.Object3D,shadow=true,receive=true){
     this.packs.forEach((materials,geom)=>materials.forEach(({matrices,colors,casting},mat)=>{
       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
+      if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
       mesh.instanceMatrix.array.set(matrices)
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
       mesh.castShadow=shadow&&casting
