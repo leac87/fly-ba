@@ -99,6 +99,9 @@ export function replacedSkyline(x:number,z:number){
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)if(distant.has(pair(x+i,z+j)))return true
   return false
 }
+export interface SignArtwork{
+  width:number;height:number;draw:(c:CanvasRenderingContext2D)=>void
+}
 export interface StructureKit{
   box:Block
   spire:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
@@ -106,7 +109,7 @@ export interface StructureKit{
   column:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
   foliage:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string)=>void
   cap:(p:number[],height:number,tone:string)=>void
-  logo:(name:string,x:number,y:number,z:number,w:number,h:number,r:number,ink:string)=>void
+  logo:(name:string,x:number,y:number,z:number,w:number,h:number,r:number,ink:string,art?:SignArtwork)=>void
   solids:Solid[]
 }
 function tint(col:string,gain:number){

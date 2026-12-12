@@ -92,6 +92,8 @@ function replacedShelter(atlas:Atlas,x:number,z:number,h:number){
   return keys.has((x*8)+'/'+(z*8)+'/'+h*4)
 }
 export function replacedSection(p:number[],x:number,z:number,h:number,atlas:Atlas){
+  // The surveyed low slab across Cochabamba would fill the recessed CLP gate.
+  if(x===-541.75&&z===2237.875&&h===2.75)return true
   return !!atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943||
     replacedShelter(atlas,x,z,h)||rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
 }

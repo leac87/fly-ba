@@ -45,7 +45,11 @@ function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
       for(let i=0;i<p.length;i+=2)path.push(new T.Vector2(p[i]/4,p[i+1]/4))
       tops.polygon(path,y,tone)
     },
-    logo(text,x,y,z,w,h,a,ink){
+    logo(text,x,y,z,w,h,a,ink,art){
+      if(art){
+        panel(group,paint(art.width,art.height,art.draw),x,y,z,w,h,a,0,true)
+        return
+      }
       const arena=text==='movistar arena'
       const tex=paint(arena?2048:768,arena?216:192,c=>{
         if(arena){

@@ -365,7 +365,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     if(site<0&&h4&&atlas.schoolProperties?.[smp]!==undefined&&
       /^(COLEGIO |JARDIN DE INFANTES|ENSEÑANZA)/.test(atlas.kinds[kind]))continue
     // Purpose-built campuses and portals keep their directory records.
-    if(site===867||site===25276||site===22204||site===14933)continue
+    if(smp==='14-028-000A'&&road===1248||site===25276||site===22204||site===14933)continue
     const record=atlas.places[site]
     if(smp==='5-016-033B'&&site<0&&road===754&&x4===-2930)continue
     if(record&&atlas.port&&floatingMuseum(record))continue

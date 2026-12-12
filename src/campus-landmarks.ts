@@ -15,51 +15,7 @@ function front(k:StructureKit,x:number,z:number,r:number){
   return {...face(k,x,z,r),label,solid}
 }
 
-export function providencia(k:StructureKit,near:boolean){
-  const {block:b,opening,post,arch,label,solid,railing}=front(k,-532,2228.54,-3.109)
-  // Two storeys on Cochabamba, continuing west past the school entrance.
-  if(!near){
-    b(9.49,4.824,-5.51,56.41,9.64,11.42,'#eee3cd')
-    solid(9.49,-5.5,56.41,11.4,10)
-    for(const y of [.57,4.84,8.91,9.62])b(9.49,y,.24,56.61,.39,.65,stone)
-    b(0,5.59,.412,5.94,11.15,.62,ivory)
-    b(0,10.89,.57,6.53,.394,.973,stone)
-    b(0,3.124,.82,3.27,5.95,.24,iron)
-    for(let j=-5;j<=11;j++)if(j)b(j*3.24,4.476,.22,1.58,7.94,.17,glass)
-    return
-  }
-  for(let j=-5;j<=11;j++){
-    if(!j)continue
-    const u=j*3.24
-    for(const y of [1.18,5.63]){
-      opening(u,y,.341,1.67,2.53,ivory,.31)
-      for(let i=-3;i<=3;i++)b(u+i*.204,y+1.294,.656,.029,2.78,.059,iron)
-      b(u,y+2.911,.561,.337,.35,.311,stone)
-      b(u,y-.22,.52,2.366,.122,.529,ivory)
-    }
-    for(const v of [-1,1])b(u+v*1.216,4.965,.32,.149,8.21,.204,stone)
-    for(let l=-3;l<=3;l++)b(u+l*.426,9.289,.5,.223,.283,.341,ivory)
-    b(u,4.43,.354,3.245,.722,.258,ivory)
-  }
-  opening(0,.24,.98,2.87,3.71,ivory,1.411,true,'#623f2f')
-  arch(0,3.94,1.21,1.636,.28,stone,25)
-  opening(0,6.681,.863,2.62,2.211,stone,.493)
-  b(0,6.547,1.239,4.79,.213,1.397,ivory)
-  railing(0,6.661,1.899,4.51,iron)
-  for(const e of [-1,1]){
-    post(e*2.417,3.517,1.016,.264,6.31,ivory)
-    for(const h of [.686,5.61,6.23])post(e*2.417,h,1.015,.347,.238,stone)
-    b(e*2.052,2.15,1.102,.683,.554,.147,bronze)
-    b(e*2.028,4.14,1.18,.231,.624,.31,iron)
-    b(e*2.028,4.161,1.32,.184,.448,.21,'#ffdda0')
-  }
-  b(0,5.993,1.143,4.52,.653,.189,'#24445d')
-  label('INSTITUTO LA PROVIDENCIA',0,5.992,1.258,4.36,.401,ivory)
-  label('1414',-2.052,2.141,1.203,.549,.211,ivory)
-  b(0,10.21,.856,.132,1.111,.14,bronze)
-  b(0,10.413,.858,.678,.154,.14,bronze)
-  for(let i=0;i<3;i++)b(0,.203+i*.074,1.4-i*.16,3.73,.086,.79-i*.06,ash)
-}
+export {providencia} from './providencia.ts'
 
 export function uade(k:StructureKit,near:boolean){
   const navy='#153959',ice='#e5e5dc'
