@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {reference} from './education'
-import type {Atlas,Front} from './atlas'
+import {SIZE,type Atlas} from './atlas'
 
 // The centre of the portico on Libertad is taller than either classroom
 // wing. The survey height is the ridge, above a lower pair of eaves.
@@ -33,19 +33,26 @@ export function pediment(group:T.Group){
 
 // Avoid a second set of residential balconies and office pilasters through
 // an authored school elevation. Test in the local frame of its specific wall.
-export function dressedEdges(data:Atlas,rows:Front[]){
-  const facades=rows.flatMap(([x,z,t,w,,,id])=>{
-    const p=data.schoolFacades?.[id]
-    if(!p?.[2]||!p[6]&&!reference.has(id))return []
-    const width=id===6?38:id===134?16:id===613?13:Math.min(reference.has(id)?51:18,w/4,p[1]/4)
+export function dressedEdges(data:Atlas,sector:string){
+  // Entrances and the centres of their building volumes can be in
+  // different sectors. Index from the fitted coordinates in the atlas.
+  const [i,j]=sector.split('_').map(Number)
+  const facades:{x:number;z:number;s:number;c:number;shift:number;width:number;tolerance:number}[]=[]
+  for(const key in data.schoolFacades){
+    const id=Number(key),p=data.schoolFacades[key]
+    if(!p[2]||!p[6]&&!reference.has(id))continue
+    const [,,,,,,x4,z4,t]=data.places[id]
+    const x=x4/4,z=z4/4
+    if(Math.abs(x-(i+.5)*SIZE)>SIZE/2+140||Math.abs(z-(j+.5)*SIZE)>SIZE/2+140)continue
+    const width=id===6?38:id===134?96:id===613?13:Math.min(reference.has(id)?51:18,p[1]/4)
     const shift=id===134?-4.5:id===613?-2.17:0
-    return [{x:x/4,z:z/4,s:Math.sin(t*.001),c:Math.cos(t*.001),shift,width}]
-  })
+    facades.push({x,z,s:Math.sin(t*.001),c:Math.cos(t*.001),shift,width,tolerance:id===134?1.92:1.15})
+  }
   return (x:number,z:number,dx:number,dz:number,length:number)=>{
     for(const f of facades){
       const u=x-f.x,v=z-f.z
-      if(Math.abs(u)>length/2+30||Math.abs(v)>length/2+30)continue
-      if(dx*f.c-dz*f.s<length*.989||Math.abs(u*f.s+v*f.c)>1.15)continue
+      if(Math.abs(u)>length/2+58||Math.abs(v)>length/2+58)continue
+      if(dx*f.c-dz*f.s<length*.989||Math.abs(u*f.s+v*f.c)>f.tolerance)continue
       if(Math.abs(u*f.c-v*f.s-f.shift)<(f.width+length)/2-.52)return true
     }
     return false
