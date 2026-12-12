@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {motorNetwork} from './viaducts'
 import {trunkInView} from './navigation'
 import {stations,canopyVolume} from './forecourts'
 import {censusTree} from './botany'
@@ -91,7 +92,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
   const rng=random(seed)
-  const solids:Solid[]=[]
+  const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
   for(const p of tile[0]){
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
