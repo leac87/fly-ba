@@ -6,6 +6,15 @@ export function pixelRatio(width:number,height:number,dpr:number,mobile=mobileGr
   return Math.min(dpr,mobile?1.65:1.8,Math.sqrt((mobile?1250000:3700000)/(width*height)))
 }
 
+// In Explore the camera has no aircraft in front of it. Preserve street
+// clearance around façades, then compensate for the quadratic loss of
+// depth precision with distance. Otherwise adjoining grass and pavement
+// flicker through each other at the scenic overlooks.
+export function scoutNear(altitude:number){
+  const above=Math.max(0,altitude-66)
+  return Math.min(200,.09+above*above*.000055)
+}
+
 // Shrink the 3D viewport only under sustained pressure. Try restoring
 // native resolution once per fast run, after a long smooth stretch.
 export class FlightResolution {

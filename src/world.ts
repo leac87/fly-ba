@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {FlightResolution,mobileGraphics,pixelRatio} from './flight-resolution'
+import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
 import {FlightView} from './flight-view'
 import {heritage} from './heritage'
 import {belgrano} from './belgrano'
@@ -253,7 +253,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
-    const near=scout?.09:cockpit?.24:s.y<13?.35:s.y>650?4:1.2
+    const near=scout?scoutNear(s.y):cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     const fov=chaseView.fov(portrait,mode,scout,narrow)
     if(camera.near!==near||Math.abs(camera.fov-fov)>.002){
       camera.near=near;camera.fov=fov;camera.updateProjectionMatrix()

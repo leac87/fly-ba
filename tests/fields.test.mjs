@@ -9,6 +9,18 @@ import {youthPark,halls} from '../src/olympic-park.ts'
 import {contains,directory,sportViews,districtAt,sector} from '../src/atlas.ts'
 import {Batch} from '../src/shapes.ts'
 import {hit} from '../src/flight.ts'
+import {scoutNear} from '../src/flight-resolution.ts'
+
+test('free camera preserves street clearance and resolves adjoining surfaces from above',()=>{
+  for(const h of [1.75,7,42,66])assert.equal(scoutNear(h),.09)
+  assert.ok(scoutNear(135)<.4)
+  for(const h of [320,487,700,3000]){
+    const near=scoutNear(h)
+    const step=(1/near-1/28000)*(1.5*h)**2/(2**24-1)
+    assert.ok(step<.007)
+    assert.ok(near<h-270)
+  }
+})
 
 const atlas=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
 const {fields}=atlas
