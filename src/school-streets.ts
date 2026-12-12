@@ -97,7 +97,10 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
     plaque.bay(-1.047,1.596,2.354,1.145,.864,lime)
     plaque.bay(-.637,5.471,2.105,1,0,forest)
     plaque.box(.311,4.03,.206,3.61,1.963,.137,white)
-    for(let j=0;j<9;j++)plaque.box(.311,4.682-j*.148,.29,1.86+Math.sin(j)*.573,.052,.012,'#83817a')
+    const ca=Math.cos(.6147),sa=Math.sin(.6147)
+    signs.push({site:id,x:-10442.375+.311*ca+.294*sa,y:4.03,z:-1753.25-.311*sa+.294*ca,
+      foundation:b.foundation,a:.6147,width:3.602,h:1.962,school:true,letter:'anniversary',
+      theme:'#eeeae2',ink:'#56483e',name:'Congreso de Tucumán',subtitle:'Escuela Nº '+no+' · D.E. '+district})
     plaque.box(1.794,1.14,.296,1.074,2.28,.37,lime)
     plaque.panel(1.794,1.075,.497,.907,2.15,'screen')
     const door=wall(-10436.875,-1756.875,.5619,7.98,9,clay)

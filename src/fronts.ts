@@ -142,7 +142,14 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.letter==='raised'){
+        if(s.letter==='anniversary'){
+          c.strokeStyle='#948b76';c.lineWidth=.41;c.strokeRect(4,3,world-8,58)
+          c.font='bold 6px Georgia';c.fillText(s.subtitle||'',center,13,world-16)
+          c.font='italic 11px Georgia';c.fillText(s.name,center,27,world-19)
+          c.fillStyle='#87b6d1'
+          for(const y of [36,39])c.fillRect(center-world*.23,y,world*.46,1.55)
+          c.font='italic 12px Georgia';c.fillStyle=s.ink;c.fillText('2011',center,51)
+        }else if(s.letter==='raised'){
           c.clearRect(0,0,world,64)
           const line=(text:string,y:number,size:number)=>{
             c.font='500 '+size+'px Arial'
