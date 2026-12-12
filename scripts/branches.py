@@ -31,12 +31,25 @@ def compile_branches(data):
     for (x,z),ids in intersections.items():
         if len(ids)>1:groups[grid(x,z)].append((x,z,ids))
     hints={}
+    signs={}
+    road_names=list(map(streetname,data['names']))
     for i,j,*_ in data['tiles']:
         fronts=json.load(gzip.open(output/f'{i}_{j}.bin'))[1]
         for x4,z4,angle,w,kind,n,site,road,*_ in fronts:
             if site<0 or site in redirects:continue
             p=data['places'][site]
-            if any(c.isdigit() for c in p[4]):continue
+            if any(c.isdigit() for c in p[4]):
+                # A directory number can be different from the parcel's
+                # representative address. Do not print the parcel number on
+                # a named shop if its own listing contradicts it.
+                match=re.fullmatch(r'(.+?) +(\d{1,5})',p[4].strip())
+                if not match or p[5]==1:continue
+                stated=int(match[2])
+                same=streetname(match[1])==road_names[road]
+                close=not n or (abs(stated-n)<=55 and n%2==stated%2)
+                posted=stated if same and close and 0<stated<25000 else 0
+                if n!=posted:signs[site]=posted
+                continue
             x,z=x4/4,z4/4
             if n:
                 hints[site]=[road,n,-1]
@@ -45,6 +58,8 @@ def compile_branches(data):
             dist,cross=min(options,default=(999,-1))
             hints[site]=[road,0,cross if dist<=86 else -1]
     data['hints']=hints
+    data['posted']=signs
+    print('Posted number differs',sum(bool(n) for n in signs.values()),'withheld',sum(not n for n in signs.values()))
     print('Aliases',len(redirects),'Location hints',len(hints),'numbers',sum(bool(n) for road,n,r in hints.values()),'corners',sum(r>=0 for road,n,r in hints.values()))
 if __name__=='__main__':
     path=output/'index.bin'
