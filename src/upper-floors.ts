@@ -1,6 +1,6 @@
 import * as T from 'three'
-import {Batch,paint,random} from './shapes'
-import {bays,edge,use} from './elevations'
+import {Batch,paint,random} from './shapes.ts'
+import {bays,edge,use} from './elevations.ts'
 
 // Three-sided rails use an alpha-cut grille. Instance the same six triangles
 // along each balcony instead of adding hundreds of vertical meshes per flat.
