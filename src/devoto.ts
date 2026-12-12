@@ -85,6 +85,7 @@ export function devotoSchool(city:T.Group){
     if(top>16)wall(u,16.21,w,.99)
     b.box(u,top,.218,w,.146,.65,'#9c7864')
     for(let k=lo+1;k<hi-.6;k+=2.61){
+      if(k<10.82&&k>3.6)continue
       b.box(k,.82,.429,1.65,.784,.126,'#4f312c')
       for(let n=0;n<7;n++)b.box(k,.517+.101*n,.513,1.616,.048,.061,'#8f4837')
     }
@@ -110,6 +111,7 @@ export function devotoSchool(city:T.Group){
   // Central perforated panel, deep overhang, vestibule and metalwork.
   wall(6.451,9.147,4.71,10.2,.586)
   panel(group,fret,6.4,8.289,.61,3.02,7.91,0)
+  b.box(6.46,3.693,.442,5.84,.61,.32,shadow)
   b.box(6.43,3.981,1.38,10.58,.28,2.27,'#282724')
   b.box(6.43,4.144,1.39,10.66,.069,2.3,'#7b5848')
   b.box(6.43,1.971,.067,4.89,3.71,.265,shadow)
