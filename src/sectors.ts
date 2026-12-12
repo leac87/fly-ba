@@ -339,10 +339,10 @@ export function withBuildings(tile:Tile,data:BuildingData){
   return tile
 }
 
-export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
-  return complete(geometrySteps(tile,atlas,seed,cell))
+export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segment[]=[]){
+  return complete(geometrySteps(tile,atlas,seed,cell,roads))
 }
-function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
+function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segment[]){
   separateTrees(tile,atlas,cell)
   yield
   const {trees}=motorNetwork(atlas)
@@ -387,6 +387,14 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
+  // Crossings are visible from the aircraft well after shop interiors
+  // and traffic signal lenses stop resolving. Keep the Subte cuts active.
+  b.foundation=undefined
+  b.cuts=stairCuts(atlas)
+  for(let i=0;i<roads.length;i+=24){
+    roadDetails(b,roads.slice(i,i+24),cell,undefined,undefined,'paint')
+    yield
+  }
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,false,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
@@ -480,11 +488,11 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   }
   b.foundation=undefined
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
-  // A painted crossing can project past the modeled curb onto the stairs.
+  // Clip paving and fixtures at the same staircase openings as the paint.
   b.cuts=stairCuts(atlas)
   yield
   for(let i=0;i<roads.length;i+=12){
-    roadDetails(b,roads.slice(i,i+12),name,atlas.buses,occupied)
+    roadDetails(b,roads.slice(i,i+12),name,atlas.buses,occupied,'fixtures')
     yield
   }
   parkFurniture(b,atlas.plazas?.[name])
@@ -562,7 +570,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   function* build(id:string,tile:Tile){
     if(loaded.has(id))return
     const seed=sectorSeed(id)
-    const result=yield* geometrySteps(tile,data,seed,id)
+    const result=yield* geometrySteps(tile,data,seed,id,streets.get(id)||[])
     loaded.set(id,{...result,tile,seed,check:localHit(result.solids,data.elevation)})
     result.g.traverse(node=>{node.updateMatrix();node.matrixAutoUpdate=false})
     parent.add(result.g)
