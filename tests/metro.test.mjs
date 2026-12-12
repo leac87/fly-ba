@@ -58,6 +58,7 @@ test('real street numbers, Argentina-style intersection queries and range fallba
   assert.equal(areas.search('Av Corrientes 992')[0].x,73.5)
 })
 test('every indexed sector decodes with valid heights, orientation, sign and tree fields',()=>{
+  let supplements=0,coveredByAerial=0
   let buildings=0,signs=0,trees=0,wrong=0,houses=0,garage=0,pavements=0
   const covered=new Set(),schools=new Set()
   const sites=new Set()
@@ -66,7 +67,16 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
     const key=i+'_'+j
     assert.ok(!cells.has(key))
     cells.add(key)
-    const [parts,rows,growth,walks]=unpack(key)
+    const [parts,rows,growth,walks,canopy=[]]=unpack(key)
+    if(canopy.length)coveredByAerial++
+    for(const [u,v,h,type] of canopy){
+      assert.equal(type,0)
+      assert.ok(Number.isInteger(h)&&h>=5&&h<=20,key)
+      assert.equal(Math.floor(u/768),i)
+      assert.equal(Math.floor(v/768),j)
+      assert.ok(growth.every(([x,z])=>(x-u)**2+(z-v)**2>=16**2),key)
+      supplements++
+    }
     assert.equal(np,walks.length)
     pavements+=walks.length
     for(const p of walks){
@@ -109,6 +119,8 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
   assert.ok(buildings>=1226000)
   assert.ok(houses>=250000&&garage>=145000)
   assert.ok(trees>=400000)
+  assert.equal(supplements,15841)
+  assert.equal(coveredByAerial,596)
   assert.ok(signs>=40000)
   assert.equal(covered.size,48)
   assert.equal(schools.size,data.places.filter(p=>p[5]===1).length)
