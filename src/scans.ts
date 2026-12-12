@@ -8,7 +8,7 @@ export interface Relief {
   w:number;h:number;cols:number;rows:number
   depth:number[];map:string
 }
-function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
+export function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
     const {x,z,angle,w,h,depth}=item
     const rows=Math.ceil((item.rows-1)/step)+1,cols=Math.ceil((item.cols-1)/step)+1
     const vertices=new Float32Array(rows*cols*3)
