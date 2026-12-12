@@ -52,7 +52,13 @@ Optional historic photographs are requested directly from the GCBA USIG service 
 Park names and outlines, play equipment, benches, tables, exercise stations, carousels, fountains and court geometry use the Buenos Aires extract. Equipment designs, game markings, miniature paintings, flags and animation are illustrative.
 Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, garden paths, bridges, memorial alignments, park furniture, lane counts and surfaces. The artistic details and viewing positions are estimates.
 The colectivo network uses route relations, bus stops, terminus names and colour tags from OpenStreetMap. Paths, stop furniture and lane adjustments are adapted to the street model. The vehicle designs, line colours, destination displays and service timings are illustrations.
-The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
+The commuter rail models use selected route relations, tracks, gauges, stops, viaducts, platform outlines, steps, lifts, railway land, buffer stops, crossings and electrification from OpenStreetMap. The height profiles, canopies, entrances, signs, rolling stock, parked vehicles and game timetables are interpretations.
+Retiro Mitre architecture and shed dimensions https://www.argentina.gob.ar/estacion-retiro
+Constitución architecture https://www.argentina.gob.ar/capital-humano/cultura/monumentos/estacion-plaza-constitucion
+Retiro and Constitución heritage guide https://turismo.buenosaires.gob.ar/sites/turismo/files/751%20-%20Guia%20de%20Patrimonio_Parte%203.pdf
+Mitre elevated stations https://buenosaires.gob.ar/gcaba_historico/noticias/lisandro-de-la-torre-la-nueva-estacion-elevada-del-viaducto-mitre
+San Martín viaduct https://buenosaires.gob.ar/gcaba_historico/desarrollourbano/desarrollo/viaducto-ffcc-san-martin
+Train appearance references https://cdi.mecon.gob.ar/bases/doc/trenrodante/209.pdf#page=14 and https://cdi.mecon.gob.ar/bases/doc/trenrodante/213.pdf#page=20
 Road alignments and lane information, selected exit names, toll points, riverbank and dock geometry, and mapped streets, buildings and land use outside the city come from the same OpenStreetMap extract. Heights, support placements, traffic, street signs, portals and gantries are illustrated.
 Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
 Aeroparque uses OpenStreetMap runway and taxiway alignments, aprons, aircraft stands, boarding bridges, gates, hangar footprints and service roads, with terminal geometry adapted from the GCBA building survey. Aircraft, traffic, terminal fittings, concession fronts and signage are artistic interpretations.
