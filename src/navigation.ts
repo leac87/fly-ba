@@ -1,6 +1,7 @@
 import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
 import approaches from './garden-approaches.json' with {type:'json'}
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
+import {boedoView} from './boedo.ts'
 
 // Keep entrance cameras behind the coping and rail on both sides
 // of the four basins, including near the channel between two docks.
@@ -68,6 +69,11 @@ export interface Launch {state:State;scout:boolean;destination:Destination}
 // the closest public street, avoiding a start inside a closed building.
 export function streetView(target:Destination,data:Atlas){
   const site=target.site===undefined?undefined:data.places[target.site]
+  const boedo=target.site===undefined||target.view?undefined:boedoView(target.site,target.x,target.z)
+  if(boedo){
+    const [x,z,yaw,pitch]=boedo
+    return {x,z,yaw,pitch}
+  }
   if(Math.hypot(target.x+12308,target.z+499.75)<1.6){
     return {x:-12308+6.49*.83038+10.2*.55719,z:-499.75-6.49*.55719+10.2*.83038,yaw:-.591,pitch:.159}
   }

@@ -5,6 +5,7 @@ import {gzipSync,gunzipSync} from 'node:zlib'
 import {simplify} from '../src/atlas.ts'
 import {shopStyle} from '../src/shops.ts'
 import {charcasFront} from '../src/charcas.ts'
+import {boedoFronts,boedoCell} from '../src/boedo.ts'
 const root=process.env.FLY_OUTPUT||'public/metro'
 const load=name=>JSON.parse(gunzipSync(readFileSync(root+'/'+name+'.bin')))
 const data=load('index'),groups=new Map()
@@ -70,8 +71,10 @@ if(process.argv.includes('--apply')){
   // Keep the raw row order (residential hints are positional) and assign
   // precisely the same centre to the camera, archive and visible wall.
   tiles.add('-6_-3')
+  tiles.add(boedoCell)
   for(const key of tiles){
     const tile=load(key)
+    if(key===boedoCell)boedoFronts(data,tile[1])
     if(key==='-6_-3'){
       tile[1]=tile[1].map(charcasFront)
       for(const r of tile[1]){
