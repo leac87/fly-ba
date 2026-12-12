@@ -510,7 +510,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const names=data.names.map(simplify)
   const cornerList=streetCorners(data)
   const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
-  const local=new Map<string,typeof cornerList.all>()
+  const barrioCorners=new Map<string,typeof cornerList.all>()
   const special:Destination[]=[
     {x:0,z:0,label:'Obelisco',note:'Av. 9 de Julio y Corrientes',yaw:Math.PI},
     {x:1641,z:644,label:'Salesforce',note:'Juana Manso 999',yaw:1.57},
@@ -534,13 +534,13 @@ export function directory(data:Atlas,doors:Doors={}){
       const needle=barrio?term.slice(barrio.name.length).trim():term
       let options=cornerList.all
       if(barrio){
-        if(!local.has(barrio.name)){
+        if(!barrioCorners.has(barrio.name)){
           const featured=cornerList.tour.find(t=>t.barrio===barrio.d[0])?.p
           const inside=options.filter(p=>contains(barrio.d,3,p.x,p.z))
           const rank=(p:typeof inside[number])=>Number(p.signal)+Number(p.first.avenue)+Number(p.second.avenue)+(p===featured?10:0)
-          local.set(barrio.name,inside.sort((a,b)=>rank(b)-rank(a)))
+          barrioCorners.set(barrio.name,inside.sort((a,b)=>rank(b)-rank(a)))
         }
-        options=local.get(barrio.name)!
+        options=barrioCorners.get(barrio.name)!
       }
       const items:Destination[]=[]
       for(const p of options){
