@@ -3,21 +3,21 @@ import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 
 // Tangent offsets reviewed from the street, in the local wall frame.
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
-const sideViews:Record<string,[number,number,number]>={
+const sideViews:Record<string,[number,number,number,number?]>={
   // Stand obliquely to see the corner windows and to avoid street furniture.
   '3882/6648':[7.4,2.1,0.137],
   '2390/7174':[5.97,3.87,0.144],
-  '2763/5627':[8.68,-9.2,0.126],
-  '-15677/-8914':[7.8,8.8,0.124],
+  '2763/5627':[9,-13,0.122,-3.5],
+  '-15677/-8914':[9,-10,0.127],
   '-14600/2598':[9.84,7.73,0.145],
-  '-1217/2339':[8.6,-2.4,0.142],
-  '1248/-2612':[6.32,-2.47,0.133],
+  '-1217/2339':[7,0.4,0.124],
+  '1248/-2612':[9,7,0.123],
   '2396/4026':[6.58,-2.28,0.14],
-  '2236/19204':[6.6,3.8,0.14],
-  '9035/13787':[5.35,-1.37,0.15],
+  '2236/19204':[5.1,-2.9,0.138],
+  '9035/13787':[6,-4.5,0.15],
   '-29722/11816':[6.5,3.55,0.156],
   '-13771/-7848':[6.2,-2.86,0.133],
-  '4224/14298':[7.7,2.28,0.131],
+  '4224/14298':[7,7.8,0.134,2.6],
   '-4874/8162':[9.7,-3.35,0.136],
   '2403/2221':[8.5,4.65,0.139],
   '-3026/-7194':[9,3.66,0.15],
@@ -42,8 +42,8 @@ export function streetView(target:Destination,data:Atlas){
     return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
   const offset=site&&sideViews[site[6]+'/'+site[7]]
   if(offset&&!target.view){
-    const a=site[8]*.001,[d,u,pitch]=offset
-    return {x:target.x+Math.sin(a)*d+Math.cos(a)*u,z:target.z+Math.cos(a)*d-Math.sin(a)*u,yaw:-a-Math.atan2(u,d),pitch}
+    const a=site[8]*.001,[d,u,pitch,focus=0]=offset
+    return {x:target.x+Math.sin(a)*d+Math.cos(a)*u,z:target.z+Math.cos(a)*d-Math.sin(a)*u,yaw:-a-Math.atan2(u-focus,d),pitch}
   }
   if(target.view){
     const [x,z,yaw,pitch]=target.view
