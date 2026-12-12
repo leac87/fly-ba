@@ -28,7 +28,9 @@ export function tradeColors(kind:Finish,variant:number){
 
 export function glazing(kind:Finish,entry:boolean,count:number):Finish{
   if(!entry||count===1||kind==='workshop'||kind==='kiosk')return kind
-  if(kind==='market'||kind==='books'||kind==='chemist'||kind==='hardware'||kind==='wine')return 'aisle'
+  if(kind==='chemist')return 'pharmacy-aisle'
+  if(kind==='hardware')return 'tool-aisle'
+  if(kind==='market'||kind==='books'||kind==='wine')return 'aisle'
   if(kind==='hotel')return 'lobby'
   return 'entry'
 }
@@ -122,4 +124,3 @@ export function tradeTrim(kind:Finish,w:number,top:number,bay:number,entry:numbe
     b(entry,.192,.537,span,.086,.607,alloy)
   }
 }
-
