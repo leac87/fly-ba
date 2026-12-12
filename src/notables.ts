@@ -98,7 +98,7 @@ export function joinCafeBays(rows:Front[]){
     const side=(x:number,z:number,u:number,v:number)=>{
       const next=r.slice() as Front
       next[0]=(x+u)/2;next[1]=(z+v)/2
-      next[2]=Math.round(1000*Math.atan2(x-u,v-z))
+      next[2]=Math.round(1000*Math.atan2(z-v,u-x))
       next[3]=Math.hypot(x-u,z-v)+.4
       next[5]=0;next[6]=-1
       result.push(next)
