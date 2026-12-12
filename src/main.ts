@@ -281,7 +281,12 @@ async function run(){
     requestAnimationFrame(frame)
     if(navigator.dialog.open||history.dialog.open){last=now;return}
     if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
-    if(!redraw&&phase==='ready'&&!drag&&now-last<30)return
+    // A second window on the launch screen can otherwise compete for the
+    // same GPU throughout a flight. Finish warming, then rest until focus.
+    if(!redraw&&phase==='ready'&&!drag){
+      if(time>2&&!document.hasFocus()){last=now;return}
+      if(now-last<30)return
+    }
     redraw=false
     const dt=clamp((now-last)/1000,0,0.1)
     last=now

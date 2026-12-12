@@ -41,6 +41,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       return code
         .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch,s))return;requestAnimationFrame(frame)')
       .replace('now-last<30','false')
+      .replace('time>2&&!document.hasFocus()', 'false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
     }

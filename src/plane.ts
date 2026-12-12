@@ -121,7 +121,7 @@ export function airplane(){
   ellipsoid(0,-0.38,3.76,0.079,0.172,0.172,black)
   prop.position.set(0,0,-3.23)
   ellipsoid(0,0,-0.12,0.31,0.31,0.48,black,prop)
-  const blade=new T.MeshBasicMaterial({color:black,transparent:true,depthWrite:false})
+  const blade=new T.MeshBasicMaterial({color:black,transparent:true,depthWrite:false,opacity:.17})
   for(const s of [-1,1]){
     ellipsoid(0,s*0.87,0,0.095,0.785,0.042,blade,prop)
   }
@@ -159,14 +159,15 @@ export function airplane(){
     pivot.rotation.set(state.pitch,-state.yaw,-state.bank,'YXZ')
     // Integrate angular velocity. Multiplying by total elapsed time made
     // small throttle changes jump the propeller on longer flights.
-    const sweep=(31+state.speed*.53)*T.MathUtils.clamp(time-previous,0,.1)
+    const elapsed=T.MathUtils.clamp(time-previous,0,.1)
+    const sweep=(31+state.speed*.53)*elapsed
     previous=time
     prop.rotation.z=(prop.rotation.z+sweep)%(2*pi)
     // A two-blade prop aliases in reverse above a quarter turn per draw.
     // Blend the blades into the continuous disc before that happens.
     if(sweep>0){
       const opacity=.17*(1-T.MathUtils.smoothstep(sweep,.64,pi/2))
-      blade.opacity=Math.min(opacity,blade.opacity+.65*Math.min(.1,sweep/(31+state.speed*.53)))
+      blade.opacity=Math.min(opacity,blade.opacity+.65*elapsed)
       blade.visible=blade.opacity>.003
     }
     model.visible=!inside
