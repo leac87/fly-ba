@@ -203,29 +203,60 @@ function clockTower(kit:StructureKit,near:boolean){
 }
 
 function mujer(kit:StructureKit,near:boolean){
-  const angle=.044
-  const {block:b,post}=face(kit,1484,546,angle)
-  if(!near){
+  const {x,z,a}=mujerAxis
+  const {block:b,post}=face(kit,x,z,a)
+  for(const [from,to,h0,h1] of spans){
+    const width=to-from,diff=h1-h0,len=Math.hypot(diff,width),slope=Math.atan2(diff,width)
+    const mid=(from+to)*.5,y=(h0+h1)*.5
+    function line(v:number,lift:number,height:number,depth:number,col:string){
+      b(mid,y+lift,v,len+.031,height,depth,col,0,0,slope)
+    }
+    if(!near){
+      line(0,-.603,.637,4.95,'#d6d5cc')
+      line(0,-.212,.345,6.2,white)
+      line(0,-.043,.091,5.47,'#a36f4e')
+      line(0,-1.017,.474,2.73,'#c8c6be')
+      const n=Math.ceil(width/4)
+      for(let i=0;i<n;i++){
+        const h=h0+diff*(i+(diff>0?1:0))/n
+        kit.solids.push({...bridgePoint(from+(i+.5)*width/n),rotation:a,w:width/n,d:6.16,h:h+1.14})
+      }
+    }else{
+      const n=Math.round(width/.323)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n
+        b(from+t*width,h0+t*diff+.016,0,len/n-.017,.033,5.31,j%3?'#ac7550':'#b1794e',0,0,slope)
+      }
+    }
     for(const e of [-1,1]){
-      b(0,4.933,e*2.941,174.7,.493,.173,white)
-      b(0,6.417,e*2.821,174.561,.1,.139,white)
-      for(let i=-29;i<=29;i++)b(3*i,5.688,e*2.817,.141,1.57,.151,white)
+      if(!near){
+        line(e*2.983,-.242,.533,.188,white)
+        line(e*2.84,1.138,.108,.137,white)
+        line(e*2.716,.072,.118,.231,'#adb2ae')
+        const n=Math.ceil(width/2.97)
+        for(let i=0;i<=n;i++)b(from+width*i/n,h0+diff*i/n+.55,e*2.841,.126,1.179,.123,white)
+        continue
+      }
+      for(let j=0;j<5;j++)line(e*2.823,.212+j*.179,.034,.043,'#abb5b5')
+      const n=Math.ceil(width/1.004)
+      for(let j=0;j<n;j++){
+        const t=(j+.5)/n,px=from+width*t,py=h0+diff*t
+        b(px,py+.552,e*2.806,.067,1.117,.11,white)
+        b(px,py+.089,e*2.806,.138,.139,.236,grey)
+        b(px,py+1.048,e*2.821,.116,.084,.174,steel)
+        if(j%2===0)b(px,py-.452,e*2.625,.1,.653,.923,white,0,e*.32)
+      }
     }
-    return
   }
-  for(let j=-269;j<=269;j++)b(j*.322,5.281,0,.296,.033,4.851,j%3?'#ac7550':'#b1794e')
-  for(const side of [-1,1]){
-    for(let j=0;j<5;j++)b(0,5.393+j*.189,side*2.823,174.79,.038,.039,'#b4bdb6')
-    for(let j=-86;j<=86;j++){
-      b(j,5.784,side*2.791,.073,1.283,.123,white)
-      b(j,5.319,side*2.791,.155,.137,.268,grey)
-      b(j,6.358,side*2.783,.115,.104,.16,steel)
-    }
-    for(let k=0;k<20;k++)b(-49+3.3*k,5.678,side*.158,.581,.329,.171,steel)
+  if(!near)return
+  for(const {anchor} of stays)for(const side of [-1,1]){
+    b(anchor,deckTop+.213,side*.142,.568,.374,.131,steel)
+    b(anchor,deckTop+.035,side*.161,.763,.069,.249,grey)
   }
-  for(const u of [-52,24,57]){
-    const r=u===24?6:2
-    for(let j=0;j<14;j++)post(u,.273+j*.219,0,r+.053,.073,cream)
+  for(const u of piers){
+    const r=u===pivot?5.46:1.81
+    for(let j=0;j<10;j++)post(u,.817+j*.221,0,r*(1.09-.24*(.817+j*.221)/(deckTop-.64))+.035,.056,cream)
+    for(const e of [-1,1])b(u+e*.12,deckTop+.062,0,.172,.091,5.53,'#797f81')
   }
 }
 function transporter(kit:StructureKit,near:boolean){
