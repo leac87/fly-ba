@@ -118,9 +118,15 @@ class Sheet{
     this.tint.set(color)
     const start=this.points.length/3
     const a=(v-z)/len*w/2,b=(x-u)/len*w/2
+    // Seed long narrow ribbons with regular cross-sections. Refining
+    // their two original diagonals would create very thin triangles.
+    const n=len>57&&w<32?Math.ceil(len/44):1
     this.vertex(x-a,z-b,height);this.vertex(x+a,z+b,height)
-    this.vertex(u+a,v+b,height);this.vertex(u-a,v-b,height)
-    this.faces.push(start,start+2,start+1,start,start+3,start+2)
+    for(let i=1;i<=n;i++){
+      const cx=x+(u-x)*i/n,cz=z+(v-z)*i/n,j=start+2*i
+      this.vertex(cx-a,cz-b,height);this.vertex(cx+a,cz+b,height)
+      this.faces.push(j-2,j+1,j-1,j-2,j,j+1)
+    }
   }
   mesh(mat:T.Material){
     const g=new T.BufferGeometry()
