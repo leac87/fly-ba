@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {officeEntrance} from './towers'
 import {Displays,type Finish} from './displays'
 import {castelli,schoolTrim} from './campuses'
 import {dwelling} from './residential'
@@ -170,6 +171,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
     const place=atlas.places[site]
+    if(!place&&officeEntrance(x,z))continue
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const campus=atlas.schools?.[site]
     const names=school?schoolNames(place[3],campus):[place?.[3].split(' / ')[0]||'']
@@ -257,9 +259,6 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
         if(brand)signs[signs.length-1].brand=brand.id
-      }else if(kindName&&/^(KIOSCO|VERDULERIA|PANADERIA|FARMACIA|FERRETERIA|CARNICERIA|HELADERIA|CAFÉ|PIZZERIA|LIBRERÍA|PELUQUERIA)$/.test(kindName)){
-        const text=kindName.replace(/ERIA$/,'ERÍA')
-        sign(0,sy,.56,signWidth-.09,.77,text,base,ink)
       }
       // A projecting, double-sided sign remains legible down the block.
       const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
