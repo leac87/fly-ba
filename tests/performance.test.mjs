@@ -143,3 +143,37 @@ test('distant signs keep their placement and hidden buses still participate in t
   assert.deepEqual(bus.update(8,eye,()=>true),hidden)
   assert.ok(city.children.some(o=>o.visible&&o.count))
 }))
+
+test('streamed walls, roofs and collisions survive transfer from the offline worker unchanged',()=>withScenery(async server=>{
+  const {gunzipSync}=await import('node:zlib')
+  const {readFileSync}=await import('node:fs')
+  const archive=id=>readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')
+  const load=id=>JSON.parse(gunzipSync(archive(id)))
+  const {ElevationGrid}=await server.ssrLoadModule('/src/terrain.ts')
+  const {buildingSteps,sectorSeed}=await server.ssrLoadModule('/src/sectors.ts')
+  const {complete}=await server.ssrLoadModule('/src/stream-work.ts')
+  const atlas=load('index')
+  const walls=load('walls'),rooftops=load('rooftops')
+  const init={grounds:atlas.grounds,elevation:new ElevationGrid(load('terrain')),trackside:{skip:atlas.trackside.skip},motor:true}
+  const previous=globalThis.self
+  let result
+  try{
+    globalThis.self={postMessage(value,options){result=structuredClone(value,options)}}
+    await server.ssrLoadModule('/src/block-worker.ts')
+    await self.onmessage({data:{init:structuredClone(init)}})
+    for(const id of ['0_-1','-3_0']){
+      const layer={walls:{[id]:walls[id]},rooftops:{[id]:rooftops[id]},homeLifts:{[id]:atlas.homeLifts?.[id]},homeHints:{[id]:atlas.homeHints?.[id]}}
+      await self.onmessage({data:{id,inline:archive(id).toString('base64'),layer:structuredClone(layer)}})
+      assert.equal(result.error,undefined)
+      assert.equal(result.id,id)
+      const tile=load(id)
+      assert.deepEqual(result.tile,tile)
+      const expected=complete(buildingSteps(tile,{...init,...layer},sectorSeed(id),id))
+      assert.ok(expected.solids.length&&expected.roofs.some(Boolean)&&expected.walls.p.length)
+      assert.deepEqual(result.shell,expected)
+    }
+  }finally{
+    if(previous===undefined)delete globalThis.self
+    else globalThis.self=previous
+  }
+}))

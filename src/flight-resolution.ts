@@ -1,5 +1,5 @@
-// Change only the 3D buffer. Switch on sustained pressure, never one hitch,
-// and require a long clear stretch before paying to allocate it again.
+// Shrink the 3D viewport only under sustained pressure. Try restoring
+// native resolution once per fast run, after a long smooth stretch.
 export class FlightResolution {
   private last=0
   private frames=0
