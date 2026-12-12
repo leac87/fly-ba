@@ -4,7 +4,7 @@ import {railBeds} from './rail-beds'
 import {stationScenes} from './rail-stations'
 import type {Segment} from './ground'
 import {railPoint,trainCycle,type Railway,type Trackside} from './track'
-import type {State} from './flight'
+import type {State,Solid} from './flight'
 
 const pi=Math.PI
 const rail='#505760',rim='#bac4bf',metal='#838888'
@@ -120,7 +120,7 @@ function carriages(r:Railway,cab:boolean){
   return geo.scale(scale,1,1)
 }
 
-export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>){
+export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>,solids:Solid[]){
   const groups=new Map<string,{x:number;z:number;g:T.Group;b:Batch}>()
   function chunk(x:number,z:number){
     const u=Math.floor(x/960),v=Math.floor(z/960),k=u+'/'+v
@@ -131,7 +131,7 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     return groups.get(k)!
   }
   if(data)railBeds(data,[...new Set([...streets.values()].flat())],chunk)
-  const stations=stationScenes(city,routes)
+  const stations=stationScenes(city,routes,solids)
   const shade=new T.MeshLambertMaterial({vertexColors:true})
   const coaches=new Map<string,T.BufferGeometry>()
   const services=routes.map((r,index)=>{
@@ -142,6 +142,7 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
       const key=r.line+(cab?'/front':'/car')
       if(!coaches.has(key))coaches.set(key,carriages(r,cab))
       const mesh=new T.InstancedMesh(coaches.get(key)!,shade,cab?16:48)
+      mesh.name=(cab?'Cab ':'Cars ')+r.relation
       mesh.frustumCulled=false;mesh.receiveShadow=true
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       city.add(mesh)
