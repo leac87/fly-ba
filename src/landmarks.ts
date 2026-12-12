@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {Batch,paint,random} from './shapes'
+import {Batch,paint,random,panel} from './shapes'
 import type {Solid} from './flight'
 const pi=Math.PI, white='#fff8e8',pink='#e19583',coral='#b56152',sand='#dbc49f',steel='#b67a23'
 export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
@@ -35,6 +35,27 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   b.box(742,.2,494.8,48,.35,9.81,'#ac9c88')
   for(let j=0;j<5;j++)b.box(742,.28+.134*j,497.51-j*.34,46.63,.15,2.66,'#dac8ae')
   solids.push({x:742,z:493,w:46,d:8,h:20,rotation:0})
+  // Complete the obscured part of the scan with the twelve free-standing
+  // shafts. The four-metre spacing comes from peaks along the surveyed face.
+  for(let i=0;i<12;i++){
+    const x=742.35+(i-5.5)*3.94,z=495.65-(i-5.5)*.132
+    b.column(x,7.05,z,.85,12.7,'#e9d7b9')
+    for(const y of [1.13,1.43,12.12,12.51,13.21])b.column(x,y,z,1.062,.29,'#efe1c0')
+    b.box(x,12.91,z,2.13,.69,2.13,'#d2bb9b')
+    b.box(x,.806,z,2.15,.44,2.15,'#dfcbb1')
+    for(const side of [-1,1])b.oval(x+side*.94,12.93,z+.91,.32,.33,.25,'#e8d4b1')
+  }
+  for(let k=-2;k<=2;k++){
+    const x=742.35+k*7.88
+    b.box(x,5.32,490.21,4.58,9.2,.61,'#ac9575')
+    b.box(x,4.93,490.59,3.48,8.4,.33,'#47362b')
+    for(const v of [-.83,.83])for(const y of [2.82,6.91]){
+      b.box(x+v,y,490.79,1.35,3.53,.21,'#6b4e3c')
+      b.box(x+v,y,490.91,1.12,3.21,.18,'#3c322d')
+    }
+  }
+  b.box(742.35,13.43,493.93,46.21,.49,7.54,'#ebdcbd')
+  b.box(742.35,15.36,493.71,46.15,.22,8.45,'#e5cfaa')
   b.box(741,20,450,34,3.3,69,'#bb644a')
   b.column(740,24,440,12,8,'#e6d4b7')
   b.oval(740,28,440,12.5,9,12.5,'#749381')
@@ -57,6 +78,40 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   for(let j=-43;j<=43;j++)b.box(705.08,6.08,595+j*.36,.044,1.14,.043,'#27272c')
   b.box(705.08,6.65,595,.07,.079,31.7,'#363034')
 
+  const half=new T.TorusGeometry(1.434,.128,6,24,pi)
+  const inset=new T.CircleGeometry(1.48,32,0,pi)
+  for(const u of [0,-7.48,7.48,-12.19,12.19])for(const y of [0,5.54]){
+    const z=595-u
+    b.box(702.92,y+1.55,z,.2,3.23,3.01,'#393432')
+    b.add(inset,703.04,y+3.105,z,1,1,1,'#2f3030',pi/2)
+    for(const dir of [-1,1]){
+      b.box(704.03,y+1.58,z+dir*1.42,2.03,3.16,.21,'#f2e5cb')
+      b.box(704.07,y+3.068,z+dir*1.42,2.29,.19,.53,white)
+      b.box(703.22,y+1.49,z+dir*.62,.33,2.96,1.14,'#6d4f39')
+      b.box(703.39,y+1.47,z+dir*.62,.11,2.53,.89,'#41352e')
+    }
+    b.add(half,705.035,y+3.108,z,1,1,1,white,pi/2)
+    b.box(705.103,y+4.54,z,.38,.53,.34,white)
+    for(let r=0;r<15;r++){
+      const a=pi*(r+.5)/15
+      b.box(703.91,y+3.11+1.42*Math.sin(a),z-1.42*Math.cos(a),.32,.245,2.12,'#d7c8aa',pi/2,0,a+pi/2)
+    }
+  }
+  for(const y of [5.16,11.36])b.box(704.52,y,595,1.47,.25,31.72,white)
+  const clock=paint(256,256,c=>{
+    c.translate(128,128)
+    c.beginPath();c.arc(0,0,125,0,2*pi);c.fillStyle='#776452';c.fill()
+    c.beginPath();c.arc(0,0,110,0,2*pi);c.fillStyle='#faf2db';c.fill()
+    c.fillStyle='#2d302b'
+    for(let k=0;k<12;k++){c.rotate(pi/6);c.fillRect(-4,-107,8,17)}
+    c.rotate(-.89);c.fillRect(-6,-62,12,77);c.rotate(1.95);c.fillRect(-4,-87,8,104)
+  })
+  panel(group,clock,705.43,19.91,595,2.28,2.28,pi/2,0,true)
+  b.box(704.57,26.61,595,1.53,.38,7.04,white)
+  for(const y of [15.35,20.97])b.box(704.28,y,595,2.11,.28,7.15,white)
+  b.box(704.701,22.91,595,.46,3.18,1.61,'#323844')
+  b.box(705.21,22.88,595,.12,2.47,.064,'#806048')
+  b.spire(705.21,22.49,595,.446,.8,'#be934f')
   // The two wings and the central arch of Casa Rosada face the square.
   shape(1013,546,75,105,18,pink)
   b.box(1013,18.25,546,76,1,106,'#efae8e')
@@ -78,6 +133,19 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
   }
   b.box(980,20.5,557.5,13,1.49,23.99,'#e99273')
   b.column(978,28.1,557.5,0.17,16,white)
+  for(const y of [1.1,7.58,13.68]){
+    for(const [z,w] of [[526,50],[580,28]]){
+      b.box(970.16,y,z,1.79,.21,w,'#ef987d')
+      b.box(970.12,y+.19,z,1.86,.158,w,'#ffceb2')
+    }
+  }
+  for(const z of [517.68,528.33,541,545.17,550.79,564.72,571,581.72,592.4])b.box(970.15,7.52,z,.98,13.87,.6,'#ffb49b')
+  for(const z of [553.45,561.58]){
+    b.column(970.02,4.83,z,.47,9.33,'#ffb297')
+    for(const y of [.83,8.73])b.column(970.02,y,z,.67,.46,'#ffc8a3')
+  }
+  b.add(new T.TorusGeometry(4.04,.31,8,30,pi),969.63,8.47,557.48,1,1,1,'#ffc2a2',-pi/2)
+  b.box(970.19,.476,548,2.64,.72,94.8,'#af7265')
   for(const z of [510,581]){
     b.box(1048,11,z,14,22,34,pink)
     b.box(1048,22,z,15,.78,35,'#f8c499')
