@@ -1,6 +1,7 @@
 import * as T from 'three'
 import data from './aep.json'
 import {Batch,bright,random} from './shapes'
+import {vehicleModel} from './streets'
 import {airliner} from './airliners'
 import {Surfaces} from './city'
 import {panels,type Sign} from './fronts'
@@ -180,6 +181,88 @@ function inRoof(x:number,z:number,path:Line){
   return odd
 }
 
+// Place the roadside canopies in the gap between the two service lanes.
+// The three-lane access roads are independent of the Costanera carriageway.
+function curbside(group:T.Group,b:Batch,signs:Sign[]){
+  const navy='#154f86',rubber='#292e32'
+  const rng=random(2931)
+  function face(u:number,h:number,v:number,a:number,w:number,t:number,name:string,ink=white,theme=navy){
+    b.box(u,h,v,w+.16,t+.129,.173,metal,a)
+    signs.push({x:u-.119*Math.sin(a),y:h,z:v-.119*Math.cos(a),width:w,h:t,a:a+pi,name,theme,ink})
+  }
+  for(const [lanes,p] of data.service as [number,Line][]){
+    const w=lanes===3?9.574:4.873
+    for(let j=1;j<p.length;j++){
+      const s=p[j-1],e=p[j],du=e[0]-s[0],dv=e[1]-s[1],d=Math.hypot(du,dv)
+      const a=-Math.atan2(dv,du),c=Math.cos(a),t=Math.sin(a)
+      track(b,s,e,w+4.12,.203,'#c2b9ac',.05,1.284)
+      track(b,s,e,w,.266,asphalt,.041,1.31)
+      if(lanes===3)for(const side of [-1,1]){
+        const k=side*1.598
+        for(let x=4;x<d-2;x+=9.12)b.box(s[0]+c*x+t*k,.304,s[1]-t*x+c*k,3.01,.017,.14,pale,a)
+      }
+    }
+  }
+  const taxi=vehicleModel('#ffb21f',false,true),privateCar=vehicleModel('#9daeb9',false,false)
+  const taxis=new T.InstancedMesh(taxi,carPaint,12),cars=new T.InstancedMesh(privateCar,carPaint,12)
+  taxis.castShadow=cars.castShadow=true
+  const posture=new T.Object3D()
+  for(let i=0;i<24;i++){
+    const north=i<12
+    const u=north?1147+i*11.95:1418+(i-12)*15.612
+    const v=north?-388.1-(u-1147)*.088:u<1536?-400.61+(u-1418)*.037:-396.7+(u-1536)*.117
+    const a=north?.087:u<1536?-.037:-.117
+    posture.rotation.y=pi/2+a
+    posture.position.set(u,.309,v+(i%2?-2.64:2.993))
+    posture.updateMatrix()
+    ;(i%2?cars:taxis).setMatrixAt(i>>1,posture.matrix)
+  }
+  group.add(taxis,cars)
+  for(const [start,z,a,n] of [[1188,-388.08,.067,11],[1414,-395.01,-.043,12],[1542,-390.14,-.109,7]]){
+    const c=Math.cos(a),t=Math.sin(a)
+    const local=(u:number,h:number,v:number,w:number,l:number,d:number,tint:string,tilt=0)=>
+      b.box(start+c*u+t*v,h,z-t*u+c*v,w,l,d,tint,a,tilt)
+    for(let i=0;i<n;i++){
+      const u=i*10.11
+      local(u,2.604,0,.253,4.659,.253,metal)
+      local(u,.683,0,.591,.947,.584,grey)
+      for(const s of [-1,1]){
+        local(u,4.636,s*1.633,10.25,.112,3.317,white,s*.175)
+        local(u,4.566,s*1.601,.171,.204,3.42,grey,s*.176)
+        local(u,4.363,s*3.188,10.21,.146,.156,metal)
+        local(u,4.28,s*3.119,5.227,.086,.094,pale)
+      }
+      if(i%4===1){
+        local(u+1.828,2.56,.074,.083,3.92,.104,grey)
+        face(start+c*(u+1.828),3.176,z-t*(u+1.828),a,2.184,1.065,start<1300?'Partidas':'Arribos')
+      }
+      for(const side of [-1,1]){
+        const m=u+side*(.794+rng()*2.679),v=.527+rng()*1.091
+        const jacket=['#4e6586','#bf5947','#d9c594','#344750','#698170','#396586'][Math.floor(rng()*6)]
+        const x=start+c*m+t*v,y=z-t*m+c*v
+        for(const f of [-1,1])local(m+.094*f,.638,v,.129,.796,.168,deep)
+        local(m,1.263,v,.463,.674,.314,jacket)
+        b.oval(x,1.781,y,.163,.205,.181,'#bc8f76')
+        b.oval(x,1.911,y,.181,.113,.185,rubber)
+        local(m+.395,.602,v-.052,.364,.587,.258,i%3?navy:'#ac6141')
+        local(m+.395,1.033,v-.052,.149,.382,.039,grey)
+      }
+    }
+  }
+  // Blue and white bilingual wayfinding over the glass entrance doors.
+  for(const [u,v,a,name,sub] of [[1283,-370.16,.0725,'Partidas','Departures'],
+    [1392,-372.3,-.004,'Partidas','Departures'],[1565,-364.58,-.098,'Arribos','Arrivals']] as const){
+    const c=Math.cos(a),t=Math.sin(a)
+    b.box(u-4.91*t,4.648,v-4.91*c,14.8,1.474,.318,navy,a)
+    face(u-5.12*t,4.648,v-5.12*c,a,14.78,1.474,name+'   /   '+sub)
+    b.box(u-1.44*t,2.103,v-1.44*c,9.704,3.799,1.891,glass,a)
+    for(let k=-3;k<=3;k++)b.box(u+c*k*1.574-2.44*t,2.062,v-t*k*1.574-2.44*c,.113,3.712,.109,metal,a)
+    for(let k=-5;k<=5;k++)b.box(u+c*k*1.902-5.22*t,.711,v-t*k*1.902-5.22*c,.121,.948,.131,grey,a)
+  }
+  face(1282.9,11.82,-370.842,.0725,49.8,2.738,'Aeroparque Jorge Newbery',navy,white)
+}
+const carPaint=new T.MeshLambertMaterial({vertexColors:true})
+
 function tower(b:Batch,register:Register){
   const [u,v]=data.tower
   register(u,v,13.94,13.94,35,0,19)
@@ -242,7 +325,7 @@ function hangars(b:Batch,register:Register,signs:Sign[]){
 
 function apron(b:Batch,register:Register){
   const chosen=new Map([[3,0],[4,1],[5,0],[6,3],[7,0],[8,2],[10,0],[11,4],[12,0],
-    [13,1],[15,3],[17,0],[19,2],[23,0],[27,1],[30,4],[43,0],[46,0],[49,1],[51,0]])
+    [13,1],[15,3],[17,0],[19,2],[23,0],[28,1],[30,4],[43,0],[46,0],[49,1],[51,0]])
   const seen=new Set<number>()
   for(const [ref,p] of data.stands as Stand[]){
     const mark=chosen.get(+ref)
@@ -313,6 +396,7 @@ export function airport(parent:T.Group,solids:Solid[]){
   const register:Register=(u,v,w,d,h,a=0,minY=0)=>solids.push({x:airportX(u,v),z:airportZ(u,v),rotation:data.angle+a,w,d,h,minY})
   runway(b,roof)
   terminal(b,roof,signs,solids,register)
+  curbside(group,b,signs)
   tower(b,register)
   hangars(b,register,signs)
   apron(b,register)
