@@ -17,6 +17,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  motor?:import('./motor').MotorData
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
