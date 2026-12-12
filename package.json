@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/verify-build.mjs",
     "audit:detail": "node --experimental-strip-types scripts/detail-audit.mjs",
+    "audit:homes": "node scripts/home-audit.mjs",
     "audit:signs": "node scripts/sign-audit.mjs --write",
     "audit:curbs": "node scripts/curb-audit.mjs",
     "audit:schools": "node scripts/school-views.mjs",
