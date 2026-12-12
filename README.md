@@ -171,6 +171,10 @@ The city’s street and park tree records supply 402,162 points. Gaps in parks a
 
 Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustrated. Many are procedurally reconstructed, and store names may be out of date. Most small details load near the aircraft. At altitude a baked roof layer and simplified towers take over. The underlying city plane is flat. Railways, ramps, bridges and road cuts have modeled elevations. This is a game and has no navigation or real-world flight guidance capability.
 
+Press **H** at a school entrance to compare the model with the parcel photographs. At 900 × 570 pixels and above the game stays visible alongside the archive panel. Smaller screens show the photographs in a dialog. Use the arrows to browse the available dates. Escape returns to the same viewpoint.
+
+The archive check covers 42,567 named launch points. Of those, 42,540 have a parcel code. The remaining 27 have an external Street View option. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
+
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
 ## Build and verify
@@ -186,6 +190,7 @@ pnpm test
 pnpm run audit:views
 pnpm run audit:curbs
 pnpm run audit:schools
+pnpm run audit:archives
 pnpm build
 pnpm preview
 ```
@@ -273,6 +278,7 @@ pnpm run audit:signs
 pnpm run audit:views
 pnpm run audit:curbs
 pnpm run audit:schools
+pnpm run audit:archives
 pnpm test
 pnpm build
 ```
