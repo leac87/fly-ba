@@ -48,7 +48,7 @@ export function treeProfiles(layer:string|undefined,count:number){
   for(let k=0;k<count;k++)words[k]=bytes.charCodeAt(k*2)|(bytes.charCodeAt(k*2+1)<<8)
   return words
 }
-export const treeFamily=(type:number,profile=0)=>((profile>>>8)&31)||type
+export const treeFamily=(type=0,profile=0)=>((profile>>>8)&31)||type
 export const inPark=(profile:number)=>(profile&32768)!==0
 export const bedLevel=(profile:number)=>(profile>>>13)&3
 export function trunkRadius(h:number,type:number,profile=0){

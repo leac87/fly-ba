@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {trunks,trunkMaterial,twigs,sprayMaterial} from './tree-art'
 import {crowd} from './pedestrians'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
@@ -25,14 +26,16 @@ export function streets(group:T.Group,b:Batch){
   function tree(x:number,z:number,size:number,flower=false,short=false){
     const hue=flower?pick(['#a588d1','#b991de','#a679c8','#c192d9']):pick(greens)
     const base=size*(short?0.85:1.5)
-    b.box(x,base/2,z,0.54,base,0.54,'#725340')
-    b.crown(x,base+size*0.42,z,size,size*1.04,size,hue,rng()*4)
+    const start=rng()*4
+    b.add(trunks[0],x,0,z,.28,base+size*.44,.28,'#85674b',start,0,0,trunkMaterial())
+    b.crown(x,base+size*.42,z,size*.85,size*.9,size*.85,hue,start)
+    b.add(twigs,x,base+size*.47,z,size*1.21,size*1.16,size*1.22,hue,start+.23,0,0,sprayMaterial())
     if(Math.abs(z)<395&&Math.abs(x)<225){
       const tone=new T.Color(hue)
       for(let i=0;i<3;i++){
         const a=i*2.1+rng()*0.7
-        b.crown(x+Math.cos(a)*size*0.59,base+size*(0.25+rng()*0.62),z+Math.sin(a)*size*0.59,
-          size*0.7,size*(0.62+rng()*0.35),size*0.77,tone.clone().multiplyScalar(0.8+rng()*0.39),rng()*2)
+        b.add(twigs,x+Math.cos(a)*size*0.59,base+size*(0.25+rng()*0.62),z+Math.sin(a)*size*0.59,
+          size*.8,size*(.68+rng()*.35),size*.83,tone.clone().multiplyScalar(.84+rng()*.41),rng()*2,0,0,sprayMaterial())
       }
     }
   }

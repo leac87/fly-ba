@@ -1,4 +1,4 @@
-import {inPark,bedLevel,trunkRadius} from './tree-forms.ts'
+import {inPark,bedLevel,trunkRadius,treeFamily} from './tree-forms.ts'
 
 // Fit an opening to the tree's final position, after the bank, shop and
 // street-sign clearance passes. Only the street census is eligible.
@@ -46,7 +46,7 @@ export function fitTreeBeds(walks:number[][],trees:number[][],emit:(bed:TreeBed)
     if(!patch)continue
     const {dx,dz,ring}=patch
     const seed=Math.abs(Math.round(u*31+v*71))
-    const radius=10*trunkRadius(height,type,profile)
+    const radius=(treeFamily(type,profile)===12?12.5:10)*trunkRadius(height,type,profile)
     const half=Math.min(10.2,4.86+radius*.91)
     const level=bedLevel(profile)
     const variant=type===1?4:seed%13===2&&radius<1.73&&level<2?5:seed%4
