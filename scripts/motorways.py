@@ -116,7 +116,7 @@ def grades(coords,arcs,end,cross):
         lift=8.8+7.2*max(0,level-1)
         bridge=bool(f&2)
         target=(lift if bridge else -6.71 if f&4 or f&32 and f&8 else 4.9 if f&16 else -1.7 if f&8 else .31)
-        if a['name']=='Puente Nicolás Avellaneda':target=19
+        if a['name']=='Puente Nicolás Avellaneda':target=23.4
         for k,j in enumerate(nodes):
             weight=((dl[k-1] if k else 0)+(dl[k] if k<len(dl) else 0))*.5
             want([(j,1)],target,math.sqrt(weight/20)*(1.24 if f&4 else .62 if f&1 else 1))
@@ -153,4 +153,124 @@ def grades(coords,arcs,end,cross):
     print('Grade solution',result.info.status,'iterations',result.info.iter,'nodes',n)
     assert result.info.status.startswith('solved')
     return result.x
+
+def traced(points,offset):
+    return sh.LineString(list(zip([v*.5 for v in points[offset::2]],[v*.5 for v in points[offset+1::2]])))
+
+def align_survey(data,arcs,tree):
+    # Replace the highway centreline only. General Paz also has service roads
+    # with the same cadastral name. Keep a parallel service street if distinct.
+    def nearby(line):
+        length=line.length
+        center=line.interpolate(.5,normalized=True)
+        p,q=[line.interpolate(k,normalized=True) for k in [.37,.63]]
+        if p.distance(q)<.05:return False
+        for idx in tree.query(center.buffer(14)):
+            a=arcs[idx];g=a['line'];d=g.project(center)
+            if center.distance(g)>a['width']*.5+3.05:continue
+            u,v=g.interpolate(max(0,d-4)),g.interpolate(d+4)
+            if abs((u.x-v.x)*(p.x-q.x)+(u.y-v.y)*(p.y-q.y))>.858*u.distance(v)*p.distance(q):return True
+        return False
+    skip=[];minor=[];ground=[]
+    for ri,r in enumerate(data['roads']):
+        name=data['names'][r[0]]
+        line=traced(r,6)
+        hide=r[1]==3 or r[1]==4 and (name.startswith(('AU.','AU ','ACCESO NORTE','AV.GRAL PAZ')) or nearby(line))
+        if name in ('INT. CANTILO','AV. LEOPOLDO LUGONES','AV.GRAL PAZ') and nearby(line):hide=True
+        if hide:skip.append(ri)
+        elif r[1]>0:
+            w=6.4 if r[1]==2 else 3.6
+            ground.append((line,w))
+    for j,r in enumerate(data['ways']):
+        if r[0]=='bridge' and nearby(traced(r,1)):minor.append(j)
+        if r[0]=='rail':ground.append((traced(r,1),2.34))
+    return skip,minor,ground
+
+def supports(arcs,tree,y,ground):
+    street=sh.STRtree([g for g,w in ground])
+    piers=[]
+    for ia,a in enumerate(arcs):
+        f=a['flags'];g=a['line']
+        if f&4:continue
+        step=31 if f&1 else 36
+        number=max(1,round(g.length/step))
+        for k in range(number):
+            d=(k+.5)*g.length/number
+            if g.length<12 or (not f&2 and (f&16 or elevation(a,y,d)<4.61)):continue
+            if a['name']=='Puente Nicolás Avellaneda' and 3992<g.interpolate(d).y<4106:continue
+            if a['name'] in ('Puente Victorino de La Plaza','Puente Pueyrredón','Puente Bosch'):continue
+            for shift in [0,-3,3,-6,6,-9,9,-12,12]:
+                v=d+shift
+                if not 3<v<g.length-3:continue
+                pt=g.interpolate(v);h=elevation(a,y,v)
+                if h<3.95:continue
+                area=pt.buffer(15)
+                if any(pt.distance(ground[j][0])<ground[j][1]+1.35 for j in street.query(area)):continue
+                if any(ja!=ia and pt.distance(arcs[ja]['line'])<arcs[ja]['width']*.5+1.7 and
+                    elevation(arcs[ja],y,arcs[ja]['line'].project(pt))<h-2 for ja in tree.query(area)):continue
+                piers.append([ia,round(v*10)]);break
+    return piers
+
+def destinations(arcs,end,ways,y):
+    # Only install panels at a mapped split, and use only the branch's own
+    # destination tokens. Avoid repeating panels across OSM tag boundaries.
+    boards=[];gates=[];occupied=[]
+    devices={i for isway,i,t,p in ways if not isway and (t.get('barrier')=='toll_booth' or t.get('highway')=='toll_gantry')}
+    devices={i:sh.Point(p[0][1:]) for w,i,t,p in ways if i in devices and not w}
+    for ia,a in enumerate(arcs):
+        g=a['line']
+        for i,pt in devices.items():
+            if g.distance(pt)<.1 and not a['flags']&4:
+                d=g.project(pt)
+                if not any(pt.distance(arcs[j]['line'].interpolate(v*.1))<6 for j,v in gates):
+                    gates.append([ia,round(10*d)])
+        if not a['flags']&1 or not a['t'].get('destination') or a['flags']&4:continue
+        node=a['nodes'][0]
+        choices=[j for j in end[node] if arcs[j]['nodes'][-1]==node and not arcs[j]['flags']&4]
+        if len(end[node])<3 or not choices:continue
+        upstream=max(choices,key=lambda j:(arcs[j]['lanes'],arcs[j]['line'].length))
+        m=arcs[upstream]
+        if m['line'].length<26:continue
+        v=max(m['line'].length-47,m['line'].length*.44)
+        point=m['line'].interpolate(v)
+        if any(p.distance(point)<68 for p in occupied):continue
+        p,q,b=m['line'].interpolate(v),m['line'].interpolate(m['line'].length),g.interpolate(30)
+        cross=(q.x-p.x)*(b.y-q.y)-(q.y-p.y)*(b.x-q.x)
+        names=[s.strip() for s in a['t']['destination'].split(';') if 1<len(s.strip())<=30]
+        if not names:continue
+        if 'Avelleneda' in names:names[names.index('Avelleneda')]='Avellaneda'
+        boards.append([upstream,round(10*v),1 if cross>=0 else -1,' · '.join(names[:2])])
+        occupied.append(point)
+    return boards,gates
+
+def compile():
+    path=cache/'linkways.bin'
+    ways=extract() if not path.exists() or '--extract' in sys.argv else json.load(gzip.open(path))
+    coords,arcs,end=segments(ways)
+    tree=sh.STRtree([a['line'] for a in arcs])
+    cross=list(crossings(arcs,tree))
+    y=grades(coords,arcs,end,cross)
+    data=json.load(gzip.open(output/'index.bin'))
+    skip,minor,ground=align_survey(data,arcs,tree)
+    piers=supports(arcs,tree,y,ground)
+    boards,gates=destinations(arcs,end,ways,y)
+    links=[];names=['']
+    for i,a in enumerate(arcs):
+        name=a['name']
+        if name not in names:names.append(name)
+        # Decimetres along the ground, centimetres vertically.
+        pts=[]
+        for j in a['nodes']:
+            x,z=coords[j]
+            pts.extend([round(x*10),round(z*10),round(y[j]*100)])
+        links.append([a['osm'],names.index(name),a['lanes'],round(a['width']*100),a['flags'],a['speed'],*pts])
+    standards=[[i,j,round(d*10),round(v*10)] for i,j,d,v in cross]
+    stats=Counter({'segments':len(links),'overpasses':len(cross),'piers':len(piers),'signs':len(boards),'gantries':len(gates),'skipped ways':len(minor)})
+    print('Replaced GCBA rows',Counter(data['roads'][i][1] for i in skip))
+    print('Length',round(sum(a['line'].length for a in arcs)/1000,2),'km',stats)
+    print('Max grade',max(round(float(np.max(np.abs(np.diff(y[a['nodes']])/a['lengths']))),4) for a in arcs))
+    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards))
+
+if __name__=='__main__':compile()
+
 
