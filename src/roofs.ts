@@ -98,9 +98,9 @@ export class Roofs{
     const scale=1/(Math.sqrt(span||1)*(mode===sheet?16:mode===tile?6.4:9.6))
     for(const p of path)uv.push((p.x*dx+p.y*dz)*scale,(p.y*dx-p.x*dz)*scale)
   }
-  mount(g:T.Group){
+  mount(g:T.Group,founded=false){
     this.groups.forEach(({surface,uv},mode)=>{
-      if(surface.indices.length)surface.mount(g,roofing(mode),uv)
+      if(surface.indices.length)surface.mount(g,roofing(mode),uv).userData.founded=founded
     })
   }
 }
