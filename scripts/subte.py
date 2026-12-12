@@ -60,7 +60,7 @@ def main():
         x,z,p=r[j]
         for wid,points,tags in ways:
             g=points[0]
-            if pins[str(g[2])].get('railway')!='subway_entrance':continue
+            if pins[str(g[2])][2].get('railway')!='subway_entrance':continue
             dist=math.hypot(x-g[0],z-g[1])
             if dist>14:continue
             q=points[-1]
