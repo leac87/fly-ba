@@ -2,7 +2,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {basin,eachBank} from '../src/estuary.ts'
+import {basin,eachBank,quayDetails} from '../src/estuary.ts'
 import {berths} from '../src/cargo.ts'
 import {directory} from '../src/atlas.ts'
 import {Batch} from '../src/shapes.ts'
@@ -69,6 +69,34 @@ test('cargo yards stay out of the basins and all three berths stay on water',()=
   }
   assert.equal(port.yards.length/3,1302)
   assert.equal(count,3062)
+})
+
+test('both museum boarding ramps land on dry ground with an opening in the quay rail',()=>{
+  const landings=[],rails=[]
+  ships({add(){},column(){},oval(){},box(x,y,z,w,h,d,color,a,pitch){
+    if(w!==1.83||h!==.24)return
+    const r=Math.cos(pitch)*d*.5
+    const end=[x+r*Math.sin(a),z+r*Math.cos(a)]
+    assert.equal(wet(...end),false)
+    assert.ok(wet(x,z))
+    assert.ok(Math.abs(y-Math.sin(pitch)*d*.5+.12-.413)<.02)
+    landings.push(end)
+  }},[],port)
+  assert.equal(landings.length,2)
+  for(const cell of ['3_0','3_1'])quayDetails({column(){},box(x,y,z,w,h,d,color,a){
+    if(y===1.467)rails.push({x,z,w,a})
+  }},port,cell)
+  for(const [x,z] of landings){
+    const distance=Math.min(...rails.map(p=>{
+      const c=Math.cos(p.a),s=Math.sin(p.a)
+      const u=Math.max(-p.w/2,Math.min(p.w/2,(x-p.x)*c-(z-p.z)*s))
+      return Math.hypot(p.x+c*u-x,p.z-s*u-z)
+    }))
+    assert.ok(distance>1.12&&distance<3.27,'access to the quay '+distance)
+  }
+  const db=directory(data)
+  assert.equal(db.search('ARA Presidente Sarmiento')[0].lookout,'V29')
+  assert.equal(db.search('Buque Museo Corbeta ARA Uruguay')[0].lookout,'V27')
 })
 
 test('quayside cranes stand on land and floating replacements have one matching obstacle',()=>{
