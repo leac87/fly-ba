@@ -7,6 +7,7 @@ import {streetView} from '../src/navigation.ts'
 import {shopStyle,merchandise} from '../src/shops.ts'
 import {charcasFront} from '../src/charcas.ts'
 import mounted from '../src/marquesinas.json' with {type:'json'}
+import sameBranch from '../src/branch-views.json' with {type:'json'}
 
 const unpack=name=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+name+'.bin')))
 const data=unpack('index'),db=directory(data)
@@ -30,9 +31,11 @@ test('local chains need the recorded business type as well as the name',()=>{
 test('all mounted brands are reachable by barrio, including the curated walk',()=>{
   const seen=new Set()
   assert.equal(Object.keys(mounted).length,48)
+  assert.equal(sameBranch.length,12)
+  const secondary=new Set(sameBranch.flatMap(group=>group.slice(1)))
   for(const [area,ids] of Object.entries(mounted)){
     const q='Marquesinas '+area,rows=db.search(q)
-    assert.deepEqual(new Set(rows.map(r=>r.site)),new Set(ids),area)
+    assert.deepEqual(new Set(rows.map(r=>r.site)),new Set(ids.filter(id=>!secondary.has(id))),area)
     for(const item of rows){
       assert.equal(item.shopTour,q)
       assert.ok(!seen.has(item.site))
@@ -41,7 +44,14 @@ test('all mounted brands are reachable by barrio, including the curated walk',()
       seen.add(item.site)
     }
   }
-  assert.equal(seen.size,4083)
+  assert.equal(seen.size,4070)
+  assert.equal(seen.size+secondary.size,4083)
+  for(const ids of sameBranch)for(const id of ids){
+    const p=data.places[id]
+    assert.equal(simplify(p[4]),simplify(data.places[ids[0]][4]))
+    assert.equal(db.search('P'+id)[0].site,id)
+  }
+  assert.deepEqual(db.search('Marquesinas San Juan 3599').map(p=>p.site),[40778])
   const walk=db.search('Marquesinas')
   assert.equal(walk.length,16)
   assert.equal(walk[0].site,13886)

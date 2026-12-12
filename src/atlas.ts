@@ -648,7 +648,7 @@ export function directory(data:Atlas,doors:Doors={}){
       for(const id of ids){
         const p=data.places[id]
         if(!p)continue
-        const record=simplify(p[3]+' '+(data.posted?.[id]===0&&!leadView.has(id)?'':p[4]))+' '+key
+        const record=simplify(p[3]+' '+(data.posted?.[id]===0?'':p[4]))+' '+key
         if(words.every(word=>record.includes(word)))add(id)
       }
     }

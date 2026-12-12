@@ -166,7 +166,7 @@ if(process.argv.includes('--write')){
   const sameBranch=[...matchingFaces.values()].filter(ids=>ids.length>1&&ids.every(i=>ids.every(j=>{
     const a=atlas.places[i],b=atlas.places[j]
     return Math.hypot(a[6]-b[6],a[7]-b[7])<=64
-  }))).map(ids=>ids.sort((a,b)=>a-b))
+  }))).map(ids=>ids.sort((a,b)=>Number(atlas.posted?.[a]===0)-Number(atlas.posted?.[b]===0)||a-b))
   writeFileSync('src/branch-views.json',JSON.stringify(sameBranch)+'\n')
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
