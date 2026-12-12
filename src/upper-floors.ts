@@ -69,7 +69,7 @@ function railing(width:number,kind:number){
 const canopy=['#935242','#31574a','#637854','#be855a','#c6b397','#354e64']
 const stone='#f3e3c4',ash='#9d917d',iron='#373b3b'
 
-export function balconies(b:Batch,x:number,z:number,a:number,length:number,height:number,levels:number,kind:number,role:number,surface:number,trim:string){
+export function balconies(b:Batch,x:number,z:number,a:number,length:number,height:number,levels:number,kind:number,role:number,surface:number,trim:string,residential=false){
   const dx=Math.cos(a),dz=-Math.sin(a)
   const rng=random(Math.round((x*183.37+z*97.13)*4))
   const span=bays(length,surface),bay=length/span,step=height/levels
@@ -115,7 +115,7 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
     }
     for(let k=0;k<=span;k++){
       const u=(k/span-.5)*(length-.286)
-      const y=Math.min(3.96,height-.63)
+      const y=Math.min(residential?step:3.96,height-.63)
       box(u,(height+y)*.5,.08,.246,height-y,.238,trim)
       box(u,height-.684,.157,.395,.252,.364,stone)
       if(direct&&k%2===0)box(u,height-.891,.229,.175,.229,.204,ash)
@@ -140,7 +140,9 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
   const color=surface===20?'#e5d5bf':rng()<.35?'#cbb99e':trim
   for(let l=1;l<levels;l++){
     const floor=step*l
-    const y=Math.max(floor,4.024)
+    // Keep commercial signs clear. Housing instead follows the slab above
+    // the entrance, even in a compact two-storey house with a 2.75 m pitch.
+    const y=residential?floor:Math.max(floor,4.024)
     const available=step*(l+1)-y
     if(available<1.45||!room)continue
     if(heritage||home||!continuous){
