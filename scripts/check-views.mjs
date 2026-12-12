@@ -30,6 +30,7 @@ function nearby(i,j){
 }
 const fix=process.argv.includes('--apply')
 const save=(key,payload)=>writeFileSync(base+'/'+key+'.bin',gzipSync(JSON.stringify(payload),{level:9}))
+const offsets={}
 const relocated=new Set(),indoor=new Set()
 let n=0,inside=0,hidden=0,badSchools=0,shortened=0
 for(const [i,j] of data.tiles){
@@ -48,6 +49,15 @@ for(const [i,j] of data.tiles){
     const shapes=polys.filter(([a,b,c,d])=>a<u+25&&b>u-25&&c<v+25&&d>v-25)
     const blocked=(x,z)=>shapes.some(([a,b,c,d,p])=>x>=a&&x<=b&&z>=c&&z<=d&&contains(p,3,x*2,z*2))
     const site=data.places[id]
+    if(process.argv.includes('--trim')&&site[2]!=='fuel'){
+      const a=site[8]*.001,dx=Math.sin(a),dz=Math.cos(a)
+      const wall=d=>blocked(site[6]/4+d*dx,site[7]/4+d*dz)
+      if(wall(.206)){
+        for(let n=24;n<=65;n+=2)if(!wall(n*.01)){
+          offsets[id]=n-10;break
+        }
+      }
+    }
     // Walk from the sign outwards. Leave 50 cm in front of the far wall
     // when a narrow alley rules out the normal vantage point.
     const clear=(a,b,angle,limit)=>{
@@ -116,6 +126,10 @@ for(const [i,j] of data.tiles){
     }
     seen.add(id)
   }
+}
+if(process.argv.includes('--trim')){
+  writeFileSync('src/facade-offsets.json',JSON.stringify(offsets))
+  console.log('Recessed entrance trims',Object.keys(offsets).length)
 }
 if(fix||indoor.size){
   for(const [i,j] of data.tiles){
