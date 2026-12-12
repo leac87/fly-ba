@@ -2,10 +2,11 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {directory,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
+import {pathToFileURL} from 'node:url'
+import {directory,contains,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
 import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
-const source=new URL('../public/metro/',import.meta.url)
+const source=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(new URL(name+'.bin',source))))
 const data=unpack('index')
 const doors=unpack('doors')
@@ -53,7 +54,7 @@ test('real street numbers, Argentina-style intersection queries and range fallba
   assert.equal(areas.search('Av Corrientes 992')[0].x,73.5)
 })
 test('every indexed sector decodes with valid heights, orientation, sign and tree fields',()=>{
-  let buildings=0,signs=0,trees=0,wrong=0
+  let buildings=0,signs=0,trees=0,wrong=0,houses=0,garage=0
   const covered=new Set(),schools=new Set()
   const sites=new Set()
   const cells=new Set()
@@ -72,7 +73,13 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
       if(area>=0)wrong++
     }
     for(const [x,z,h,t] of growth)assert.ok(Number.isFinite(x+z)&&h>=2&&h<=35&&t>=0&&t<=4)
-    for(const [x,z,a,w,kind,,index,street] of rows){
+    for(const [x,z,a,w,kind,,index,street,,,,home] of rows){
+      if(home){
+        assert.equal(kind,1)
+        assert.ok((home>>5)<=26)
+        houses++
+        if((home>>2)&7)garage++
+      }
       assert.ok(Math.abs(a)<=3142&&w>0&&data.kinds[kind]!==undefined&&data.names[street])
       if(index<0)continue
       assert.ok(!sites.has(index))
@@ -86,7 +93,8 @@ test('every indexed sector decodes with valid heights, orientation, sign and tre
       if(p[5]===1)schools.add(index)
     }
   }
-  assert.ok(buildings>=1200000)
+  assert.ok(buildings>=1226000)
+  assert.ok(houses>=250000&&garage>=145000)
   assert.ok(trees>=400000)
   assert.ok(signs>=40000)
   assert.equal(covered.size,48)
@@ -147,4 +155,51 @@ test('search handles accents, addresses and venues in distant districts',()=>{
   for(const [q,name] of [['nunez','Núñez'],['av. corrientes 992','Corrientes'],['estadio monumental','Estadio Monumental'],['bombonera','La Bombonera']]){
     assert.ok(areas.search(q).some(p=>p.label.includes(name)),q)
   }
+})
+
+test('surveyed bus routes, school crossings, kiosks and Subte entrances stay attached to real sectors',()=>{
+  const valid=new Set(data.tiles.map(([i,j])=>i+'_'+j)),lines=new Set(),stations=new Set()
+  let routeCount=0
+  const stats=new Array(9).fill(0)
+  for(const [name,rows] of Object.entries(data.civic)){
+    assert.ok(valid.has(name))
+    for(const [kind,x,z,a,label,extra] of rows){
+      stats[kind]++
+      assert.equal(sector(x/4,z/4),name)
+      assert.ok(Math.abs(a)<=3142)
+      if(kind<2){
+        assert.ok(label.length>0)
+        lines.add(extra[0])
+        stations.add(label+' '+extra[0])
+      }
+      if((kind===5||kind===6)&&extra!==undefined&&label)routeCount++
+    }
+  }
+  assert.deepEqual([...lines].sort(),['A','B','C','D','E','H'])
+  assert.equal(stations.size,90)
+  assert.ok(routeCount>6400&&stats[3]+stats[4]>=500&&stats[8]>360&&stats[7]>75)
+  assert.ok(data.signals.length>=3500)
+  const q=areas.search('subte acoyte')[0]
+  assert.equal(q.note,'Línea A')
+  const {state}=atlasPoint(q,1.75,data)
+  assert.ok(Math.hypot(q.x-state.x,q.z-state.z)<12)
+  assert.ok(Math.abs(Math.atan2(q.x-state.x,state.z-q.z)-state.yaw)<.001)
+  assert.equal(areas.search('subte juramento')[0].note,'Línea D')
+  assert.equal(areas.search('subte san pedrito')[0].note,'Línea A')
+})
+test('the Devoto School door matches its own number on a shared parcel',()=>{
+  const site=areas.search('Villa Devoto School')[0]
+  const address=areas.search('Pedro Morán 4441')[0]
+  assert.deepEqual([site.x,site.z],[address.x,address.z])
+  const front=unpack(sector(site.x,site.z))[1].find(f=>f[6]===site.site)
+  assert.equal(front[5],4441)
+  const shot=atlasPoint(site,1.75,data)
+  assert.deepEqual(shot.state,atlasPoint(address,1.75,data).state)
+  assert.equal(shot.state.yaw,-.591)
+})
+test('Café Tortoni retains its front corner after survey grid rounding',()=>{
+  const dest=areas.search('Café Tortoni')[0]
+  const parts=unpack(sector(dest.x,dest.z))[0]
+  assert.ok(parts.some(p=>p[0]>=44&&contains(p,3,281*2,564*2)))
+  assert.ok(!parts.some(p=>contains(p,3,281*2,569*2)))
 })
