@@ -36,6 +36,7 @@ Selected landmarks and road materials use OpenStreetMap names, footprints, pitch
 The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
 Road alignments and lane information, selected exit names, toll points, riverbank and dock geometry, and mapped streets, buildings and land use outside the city come from the same OpenStreetMap extract. Heights, support placements, traffic, street signs, portals and gantries are illustrated.
 Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
+Aeroparque uses OpenStreetMap runway and taxiway alignments, aprons, aircraft stands, boarding bridges, gates, hangar footprints and service roads, with terminal geometry adapted from the GCBA building survey. Aircraft, traffic, terminal fittings, concession fronts and signage are artistic interpretations.
 OpenStreetMap data and the derived place and street database are available under ODbL 1.0.
 https://opendatacommons.org/licenses/odbl/1-0/
 The machine readable database is supplied with the game in metro/*.bin. Each is gzip-compressed UTF-8 JSON. A portable copy embeds the same files as base64 in the HTML. For field meanings see README.md.
