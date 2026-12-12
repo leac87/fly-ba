@@ -147,11 +147,51 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
     b.box(85,y,8.18,22,.37,2*depth,cornice)
     b.box(68,y,19.9,depth*2,.37,11.8,cornice)
   }
+  const vestibule=paint(384,512,c=>{
+    // Painted sightlines through the curved ground floor, behind the
+    // physical door frames. No invented copy or prices on the menu.
+    const light=c.createLinearGradient(0,0,0,512)
+    light.addColorStop(0,'#302f31');light.addColorStop(.47,'#90644b')
+    light.addColorStop(1,'#362927');c.fillStyle=light;c.fillRect(0,0,384,512)
+    for(let i=0;i<28;i++)fill(c,i%2?'#61473b':'#433431',i*14,66,12,257)
+    for(let i=0;i<3;i++){
+      const x=i*123+8
+      fill(c,'#1b2027',x,92,117,95);fill(c,i===1?'#9a3630':'#bba27a',x+4,96,109,87)
+      fill(c,'#f7d491',x+24,140,69,9);fill(c,'#54362d',x+23,134,71,8)
+      fill(c,'#c29737',x+24,129,67,6);fill(c,'#70934b',x+21,125,72,6)
+      c.fillStyle='#d69e52';c.beginPath();c.ellipse(x+57,126,34,18,0,Math.PI,2*Math.PI);c.fill()
+      for(let n=0;n<2;n++)fill(c,'#f6e0b8',x+18,158+n*7,78-n*14,3)
+      fill(c,'#fbe5b1',x+12,34,73,5)
+    }
+    fill(c,'#baab92',0,284,384,112)
+    for(let i=0;i<30;i++)fill(c,'#775640',i*13,302,9,96)
+    fill(c,'#29272b',0,278,384,14)
+    fill(c,'#f0c080',0,292,384,4)
+    for(const x of [46,227]){
+      fill(c,'#201f24',x,235,86,44);fill(c,'#43494c',x+4,239,77,36)
+    }
+    fill(c,'#aba295',0,398,384,114)
+    for(let j=1;j<5;j++)fill(c,'#86776c',0,393+j*j*7,384,2)
+    fill(c,'#142f4193',0,0,384,512)
+    c.fillStyle='#d5f0ff23';c.beginPath();c.moveTo(201,0);c.lineTo(351,0);c.lineTo(99,512);c.lineTo(0,512);c.fill()
+  })
   for(let j=0;j<4;j++){
     const a=pi+(j+.5)*pi/8,x=74+Math.sin(a)*6,z=14+Math.cos(a)*6
     const f=face(x,z,a)
     f.block(0,2.03,.04,2.29,3.82,.18,dark)
     f.block(-1.07,2.03,.14,.23,4,.4,limestone)
+    f.poster(vestibule,.07,1.826,.187,1.985,2.983)
+    f.block(.07,2.816,.235,2.027,.086,.099,metal)
+    f.block(.07,.418,.252,2.012,.179,.125,charcoal)
+    f.block(.07,1.473,.248,2.019,.061,.082,'#deae45')
+    if(j===1||j===2){
+      f.block(.07,1.584,.273,.066,2.383,.117,metal)
+      for(const side of [-1,1]){
+        f.block(.07+side*.157,1.428,.377,.048,.69,.057,'#d0cbbe')
+        for(const y of [1.089,1.764])f.block(.07+side*.157,y,.308,.046,.054,.172,metal)
+      }
+      f.block(.07,.308,.38,2.013,.083,.574,'#877e77')
+    }
     for(let k=0;k<6;k++){
       const y=6.27+k*3.62
       f.block(0,y,.01,1.51,2.56,.2,cornice)
