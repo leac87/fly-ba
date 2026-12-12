@@ -11,7 +11,7 @@ const shots:Shot[]=[
   ['D05','Estadio Monumental · Tribunas','River Plate',-5921,-6786,-5918,-6799,.231,.173],
   ['D06','Av. García del Río 2666','Saavedra',-7954,-6452.25,-7953.8,-6461.2,-3.117,.275],
   ['D07','García del Río y Cabildo','Bulevar hacia Parque Saavedra',-7691,-6522,-7715,-6518.3,-1.755,.057,'boulevard corredor'],
-  ['D08','Bulevar García del Río','Plazoletas de Saavedra',-8134,-6438,-8115,-6444,-1.761,.054,'boulevard corredor'],
+  ['D08','Bulevar García del Río','Plazoletas de Saavedra',-8247,-6419,-8206,-6427.2,-1.755,.046,'boulevard corredor'],
   ['D09','Parque Saavedra · Feria','Paseo de los puestos',-8538,-6354,-8510,-6376.5,-1.846,.094],
   ['D10','Instituto La Providencia','Cochabamba 1414',-532,2228.75,-533.5,2215.6,3.029,.301,'Colegio de la Providencia'],
   ['D11','UADE · Campus Lima','Lima 757',-86,1478,-49,1485,-1.383,.33,'Universidad Argentina de la Empresa Lima 775'],
@@ -42,7 +42,7 @@ const shots:Shot[]=[
   ['D36','El Monumental · Desde el aire','Núñez',-5921,-6786,-6015,-6662,.65,-.53,'River Plate',98],
   ['D37','García del Río · Desde Cabildo','Eje del bulevar',-7958,-6473,-7782,-6506,-1.755,-.369,'Saavedra',58],
   ['D38','Parque Saavedra · Arboleda','Acceso desde el bulevar',-8562,-6368,-8458,-6401,-1.82,-.363,'Feria',48],
-  ['D39','Recoleta · Bóvedas','Calles del cementerio',-963,-1892,-902,-1925,-1.029,-.339,'Cementerio de la Recoleta',10],
+  ['D39','Recoleta · Bóvedas','Calles del cementerio',-1027,-1859,-1045,-1911,-2.66,-.58,'Cementerio de la Recoleta',12],
   ['D40','Constitución · Desde el aire','Plaza y estación de trenes',-102,2510,-76,2358,-3.01,-.395,'Plaza Constitución',75],
 ]
 export const closeViews=shots.map(([id,label,note,x,z,cx,cz,yaw,pitch,alias='',eye])=>{
