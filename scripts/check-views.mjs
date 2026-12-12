@@ -4,12 +4,19 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {atSite,contains} from '../src/atlas.ts'
 import {streetView} from '../src/navigation.ts'
+import {marketPoint} from '../src/abasto.ts'
+import {marketTenant} from '../src/upper-units.ts'
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),byCell=new Map(),seen=new Set()
+// Interior tenants launch at the public door on Corrientes. Test the
+// sightline to that door, not through the market to a former wall pin.
+const [gateX,gateZ]=marketPoint(0,0)
+const target=(id,dest)=>marketTenant(data.places[id])?{x:gateX,z:gateZ}:dest
 for(const [id,p] of data.places.entries()){
   if(p.length<10||data.redirects?.[id]!==undefined)continue
-  const key=Math.floor(p[6]/1536)+'_'+Math.floor(p[7]/1536)
+  const {x,z}=target(id,{x:p[6]/4,z:p[7]/4})
+  const key=Math.floor(x/384)+'_'+Math.floor(z/384)
   if(!byCell.has(key))byCell.set(key,[])
   byCell.get(key).push(id)
 }
@@ -20,10 +27,10 @@ function nearby(i,j){
   if(!all.has(key))return []
   if(cache.has(key))return cache.get(key)
   if(cache.size>100)cache.delete(cache.keys().next().value)
-  const out=unpack(key)[0].map(p=>{
+  const out=unpack(key)[0].map((p,idx)=>{
     const xs=[],zs=[]
     for(let i=3;i<p.length;i+=2){xs.push(p[i]/4);zs.push(p[i+1]/4)}
-    return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p]
+    return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p,data.lightwells?.[key]?.[idx]]
   })
   cache.set(key,out)
   return out
@@ -45,11 +52,11 @@ for(const [i,j] of data.tiles){
   }
   for(const id of ids){
     const dest=atSite(data,id)
-    const {x:u,z:v}=dest
+    const {x:u,z:v}=target(id,dest)
     const shapes=polys.filter(([a,b,c,d])=>a<u+25&&b>u-25&&c<v+25&&d>v-25)
-    const blocked=(x,z)=>shapes.some(([a,b,c,d,p])=>x>=a&&x<=b&&z>=c&&z<=d&&contains(p,3,x*2,z*2))
+    const blocked=(x,z)=>shapes.some(([a,b,c,d,p,cuts])=>x>=a&&x<=b&&z>=c&&z<=d&&contains(p,3,x*2,z*2)&&!cuts?.some(q=>contains(q,0,x*2,z*2)))
     const site=data.places[id]
-    if(process.argv.includes('--trim')&&site[2]!=='fuel'){
+    if(!marketTenant(site)&&process.argv.includes('--trim')&&site[2]!=='fuel'){
       const a=site[8]*.001,dx=Math.sin(a),dz=Math.cos(a)
       const wall=d=>blocked(site[6]/4+d*dx,site[7]/4+d*dz)
       if(wall(.206)){
@@ -67,7 +74,7 @@ for(const [i,j] of data.tiles){
       }
       return limit
     }
-    if(fix&&(!process.argv.includes('--extended')||clear(site[6],site[7],site[8],4)<2)){
+    if(fix&&!marketTenant(site)&&(!process.argv.includes('--extended')||clear(site[6],site[7],site[8],4)<2)){
       let ideal=Math.min(13,Math.max(6,site[9]/4*.85))
       let best=clear(site[6],site[7],site[8],ideal)
       if(best<3.4){
@@ -103,11 +110,12 @@ for(const [i,j] of data.tiles){
     }
     const updated=atSite(data,id)
     const {x,z}=streetView(updated,data)
+    const view=target(id,updated)
     n++
     if(blocked(x,z))inside++
     for(let t=1;t>=.05;t-=.037){
-      const sx=updated.x+t*(x-updated.x),sz=updated.z+t*(z-updated.z)
-      if(Math.hypot(sx-updated.x,sz-updated.z)<.63)continue
+      const sx=view.x+t*(x-view.x),sz=view.z+t*(z-view.z)
+      if(Math.hypot(sx-view.x,sz-view.z)<.63)continue
       if(blocked(sx,sz)){
         hidden++
         if(process.argv.includes('--unseat')&&site[5]!==1){
