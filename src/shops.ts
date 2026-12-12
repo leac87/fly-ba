@@ -118,6 +118,8 @@ export function signFace(c:Ctx,id:string,width:number,name:string){
   const center=width/2
   c.save()
   c.translate(center,0)
+  if(width<212)c.scale(width/212,1)
+  width=Math.max(212,width)
   const span=Math.min(width-14,351)
   const word=(s:string,size:number,limit=275,font='Arial',weight='bold',color=ink)=>text(c,s,0,34,size,Math.min(limit,span),color,font,weight)
   const logo=(s:string,size:number,limit:number,font='Arial',weight='bold')=>{
@@ -174,7 +176,7 @@ export function signFace(c:Ctx,id:string,width:number,name:string){
     case 'correo':word('Correo Argentino',39,302,'Arial','italic bold');break
     case 'open':{
       const w=Math.min(121,(span-65)*.61)
-      text(c,'OPEN',-47,34,40,w,ink,'Arial','900')
+      text(c,'OPEN',-46,34,40,w,ink,'Arial','900')
       emblem(c,id,w*.5-14,32);text(c,'HS!',w*.5+35,35,26,40,ink)
       break
     }
