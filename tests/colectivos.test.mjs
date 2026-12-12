@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {network,positions,callAt,poseAt,dwell,trafficLane} from '../src/bus-service.ts'
-import {busViews,districtAt,directory,medianBay} from '../src/atlas.ts'
+import {busViews,districtAt,directory,medianBay,stopPlacement} from '../src/atlas.ts'
 const load=name=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+name+'.bin')))
 const data=load('index')
 data.buses=load('colectivos')
@@ -65,6 +65,9 @@ test('local expressions, line numbers, termini and barrio queries find a colecti
 })
 
 test('parking respects both ends of a car on the edge of a bus lane',()=>{
+  const near=trafficLane([[1,3,'Test','red',0,[[[-600,-1200,-600,1200],[1200]]]]])
+  assert.ok(near(-55,-10,0,1))
+  assert.ok(!near(-55,-30,0,1))
   const occupied=trafficLane([[1,3,'Test','red',0,[[[-600,-1200,-600,1200],[850]]]]])
   assert.equal(occupied(-60,56,0,1),true)
   assert.equal(occupied(-56.4,53,-1,0),true)
@@ -85,5 +88,32 @@ test('the two Metrobus boarding edges are clear of line 59 and face its doors',(
     }
   }
   assert.equal(medianBay(2,824,320,1500),undefined)
+})
+
+test('busway surfacing and moved boarding furniture use consistent units',()=>{
+  let compact=0,omitted=0,shifted=0
+  for(const [kind,x,z,a,name] of Object.values(data.civic).flat()){
+    const point=stopPlacement(kind,x,z,a)
+    if(!point){
+      assert.equal(kind,5)
+      assert.equal(name,'')
+      omitted++
+    }else if(point.compact){
+      assert.equal(kind,2)
+      assert.ok(name)
+      compact++
+    }else if(!point.median&&Math.hypot(point.x-x/4,point.z-z/4)>.01){
+      assert.ok(Math.hypot(point.x-x/4,point.z-z/4)<6.6)
+      shifted++
+    }
+  }
+  assert.deepEqual([compact,omitted,shifted],[8,80,453])
+  const fill=load('busways')
+  assert.equal(fill.length,4233)
+  for(const [layer,x,z,u,v] of fill){
+    assert.ok(layer===1||layer===2)
+    const l=Math.hypot(x-u,z-v)/10
+    assert.ok(l>0&&l<150)
+  }
 })
 
