@@ -18,6 +18,7 @@ const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={},seated=new Set()
+const descriptive=[]
 let tables=0
 for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,tile=unpack(key),rows=tile[1]
@@ -28,6 +29,14 @@ for(const [i,j] of atlas.tiles){
   const {signs}=layoutFrontages(batch,rows,atlas,[],key)
   const actual=new Map()
   for(const s of signs){
+    if(s.surveyBay!==undefined){
+      if(s.site!==-1||s.name!==s.card?.line||!s.name||s.width<=0)throw Error('Invalid trade lettering')
+      const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Outside simplified boundary'
+      const t=totals[barrio]??=[0,0,0,0,0,0]
+      t[5]++
+      descriptive.push(['trade '+key+' '+s.name,s.x,s.z,s.a,s.width,s.y,s.h,'trade'])
+      continue
+    }
     if(!(s.site>=0)||s.h<.3)continue
     if(!s.name?.trim()||!Number.isFinite(s.width+s.h+s.x+s.y+s.z+s.a)||s.width<.1)throw Error('Invalid sign '+s.site)
     const prev=actual.get(s.site)
@@ -41,7 +50,7 @@ for(const [i,j] of atlas.tiles){
     const [,,category,name,address,source]=atlas.places[id]
     const s=actual.get(id)
     const district=districtAt(atlas,x/4,z/4)?.[0]||'Outside simplified boundary'
-    const t=totals[district]??=[0,0,0,0]
+    const t=totals[district]??=[0,0,0,0,0,0]
     t[0]++
     if(!s){
       add(skips,customZone(x/4,z/4)?'custom zones':category)
@@ -63,6 +72,7 @@ for(const [i,j] of atlas.tiles){
     }
     if(s.brand){add(metrics,'brand-specific');t[2]++}
     if(source===1){add(metrics,'school');t[3]++}
+    if(source>=5){add(metrics,'retail matches');t[4]++}
     const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
     if(!s.school&&s.h===.91)add(generic,finish)
     out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district,s.shopBay])
@@ -75,7 +85,7 @@ console.log('Directory placements',seen.size,'Generated signs',metrics,'Omission
 // Parallel walls within 63 cm and a shared vertical range are potential
 // collisions. The tolerance allows for the quarter-metre survey quantisation.
 const grid=new Map(),conflicts=[]
-for(const row of out){
+for(const row of out.concat(descriptive)){
   const [id,x,z,a,w,y,h,kind]=row
   if(kind==='fuel')continue
   const i=Math.floor(x/14),j=Math.floor(z/14)
@@ -92,12 +102,12 @@ for(const row of out){
   if(!grid.has(key))grid.set(key,[])
   grid.get(key).push(row)
 }
-console.log('Potential principal plate collisions',conflicts.length)
+console.log('Descriptive trade panels',descriptive.length,'Potential principal plate collisions',conflicts.length)
 if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
   if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1812||metrics.signed!==43449)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1812||metrics.signed!==43424||metrics['retail matches']!==1052||descriptive.length!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0])
@@ -105,10 +115,10 @@ if(process.argv.includes('--write')){
   writeFileSync('STOREFRONTS.md',[
     '# Fly BA · Street signs',
     '',
-    'This report runs the same frontage layout as the game. Each location counts once, even when it has multiple plates or a projecting sign. The last two columns are subsets of the generated names. The remaining placements include special buildings, attractions, shared interior shops and records withheld from display. Bespoke lettering in the landmark models falls outside this audit.',
+    'This report runs the same frontage layout as the game. Each named location counts once, even when it has multiple plates or a projecting sign. The brand, school and matched retail counts are subsets of the generated names. The final column counts additional signs with a trade only. The remaining placements include special buildings, attractions, shared interior shops and records withheld from display. Bespoke lettering in the landmark models falls outside this audit.',
     '',
-    '| Barrio | Placement records | Generated names | Brand-specific lettering | Municipal school registry |',
-    '| --- | ---: | ---: | ---: | ---: |',
+    '| Barrio | Placement records | Generated names | Brand-specific lettering | Municipal school registry | Retail matches | Trade only |',
+    '| --- | ---: | ---: | ---: | ---: | ---: | ---: |',
     ...all.map(row),row(['**Total**',sum]),
     '',
     'The directory preserves 52 alternate school listings as search aliases. Each resolves to the same parcel and entrance as its corresponding school in the municipal register. The audit counts that entrance once.',
