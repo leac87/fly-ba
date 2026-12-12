@@ -85,7 +85,7 @@ function separateTrees(tile:Tile){
   }
   tile[2]=trees
 }
-function geometry(tile:Tile,atlas:Atlas,seed:number){
+export function geometry(tile:Tile,atlas:Atlas,seed:number){
   separateTrees(tile)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
   const rng=random(seed)
@@ -129,7 +129,7 @@ function geometry(tile:Tile,atlas:Atlas,seed:number){
   return {g,solids}
 }
 
-function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
+export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
   for(const o of solids){
