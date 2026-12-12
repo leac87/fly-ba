@@ -86,6 +86,8 @@ These previews come from the diagnostic renderer. The labels belong to the guide
 
 The river, port basins and four connected docks share a single water surface. The inventory includes 36 cranes, 98 piers, nine breakwaters and four floating structures from [OpenStreetMap](https://www.openstreetmap.org/copyright). Five road crossings have raised decks and sloping approaches. The old rails and crane details draw on the [city’s account of Puerto Madero](https://buenosaires.gob.ar/gcaba_historico/laciudad/barrios/puerto-madero). Hull proportions use the naval museum specifications for [Corbeta Uruguay](https://www.argentina.gob.ar/armada/museos/buque-uruguay) and [Fragata Presidente Sarmiento](https://www.argentina.gob.ar/armada/museos/buque-presidente-sarmiento). Use either ship name in Explore to start at its quay.
 
+At the north end of Dique 4, the [Telecom headquarters](https://www.kpf.com/project/telecom-headquarters) has a taller blue wing and a lower silver wing. Look for the [Madero Riverside offices](https://mraya.com.ar/project/madero-riverside/) alongside it. The [building specification](https://www.maderoriverside.com.ar/wp-content/uploads/2022/05/MemoriaTecnicaMR.pdf) informed the eight office floors and roof equipment. The façades and equipment are interpretations of the architects’ descriptions and municipal envelopes.
+
 The cargo yards take colour and spacing cues from the [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea). Yard heights, container placement, dock hardware, ship fittings, bridge grades, colours and which berths are occupied are artistic estimates. The three freighters and the small yachts illustrate the scale of the port. The shader adds wind ripples and changes water colour across the docks and estuary.
 
 ### Upper floors and skyline
@@ -94,7 +96,7 @@ The compiler linked 1,212,572 of 1,226,404 building sections to parcel identifie
 
 Complete matching entries in [the city’s listed property register](https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf) identify 4,659 parcels with a street or recessed edge. The historic treatment adds pilasters, cornices, ironwork and window mouldings. Other finishes include exposed brick, roller shutters, garages and industrial cladding. Balcony rails, awnings, plants, air conditioners and roof equipment are illustrated. The roof colour classes come from the municipal aerial survey. Material, wear, position of individual details and dates of construction are estimates. Dedicated landmark models can replace these general treatments.
 
-A separate skyline layer uses 32,549 simplified outlines with 20,564 upper tiers. Another 199,618 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
+A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers. Another 199,618 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
 
 ## Bares notables and sidewalk cafés
 
