@@ -16,6 +16,7 @@ import {structures} from './structures'
 import {stadiums} from './arena'
 import {venues,prepareVenues} from './venues'
 import {sectors} from './sectors'
+import {blockReader} from './blocks'
 import {type Atlas,type Skyline} from './atlas'
 import {plaza} from './plaza'
 import {motorwayTraffic} from './motor-traffic'
@@ -115,6 +116,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const solids:Solid[]=[]
   const batch=new Batch()
   batch.cuts=stairCuts(data)
+  const readBlock=blockReader(data)
   const roads=terrain(city,data)
   const pavement=city.children.filter(child=>child.userData.pavement) as T.Mesh[]
   const airfield=airport(city,solids)
@@ -133,7 +135,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const flow=motorwayTraffic(city,data,vehicleModel)
   const motion=escalators(city,data)
   const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
-  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map))
+  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock)
   batch.mount(city,true,true,288)
   const plane=airplane()
   scene.add(city,plane.pivot)

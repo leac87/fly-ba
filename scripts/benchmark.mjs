@@ -55,6 +55,11 @@ function measure({frames,step,profile,warm,shots,speed}){
   const post=(data)=>fetch('/results',{method:'POST',body:JSON.stringify(data)})
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
+  const warn=console.warn
+  console.warn=(...args)=>{
+    if(args[0]==='Using incremental scenery builder')post({error:args.join(' ')})
+    else warn(...args)
+  }
   console.error=(...args)=>post({error:args.map(a=>a?.stack??a).join(' ')})
   const times=[],draws=[],uploads=[]
   let n=-warm-1,last,mark,row,info
