@@ -204,7 +204,7 @@ Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustra
 
 Press **H** at a school entrance to compare the model with the parcel photographs. At 900 × 570 pixels and above the game stays visible alongside the archive panel. Smaller screens show the photographs in a dialog. Use the arrows to browse the available dates. Escape returns to the same viewpoint.
 
-The archive check covers 43,619 named launch points. Of those, 43,592 have a parcel code. The remaining 27 have an external Street View option. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
+The archive check covers 43,619 named launch points. Of those, 43,590 have a parcel code, 27 have an external Street View option and the two museum ships open to their dockside views. A parcel match does not guarantee that the archive has an image. A selected entrance takes priority while you are still in the arrival position. Turn away or move along the sidewalk to inspect another parcel.
 
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
@@ -306,12 +306,12 @@ node scripts/retail-fit.mjs --apply
 node --experimental-strip-types scripts/stand-streets.mjs
 python scripts/stand_placement.py
 node --experimental-strip-types scripts/stand-apply.mjs --apply
-node scripts/school-views.mjs --apply
 python scripts/home_profiles.py
 python scripts/home_alignment.py
 python scripts/home_returns.py
 python scripts/waterfront.py
 python scripts/port_yards.py
+node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 node scripts/distant-exclude.mjs
