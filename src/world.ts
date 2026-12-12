@@ -126,7 +126,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
       refresh=false;shadowClock=time
     }
     fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
-    sky.position.y=0
     animateCity(time)
     flags(time)
     vehicles(time,s)
@@ -153,7 +152,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
       // Keep even the wide camera on this side of the monument during a low pass.
       const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6)):chase
       const aerial=T.MathUtils.smoothstep(s.y,160,1350)
-      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)
+      const rooftop=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
+      const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)
       const angle=yaw+look+0.034*Math.exp(-s.time*1.7)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
       displacement.set(0,follow*(portrait?0.202:0.186),follow).applyQuaternion(camera.quaternion)
