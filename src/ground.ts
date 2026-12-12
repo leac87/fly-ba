@@ -35,7 +35,7 @@ function paving(){
       pixels.data[k+3]=255
     }
     c.putImageData(pixels,0,0)
-  })
+  },true)
   tex.colorSpace=T.NoColorSpace
   tex.wrapS=tex.wrapT=T.RepeatWrapping
   // RGB packs three seamless paving patterns at a common 6.4 m repeat.
@@ -55,7 +55,7 @@ function paving(){
       pixels.data[k+3]=255
     }
     c.putImageData(pixels,0,0)
-  })
+  },true)
   stones.colorSpace=T.NoColorSpace
   stones.wrapS=stones.wrapT=T.RepeatWrapping
   stones.anisotropy=4
