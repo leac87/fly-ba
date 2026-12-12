@@ -1,0 +1,135 @@
+import * as T from 'three'
+import {motorNetwork} from './viaducts'
+import {BAJO,RAMP,TUNNEL,BOTH,driveAt,laneAt,type Link} from './motor'
+import type {Atlas} from './atlas'
+import type {State} from './flight'
+import {random} from './shapes'
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
+
+type Model=(tint:string,bus:boolean,taxi:boolean)=>T.BufferGeometry
+type Route={arcs:Link[];ends:number[];length:number;left:number;right:number;top:number;bottom:number}
+function trace(start:Link,roads:Link[],used:Set<number>){
+  let road:Link|undefined=start
+  const chain:Route={arcs:[],ends:[],length:0,left:Infinity,right:-Infinity,top:Infinity,bottom:-Infinity}
+  while(road&&!used.has(road.id)){
+    used.add(road.id)
+    chain.arcs.push(road)
+    chain.length+=road.length;chain.ends.push(chain.length)
+    for(const p of road.p){
+      chain.left=Math.min(chain.left,p.x);chain.right=Math.max(chain.right,p.x)
+      chain.top=Math.min(chain.top,p.z);chain.bottom=Math.max(chain.bottom,p.z)
+    }
+    road=roads[road.after]?.before===road.id?roads[road.after]:undefined
+  }
+  return chain
+}
+
+function lorry(paint:string){
+  const parts:T.BufferGeometry[]=[]
+  const box=(x:number,y:number,z:number,w:number,h:number,d:number,tint:string)=>{
+    const g=new T.BoxGeometry(w,h,d).translate(x,y,z)
+    const c=new T.Color(tint),rgb=new Float32Array(g.attributes.position.count*3)
+    for(let i=0;i<rgb.length;i+=3){rgb[i]=c.r;rgb[i+1]=c.g;rgb[i+2]=c.b}
+    g.setAttribute('color',new T.BufferAttribute(rgb,3));parts.push(g)
+  }
+  const rubber='#2c3033',bright='#dedaca',cab='#e6e2d7',edge='#a8a6a1'
+  box(0,.734,0,2.13,.526,12.2,rubber)
+  box(0,2.48,-1.521,2.461,2.856,9.3,paint)
+  for(const y of [1.11,3.887])box(0,y,-1.52,2.55,.105,9.411,edge)
+  box(0,1.68,4.739,2.419,1.48,2.63,cab)
+  box(0,2.675,4.756,2.311,.88,2.288,'#394958')
+  box(0,3.215,4.736,2.39,.301,2.486,cab)
+  box(0,3.43,4.189,2.278,.5,1.231,bright)
+  box(0,1.482,6.075,1.422,.762,.06,rubber)
+  box(0,.779,6.071,2.411,.432,.105,edge)
+  for(const s of [-1,1]){
+    for(let k=0;k<16;k++)box(s*1.239,2.488,-5.921+k*.568,.041,2.59,.064,paint)
+    box(s*.91,.865,6.151,.401,.211,.078,'#fff7cf')
+    box(s*.89,.887,-6.156,.435,.316,.122,'#c22a20')
+    box(s*.339,2.491,-6.21,.05,2.771,.066,edge)
+    for(const z of [-5.03,-3.888,1.811,4.664]){
+      box(s*1.046,.5,z,.442,1.01,1.005,rubber)
+      box(s*1.286,.497,z,.041,.547,.542,edge)
+    }
+  }
+  return mergeGeometries(parts)
+}
+
+export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
+  const roads=motorNetwork(atlas).roads
+  const used=new Set<number>(),randomUnit=random(9765)
+  const runs:Route[]=[]
+  for(const r of roads)if(roads[r.before]?.after!==r.id&&!used.has(r.id))runs.push(trace(r,roads,used))
+  for(const r of roads)if(!used.has(r.id))runs.push(trace(r,roads,used))
+  const material=new T.MeshLambertMaterial({vertexColors:true})
+  const palette=['#e5e2d9','#ffffff','#a3a5a4','#2d3441','#505d66','#c24e41','#376492','#d9d1bf','#923e2a','#4c6378']
+  const fleets=palette.map((tint,i)=>{
+    const truck=i>=7
+    const instance=new T.InstancedMesh(truck?lorry(tint):model(tint,false,false),material,truck?42:79)
+    instance.frustumCulled=false
+    instance.receiveShadow=true;instance.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    group.add(instance);return instance
+  })
+  const series=runs.filter(r=>r.length>=22).map(r=>{
+    const lanes=Math.max(...r.arcs.map(a=>a.lanes))
+    const both=!!(r.arcs[0].flags&BOTH)
+    const heavy=r.arcs.some(a=>a.flags&BAJO)
+    const express=r.arcs.some(a=>!(a.flags&RAMP))
+    const spacing=heavy?109:express?68:84
+    const moving=[]
+    for(let lane=0;lane<lanes;lane++){
+      const reverse=both&&lane<lanes/2
+      const speed=Math.min(94,Math.max(29,r.arcs[0].speed))*.237*(1.03-lane*.041)
+      const n=Math.max(1,Math.floor(r.length/spacing))
+      for(let j=0;j<n;j++){
+        const truck=heavy||lane===lanes-1&&randomUnit()<.17
+        moving.push({lane,speed,reverse,at:(j+randomUnit()*.48)*r.length/n,
+          fleet:fleets[(truck?7:0)+Math.floor(randomUnit()*(truck?3:7))]})
+      }
+    }
+    return {r,moving}
+  })
+  const matrix=new T.Matrix4(),euler=new T.Euler()
+  let prevX=Infinity,prevZ=Infinity,near:typeof series=[]
+  return (time:number,s:State)=>{
+    if(Math.hypot(prevX-s.x,prevZ-s.z)>114){
+      prevX=s.x;prevZ=s.z
+      const range=(r:Route)=>Math.hypot(Math.max(0,r.left-s.x,s.x-r.right),Math.max(0,r.top-s.z,s.z-r.bottom))
+      near=series.filter(o=>range(o.r)<1300).sort((a,b)=>range(a.r)-range(b.r))
+    }
+    for(const m of fleets)m.count=0
+    if(s.y>1370)return
+    for(const {r,moving} of near){
+      for(const {lane,speed,reverse,at,fleet} of moving){
+        if(fleet.count>=fleet.instanceMatrix.count)continue
+        const phase=(time*speed+at)%r.length
+        const d=reverse?r.length-phase:phase
+        let lo=0,hi=r.ends.length-1
+        while(lo<hi){
+          const mid=(lo+hi)>>>1
+          if(d>r.ends[mid])lo=mid+1
+          else hi=mid
+        }
+        const link=r.arcs[lo]
+        if(link.flags&TUNNEL||lane>=link.lanes)continue
+        const along=d-(r.ends[lo]-link.length)
+        let off=laneAt(link,lane)
+        // Bias the car toward a common offset on either side of a lane change.
+        for(const side of [-1,1]){
+          const gap=side===1?link.length-along:along
+          const other=r.arcs[lo+side]
+          if(gap>=20||!other||other.lanes===link.lanes)continue
+          off+=(laneAt(other,lane)-off)*.5*(1-gap/20)
+        }
+        const q=driveAt(link,along,off)
+        const range=(s.x-q.x)**2+(s.z-q.z)**2
+        if(range>1070**2||range<49&&Math.abs(s.y-q.y)<4.2)continue
+        euler.set(reverse?-q.slope:q.slope,q.yaw+(reverse?Math.PI:0),0,'YXZ')
+        matrix.makeRotationFromEuler(euler).setPosition(q.x,q.y+.022,q.z)
+        fleet.setMatrixAt(fleet.count++,matrix)
+      }
+    }
+    for(const m of fleets)if(m.count)m.instanceMatrix.needsUpdate=true
+  }
+}
+
