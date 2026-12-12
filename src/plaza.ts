@@ -127,11 +127,6 @@ export function plaza(group:T.Group,b:Batch) {
     b.box(dx*2.35,59.57,dz*2.35,0.98,0.1,0.16,'#fffbed',a)
     if(i===2) b.box(0,2.6,-3.48,1.25,2.62,0.14,'#7b6d59')
   }
-  // Recessed dedication on the south face, represented at flight scale.
-  for(let j=0;j<9;j++){
-    const y=11.5-j*.28
-    b.box(0,y,3.53-y*.022,[2.1,1.8,2.61,2.27,1.75,2.14,2.67,1.47,1.12][j],.09,.026,'#c6baa9')
-  }
   b.box(0,0.52,-55.7,19,0.43,4,'#d8ceac')
   hedge(group)
 
