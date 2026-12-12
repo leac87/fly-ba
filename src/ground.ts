@@ -5,7 +5,7 @@ import {cabildoCrossing} from './belgrano'
 import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
-export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;post?:[number,number]}
+export type Segment={x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean;post?:[number,number]}
 
 // Use the dominant edge of each block to orient the paving joints.
 // Encoded channels carry asphalt grain, sidewalk tile and natural variation.
@@ -180,6 +180,7 @@ export function terrain(group:T.Group,data:Atlas){
       junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:type===2?7.1:3.63})
     }
   }
+  const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   const posted=new Set<string>()
   for(const [id,type,low,high,dir,cycle,...p] of data.roads){
     const n=data.names[id]
@@ -195,7 +196,8 @@ export function terrain(group:T.Group,data:Atlas){
       s.strip(x-dx*.85,z-dz*.85,u+dx*.85,v+dz*.85,w,h,type===0?'#c5b4a4':raised?'#646570':'#5c636a')
       if(type===2||raised)s.strip(x,z,u,v,.16,h+.018,'#e0c582')
       if(cycle&&type!==0&&!raised)s.strip(x+dz*(w/2-.84),z-dx*(w/2-.84),u+dz*(w/2-.84),v-dx*(w/2-.84),1.48,.164,'#548877')
-      const seg:Segment={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high}
+      const seg:Segment={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high,
+        lightAtStart:j===2&&signalized.has(2*x+'/'+2*z),lightAtEnd:j===p.length-2&&signalized.has(2*u+'/'+2*v)}
       if(seg.first&&length>14&&type>0&&type<3&&low>0&&!n.startsWith('SIN NOMBRE')){
         const junction=2*x+'/'+2*z
         const crossing=junctions.get(junction)?.find(other=>other.id!==id&&Math.abs(dx*other.dx+dz*other.dz)<.63)
@@ -225,7 +227,7 @@ export function terrain(group:T.Group,data:Atlas){
 }
 
 export function roadDetails(b:Batch,roads:Segment[],key:string){
-  for(const {x,z,dx,dz,length,type,first,last,id} of roads){
+  for(const {x,z,dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir} of roads){
     if(cabildoCrossing(x+dx*length*.5,z+dz*length*.5))continue
     const rng=random(Math.round(x*14+z*9)+id)
     const a=Math.atan2(dx,dz)
@@ -248,12 +250,21 @@ export function roadDetails(b:Batch,roads:Segment[],key:string){
         const off=i-width*.5
         b.ground(u+dz*off,v-dx*off,.47,3.13,'#f0eee1',.215,a)
       }
-      if(type===2){
-        const side=end===0?-1:1
-        b.column(u+side*dz*7.63,2.94,v-side*dx*7.63,.09,5.9,'#48505a')
-        b.box(u+side*dz*5.35,5.65,v-side*dx*5.35,4.75,.14,.17,'#4e5656',a)
-        b.box(u+side*dz*3.5,5.15,v-side*dx*3.5,.52,1.47,.49,'#2a3238',a)
-        b.box(u+side*dz*3.5+dx*.28,4.78,v-side*dx*3.5+dz*.28,.24,.24,.09,'#65d59b',a)
+      if((end===0?lightAtStart:lightAtEnd)&&(dir===0||dir===(end?1:-1))){
+        const side=end===0?-1:1,edge=width*.5+.54
+        const stem=edge-(type===2?3.81:2.64)
+        const facing=a+(side===1?pi:0)
+        const cx=u+side*dz*stem,cz=v-side*dx*stem
+        b.column(u+side*dz*edge,2.94,v-side*dx*edge,.088,5.9,'#495257')
+        b.box(u+side*dz*(edge+stem)*.5,5.79,v-side*dx*(edge+stem)*.5,edge-stem+.29,.132,.14,'#444b50',a)
+        b.box(cx,5.03,cz,.54,1.54,.39,'#262f34',a)
+        // The sunshades project above each lens. Cross streets get opposite phases.
+        const green=Math.abs(dx)>.707
+        for(let i=0;i<3;i++){
+          const y=5.49-i*.46
+          b.box(cx-side*dx*.27,y+.187,cz-side*dz*.27,.422,.045,.31,'#20282b',a)
+          b.oval(cx-side*dx*.211,y,cz-side*dz*.211,.153,.153,.055,i===0&&!green?'#f74931':i===2&&green?'#4cd6a2':'#11181d',facing)
+        }
       }
     }
     if(type===1||type===2)for(const side of [-1,1]){
