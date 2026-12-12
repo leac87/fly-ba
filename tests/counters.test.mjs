@@ -8,6 +8,22 @@ import {prints,drawPrint} from '../src/counter-art.ts'
 import {directory,sector,simplify,districtAt} from '../src/atlas.ts'
 import stores from '../src/store-index.json' with {type:'json'}
 import {shopStyle} from '../src/shops.ts'
+import {upperFloor,interiorLocation} from '../src/upper-units.ts'
+
+test('only clear upstairs addresses get floor plaques, internal venues do not face the street',()=>{
+  for(const [address,expected] of [
+    ['Av. Corrientes 1172 torre 3 piso 22 dpto A',22],['Av. Santa Fe 3401 2º piso 4',2],
+    ['Av. Córdoba 430 5 piso',5],['Piso 10',10],['Alvear 100 PB y 1er piso',undefined],
+    ['P.B. + piso 1',undefined],['Planta baja y piso 2',undefined],['Cabildo 1234 piso',undefined],
+    ['Av. Pueyrredón 412 piso 231',undefined]
+  ])assert.equal(upperFloor(address),expected,address)
+  const inside=address=>interiorLocation([0,0,'kiosk','',address])
+  assert.ok(inside('Platea Norte Jorge Newbery'))
+  assert.ok(inside('Abasto Planta Alta'))
+  assert.ok(inside('Recoleta Mall piso 3'))
+  assert.equal(inside('Recoleta Mall PB'),undefined)
+  assert.equal(inside('Patio Bullrich'),undefined)
+})
 
 test('chain variants match only the relevant businesses',()=>{
   for(const [name,category,code] of [

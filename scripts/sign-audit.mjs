@@ -74,6 +74,7 @@ for(const [i,j] of atlas.tiles){
       continue
     }
     add(metrics,'signed');t[1]++
+    if(s.subtitle?.startsWith('PISO '))add(metrics,'upper-floor plate')
     if(s.cafe)add(metrics,'historic café')
     if(terraces[id]&&!process.env.SIGN_REPORT){
       if(!s.shopBay)throw Error('Stale terrace '+id)

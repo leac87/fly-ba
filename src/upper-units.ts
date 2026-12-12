@@ -4,9 +4,11 @@ import type {Finish} from './displays'
 // Read only the floor. Keep unit numbers, entry instructions and contact
 // information off the building. PB is a street-level business.
 export function upperFloor(address:string){
-  if(!/piso/i.test(address)||/\bPB\b/i.test(address))return
-  const m=address.match(/(?:^|\s)([1-9]\d?)(?:er|do|ro|to|º|°)?\s*piso\b|\bpiso\s*([1-9]\d?)(?!\d)/i)
-  if(m)return +(m[1]||m[2])
+  if(!/piso/i.test(address)||/\b(?:P\.?\s*B|planta baja)\b/i.test(address))return
+  const m=address.match(/\b([1-9]\d?)(?:er|do|ro|to|º|°)\s*piso\b/i)
+    ??address.match(/\bpiso\s*([1-9]\d?)(?!\d)/i)
+    ??address.match(/(?:^|\s)([1-9]\d?)\s*piso\b/i)
+  if(m)return +m[1]
 }
 export function interiorLocation(place:Place){
   const address=place[4]
