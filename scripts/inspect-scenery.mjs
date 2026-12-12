@@ -5,7 +5,18 @@ import * as T from 'three'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {createCanvas,ImageData} from '@napi-rs/canvas'
-globalThis.document={createElement:()=>createCanvas(4,4)}
+// The atlas uses large sign sheets. Keep thumbnail sheets small even if the
+// underlying art is 4K. The in-game texture resolution is unaffected.
+const scale=Number(process.env.TEXTURE_SCALE||.19)
+globalThis.document={createElement:()=>({
+  width:4,height:4,getContext(){
+    if(!this.tex){
+      this.tex=createCanvas(Math.ceil(this.width*scale),Math.ceil(this.height*scale))
+      this.tex.getContext('2d').scale(this.tex.width/this.width,this.tex.height/this.height)
+    }
+    return this.tex.getContext('2d')
+  }
+})}
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
@@ -29,7 +40,9 @@ const atlas=unpack('index')
 prepareVenues(atlas)
 const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
-const selected=places.filter(({id})=>ids.some(k=>id.startsWith(k)))
+const changes=JSON.parse(process.env.VIEWS||'{}')
+const selected=places.filter(({id})=>ids.some(k=>id.startsWith(k))).flatMap(p=>
+  changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
 const update=structures(common,solids),sport=stadiums(common,solids)
@@ -56,7 +69,7 @@ function streetScene(x,z){
     const o=loaded.get(id)
     near.add(o.g);walls.push(...o.solids)
   }
-  for(const key of loaded.keys())if(loaded.size>10)loaded.delete(key)
+  for(const key of loaded.keys())if(loaded.size>7)loaded.delete(key)
   return {near,walls}
 }
 const W=Number(process.env.VIEW_W||300),H=Math.round(W*.6)
@@ -68,7 +81,7 @@ const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
 const textures=new WeakMap()
 function texture(map){
-  const source=map?.image
+  const source=map?.image?.tex||map?.image
   if(!source||!source.getContext)return
   if(!textures.has(source)){
     const w=source.width,h=source.height
@@ -87,7 +100,7 @@ function display(o){
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
   if(!o.isInstancedMesh&&!frustum.intersectsObject(o))return
-  if(points.length<pos.count*5)points=new Float64Array(pos.count*5)
+  if(points.length<pos.count*5+15)points=new Float64Array(pos.count*5+15)
   for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
     if(o.isInstancedMesh){
       o.getMatrixAt(instance,matrix)
@@ -113,14 +126,33 @@ function display(o){
       const A=idx?idx[j]:j,D=idx?idx[j+1]:j+1,E=idx?idx[j+2]:j+2
       const ia=A*5,ib=D*5,ic=E*5
       const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
-      if(Math.min(za,zb,zc)<=0||Math.max(za,zb,zc)>11.11)continue
+      // Clip triangles straddling the eye, especially road surfaces. Keep
+      // perspective-correct texture coordinates on the new near-plane edge.
+      if(za>0&&zb>0&&zc>0&&Math.max(za,zb,zc)<=11.11)triangle(A,D,E,ia,ib,ic)
+      else if(za>0&&za<=11.11||zb>0&&zb<=11.11||zc>0&&zc<=11.11){
+        let next=pos.count*5
+        const polygon=[]
+        for(const [p,q] of [[ia,ib],[ib,ic],[ic,ia]]){
+          const pz=points[p+2],qz=points[q+2],inside=pz>0&&pz<=11.11
+          if(inside)polygon.push(p)
+          if(inside===(qz>0&&qz<=11.11)||!Number.isFinite(pz+qz))continue
+          const t=(1/11.11-1/pz)/(1/qz-1/pz)
+          for(let i=0;i<5;i++)points[next+i]=11.11*(points[p+i]*(1-t)/pz+points[q+i]*t/qz)
+          polygon.push(next)
+          next+=5
+        }
+        for(let i=2;i<polygon.length;i++)triangle(A,D,E,polygon[0],polygon[i-1],polygon[i])
+      }
+    }
+    function triangle(A,D,E,ia,ib,ic){
+      const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
       const x=points[ia],y=points[ia+1],u=points[ib],v=points[ib+1],s=points[ic],t=points[ic+1]
       const lo=Math.max(0,Math.ceil(Math.min(x,u,s))),hi=Math.min(W-1,Math.floor(Math.max(x,u,s)))
-      if(lo>hi)continue
+      if(lo>hi)return
       const low=Math.max(0,Math.ceil(Math.min(y,v,t))),high=Math.min(H-1,Math.floor(Math.max(y,v,t)))
-      if(low>high)continue
+      if(low>high)return
       const det=(v-t)*(x-s)+(s-u)*(y-t)
-      if(Math.abs(det)<.00001||det>0&&mat.side!==T.DoubleSide)continue
+      if(Math.abs(det)<.00001||det>0&&mat.side!==T.DoubleSide)return
       a.fromBufferAttribute(pos,A).applyMatrix4(meshWorld)
       b.fromBufferAttribute(pos,D).applyMatrix4(meshWorld)
       c.fromBufferAttribute(pos,E).applyMatrix4(meshWorld)
@@ -174,6 +206,8 @@ for(const [n,{item,id}] of selected.entries()){
   for(const scene of [near,common,floor]){
     scene.updateMatrixWorld(true);scene.traverseVisible(display)
   }
+  near.clear()
+  if(n%6===5)globalThis.gc?.()
   const left=(n%4)*W,top=Math.floor(n%24/4)*(H+25)
   ctx.putImageData(new ImageData(pixels,W,H),left,top)
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+H,W,25)
