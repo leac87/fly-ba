@@ -488,7 +488,10 @@ export function terrain(group:T.Group,data:Atlas){
       const cross=(a:number,b:number)=>junctions.get(2*a+'/'+2*b)?.find(other=>other.id!==id&&Math.abs(dx*other.dx+dz*other.dz)<.7)?.width||0
       const raised=type===3||type===4
       const h=raised?.72:.129
-      const color=surface===2?'#807973':surface===3?'#93908c':surface===4||type===0?'#b1a08a':raised?'#646570':'#5c636a'
+      // Paved avenues such as Corrientes use the same tile pattern as the
+      // footway. Keep the carriageway distinct even without raised curbs.
+      const color=surface===2?'#807973':surface===3?'#93908c':surface===4&&type===2?'#706e6c':
+        surface===4||type===0?'#b1a08a':raised?'#646570':'#5c636a'
       if(covers.has(ri)){
         // Cross-street decks must survive the open-trench cut below them.
         const cx=(ax+bx)/2,cz=(az+bz)/2,angle=Math.atan2(dx,dz)

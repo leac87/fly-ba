@@ -97,7 +97,7 @@ export function streets(group:T.Group,b:Batch){
       }
     }
     // Lane markers and Metrobus lanes bend around the plaza.
-    for(let z=-588;z<590;z+=7){
+    for(let z=-1141;z<=1141;z+=7){
       for(let k=0;k<=6;k++) {
         const p=11.4+k*4.1, x=lane(p,z)
         const rot=Math.atan2(s*(lane(p,z+1)-lane(p,z-1)),2)

@@ -697,7 +697,9 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       const d=distance(id,s.x,s.z)
       if(priority(id)>range+(airborne?100:160)){
         dispose(o.g);loaded.delete(id);changed=true
-      }else if(d>(airborne?295:345)||s.y>540){
+        continue
+      }
+      if(d>(airborne?295:345)||s.y>540){
         if(o.trim){dispose(o.trim.g);o.trim=undefined;changed=true}
         if(o.air){dispose(o.air);o.air=undefined;changed=true}
       }
