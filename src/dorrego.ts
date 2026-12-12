@@ -24,6 +24,11 @@ function visitor(kit:StructureKit,x:number,z:number,a:number,i:number,apron=fals
   kit.oval(x,h+.702,z,.142,.181,.144,skin,a)
   kit.oval(x,h+.795,z,.159,.118,.164,hair,a)
   b(0,h+.685,-.111,.244,i%3?.171:.441,.102,hair)
+  b(0,h+.693,.139,.033,.044,.029,skin)
+  for(const e of [-1,1]){
+    b(e*.052,h+.726,.133,.028,.025,.022,iron)
+    b(e*.061,h+.461,.152,.056,.143,.019,paper,0,0,-e*.391)
+  }
   if(i%4===1){
     kit.column(x,h+.849,z,.249,.033,paper)
     kit.column(x,h+.919,z,.165,.14,paper)
@@ -219,6 +224,42 @@ function cafe(kit:StructureKit,x:number,z:number,a:number,i:number,near:boolean)
     }
   }
 }
+function tango(kit:StructureKit){
+  // A couple frozen mid-stride, viewed across the open centre of the fair.
+  const lead='#22303a',red='#ba342f',skin='#bd8766'
+  function line(p:number[],q:number[],r:number,d:number,k:string){
+    const [x,y,z]=p,[u,h,v]=q,dx=u-x,dh=h-y,dz=v-z
+    kit.box(804+(x+u)/2,(y+h)/2,1899+(z+v)/2,r,d,Math.hypot(dx,dh,dz)+.047,k,
+      Math.atan2(dx,dz),-Math.atan2(dh,Math.hypot(dx,dz)))
+  }
+  for(const e of [-1,1]){
+    const k=e===1?lead:red,x=.112*e,z=.172*e
+    const h=e>0?1.939:1.867
+    kit.oval(804+x,h,1899+z,.138,.184,.144,skin)
+    kit.oval(804+x,h+.092,1899+z+e*.032,.15,.113,.147,iron)
+    if(e===1){
+      kit.column(804+x,2.064,1899+z,.234,.047,iron)
+      kit.column(804+x,2.122,1899+z,.141,.141,lead)
+      line([x,1.703,z-.134],[x,1.412,z-.179],.036,.043,paper)
+    }else{
+      kit.oval(804+x,1.904,1899+z-.141,.119,.123,.116,iron)
+      kit.oval(804+x+.097,1.952,1899+z-.154,.059,.062,.066,red)
+      kit.spire(804+x,1.035,1899+z-.073,.326,.683,k)
+    }
+    kit.oval(804+x,1.449,1899+z,.214,.433,.152,k)
+    for(const f of [-1,1]){
+      const knee=[x+f*.126,.801,z-e*.096+f*.201]
+      const toe=[x+f*.158,.416,z+f*.409]
+      line([x+f*.086,1.181,z],knee,.151,.142,k)
+      line(knee,toe,.117,.104,e>0?lead:skin)
+      line(toe,[toe[0],.397,toe[2]-e*.132],.111,.081,e>0?iron:red)
+      const elbow=f>0?[.369,1.491,e*.236]:[-.279,1.586,e*.125]
+      line([x+f*.137,1.629,z],elbow,.112,.103,e>0?k:skin)
+      line(elbow,f>0?[.541,1.797,.009]:[-.222,1.506,-e*.211],.088,.098,e>0?k:skin)
+    }
+  }
+  kit.oval(804.542,1.809,1899,.073,.098,.067,skin)
+}
 export function plazaDorrego(kit:StructureKit,near:boolean){
   // The square is longer along the east-west axis. Keep its northern
   // edge just inside the diagonal line of the surveyed kerb.
@@ -250,8 +291,7 @@ export function plazaDorrego(kit:StructureKit,near:boolean){
       const a=j*pi/4
       visitor(kit,804+2.46*Math.sin(a),1899+2.83*Math.cos(a),a+pi+.13*Math.cos(j),j+123)
     }
-    visitor(kit,804.109,1899.235,-2.847,0)
-    visitor(kit,803.911,1898.777,.266,1)
+    tango(kit)
   }
 }
 
