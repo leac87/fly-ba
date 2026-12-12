@@ -187,6 +187,56 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
   c.save();c.translate(x,y)
   const ink=styles[id]?.[1]||'#ffffff'
   switch(id){
+    case 'mcd':arches(c,0,0,48);break
+    case 'burger':
+      disc(c,0,0,28,'#fff3dc');disc(c,0,0,25,'#ed8e23')
+      c.fillStyle='#fff3dc';c.fillRect(-27,-14,54,28)
+      text(c,'BURGER',0,-6,15,50,'#b8281d','Arial','900')
+      text(c,'KING',0,8,17,49,'#b8281d','Arial','900')
+      break
+    case 'icbc':
+      disc(c,0,0,25,'#bd1a25');disc(c,0,0,19,styles.icbc[0])
+      c.fillStyle='#bd1a25';c.fillRect(-3,-22,6,43);c.fillRect(-11,-11,22,22)
+      c.fillStyle=styles.icbc[0];c.fillRect(-6.5,-6.5,13,13)
+      break
+    case 'macro':
+      c.strokeStyle=ink;c.lineWidth=6.3;c.beginPath()
+      c.moveTo(-23,14);c.lineTo(-23,-13);c.quadraticCurveTo(-23,-24,-12,-14)
+      c.lineTo(0,-2);c.lineTo(12,-14);c.quadraticCurveTo(23,-24,23,-13)
+      c.lineTo(23,14);c.stroke()
+      poly(c,'#3bbae6',-12,2,0,15,12,2,12,13,0,25,-12,13)
+      break
+    case 'credicoop':{
+      const bands=['#de282e','#eb7430','#ffdc29','#7bb13e','#409dc7','#354d9c','#983988']
+      for(let j=0;j<7;j++){c.fillStyle=bands[j];c.fillRect(-26,j*7-24,52,7)}
+      break
+    }
+    case 'farmaplus':drawCross(c,0,0,47,'#3bb7b2');drawCross(c,0,0,34,'#ffffff');drawCross(c,0,0,25,'#155490');break
+    case 'leble':
+      disc(c,0,0,26,ink);disc(c,0,0,24,styles.leble[0])
+      text(c,'Le',0,-8,16,29,ink,'Georgia','italic')
+      text(c,'Blé',0,8,22,39,ink,'Georgia')
+      break
+    case 'ugis':case 'big':case 'k365':
+      text(c,id==='ugis'?'Ugi’s':id==='big'?'BIG':'365',0,1,27,57,ink,'Arial','900')
+      break
+    case 'shell':
+      poly(c,'#c91d23',-15,22,-24,10,-26,-5,-23,-15,-14,-22,0,-26,14,-22,23,-15,26,-5,24,10,15,22)
+      for(let j=-3;j<=3;j++){
+        const t=j*.423
+        poly(c,'#ffd525',j*4,18,21*Math.sin(t-.194),-2-20*Math.cos(t-.194),21*Math.sin(t+.194),-2-20*Math.cos(t+.194))
+      }
+      break
+    case 'gulf':
+      disc(c,0,0,26,'#163b76');disc(c,0,0,23,'#f48135')
+      c.fillStyle='#eee9df';c.fillRect(-29,-12,58,24)
+      text(c,'Gulf',0,2,24,52,ink)
+      break
+    case 'axion':
+      disc(c,0,0,26,'#bd1f5c');disc(c,0,0,14,'#f9f7f6')
+      disc(c,18,-14,6,'#21a2ae');break
+    case 'puma':text(c,'PUMA',0,1,24,57,ink,'Arial','italic bold');break
+    case 'aca':disc(c,0,0,26,ink);disc(c,0,0,23,styles.aca[0]);text(c,'ACA',0,0,19,39,ink,'Georgia');break
     case 'farmacity':
       disc(c,0,0,24,'#b7c62f')
       drawCross(c,0,0,29,'#ffffff')
@@ -249,7 +299,7 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
   c.restore()
 }
 
-export const blades=new Set(['chemist','farmacity','carrefour','dia','loteria','nacion','coto','bbva','santander','galicia','havanna','cafe','bonafide','open','ypf'])
+export const blades=new Set(['chemist','farmacity','carrefour','dia','loteria','nacion','coto','bbva','santander','galicia','havanna','cafe','bonafide','open','ypf','mcd','burger','icbc','macro','credicoop','farmaplus','leble','ugis','big','k365','shell','axion','gulf','aca','puma'])
 export function signFace(c:Ctx,id:string,width:number,name:string){
   const [base,ink]=styles[id]
   const center=width/2
@@ -266,6 +316,57 @@ export function signFace(c:Ctx,id:string,width:number,name:string){
   }
   c.shadowColor='#13101942';c.shadowOffsetY=1.4
   switch(id){
+    case 'mcd':logo('McDonald’s',43,253,'Arial','900');break
+    case 'burger':logo('BURGER KING',41,245,'Arial','900');break
+    case 'icbc':logo('ICBC',48,135);break
+    case 'macro':logo('Macro',49,168);break
+    case 'credicoop':{
+      const bands=['#de282e','#eb7430','#ffdc29','#7bb13e','#409dc7','#354d9c','#983988']
+      for(let j=0;j<7;j++){c.fillStyle=bands[j];c.fillRect(-width/2+j*width/7,2,width/7+1,9)}
+      text(c,'Banco Credicoop',0,39,38,span,ink)
+      break
+    }
+    case 'provincia':word('Banco Provincia',40,284);break
+    case 'patagonia':word('BANCOPATAGONIA',38,327);break
+    case 'supervielle':word('Supervielle',44,249,'Georgia','normal');break
+    case 'jevi':
+      c.strokeStyle='#fff5c2';c.lineWidth=4
+      c.font='italic 900 52px Georgia';c.strokeText('EL JEVI',0,34,Math.min(216,span))
+      word('EL JEVI',52,216,'Georgia','italic 900')
+      break
+    case 'k365':
+      text(c,'365',-Math.min(span*.216,65),33,54,Math.min(102,span*.417),ink,'Arial','900')
+      text(c,'KIOSCOS',Math.min(62,span*.226),24,22,Math.min(120,span*.47),ink)
+      text(c,'ARGENTINOS',Math.min(62,span*.226),44,16,Math.min(120,span*.47),ink)
+      break
+    case 'laverap':word('LAVERAP',48,263,'Arial','italic bold');break
+    case 'big':word('BIG PIZZA',49,234,'Arial','900');break
+    case 'ugis':word('Ugi’s',53,159,'Georgia','italic 900');break
+    case 'tomasso':word('TOMASSO',41,259,'Georgia');break
+    case 'sport':
+      text(c,'Sport',-Math.min(span*.22,56),33,47,Math.min(132,span*.5),ink,'Arial','italic 900')
+      text(c,'Club',Math.min(span*.26,67),33,47,Math.min(108,span*.43),'#ff343e','Arial','italic 900')
+      break
+    case 'farmaplus':logo('FarmaPlus',45,241);break
+    case 'juvenil':word('LA JUVENIL',44,264);break
+    case 'costumbres':
+      text(c,'COSTUMBRES',0,24,34,Math.min(span,273),ink,'Arial','900')
+      text(c,'ARGENTINAS',0,47,19,Math.min(span*.77,207),ink)
+      break
+    case 'tienda':word('TIENDA DE CAFÉ',39,306);break
+    case 'leble':word('Le Blé',51,172,'Georgia','normal');break
+    case 'coffeestore':word('THE COFFEE STORE',37,299,'Georgia','normal');break
+    case 'cremolatti':word('Cremolatti',45,266,'Georgia','normal');break
+    case 'lucciano':word('LUCCIANO’S',43,272,'Georgia','normal');break
+    case 'movistar':word('movistar',48,215,'Arial','normal');break
+    case 'fravega':word('FRÁVEGA',46,254,'Arial','900');break
+    case 'shell':
+      c.fillStyle='#ffd326';c.fillRect(-width/2,49,width,9)
+      c.fillStyle=ink;c.fillRect(-width/2,58,width,6)
+      c.translate(0,-5);logo('Shell',39,135);break
+    case 'axion':logo('AXION',45,164,'Arial','900');break
+    case 'puma':word('PUMA',47,196,'Arial','italic 900');break
+    case 'gulf':case 'aca':emblem(c,id,0,32);break
     case 'farmacity':logo('farmacity',48,227,'Arial','900');break
     case 'carrefour':{
       const express=/express/i.test(name),market=/market/i.test(name)
