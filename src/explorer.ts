@@ -31,8 +31,15 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
+  const entrance=el('entrance')
   let choice:Destination=suggested[0],loading=false
   let flightHeight=Number(levels.find(b=>b.getAttribute('aria-pressed')==='true')!.dataset.level)
+  let approach=false
+  function selectLevel(low:boolean){
+    approach=low
+    entrance.setAttribute('aria-pressed',String(low))
+    levels.forEach(b=>b.setAttribute('aria-pressed',String(!low&&Number(b.dataset.level)===flightHeight)))
+  }
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
   const root=document.querySelector('.finder')!
   const touch=()=>document.documentElement.classList.contains('touch')
@@ -137,6 +144,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   function select(item:Destination,move=true){
     choice=item
+    entrance.hidden=!item.arrivalKmh
+    if(item.arrivalKmh)entrance.querySelector('small')!.textContent=item.arrivalKmh+' km/h'
+    selectLevel(!!item.arrivalKmh)
     const eye=item.eye??1.75
     visit.querySelector('span')!.textContent=item.train?'Visit platform':item.lookout||eye!==1.75?'Open view':'Street view'
     visit.querySelector('small')!.textContent=Number(eye.toFixed(2))+' m'
@@ -330,9 +340,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('mapPlus').onclick=()=>zoomBy(1.7)
   el('mapMinus').onclick=()=>zoomBy(.59)
   el('fitMap').onclick=fit
+  entrance.onclick=()=>selectLevel(true)
   levels.forEach(btn=>btn.onclick=()=>{
     flightHeight=Number(btn.dataset.level)
-    levels.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)))
+    selectLevel(false)
   })
   function leave(){
     if(loading)return
@@ -343,7 +354,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   type Departure='fly'|'view'|'runway'
   function depart(mode:Departure){
     if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice))
-    return travel(atlasPoint(choice,mode==='fly'?flightHeight:1.75,data))
+    const height=mode==='view'?1.75:approach?'entrance':flightHeight
+    return travel(atlasPoint(choice,height,data))
   }
   async function start(mode:Departure){
     if(loading)return
@@ -411,6 +423,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   // returns to the right place in the list on the very first visit.
   function openDetail(item:Destination,mode:'fly'|'view'){
     choice=item
+    approach=!!item.arrivalKmh
     return depart(mode)
   }
   return {show,dialog,openDetail}

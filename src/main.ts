@@ -161,6 +161,7 @@ async function run(){
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
     s.runway=undefined
+    s.glide=undefined
     if(scout){
       scout=false
       s.y=Math.max(130,s.y)

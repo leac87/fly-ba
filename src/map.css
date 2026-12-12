@@ -36,6 +36,8 @@ body.scout #scoutKeys{display:flex}
 #chosen{font-size:20px;font-weight:850;letter-spacing:-.5px}
 #chosenInfo{margin:3px 0 14px}
 .levels{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+.levels:has(#entrance:not([hidden])){grid-template-columns:repeat(4,1fr)}
+.levels button[hidden]{display:none}
 .levels button{display:flex;flex-direction:column;gap:2px;background:#223848;font-weight:750;font-size:12px;letter-spacing:-.2px;border-radius:10px;height:49px;border:1px solid transparent}
 .levels small,#visit small{font-size:11px;font-weight:500;opacity:.8}
 .levels button[aria-pressed=true]{border-color:var(--gold);color:#ffdc67;background:#ffcf3810}
