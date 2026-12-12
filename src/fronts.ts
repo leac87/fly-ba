@@ -310,7 +310,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       const ink=brand?.ink||trade?.[1]||color?.[2]||'#fff7dc'
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
-      const glassH=Math.min(h-.92,wide?3.02:2.64)
+      const glassH=school?Math.max(2.37,Math.min(h-.92,2.64)):Math.min(h-.92,wide?3.02:2.64)
       const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
       const middle=Math.floor(count/2)
       const doorIndex=school||count<3||inventory==='hotel'?middle:variant%5===1?0:variant%5===2?count-1:middle
@@ -355,13 +355,14 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       if(!school&&!gate)tradeTrim(inventory,w,glassH,bay,doorX,base,variant,/barber/.test(tag),block,
         (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a))
       const cap=school?9:brand?11.5:inventory==='hotel'?5.17:inventory==='salon'||inventory==='optics'?6.235:11.5
-      const signWidth=Math.max(.64,Math.min(w-.09,cap))
+      const jambs=school&&campus&&w>=3.4?2*Math.min(w*.076,.73)+.17:.09
+      const signWidth=Math.max(.64,Math.min(w-jambs,cap))
       const sy=glassH+(!school&&inventory==='hotel'?.692:.51)
       block(0,sy,.39,signWidth+.05,.97,.31,base)
       block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
       block(0,sy-.476,.43,signWidth+.16,.042,.39,'#282626')
       const posted=atlas.posted?.[site]??door
-      if(posted>0&&w>3.4)sign(w/2-.325,1.91,.531,.463,.24,String(posted),'#223343','#faf6eb')
+      if(posted>0&&w>3.4)sign(w/2-.325,1.91,school?.703:.531,.463,.24,String(posted),'#223343','#faf6eb')
       if(name){
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
@@ -391,19 +392,20 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       }
       if(school){
         schoolTrim(campus,w,h4/4,glassH,base,block,face)
-        block(-w*.37,4.8,.76,.065,4.1,.065,'#d3d2c0',.36)
-        for(let k=0;k<3;k++)block(-w*.37+.85,6.35-k*.34,1.31,1.66,.34,.048,k===1?'#fffced':'#76c5eb')
-        block(-w*.37+.85,6,1.35,.19,.2,.055,'#edb544')
-        block(0,2.72,.72,signWidth,.12,1.64,'#736353')
+        block(-w*.407,4.8,.83,.065,3.63,.065,'#d3d2c0',.36)
+        for(let k=0;k<3;k++)block(-w*.407+.85,6.35-k*.34,1.31,1.66,.34,.048,k===1?'#fffced':'#76c5eb')
+        block(-w*.407+.85,6,1.35,.19,.2,.055,'#edb544')
+        // Recess the canopy below the lettering at low one-storey entrances.
+        block(0,glassH-.113,.635,signWidth,.092,1.132,'#736353',.069)
         // Schools sharing one site often run in different shifts. Stack
         // smaller name plates beside the principal entrance.
         if(names.length>1&&w>=3.4){
           const width=Math.min(3,w*.41)
           const count=Math.min(4,names.length-1)
           const center=(w-width)*.49
-          block(center,1.9-(count-1)*.24,.405,width+.08,.5*count,.15,'#5b5446')
+          block(center,1.9-(count-1)*.24,.616,width+.08,.5*count,.15,'#5b5446')
           for(let i=1;i<=count;i++)
-            sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
+            sign(center,1.9-(i-1)*.49,.709,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
         }
       }else if(!gate&&(brand?.id==='ugis'||brand?.id==='leble'||brand?.id==='kentucky')){
         const tint=brand.id==='leble'?'#242528':'#bc2e29'
