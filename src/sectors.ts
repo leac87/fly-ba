@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {boedoShell,boedoEdge} from './boedo-scene'
+import {boedoCell} from './boedo'
 import {charcasFloors} from './shop-corners'
 import {airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
@@ -383,6 +385,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
   poolSides(b,atlas,cell)
   if(cell==='-16_18')natatorioInterior(b)
   summerGardens(b,cell,solids)
+  if(cell===boedoCell)boedoShell(b,solids,atlas)
   if(cell==='-18_2')dillon(b,atlas,solids)
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
@@ -433,6 +436,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
+      if(name===boedoCell&&boedoEdge(u,v))continue
       if(name==='-6_-3'&&p[2]*2===-8221&&p[3]*2===-4300&&j<=6){
         charcasFloors(b,u,v,angle,len,h,j===2)
         continue
