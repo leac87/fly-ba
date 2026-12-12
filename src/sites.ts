@@ -15,6 +15,8 @@ export function destinations(picks:Destination[]){
     const item:Destination=pick?{...pick}:{x,z,label,note:collections[id[0]]}
     const approach: {street?:number[],yaw:number}=airfields[id as keyof typeof airfields]
     if(approach.street&&!pick?.view&&id!=='B09')item.view=approach.street as Destination['view']
+    if(id==='A08')item.view=[1033.5,39.9,1.508,.454]
+    if(id==='A13')item.view=[644.4,706,-.793,.462]
     if(id==='B09')item.view=[1599.7,645.9,1.615,.27]
     item.yaw??=approach.yaw
     if(id>='S01'&&id<='S20'){
