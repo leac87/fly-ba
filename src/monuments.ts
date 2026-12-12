@@ -1,6 +1,6 @@
 import inventory from './gardens.json' with {type:'json'}
 import {face} from './masonry.ts'
-import {eachSpan,local,lantern} from './gardens.ts'
+import {eachSpan,local,lantern} from './park-kit.ts'
 import {sites} from './sites.ts'
 import type {StructureKit} from './towers.ts'
 
@@ -400,7 +400,7 @@ function spatial(kit:StructureKit,near:boolean){
   }
 }
 const blueSteel='#4b6975'
-function steps(kit:StructureKit,x:number,z:number,a:number,w:number,d:number,y:number,n:number,near:boolean){
+export function steps(kit:StructureKit,x:number,z:number,a:number,w:number,d:number,y:number,n:number,near:boolean){
   const {block:b}=face(kit,x,z,a)
   if(!near){
     b(0,.479+y*.146,0,w,y*.34,d,grey)
@@ -418,7 +418,7 @@ function steps(kit:StructureKit,x:number,z:number,a:number,w:number,d:number,y:n
     }
   }
 }
-function horse(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,color=bronze){
+export function horse(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,color=bronze){
   const P=(u:number,h:number,v:number)=>point(x,z,a,u*s,y+h*s,v*s)
   const joint=(u:number,h:number,v:number,w:number,r:number,d:number)=>kit.oval(...P(u,h,v),w*s,r*s,d*s,color,a)
   if(!near){
@@ -446,7 +446,7 @@ function horse(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number
   }
   for(let j=0;j<8;j++)joint(.716+.065*j,1.836+.101*j,0,.119,.15,.209)
 }
-function pedestal(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,r:number,color:string){
+export function pedestal(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,r:number,color:string){
   const {column}=kit
   if(!near){
     column(x,.52+y/2,z,r,y,color)
@@ -461,7 +461,7 @@ function pedestal(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:num
     for(const k of [1.761,y*.889])b(0,k,r,.28*r,.083,.221,stone)
   }
 }
-function statue(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,col:string){
+export function statue(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,col:string){
   // Small faceted drapery and plinths. No portraits on monuments.
   if(!near){
     kit.column(x,y+.085*s,z,.623*s,.17*s,col)
@@ -592,6 +592,7 @@ export function icon(i:number,kit:StructureKit,near:boolean){
     case 'L06':return transporter(kit,near)
     case 'L07':return caminito(kit,near)
     case 'L34':return spatial(kit,near)
+    case 'L10':return monument(kit,id,near,925.25,559.38)
     default:return monument(kit,id,near,x,z)
   }
 }
