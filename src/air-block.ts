@@ -9,7 +9,8 @@ import {foundationDepth} from './terrain.ts'
 const walls=facades.map(c=>new T.Color(c))
 const terrace=roofs.map(c=>new T.Color(c))
 const finishes=roofPaint.map(c=>new T.Color(c||0))
-const leaves=['#568145','#739744','#456b46','#568443','#689547','#668846'].map(c=>new T.Color(c))
+// Match the flowering jacarandas in the near tree models and roof maps.
+const leaves=['#729549','#937ab0','#4c7848','#7e994a','#528654'].map(c=>new T.Color(c))
 export type OmitVolume=(p:number[],x:number,z:number,height:number,atlas:Atlas)=>boolean
 export type AirBlock={positions:Int16Array;colors:Uint8Array;span:Uint8Array;index:Uint16Array|Uint32Array}
 

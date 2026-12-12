@@ -400,7 +400,6 @@ python scripts/approaches.py
 python scripts/canopy.py --apply
 python scripts/motorways.py --extract
 python scripts/fringe.py --extract
-python scripts/province.py --extract
 python scripts/aeroparque.py --extract
 python scripts/forecourts.py
 python scripts/colectivos.py
@@ -452,6 +451,7 @@ python scripts/lightwells.py --apply
 python scripts/court_gardens.py --apply
 python scripts/lake_islands.py --apply
 node scripts/overview.mjs
+python scripts/province.py --extract
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs
 pnpm run audit:views
