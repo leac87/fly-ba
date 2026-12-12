@@ -56,7 +56,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   const face:Panel=(u,y,v,width,height,t,second=alt)=>panel(side*u,y,v,width,height,t,second)
   const plate=(u:number,y:number,v:number)=>{
     if(!door||corner||w<1.94)return
-    block(u,y,v,.374,.208,.042,metal)
+    block(u,y,v-.02,.374,.208,.082,metal)
     tag(side*u,y,v+.027,.356,.192,String(door),classic?'#20384c':'#192f40','#fff5df')
   }
   const coating=(left:number,right:number,y:number,tall:number,v:number,finish:Finish,pitch=4)=>{
