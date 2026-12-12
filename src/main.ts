@@ -18,7 +18,7 @@ async function run(){
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
-  const {solids,render,warm,collision,visibleFront}=world(canvas,data,far,reliefs)
+  const {solids,render,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined
@@ -104,6 +104,7 @@ async function run(){
     else change('playing')
   }
   function blocked(point:typeof s){return !!(hit(point,solids)||collision(point))}
+  function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
     if(scout){
       s.y=Math.max(130,s.y)
@@ -113,7 +114,7 @@ async function run(){
     }else{
       const focus=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
       Object.assign(s,streetView(focus,data),{y:1.75,speed:0,bank:0})
-      clearStreet(s,focus,blocked)
+      clearStreet(s,focus,blockedView)
       scout=true
       toast('Street level · Drag to look · Q / E for height')
     }
@@ -154,7 +155,7 @@ async function run(){
   },async launch=>{
     await warm(launch.state)
     s=launch.state;destination=launch.destination;scout=launch.scout
-    if(scout)clearStreet(s,destination,blocked)
+    if(scout)clearStreet(s,destination,blockedView)
     else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
     document.body.classList.toggle('scout',scout)
     snap=true;returning=false;travel=0;boundsClock=0;visited=true
