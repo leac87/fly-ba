@@ -583,8 +583,9 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     const roofs=q.match(/^(?:tejados|techos del barrio|roof tour)(?: (.*))?$/)
     if(roofs){
-      const street=roofs[1]?.startsWith('calle ')||roofs[1]==='calle'
-      const term=(roofs[1]||'').replace(/^calle(?: |$)/,'')
+      // Street-name normalisation has already removed the word "calle".
+      const street=/^\s*(?:tejados|techos del barrio|roof tour)\s+(?:calle|vereda)\b/i.test(text)
+      const term=(roofs[1]||'').replace(/^vereda(?: |$)/,'')
       return roofViews.filter(v=>v.street===!!street&&simplify(v.barrio+' '+v.item.label).includes(term)).map(v=>v.item)
     }
     if(q===simplify(detailRoute)||q==='en detalle')return closeViews.map(v=>v.item)
