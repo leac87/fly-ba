@@ -128,7 +128,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let preferredHeight=height
   function select(item:Destination,move=true){
     choice=item
-    height=item.lookout||item.schoolTour?1.75:preferredHeight
+    height=item.lookout||item.schoolTour||item.shopTour?1.75:preferredHeight
     levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
@@ -151,25 +151,29 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     function heading(text:string){
       const h=document.createElement('h3');h.textContent=text;results.append(h)
     }
-    const tour=items[0]?.schoolTour
-    heading(category?collections[category]+' · '+items.length:tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    const walk=items[0]?.shopTour,tour=walk||items[0]?.schoolTour
+    heading(category?collections[category]+' · '+items.length:walk?'Vidrieras · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
-    items.forEach((p,i)=>{
-      if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query)))){
+    function routeButton(name:string,detail:string){
         const route=document.createElement('button')
         route.className='schoolRoute'
         const label=document.createElement('span'),sub=document.createElement('small')
-        label.textContent='Escuelas por barrio ›'
-        sub.textContent='Explore 48 schools at street level'
+        label.textContent=name+' ›'
+        sub.textContent=detail
         route.append(label,sub)
         route.onclick=()=>{
-          search.value='Escuelas por barrio'
+          search.value=name
           listResults();fit()
           results.querySelector<HTMLButtonElement>('button')?.click()
         }
         results.append(route)
-      }
+    }
+    items.forEach((p,i)=>{
+      if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
+        routeButton('Escuelas por barrio','Explore 48 schools at street level')
+      if(!category&&!query&&i===5&&data.retailStart!==undefined)
+        routeButton('Vidrieras','24 shop windows · Try “Vidrieras Flores”')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
@@ -184,7 +188,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
       if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
-      if(p.schoolTour)sub.textContent+=' · P'+p.site
+      if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
       else if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
@@ -235,7 +239,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('fitMap').onclick=fit
   levels.forEach(btn=>btn.onclick=()=>{
     height=Number(btn.dataset.level)
-    if(!choice.lookout&&!choice.schoolTour)preferredHeight=height
+    if(!choice.lookout&&!choice.schoolTour&&!choice.shopTour)preferredHeight=height
     levelButtons()
   })
   function leave(){
@@ -264,9 +268,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function show(){
     if(dialog.open)return
     open();dialog.showModal()
-    category='';search.value=choice.schoolTour?'Escuelas por barrio':''
+    category='';search.value=choice.schoolTour?'Escuelas por barrio':choice.shopTour||''
     listResults()
-    if(choice.schoolTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(choice.schoolTour||choice.shopTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()
