@@ -5,6 +5,7 @@ import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {railways} from './railways'
 import {colectivos} from './colectivos'
+import {calesitas} from './calesitas'
 import {fountains} from './spray'
 import {airport} from './airport'
 import {terrain} from './ground'
@@ -106,6 +107,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const roads=terrain(city,data)
   const airfield=airport(city,solids)
   const water=fountains(city)
+  const carousels=calesitas(city,solids)
   const bus=colectivos(city,data.buses!)
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
@@ -140,6 +142,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
     if(stream.update(s))refresh=true
     if(sport(s))refresh=true
+    if(carousels(time,s))refresh=true
     if(buildings(s,snap))refresh=true
     const detail=scout&&s.y<54
     if(closeUp!==detail){
