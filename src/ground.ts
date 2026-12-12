@@ -6,6 +6,7 @@ import {parkedCar} from './parked'
 import {trafficLane} from './bus-service'
 import {sector} from './atlas'
 import {roadProfile,type Profile} from './roadProfile'
+import {eachBank} from './estuary'
 import {cabildoCrossing} from './belgrano'
 import {Batch,random,paint} from './shapes'
 
@@ -205,9 +206,22 @@ export function terrain(group:T.Group,data:Atlas){
       batch.strip(x,z,u,v,width/10,rail?.091:.064,rail?'#857864':'#626668')
     }
   }
+  const port=data.port,submerged=new Set(port?.ways),basins=new Set(port?.areas)
+  if(port)eachBank(port,(x,z,u,v,kind)=>{
+    const strip=sheet(x,z)
+    const l=Math.hypot(u-x,v-z)
+    if(l<.2)return
+    const dx=(u-x)/l,dz=(v-z)/l
+    // Offset the cap onto land so the water stays open. Leave natural
+    // coastline and the western river bends without a concrete curb.
+    if(!kind)return
+    strip.strip(x+dz*.324,z-dx*.324,u+dz*.324,v-dx*.324,.886,.413,kind===1?'#bfa987':'#928c7e',2)
+    strip.strip(x-dz*.13,z+dx*.13,u-dz*.13,v+dx*.13,.248,.393,'#474a3c',0)
+    if(kind===1)strip.strip(x+dz*1.736,z-dx*1.736,u+dz*1.736,v-dx*1.736,3.52,.242,'#a59582',3)
+  })
   // La Plata's shore includes dock basins and the irregular edges of the reserve.
   for(const [way,[kind,...p]] of data.ways.entries()){
-    if(motor.minor.has(way))continue
+    if(motor.minor.has(way)||submerged.has(way)||port&&kind==='shore')continue
     if(kind==='shore'){
       sheet(0,0).polygon([...p,-24000,-36000,47000,-36000,47000,35000],-.18,'#669ba7')
       continue
@@ -238,7 +252,7 @@ export function terrain(group:T.Group,data:Atlas){
   }
   // The Riachuelo and port basins are multipolygon relations. Their outlines
   // are independent of the narrow linear waterways in the street layer.
-  for(const [id,...ring] of data.motor?.water||[]){
+  if(!port)for(const [id,...ring] of data.motor?.water||[]){
     const river=id===3961476
     sheet(ring[0]*.25,ring[1]*.25).polygon(ring,.352,river?'#567c7a':'#508993',.25,2)
     for(let j=0,k=ring.length-2;j<ring.length;k=j,j+=2){
@@ -257,7 +271,8 @@ export function terrain(group:T.Group,data:Atlas){
     if(Math.abs(x)<65&&Math.abs(z)<1170)continue
     sheet(x,z).polygon(p,.185,'#90ae5a')
   }
-  for(const [kind,sport,,...p] of data.areas){
+  for(const [idx,[kind,sport,,...p]] of data.areas.entries()){
+    if(basins.has(idx))continue
     const x=p[0]/2,z=p[1]/2
     if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
     const s=sheet(x,z)
