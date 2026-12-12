@@ -604,9 +604,15 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       if(terraces[site])patio()
       else if(!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
         const u=w*.387
-        block(u,.464,.93,.72,.67,.71,'#a18169')
-        block(u,.772,.93,.8,.123,.8,'#bba183')
-        for(let j=0;j<3;j++)b.crown(x+(u+(j-1)*.19)*dx-.93*dz,1.03+.18*rng(),z+(u+(j-1)*.19)*dz+.93*dx,.31,.43,.31,j===1?'#4c733f':'#648842')
+        const px=x+u*dx-.93*dz,pz=z+u*dz+.93*dx
+        if(!subway(px,pz,.54)){
+          block(u,.464,.93,.72,.67,.71,'#a18169')
+          block(u,.772,.93,.8,.123,.8,'#bba183')
+          for(let j=-1;j<=1;j++)b.crown(px+j*.19*dx,1.03+.18*rng(),pz+j*.19*dz,.31,.43,.31,j===0?'#4c733f':'#648842')
+        }else{
+          // Keep the variation stream for subsequent shops unchanged.
+          rng();rng();rng()
+        }
       }
       if(!terraces[site]&&rng()<.36&&w>4.6&&!school){
         // Low-poly pedestrians keep their feet on the sidewalk.
