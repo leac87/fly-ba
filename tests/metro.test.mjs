@@ -7,7 +7,7 @@ import {shopStyle,signFace,emblem,blades,shopTag,merchandise} from '../src/shops
 import {roadProfile,travelOffset} from '../src/roadProfile.ts'
 import {createCanvas} from '@napi-rs/canvas'
 import {directory,contains,simplify,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
-import {railStops,railPoint,trainCycle} from '../src/track.ts'
+import {railStops,railPoint,trainCycle,deckHeight,deckLength,deckPoint} from '../src/track.ts'
 import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
 const source=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
@@ -352,6 +352,76 @@ test('Café Tortoni retains its front corner after survey grid rounding',()=>{
   const parts=unpack(sector(dest.x,dest.z))[0]
   assert.ok(parts.some(p=>p[0]>=44&&contains(p,3,281*2,564*2)))
   assert.ok(!parts.some(p=>contains(p,3,281*2,569*2)))
+})
+
+test('mapped track network replaces every ground strip and joins at continuous elevations',()=>{
+  const {tracks,skip}=data.trackside
+  const ends=new Map(),gauges=new Set(),matched=new Set()
+  let metres=0
+  for(const [id,gauge,...p] of tracks){
+    if(id>=0){
+      assert.equal(data.ways[id][0],'rail')
+      assert.ok(!matched.has(id))
+      matched.add(id)
+    }
+    gauges.add(gauge)
+    assert.ok(p.length>=6&&p.length%3===0)
+    for(let i=0;i<p.length;i+=3){
+      const key=p[i]+'/'+p[i+1]
+      if(ends.has(key))assert.equal(p[i+2],ends.get(key))
+      ends.set(key,p[i+2])
+      if(!i)continue
+      const span=Math.hypot(p[i]-p[i-3],p[i+1]-p[i-2])*.1
+      assert.ok(span>0)
+      metres+=span
+      assert.ok(Math.abs(p[i+2]-p[i-1])*.01<=.044*span+.01)
+    }
+  }
+  assert.equal(matched.size,data.ways.filter(([k])=>k==='rail').length)
+  assert.deepEqual([...gauges].sort(),[1000,1435,1676])
+  assert.ok(metres>354000&&metres<356000)
+  assert.equal(skip.length,new Set(skip.map(p=>p.join('/'))).size)
+  assert.ok(skip.every(p=>p[2]<=34))
+})
+
+test('all platform launches start at passenger eye level on the correct side of the train',()=>{
+  const stops=railStops(data.rail),list=areas.search('Estaciones de tren')
+  assert.equal(list.length,40)
+  const shapes=new Set()
+  for(const [i,s] of stops.entries()){
+    const id='T'+String(i+1).padStart(2,'0')
+    const item=areas.search(id)[0]
+    assert.deepEqual(item,list[i],id)
+    assert.deepEqual(item.train,[s.route.relation,s.d])
+    const {state,scout}=atlasPoint(item,1.75,data)
+    assert.ok(scout)
+    assert.ok(Math.abs(state.y-s.loc.y-deckHeight(s.route)-1.75)<.01)
+    const [deck]=s.decks
+    const p=deckPoint(deck,s.boarding.t)
+    assert.ok(Math.hypot(state.x-p.x,state.z-p.z)<p.w/2-.65)
+    const at=s.d+(p.x-s.loc.x)*s.loc.dx+(p.z-s.loc.z)*s.loc.dz
+    const rail=railPoint(s.route,at)
+    const gap=s.side*((p.x-rail.x)*rail.dz-(p.z-rail.z)*rail.dx)-p.w*.5
+    assert.ok(gap>=1.5&&gap<=2.04,id+' gap '+gap)
+    for(const d of s.decks){
+      assert.ok(!shapes.has(d.way))
+      shapes.add(d.way)
+      assert.ok(deckLength(d)>90)
+      assert.ok(d.path.length%3===0&&d.path.every(Number.isFinite))
+      assert.ok(d.cover.length%2===0&&d.cover.every(t=>t>=0&&t<=1))
+    }
+    for(const height of [135,700,3000]){
+      const launch=atlasPoint(item,height,data)
+      assert.equal(launch.state.y,height)
+      assert.ok(!launch.scout)
+    }
+  }
+  assert.equal(shapes.size,102)
+  assert.equal(areas.search('Tren Belgrano Norte').length,3)
+  assert.equal(areas.search('Tren Mitre').length,14)
+  assert.equal(areas.search('T28')[0].eye,12.35)
+  assert.equal(stops[18].decks.filter(d=>d.island).length,2)
+  assert.ok(stops[28].decks[0].access.filter(p=>p.length===2).length>=4)
 })
 
 test('railway alignments, stops, grades, and smooth scheduled dwell',()=>{
