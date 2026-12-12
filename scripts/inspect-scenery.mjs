@@ -78,6 +78,7 @@ async function drawSurvey(item){
 const atlas=unpack('index')
 atlas.motor=unpack('motor')
 atlas.buses=unpack('colectivos')
+atlas.busways=unpack('busways')
 atlas.fringe=unpack('fringe')
 prepareVenues(atlas)
 const places=destinations([...directory(atlas).special,...highlights])
