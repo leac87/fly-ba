@@ -3,6 +3,7 @@ import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
 import {simplify,title,sector,schoolNames} from './atlas'
 import type {Segment} from './ground'
+import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
 import {cornerParcels} from './belgrano'
 
@@ -36,12 +37,13 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-type Sign={x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
-  const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[]
-  for(const s of list)(s.h<.3?addresses:s.h<.85?small:large).push(s)
+  const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
+  for(const s of list)(s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85?small:large).push(s)
+  renderSigns(parent,badges,128,128)
   renderSigns(parent,addresses,96,48)
   renderSigns(parent,small,256,64)
   renderSigns(parent,large,512,96)
@@ -62,7 +64,9 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.street){
+        if(s.icon){
+          printTransit(c,s,world)
+        }else if(s.street){
           c.fillStyle='#eef3f0';c.font='bold 31px Arial';c.textAlign='left'
           c.fillText(s.name,12,24,world-24)
           c.font='bold 16px Arial';c.fillText(s.subtitle||'',13,49,world-36)
@@ -114,7 +118,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
     g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     g.setIndex(indices)
-    const m=new T.Mesh(g,new T.MeshBasicMaterial({map:tex}))
+    const m=new T.Mesh(g,new T.MeshBasicMaterial({map:tex,alphaTest:.42}))
     m.userData.unique=m.userData.signs=true
     parent.add(m)
   }
@@ -122,6 +126,7 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
 
 export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
   const signs:Sign[]=[]
+  sidewalk(b,signs,atlas.civic[cell]||[])
   for(const r of roads){
     if(!r.post||sector(...r.post)!==cell)continue
     const [x,z]=r.post
