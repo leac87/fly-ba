@@ -111,15 +111,30 @@ export function nearbyAddress(data:Atlas,id:number){
   const [road,n,cross]=hint
   return title(data.names[road])+(n?' '+n:cross>=0?' y '+title(data.names[cross]):'')
 }
+// Imported map pins sometimes use the city's default coordinates. Preserve
+// the source records for audits but never advertise them on the monument.
+export function activeListing(p:Place){
+  if(/^cerrado permanentemente$/i.test(p[3]))return false
+  if(p[5]===3&&Math.hypot(p[0],p[1])<47)return false
+  if(p[5]===3&&/^Ovelisco\. 9\./i.test(p[3]))return false
+  return true
+}
+export function unsignedFuel(p:Place){
+  return p[2]==='fuel'&&p[3]==='Bandera Blanca'
+}
+function corrientesCorner(label:string):Destination{
+  return {x:73.5,z:10,yaw:2.356,entrance:13,label,note:"McDonald’s · Av. Corrientes 992 · Carlos Pellegrini",view:[60,-3,2.18,.298]}
+}
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
-  return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
+  return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:unsignedFuel(p)?'Estación de servicio':title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
   const [id,,low,high]=p
@@ -194,8 +209,10 @@ export function directory(data:Atlas,doors:Doors={}){
   const trainStations=railStops(data.rail||[]).map(p=>p.item)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
+    if(!activeListing(p))return ''
     const school=data.schools?.[i]
-    return simplify(p[3]+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
+    const key=unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
+    return simplify(key+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
   })
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.
@@ -236,7 +253,11 @@ export function directory(data:Atlas,doors:Doors={}){
     const address=q.match(/^(.+?) (\d{1,5})$/)
     const corner=q.split(' y ')
     if(corner.length===2)for(const item of intersections(data,names,corner[0],corner[1]))results.push([-9,item])
-    if(q==='corrientes 992')results.push([-9,{x:73.5,z:10,yaw:2.356,entrance:13,label:'Av. Corrientes 992',note:"McDonald’s · Carlos Pellegrini"}])
+    if(q==='corrientes 992')results.push([-9,corrientesCorner('Av. Corrientes 992')])
+    if(/^mc ?donald(?: ?s)?(?: (?:obelisco|corrientes(?: 992)?|carlos pellegrini))?$/.test(q)){
+      const id=data.places.findIndex(p=>p[6]===294&&p[7]===40&&p[3]==="McDonald's")
+      if(id>=0)results.push([-9,atSite(data,id)])
+    }
     if(q==='juana manso 999')results.push([-9,special[1]])
     const streets=names.map((s,i)=>s.includes(address?address[1]:q)?i:-1).filter(n=>n>=0)
     const matches=new Set(streets)
@@ -264,7 +285,7 @@ export function directory(data:Atlas,doors:Doors={}){
     const used=new Set(results.map(([,d])=>d.site))
     for(let i=0;i<sites.length;i++){
       const s=sites[i],p=data.places[i]
-      if(used.has(i)||data.redirects?.[i]!==undefined)continue
+      if(!s||used.has(i)||data.redirects?.[i]!==undefined)continue
       const inArea=area&&parts.every(w=>s.includes(w))&&contains(area.d,3,p[6]===undefined?p[0]:p[6]/4,p[7]===undefined?p[1]:p[7]/4)
       if(!inArea&&!words.every(w=>s.includes(w)))continue
       const item=atSite(data,i,inArea?local:q)
