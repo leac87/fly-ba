@@ -244,6 +244,11 @@ export function unsignedFuel(p:Place){
 function corrientesCorner(label:string):Destination{
   return {x:73.5,z:10,yaw:2.356,entrance:13,label,note:"McDonald’s · Av. Corrientes 992 · Carlos Pellegrini",view:[60,-3,2.18,.298]}
 }
+// The same restaurant has entrances on the avenue and the promenade.
+export function dockRestaurant(p:Place){
+  if(p[0]===1404&&p[1]===915&&p[3]==='Macdonal Puerto Madero Buenos')return 'Dique 3'
+  if(p[0]===1391&&p[1]===910&&p[3]==="McDonald's")return 'Alicia Moreau de Justo'
+}
 export function floatingMuseum(p:Place){
   if(p[2]!=='museum')return
   if(p[0]===1403&&p[1]===122&&/Corbeta/.test(p[3]))return lookouts[26].item
@@ -255,6 +260,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const ship=data.port&&floatingMuseum(p)
   if(ship)return {...ship,site:id}
+  const side=dockRestaurant(p)
+  if(side)return {x:ax/4,z:az/4,label:"McDonald’s",note:'Puerto Madero · '+side,site:id,yaw:-heading/1000}
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
   const note=p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
@@ -417,7 +424,9 @@ export function directory(data:Atlas,doors:Doors={}){
   const sites=data.places.map((p,i)=>{
     if(!activeListing(p))return ''
     const school=data.schools?.[i]
-    const key=unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
+    const side=dockRestaurant(p)
+    const key=side?"McDonald's McDonalds Puerto Madero "+side:
+      unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
     const bar=notable.get(i)
     return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:''))
   })
