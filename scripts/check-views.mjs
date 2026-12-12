@@ -4,7 +4,8 @@ import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {atSite,contains} from '../src/atlas.ts'
 import {streetView} from '../src/navigation.ts'
-const unpack=id=>JSON.parse(gunzipSync(readFileSync('public/metro/'+id+'.bin')))
+const base=process.env.FLY_OUTPUT||'public/metro'
+const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),byCell=new Map(),seen=new Set()
 for(const [id,p] of data.places.entries()){
   if(p.length<10)continue
@@ -28,7 +29,7 @@ function nearby(i,j){
   return out
 }
 const fix=process.argv.includes('--apply')
-const save=(key,payload)=>writeFileSync('public/metro/'+key+'.bin',gzipSync(JSON.stringify(payload),{level:9}))
+const save=(key,payload)=>writeFileSync(base+'/'+key+'.bin',gzipSync(JSON.stringify(payload),{level:9}))
 const relocated=new Set(),indoor=new Set()
 let n=0,inside=0,hidden=0,badSchools=0,shortened=0
 for(const [i,j] of data.tiles){
