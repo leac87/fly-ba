@@ -92,7 +92,9 @@ def main():
         def point(a,b):return (x+a*u-b*v,z+a*v+b*u)
         trees=[tile(i,j) for i in range(math.floor((x-30)/384),math.floor((x+30)/384)+1) for j in range(math.floor((z-30)/384),math.floor((z+30)/384)+1)]
         goal=point(0 if lift else -2.45*side,1 if lift else 0)
-        candidates=[(-1.8,5),(1.7,5),(0,4.7),(-2,4),(2,4)] if lift else [(-6.76*side,.84),(-6.5*side,1.64),(-6.78*side,0),(-6.5*side,-1.1),(-5.98*side,.4),(-6.28*side,2.6),(-5.75*side,3.4),(-5.45*side,4.4)]
+        candidates=[(-2.18,5.9),(2.18,5.9),(0,5.7),(-2,4),(2,4)] if lift else [
+            (-7.42*side,4.38),(-7.82*side,3.24),(-7.55*side,2.01),(-8.51*side,1.05),
+            (-8.33*side,-.52),(-6.61*side,5.52),(-5.48*side,6.37),(-3.42*side,7.43)]
         for a,b in candidates:
             ray=sh.LineString([point(a,b),goal])
             if all(not len(t.query(ray,predicate='dwithin',distance=.34)) for t in trees):
