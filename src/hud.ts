@@ -139,8 +139,8 @@ export function instruments(s:State){
   const aim=guided?OFFICE:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires'
-  el('place').textContent=guided?location(s):goal&&distance<123?goal.label:barrio
-  el('remaining').textContent=distance<45?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'
+  el('place').textContent=guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:barrio
+  el('remaining').textContent=!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'
   heading(s.yaw-2.86*DEG)
   minimap(s)
 }
