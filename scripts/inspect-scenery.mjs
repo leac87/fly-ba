@@ -348,9 +348,9 @@ function display(o){
         }else{
           pixels[k]=R*255;pixels[k+1]=G*255;pixels[k+2]=BL*255
         }
-        if(process.env.DEBUG_CENTER&&X===Math.floor(W/2)&&Y===Math.floor(H/2)&&z>.35){
+        if(process.env.DEBUG_CENTER&&X===Math.floor(W/2)&&Y===Math.floor(H/2)&&z>.12){
           const e=meshWorld.elements
-          console.log(g.type,tone.getHexString(),'at',e.slice(12,15).map(v=>v.toFixed(2)).join(','),'depth',(1/z).toFixed(3))
+          console.log(id,g.type,g.attributes.finish?'pavement':'',tone.getHexString(),e.slice(0,12).map(v=>+v.toFixed(2)).join(','),'at',e.slice(12,15).map(v=>v.toFixed(2)).join(','),'depth',(1/z).toFixed(3))
         }
         zbuffer[at]=z
       }
