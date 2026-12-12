@@ -177,3 +177,26 @@ test('streamed walls, roofs and collisions survive transfer from the offline wor
     else globalThis.self=previous
   }
 }))
+
+test('propeller phase is continuous on throttle changes and blades fade before aliasing',()=>withScenery(async server=>{
+  const {airplane}=await server.ssrLoadModule('/src/plane.ts')
+  const p=airplane(),s=initial()
+  const prop=p.pivot.children.find(g=>g.position.z===-3.23)
+  const blade=prop.children[1].material
+  p.display(200,s,false)
+  const phase=prop.rotation.z
+  s.speed=55
+  p.display(200+1/60,s,false)
+  const delta=(prop.rotation.z-phase+2*Math.PI)%(2*Math.PI)
+  assert.ok(Math.abs(delta-(31+.53*55)/60)<.00001)
+  s.speed=165
+  p.display(200+2/60,s,true)
+  assert.ok(!blade.visible)
+  const stopped=prop.rotation.z
+  p.display(200+2/60,s,true)
+  assert.equal(prop.rotation.z,stopped)
+  assert.equal(blade.visible,false)
+  s.speed=27
+  for(let i=3;i<25;i++)p.display(200+i/60,s,false)
+  assert.ok(blade.visible&&blade.opacity>.15)
+}))
