@@ -17,6 +17,7 @@ import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
+import {quayDetails} from './estuary'
 import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
 import {Surfaces} from './city'
@@ -254,6 +255,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate)
   stations(b,atlas,name)
+  quayDetails(b,atlas.port,name)
   const occupied=frontages(g,b,tile[1],atlas,roads,name,tile[2])
   roadDetails(b,roads,name,atlas.buses,occupied)
   parkFurniture(b,atlas.plazas?.[name])
