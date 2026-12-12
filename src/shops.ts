@@ -1,5 +1,26 @@
 // Shop names come from the directory. Draw small original signs in the
 // shared vector atlas so even dense commercial streets use a single batch.
+import type {Finish} from './displays'
+
+// A surveyed parcel can contain several different businesses or an older
+// tenant. Use its land use only when the place has no specific category.
+export function shopTag(name:string,category:string,parcel:string){
+  return name+' '+(!category||/^(yes|shop|retail|shopping|store|business)$/.test(category)?parcel:category)
+}
+export function merchandise(tag:string):Finish{
+  if(/\b(bank|banco|bbva|santander|credicoop|banking)\b/.test(tag))return 'bank'
+  if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
+  if(/electrodom|celular|telefonia|appliance|electronica|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
+  if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
+  if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
+  if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
+  if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
+  if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'
+  if(/coffee|cafe|\bbar\b|parrill|restaura|dining|pizza|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald|burger king|havanna|bonafide|starbucks/.test(tag))return 'coffee'
+  if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|lottery|loteria|carrefour|coto\b|sandwich|pet shop|bazar|fiambr/.test(tag))return 'market'
+  return 'lounge'
+}
+
 type Ctx=CanvasRenderingContext2D
 const cream='#fffaf0'
 const styles:Record<string,[string,string]>={
