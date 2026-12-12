@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Batch,random} from './shapes'
 import {overview} from './overview'
+import {schoolFront} from './devoto'
 import {Walls} from './facades'
 import {Surfaces} from './city'
 import {frontages} from './fronts'
@@ -61,6 +62,14 @@ function separateTrees(tile:Tile){
         const curb=depth<4?2.48:Math.min(3.15,depth)
         if(site>=0&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
         x=ax/4+nx*curb+nz*along;z=az/4+nz*curb-nx*along
+      }
+    }
+    if(Math.abs(x+12308)<26&&Math.abs(z+499.75)<18){
+      const u=(x+12308)*.83038-(z+499.75)*.55719
+      const v=(x+12308)*.55719+(z+499.75)*.83038
+      if(u>1&&u<11&&v>0&&v<7){
+        const side=u<6?.4:12.5
+        x=-12308+side*.83038+.55719*3.63;z=-499.75-side*.55719+.83038*3.63
       }
     }
     trees.push([x*2,z*2,h,type])
@@ -126,7 +135,7 @@ function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:strin
   const rng=random(seed)
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
-    if(!p||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
+    if(!p||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     const style=p[1],trim=style>=8&&style<=10?'#b1cedb':'#e7dac7'
     for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
       const dx=(p[i]-p[j])/2,dz=(p[i+1]-p[j+1])/2
