@@ -146,7 +146,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;cornerTour?:string;airport?:boolean;park?:boolean;train?:[number,number];trainCode?:string;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;arrivalKmh?:number;lookout?:string;schoolTour?:boolean;shopTour?:string;cornerTour?:string;airport?:boolean;park?:boolean;train?:[number,number];trainCode?:string;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -407,6 +407,8 @@ export function floatingMuseum(p:Place){
 export function listedSite(data:Atlas,number:number){
   const id=data.redirects[number]??number
   const p=data.places[id]
+  // The second directory record is on Constitución, behind the same school.
+  if(id===25363&&p?.[4]==='Cochabamba 1414')return detailView('D10')
   if(p&&activeListing(p))return atSite(data,id)
 }
 export function siteLink(data:Atlas,hash:string){
@@ -417,6 +419,7 @@ export function siteLink(data:Atlas,hash:string){
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  if(id===867&&address==='Cochabamba 1414')return {...detailView('D10')}
   const diagonal=diagonalView(id,x,z)
   if(diagonal)return {x:ax/4,z:az/4,site:id,label:name,note:address,yaw:diagonal[2],view:diagonal}
   const charcas=charcasDoor(id,ax,az)
@@ -645,6 +648,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
     if(!activeListing(p))return ''
+    if(i===25363&&p[4]==='Cochabamba 1414')return ''
     const school=data.schools?.[i]
     const side=dockRestaurant(p)
     const key=side?"McDonald's McDonalds Puerto Madero "+side:
@@ -729,6 +733,7 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(q==='cochabamba 1414')return [detailView('D10')]
     if(/^(?:diagonal norte|diagonal norte y esmeralda|diagonal norte y peron|peron y esmeralda|esmeralda y peron)$/.test(q))
       return [groveViews[1].item,islandView(),...[15577,11485,41774,37361].map(id=>listedSite(data,id)).filter((p):p is Destination=>!!p)]
     if(/^(?:monumento (?:a )?lisandro de la torre|lisandro de la torre monumento|plazoleta lisandro de la torre)$/.test(q))return [islandView()]
