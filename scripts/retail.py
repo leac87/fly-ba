@@ -56,6 +56,7 @@ def listings():
 def study():
     atlas=get('index')
     names=list(map(key,atlas['names']))
+    if 'retailStart' in atlas:del atlas['places'][atlas['retailStart']:]
     uses=active()
     print('active trade doors',len(uses))
     by_number=defaultdict(list)
@@ -71,6 +72,7 @@ def study():
         cell=f'{i}_{j}'
         for idx,r in enumerate(get(cell)[1]):
             x,z,t,w,k,n,id,road,h,corner,smp=r[:11]
+            if id>=len(atlas['places']):r[6]=id=-1
             trade=atlas['kinds'][k]
             if k<7 or id!=-1 or h<12 or w<10 or not smp:continue
             roadname=names[road]
@@ -90,4 +92,150 @@ def study():
             fronts.append((cell,idx,r,trade,ns,match))
     print('active fronts',len(fronts),'listing candidates',sum(bool(r[-1]) for r in fronts))
     return fronts
+
+# A category is evidence only for a compatible trade. For example, general
+# retail on Av. Avellaneda is not sufficient to identify a clothing store.
+crosswalk={
+    'INDUMENTARIA':'clothing_store womens_clothing_store mens_clothing_store childrens_clothing_store clothing_brand fashion_and_apparel_store boutique_store formal_wear_store bridal_shop swimwear_store sportswear_store',
+    'INMOBILIARIA':'real_estate_service real_estate_agent real_estate_agency',
+    'PELUQUERIA':'hair_salon barber beauty_salon',
+    'BARBERIA':'barber hair_salon',
+    'CENTRO DE ESTETICA CORPORAL':'beauty_salon spa skin_care_service',
+    'MANICURIA Y PEDICURIA':'nail_salon',
+    'DEPILACION':'waxing_service laser_hair_removal_service',
+    'CAFÉ':'cafe coffee_shop cafeteria CAFÉ CAFE',
+    'BAR':'bar pub cocktail_bar BAR beer_bar',
+    'CERVECERIA':'brewery beer_bar beer_garden brewpub',
+    'COMIDAS PARA LLEVAR':'deli food_takeout takeaway_restaurant food_delivery_service',
+    'PIZZERIA':'pizza_restaurant pizza_place PIZZERIA',
+    'ROTISERIA':'deli delicatessen',
+    'EMPANADAS':'empanada_restaurant',
+    'COMIDA RAPIDA':'fast_food_restaurant burger_restaurant sandwich_shop',
+    'PARRILLA':'argentinian_restaurant steakhouse barbecue_restaurant PARRILLA',
+    'RESTAURANTE':'RESTAURANTE restaurant',
+    'TELAS (VENTA)':'fabric_store textile_store',
+    'LIBRERÍA':'bookstore office_supply_store stationery_store LIBRERIA',
+    'LIBROS (VENTA)':'bookstore used_bookstore LIBRERIA',
+    'PAPELERIA':'office_supply_store stationery_store',
+    'MUEBLES (VENTA)':'furniture_store furniture_repair office_furniture_store',
+    'DIETETICA':'health_food_store organic_store natural_food_store',
+    'JOYERIA':'jewelry_store jewelry_and_watches_store',
+    'BIJOUTERIE':'jewelry_store fashion_accessories_store',
+    'RELOJERIA':'watch_store watch_repair',
+    'FARMACIA Y PERFUMERIA':'pharmacy pharmacy_and_drug_store',
+    'PERFUMERIA':'beauty_supply_store cosmetics_store perfume_store',
+    'PANADERIA':'bakery pastry_shop PANADERIA',
+    'CONFITERIA':'bakery confectionery pastry_shop dessert_shop CONFITERIA',
+    'CALZADO':'shoe_store footwear_store',
+    'TALLER MECANICO DE AUTOMOTORES':'automotive_repair auto_repair_shop',
+    'ARTICULOS ELECTRONICOS':'electronics_store mobile_phone_store home_appliance_store',
+    'ELECTRODOMESTICOS':'appliance_store home_appliance_store electronics_store',
+    'LENCERIA':'lingerie_store',
+    'FIAMBRERIA Y QUESERIA':'delicatessen cheese_shop charcuterie',
+    'FERRETERIA':'hardware_store',
+    'PRODUCTOS VETERINARIOS':'pet_store pet_supply_store',
+    'ALIMENTOS PARA MASCOTAS':'pet_store pet_supply_store',
+    'VETERINARIA (ATENCION)':'veterinarian animal_hospital',
+    'JUGUETERIA':'toy_store',
+    'ACCESORIOS PARA CELULARES':'mobile_phone_store mobile_phone_accessories',
+    'REPARACION CELULARES':'mobile_phone_repair',
+    'CARNICERIA':'butcher_shop meat_shop',
+    'VERDULERIA':'produce_store fruit_and_vegetable_store greengrocer',
+    'LAVADERO DE ROPA':'laundromat laundry laundry_service dry_cleaning',
+    'TINTORERIA':'dry_cleaning',
+    'OPTICA':'eyewear_store optician',
+    'REPUESTOS AUTOMOTOR':'auto_parts_store',
+    'COTILLON':'party_supply_store',
+    'AGENCIA DE VIAJES Y TURISMO':'travel_service travel_agency tour_operator',
+    'GIMNASIO':'gym fitness_center',
+    'PILATES':'pilates_studio',
+    'GALERIA DE ARTE':'art_gallery GALERIA_DE_ARTE',
+    'SUPERMERCADO':'grocery_store supermarket',
+    'MINIMERCADO':'grocery_store supermarket convenience_store',
+    'KIOSCO':'kiosk candy_store',
+    'MAXIKIOSCO':'kiosk convenience_store candy_store',
+    'ALMACEN':'grocery_store convenience_store',
+    'CERRAJERIA':'key_and_locksmith locksmith',
+    'HELADERIA':'ice_cream_shop frozen_yogurt_shop HELADERIA',
+    'PINTURERIA':'paint_store',
+    'BICICLETAS':'bicycle_store bicycle_shop bicycle_repair',
+    'ACCESORIOS DE VESTIR':'fashion_accessories_store',
+    'IMPRENTA':'printing_service print_shop',
+    'FOTOCOPIAS, COPIADO, IMPRESIONES':'printing_service copy_shop print_shop',
+    'BLANCO':'bedding_store linens_store',
+    'COLCHONES':'mattress_store',
+    'ESCUELA DE DANZAS':'dance_studio dance_school',
+    'CONCESIONARIA AUTOMOTORES':'auto_dealer car_dealer',
+    'VINOS (VENTA)':'wine_store liquor_store',
+    'BEBIDAS ALCOHOLICAS':'liquor_store wine_store beer_store',
+    'ANTIGUEDADES':'antique_store',
+    'FLORERIA':'florist',
+    'REGALOS':'gift_shop',
+    'MARROQUINERIA':'leather_goods_store',
+    'MERCERIA':'fabric_store sewing_and_alterations',
+    'ILUMINACION':'lighting_store',
+    'ARTICULOS DE DECORACION':'home_decor_store',
+    'MATERIALES PARA LA CONSTRUCCION':'building_supply_store',
+    'SERVICIOS GRAFICOS':'printing_service',
+    'GOLOSINAS':'candy_store',
+    'PESCADERIA':'seafood_market fishmonger',
+    'INSTRUMENTOS MUSICALES':'musical_instrument_store',
+    'ARTICULOS DEPORTIVOS':'sporting_goods_store',
+    'FABRICA DE PASTAS':'pasta_shop',
+    'LAVADERO DE AUTOS':'car_wash',
+    'VIVERO':'garden_center plant_nursery',
+}
+def compatible(trade,kind):
+    if not kind:return False
+    return kind.replace(' ','_') in crosswalk.get(trade,'').split() or trade=='RESTAURANTE' and kind.endswith('_restaurant')
+
+def commercial(name,trade):
+    token=norm(name)
+    if len(token)<3 or len(name)>52 or token in ('sinidentificar','sinnombre','cerrado','local',norm(trade)):return False
+    if re.search(r'http|www\.|@|\.com\b|\.ar\b|cerrad[oa]\b|[0-9][0-9 -]{6,}[0-9]|^dr[a]?\.? |\b(srl|s\.a\.|propietario|persona fisica|abogado|consultorio)\b|^av(enida)?\.? ',name,re.I):return False
+    return all(c.isprintable() for c in name)
+
+def proposals(fronts):
+    """Reject conflicting names at one number and rank the remaining
+    alternatives by distance to their own numbered wall, then confidence."""
+    links=[]
+    brands=defaultdict(set)
+    for cell,i,r,trade,nums,items in fronts:
+        x,z,t,w,_,door,_,road,h,corner,smp=r[:11]
+        if corner:continue
+        for d,(u,v,label,kind,sub,street,n,quality,source) in items:
+            if not compatible(trade,sub) or not commercial(label,trade):continue
+            if source=='places' and quality<.4:continue
+            maxdist=10 if quality<.52 else 15.5 if quality<.65 else 20
+            if d>maxdist:continue
+            # Exclude a point across the street even when its address matches.
+            if (u-x/4)*math.sin(t*.001)+(v-z/4)*math.cos(t*.001)>4.5:continue
+            label=' '.join(label.split())
+            token=norm(label)
+            brands[street,n].add(token)
+            score=d+(1-quality)*6+(.5 if n!=door else 0)
+            links.append((round(score,3),cell,i,street,n,token,u,v,label,sub,source,round(quality,4),d))
+    found={}
+    numbers=set()
+    neighbors=defaultdict(list)
+    for rank,cell,i,street,n,token,u,v,label,sub,source,confidence,d in sorted(links):
+        if len(brands[street,n])!=1 or (cell,i) in found or (street,n) in numbers:continue
+        if any(math.hypot(a-u,b-v)<85 for a,b in neighbors[token]):continue
+        numbers.add((street,n));neighbors[token].append((u,v))
+        found[cell,i]=[u,v,label,sub,n,source,confidence,d]
+    return found
+
+def plan(fs):
+    found=proposals(fs)
+    print('names',len(found),Counter(m[5] for m in found.values()))
+    cells=defaultdict(list)
+    # Record the original parcel and the position in the static survey.
+    # A zero indicates no unique public door number for this trade.
+    for cell,i,r,t,nums,_ in fs:
+        name=found.get((cell,i))
+        door=name[4] if name else next(iter(nums)) if len(nums)==1 else 0
+        cells[cell].append([i,r[0],r[1],r[4],r[10],door,name])
+    (cache/'retail-proposals.json').write_text(json.dumps(cells,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+if __name__=='__main__':
+    plan(study())
 
