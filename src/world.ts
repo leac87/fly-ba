@@ -54,7 +54,8 @@ function atmosphere(scene:T.Scene){
   // Let foreground depth reject hidden sky and pavement fragments.
   dome.renderOrder=12
   sky.add(dome)
-  const rng=random(99), cloud=new Batch()
+  const rng=random(99),cloud=new Batch(),clouds=new T.Group()
+  const puff=new T.IcosahedronGeometry(1,1)
   const cloudMat=new T.ShaderMaterial({
     vertexShader:`varying float exposure;
       void main(){
@@ -78,12 +79,13 @@ function atmosphere(scene:T.Scene){
     for(let j=-4;j<=4;j++){
       const offset=j*size*0.48
       const r=size*(1-Math.abs(j)*0.164)*(0.55+rng()*0.6)
-      cloud.oval(cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
-        r*1.26,r*0.87,r,'#ffffff',-a,cloudMat)
+      cloud.add(puff,cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
+        r*1.26,r*0.87,r,'#ffffff',-a,0,0,cloudMat)
     }
-    cloud.oval(cx,h-size*0.13,cz,2.43*size,size*0.138,size,'#ffffff',-a,cloudMat)
+    cloud.add(puff,cx,h-size*0.13,cz,2.43*size,size*0.138,size,'#ffffff',-a,0,0,cloudMat)
   }
-  cloud.mount(sky,false,false)
+  cloud.mount(clouds,false,false,mobileGraphics?1300:0,1)
+  sky.add(clouds)
   scene.add(sky)
   scene.fog=new T.FogExp2('#c5dcec',0.00118)
   scene.add(new T.HemisphereLight('#e0efff','#f5e6ed',1.67))
@@ -98,7 +100,7 @@ function atmosphere(scene:T.Scene){
   sun.shadow.normalBias=0.13
   sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun)
-  return {sky,sun}
+  return {sky,sun,clouds}
 }
 
 export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Relief[]){
@@ -110,7 +112,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   renderer.shadowMap.needsUpdate=true
   const camera=new T.PerspectiveCamera(54,1,0.54,28000)
   const scene=new T.Scene(),city=new T.Group()
-  const {sky,sun}=atmosphere(scene)
+  const {sky,sun,clouds}=atmosphere(scene)
   const elevation=data.elevation
   const setTerrain=elevation&&topography(elevation)
   const height=(x:number,z:number)=>elevation?.height(x,z)??0
@@ -178,7 +180,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     await Promise.all([programs,survey.ready,stream.warm(s)])
   }
   const chaseView=new FlightView(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
-  let yaw=initial().yaw, pitch=0,roll=0
+  let yaw=initial().yaw,pitch=0,roll=0,rooftop=0
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
   const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
@@ -277,7 +279,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       const extra=touch?chase*T.MathUtils.smoothstep(clearance,6,24):0
       const follow=s.y<67?Math.min(chase,Math.max(8,Math.hypot(s.x,s.z)-6+extra)):chase
       const aerial=T.MathUtils.smoothstep(s.y,160,1350)
-      const rooftop=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
+      const tiltDown=track?0:T.MathUtils.smoothstep(s.y,35,120)*(1-aerial)
+      rooftop=snap||!touch?tiltDown:approach(rooftop,tiltDown,5,dt)
       const short=touch?1-T.MathUtils.smoothstep(innerHeight,300,500):0
       const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05+short*.07:0)
       camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
@@ -293,7 +296,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     vehicles(time,s,bus.update(time,s,inView),inView)
     flow(time,s,inView)
     sky.position.set(camera.position.x,0,camera.position.z)
-    sky.children[1].visible=s.y<490
+    clouds.visible=s.y<490
     // Beyond this distance exponential fog transmits under 0.04% of
     // the surface. Keep the continuous backing sheet out to the horizon.
     const fogLimit=2.8/fog.density
