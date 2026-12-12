@@ -1,6 +1,7 @@
 import {rooms,diningRoom,type Room} from './dining'
 import {homePlates,homePlate,homeGlass,type HomePlate} from './home-art'
 import {stallPanels,stallPanel,type StallPanel} from './press-rack'
+import {foodCase} from './local-food'
 import {foodWindow} from './food-windows'
 import {shopScenes,shoppingWindow,type ShopScene} from './retail-windows'
 import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
@@ -12,8 +13,8 @@ import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 import {prints,drawPrint,type Print} from './counter-art'
 import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms,'empanadas','granja']
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=14,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
@@ -40,6 +41,7 @@ function displays(){
       if(rooms.includes(kind as Room))diningRoom(c,kind as Room,i>=types.length,rng)
       else if(homePlates.includes(kind as HomePlate))homePlate(c,kind as HomePlate,rng,i>=types.length)
       else if(stallPanels.includes(kind as StallPanel))stallPanel(c,kind as StallPanel,rng,i>=types.length)
+      else if(kind==='gelato'||kind==='granja'||kind==='empanadas')foodCase(c,kind,rng,i>=types.length)
       else if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
       else if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
       else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
@@ -258,25 +260,6 @@ function displays(){
             box(x,239,86,10,'#404343')
           }
           box(0,29,320,7,'#fff6d9')
-        }
-        if(kind==='gelato'){
-          box(0,0,320,320,'#705047')
-          box(0,46,320,119,'#bd9b79')
-          for(let j=0;j<3;j++){
-            box(j*102+12,59,90,74,'#282526')
-            for(let k=0;k<10;k++)box(j*102+19,69+k*6,50+rng()*27,1.42,'#e2d2b7')
-          }
-          box(0,184,320,114,i<types.length?'#5d8994':'#8e5a43')
-          box(0,197,320,44,'#dedac7')
-          for(let j=0;j<8;j++){
-            box(j*40+2,201,36,32,'#66564c')
-            oval(j*40+20,214,17,12,pick(['#622e26','#fbdfad','#d88792','#efe7d2','#97bf9d']))
-            box(j*40+14,197,15,6,'#fffcf5')
-          }
-          box(0,154,320,6,'#fff5ce');box(0,161,320,83,'#9fd3df47')
-          box(0,241,320,4,'#b8c8c9')
-          for(let x=0;x<320;x+=79)box(x,153,4,93,'#cadae7')
-          for(let j=0;j<13;j++)box(j*25,256,21,28,'#ecd2bf26')
         }
         if(kind==='electronics'){
           box(0,0,320,320,'#2c3439')
