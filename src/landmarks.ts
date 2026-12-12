@@ -165,17 +165,27 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
     piece.castShadow=true
     parent.add(piece)
   }
-  b.box(1484,4,546,175,2.3,6.1,white,0.044)
-  b.box(1484,5.16,546,174,0.22,4.8,'#bb8155',0.044)
-  for(const s of [-1,1])b.box(1484,6.02,546+s*2.81,175,0.33,0.32,white,0.044)
-  for(const x of [-52,24,57])b.column(1484+x,2,546-x*0.044,x===24?6:2,4.2,white)
-  beam(bridge,[23,4,0],[64,40,0],2.6,0.39,white)
-  for(let i=0;i<20;i++){
-    const t=1-i*0.039
-    beam(bridge,[23+41*t,4+36*t,0],[-49+i*3.3,5.6,0],0.108,0.108,white)
+  // The walking surface, including its two ramps, lives in monuments.ts.
+  for(const u of piers){
+    const r=u===pivot?5.46:1.81
+    beam(bridge,[u,0,0],[u,deckTop-.64,0],r*1.09,r*.85,white)
+    const {x,z}=bridgePoint(u)
+    b.column(x,.529,z,r*1.115,.373,'#d4cfbd')
+    b.column(x,deckTop-1.11,z,r*.919,.333,'#b2b4af')
+    solids.push({x,z,w:r*2,d:r*2,h:deckTop,rotation:mujerAxis.a})
   }
-  solids.push({x:1484,z:546,w:175,d:6,h:6,rotation:0.044})
-  for(let j=0;j<10;j++)solids.push({x:1508+4*j,z:545-j*.18,w:4,d:3,h:8+j*3.6,rotation:0})
+  beam(bridge,[pivot,deckTop,0],[pivot+lean,deckTop+rise,0],2.237,.27,white)
+  for(const {anchor,top,height} of stays){
+    beam(bridge,[top,height,0],[anchor,deckTop+.21,0],.076,.076,'#e4e6e3')
+  }
+  // The outer stay and the pylon bound the triangular flight obstruction.
+  const first=stays[0]
+  for(let i=0;i<32;i++){
+    const step=(first.top-first.anchor)/32,u=first.anchor+(i+.5)*step
+    const h=deckTop+rise*(i+1)/32
+    const minY=deckTop+Math.max(0,(u-step*.5-pivot)/lean*rise-1.93)
+    solids.push({...bridgePoint(u),w:step,d:u>pivot-2?2.67:.3,h,minY,rotation:mujerAxis.a})
+  }
   // Reclaimed brick warehouses on Alicia Moreau de Justo.
   for(const [x,z,h] of [[1369,370,18.9],[1374,496,18.9],[1385,746,19.6],[1390,868,20.7]]){
     for(const side of [-1,1]){
