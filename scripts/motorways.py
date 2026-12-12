@@ -28,6 +28,42 @@ def extract():
     packed(cache/'linkways.bin',out)
     return out
 
+def shore():
+    path=cache/'riverbank.bin'
+    if path.exists() and '--extract' not in sys.argv:return json.load(gzip.open(path))
+    pp=osmium.FileProcessor(str(cache/'ba.osm.pbf')).with_locations().with_areas().with_filter(osmium.filter.KeyFilter('natural','water','waterway'))
+    clip=sh.union_all([geom for name,geom in districts()]).buffer(270)
+    sh.prepare(clip)
+    out=[]
+    for f in pp:
+     if not f.is_area():continue
+     t=f.tags
+     if not(t.get('natural')=='water' or t.get('waterway')=='riverbank'):continue
+     for ring in f.outer_rings():
+      pt=[project(n.lon,n.lat) for n in ring if n.location.valid()]
+      if len(pt)<3:continue
+      poly=sh.Polygon(pt).buffer(0)
+      if poly.area<7800 or not clip.intersects(poly):continue
+      out.append([f.orig_id(),dict(t),pt])
+    
+    packed(path,out)
+    return out
+
+def shoreline():
+    # Multipolygon relations supply the actual width of the bends and dock
+    # basins. The four central diques already have their own quay models.
+    ids={3961476,2364201,11742314,2364196,11742312,2364193,2364194,2364195,2364161,
+         8472129,11815345,11815346,2364206,2364169,3329354,2364192}
+    clip=sh.union_all([geom for name,geom in districts()]).buffer(640)
+    result=[]
+    for i,t,points in shore():
+        if i not in ids:continue
+        for p in sh.get_parts(sh.Polygon(points).buffer(0).intersection(clip)):
+            if p.geom_type!='Polygon' or p.area<350:continue
+            p=p.simplify(.71)
+            result.append([i,*[round(a*4) for pair in list(p.exterior.coords)[:-1] for a in pair]])
+    return result
+
 def surface_bridges(t):
     return t.get('bridge') in ('yes','viaduct','movable') and t.get('highway') in ('secondary','primary','tertiary','secondary_link','primary_link','residential') and t.get('name') in {
         'Puente Nicolás Avellaneda','Puente Pueyrredón','Puente Victorino de La Plaza','Puente Ezequiel Demonty',
@@ -205,7 +241,7 @@ def supports(arcs,tree,y,ground):
         for k in range(number):
             d=(k+.5)*g.length/number
             if g.length<12 or (not f&2 and (f&16 or elevation(a,y,d)<4.61)):continue
-            if a['name']=='Puente Nicolás Avellaneda' and 3992<g.interpolate(d).y<4106:continue
+            if a['name']=='Puente Nicolás Avellaneda' and 3871<g.interpolate(d).y<3967:continue
             if a['name'] in ('Puente Victorino de La Plaza','Puente Pueyrredón','Puente Bosch'):continue
             for shift in [0,-3,3,-6,6,-9,9,-12,12]:
                 v=d+shift
@@ -277,7 +313,7 @@ def compile():
     print('Replaced GCBA rows',Counter(data['roads'][i][1] for i in skip))
     print('Length',round(sum(a['line'].length for a in arcs)/1000,2),'km',stats)
     print('Max grade',max(round(float(np.max(np.abs(np.diff(y[a['nodes']])/a['lengths']))),4) for a in arcs))
-    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards))
+    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards,water=shoreline()))
 
 if __name__=='__main__':compile()
 
