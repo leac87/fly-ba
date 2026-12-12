@@ -1,4 +1,5 @@
 import {cornerFurniture,drawPlate,type PlateFace} from './corner-scene'
+import {complete} from './stream-work'
 import {crowd} from './pedestrians'
 import {subteClearance} from './subte'
 import {mujerAxis} from './puente'
@@ -103,19 +104,24 @@ const slate='#334555'
 const bronze='#4b4540'
 export type Sign={foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
 export function panels(parent:T.Group,list:Sign[],ground?:Atlas['elevation']){
+  complete(signPages(parent,list,ground))
+}
+export function* signPages(parent:T.Group,list:Sign[],ground?:Atlas['elevation'],scale=1){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
   const plates:Sign[]=[],addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
   for(const s of list)(s.street?plates:s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
-  renderSigns(parent,plates,384,96,ground)
-  renderSigns(parent,badges,128,128,ground)
-  renderSigns(parent,addresses,96,48,ground)
-  renderSigns(parent,small,256,64,ground)
-  renderSigns(parent,large,512,96,ground)
+  yield* renderSigns(parent,plates,384*scale,96*scale,ground)
+  yield* renderSigns(parent,badges,128*scale,128*scale,ground)
+  yield* renderSigns(parent,addresses,96*scale,48*scale,ground)
+  yield* renderSigns(parent,small,256*scale,64*scale,ground)
+  yield* renderSigns(parent,large,512*scale,96*scale,ground)
 }
-function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atlas['elevation']){
-  for(let page=0;page<signs.length;page+=256){
-    const slice=signs.slice(page,page+256)
+function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atlas['elevation']){
+  // Keep large pages below 1.6 megapixels for the street-level upload.
+  const limit=cw>256?32:96
+  for(let page=0;page<signs.length;page+=limit){
+    const slice=signs.slice(page,page+limit)
     const cols=8,rows=Math.ceil(slice.length/cols)
     const tex=paint(cols*cw,rows*ch,c=>{
       slice.forEach((s,i)=>{
@@ -249,16 +255,16 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:Atl
     m.userData.unique=m.userData.signs=true
     m.userData.founded=!!ground
     parent.add(m)
+    yield
   }
 }
 
-export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
+export function* frontageSteps(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
   const people=crowd()
-  const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees,people)
+  const {signs,displays,access}=yield* layoutSteps(b,rows,atlas,roads,cell,trees,people)
   people.mount(parent)
   displays.mount(parent)
-  panels(parent,signs,atlas.elevation)
-  return clearFronts(signs,atlas,access)
+  return {signs,occupied:clearFronts(signs,atlas,access)}
 }
 
 export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof curbAccess>){
@@ -282,6 +288,9 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
 
 // Keep the same sign plan for the live renderer and the citywide label audit.
 export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[],people?:ReturnType<typeof crowd>){
+  return complete(layoutSteps(b,rows,atlas,roads,cell,trees,people))
+}
+function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][],people?:ReturnType<typeof crowd>){
   const signs:Sign[]=[],displays=new Displays(),access=curbAccess(trees)
   const indoor=new Map<string,Front[]>()
   const subway=subteClearance(atlas)
@@ -301,7 +310,10 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
   sidewalk(b,signs,atlas.civic[cell]||[],displays)
   highwayDetails(b,atlas,cell,signs)
   cornerFurniture(b,signs,atlas,cell)
+  yield
+  let index=0
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0] of layoutRows(rows,atlas,cell)){
+    if(++index%10===0)yield
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
     const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4

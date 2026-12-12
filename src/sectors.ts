@@ -25,7 +25,8 @@ import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
 import {Surfaces} from './city'
 import {Roofs} from './roofs'
-import {frontages} from './fronts'
+import {frontageSteps,signPages,type Sign} from './fronts'
+import {complete} from './stream-work'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
@@ -180,7 +181,11 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   tile[2]=trees
 }
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
+  return complete(geometrySteps(tile,atlas,seed,cell))
+}
+function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile,atlas,cell)
+  yield
   const {trees}=motorNetwork(atlas)
   const [i,j]=cell.split('_').map(Number)
   const park=rides.filter(p=>Math.abs(p.x/SIZE-i-.5)<.55&&Math.abs(p.z/SIZE-j-.5)<.55)
@@ -197,7 +202,9 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
+  let index=0
   for(const p of tile[0]){
+    if(++index%32===0)yield
     const elevation=plans.read(p)
     let low=Infinity,high=-Infinity,left=Infinity,right=-Infinity
     const outline=[p[0]/2,p[1]]
@@ -256,11 +263,14 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   }
   plans.check()
   b.foundation=undefined
+  yield
   rooftops.mount(g,!!atlas.elevation)
+  yield
   const paving=new Surfaces()
   parkFurniture(b,atlas.plazas?.[cell],paving)
   if(paving.indices.length)paving.mount(g)
   walls.mount(g,!!atlas.elevation)
+  yield
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,false,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
@@ -268,10 +278,17 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
 }
 
 export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
+  const {g,signs}=complete(detailSteps(tile,solids,atlas,roads,name,seed))
+  complete(signPages(g,signs,atlas.elevation))
+  return g
+}
+function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
   const dressed=dressedEdges(atlas,name)
+  let index=0
   for(const o of solids){
+    if(++index%12===0)yield
     const {h,x,z,w,d,outline:p}=o
     if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     b.foundation=o.foundation
@@ -313,16 +330,22 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   b.foundation=undefined
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
+  yield
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation)
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
-  const occupied=frontages(g,b,tile[1],atlas,roads,name,tile[2])
+  yield
+  const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
   // A painted crossing can project past the modeled curb onto the stairs.
   b.cuts=stairCuts(atlas)
-  roadDetails(b,roads,name,atlas.buses,occupied)
+  yield
+  for(let i=0;i<roads.length;i+=12){
+    roadDetails(b,roads.slice(i,i+12),name,atlas.buses,occupied)
+    yield
+  }
   parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
-  return g
+  return {g,signs}
 }
 
 type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:T.Group;seed:number}
