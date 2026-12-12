@@ -28,6 +28,7 @@ const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
 const {structures}=await moduleFor('structures')
+const {skyline}=await moduleFor('skyline')
 const {geometry,details}=await moduleFor('sectors')
 const {Batch}=await moduleFor('shapes')
 const {plaza}=await moduleFor('plaza')
@@ -121,21 +122,46 @@ const loaded=new Map()
 const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
 const keys=new Set(survey)
 for(const [id,part] of motorNetwork(atlas).local)if(part.pieces.length||part.items.length)keys.add(id)
-function streetScene(x,z){
+const highFlight=!!process.env.HORIZON
+const background=new T.Group()
+let backdrop
+if(highFlight){
+  atlas.horizon=unpack('horizon')
+  backdrop=skyline(background,atlas,unpack('sky'))
+  const plane=new T.PlaneGeometry(3072,3072)
+  const regions=new Set(atlas.tiles.map(([x,z])=>Math.floor(x/8)+'_'+Math.floor(z/8)))
+  for(const id of regions){
+    const [i,j]=id.split('_').map(Number),x=(i+.5)*3072,z=(j+.5)*3072
+    const photo=await loadImage(readFileSync(base+'/overview/'+id+'.webp'))
+    const tex=createCanvas(photo.width,photo.height)
+    tex.getContext('2d').drawImage(photo,0,0)
+    const mesh=new T.Mesh(plane,new T.MeshBasicMaterial({map:new T.CanvasTexture(tex),alphaTest:.32}))
+    mesh.rotation.x=-Math.PI/2;mesh.position.set(x,.82,z)
+    background.add(mesh)
+  }
+}
+function streetScene(x,z,height){
+  const active=new Set()
+  const distance=id=>{
+    const [i,j]=id.split('_').map(Number)
+    return Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
+  }
   const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||172)
   for(const id of keys){
-    const [i,j]=id.split('_').map(Number),d=Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
-    if(d>(level>2?332:stateRange))continue
+    const [i,j]=id.split('_').map(Number),d=distance(id)
+    if(d>(highFlight?(height>845?-1:height>550?410:665):level>2?332:stateRange))continue
+    active.add(id)
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
-      geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
+      if(!highFlight||height<460&&d<230)geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trees:[...tile[2],...tile[4]||[]]})
     }
     const o=loaded.get(id)
     near.add(o.g);walls.push(...o.solids);trees.push(...o.trees)
   }
   for(const key of loaded.keys())if(loaded.size>7)loaded.delete(key)
+  backdrop?.refresh(height,2600+Math.min(10000,height*5.1),distance,active)
   return {near,walls,trees}
 }
 const width=Number(process.env.VIEW_W||300),height=Math.round(width*.6)
@@ -146,7 +172,7 @@ const canvas=createCanvas(width*4,(height+25)*Math.min(6,Math.ceil(selected.leng
 const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
-const cam=new T.PerspectiveCamera(54,W/H,.09,2000),frustum=new T.Frustum()
+const cam=new T.PerspectiveCamera(54,W/H,.09,highFlight?28000:2000),frustum=new T.Frustum()
 const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
 const textures=new WeakMap()
@@ -176,7 +202,7 @@ function display(o){
       o.getMatrixAt(instance,matrix)
       meshWorld.multiplyMatrices(o.matrixWorld,matrix)
       sphere.copy(g.boundingSphere).applyMatrix4(meshWorld)
-      if(!frustum.intersectsSphere(sphere)||sphere.center.distanceTo(cam.position)>Math.min(1100+sphere.radius,Math.max(222,sphere.radius*H*4)))continue
+      if(!frustum.intersectsSphere(sphere)||sphere.center.distanceTo(cam.position)>Math.min((highFlight?3700:1100)+sphere.radius,Math.max(222,sphere.radius*H*4)))continue
       if(o.instanceColor)o.getColorAt(instance,tone)
       else tone.copy(mat.color||new T.Color())
     }else{
@@ -243,7 +269,8 @@ function display(o){
         if(tex&&uv){
           const U=(points[ia+3]*m+points[ib+3]*n+points[ic+3]*r)/z,V=(points[ia+4]*m+points[ib+4]*n+points[ic+4]*r)/z
           const texU=mat.map.wrapS===T.RepeatWrapping?U-Math.floor(U):U
-          const i=(Math.min(tex.w-1,Math.max(0,Math.floor(texU*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(V*tex.h))))*4
+          const texV=mat.map.wrapT===T.RepeatWrapping?V-Math.floor(V):V
+          const i=(Math.min(tex.w-1,Math.max(0,Math.floor(texU*tex.w)))+tex.w*Math.min(tex.h-1,Math.max(0,Math.floor(texV*tex.h))))*4
           if(tex.rgba[i+3]<(mat.alphaTest?mat.alphaTest*255:85))continue
           pixels[k]=tex.rgba[i]*R;pixels[k+1]=tex.rgba[i+1]*G;pixels[k+2]=tex.rgba[i+2]*BL
         }else{
@@ -263,7 +290,7 @@ let page=1
 for(const [n,{item,id}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
   if(item.pose)Object.assign(state,item.pose)
-  const {near,walls,trees}=streetScene(state.x,state.z)
+  const {near,walls,trees}=streetScene(state.x,state.z,state.y)
   const [fromX,fromZ]=[state.x,state.z]
   if(item.pose){} 
   else if(level<2)clearStreet(state,item,p=>!!(hit(p,solids)||hit(p,walls)||trunkInView(p,trees)))
@@ -294,10 +321,18 @@ for(const [n,{item,id}] of selected.entries()){
     const k=(y*W+x)*4,g=y/H-.5-Math.tan(cam.rotation.x)
     pixels[k]=g>0?164:177+105*g;pixels[k+1]=g>0?168:214+86*g;pixels[k+2]=g>0?148:243;pixels[k+3]=255
   }
-  for(const scene of [near,common,floor]){
+  for(const scene of [near,common,floor,background]){
     scene.updateMatrixWorld(true);scene.traverseVisible(display)
   }
   for(const item of surveys)await drawSurvey(item)
+  if(highFlight){
+    const density=.00112/(1+Math.max(0,state.y-65)*.0043)
+    for(let i=0;i<zbuffer.length;i++){
+      if(!zbuffer[i])continue
+      const haze=1-Math.exp(-Math.pow(density/zbuffer[i],2))
+      for(let j=0;j<3;j++)pixels[i*4+j]+=([197,220,236][j]-pixels[i*4+j])*haze
+    }
+  }
   near.clear()
   if(n%6===5)globalThis.gc?.()
   const left=(n%4)*width,top=Math.floor(n%24/4)*(height+25)
