@@ -14,6 +14,10 @@ export function streetView(target:Destination,data:Atlas){
     return {x:276.74,z:577.45,yaw:0,pitch:.23}
   if(Math.hypot(target.x+1121,target.z+919)<12&&/Grand Splendid|Santa Fe 1860/i.test(target.label))
     return {x:-1114.31,z:-935.44,yaw:-3.066,pitch:.285}
+  if(site&&site[6]===-49065&&site[7]===6150&&!target.view){
+    const a=site[8]*.001
+    return {x:target.x+Math.sin(a)*7.8+Math.cos(a)*3.2,z:target.z+Math.cos(a)*7.8-Math.sin(a)*3.2,yaw:-a-Math.atan2(3.2,7.8),pitch:.155}
+  }
   if(target.view){
     const [x,z,yaw,pitch]=target.view
     return {x,z,yaw,pitch}
