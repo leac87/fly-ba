@@ -5,6 +5,7 @@ import pickle, csv, re, collections, unicodedata, difflib
 def norm(s):
     return ''.join(c for c in unicodedata.normalize('NFKD',s.lower()) if c.isalnum())
 def streetname(s):
+    s=re.sub(r'^(AV|PJE|GRAL)\.(?=\S)',r'\1. ',s,flags=re.I)
     return norm(re.sub(r'^(av(enida)?\.?|calle|pje\.?|gral\.?)\s+','',s,flags=re.I))
 def dist(x,z,a,b):
     return (x-a)**2+(z-b)**2
@@ -90,7 +91,7 @@ def make():
             if best>4900:continue
             dx*=sign;dz*=sign
             matches=[r for r in uses if streetname(r[0])==st] or (uses if not corner else [])
-            doors=[int(r[1]) for r in matches if r[1].isdigit() and 0<int(r[1])<25000]
+            doors=[int(r[1]) for r in matches if streetname(r[0])==st if r[1].isdigit() and 0<int(r[1])<25000]
             door=doors[0] if doors else 0
             if not corner and st:
                 for num in set(doors):addresses[st,num].append(len(fronts))
@@ -130,7 +131,7 @@ def make():
         best=1e8;match=None
         for k in set(near(spatial,x,z,2)).union(exact):
             a,b,dx,dz,w,num,codes,idx,corner,smp=fronts[k]
-            if w<3.2:continue
+            if w<2.75:continue
             along=(x-a)*dz-(z-b)*dx
             lateral=max(0,abs(along)-w*.5)
             depth=(x-a)*dx+(z-b)*dz
@@ -147,7 +148,10 @@ def make():
     cachefronts=collections.defaultdict(list)
     for i,(x,z,dx,dz,w,num,codes,idx,corner,smp) in enumerate(fronts):
         rows=assigned.get(i,[])
-        cap=max(1,int(w//3.45))
+        cap=max(1,int(w//3.1))
+        # Give schools and a matching street address precedence. Multiple
+        # shops at different offsets share the frontage in geographic order.
+        rows.sort(key=lambda kv:(sites[kv[0]][5]!=1,not sites[kv[0]][4],sites[kv[0]][5]))
         chosen=sorted(rows[:cap],key=lambda kv:kv[1])
         count=min(cap,max(len(chosen),len(codes),1))
         width=w/count
