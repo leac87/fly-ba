@@ -1,0 +1,80 @@
+import {sector,title,type Atlas,type Destination} from './atlas.ts'
+
+// Signed one-based segment indices point away from the junction. Positive
+// means the road starts there. Positions use decimetres like the curb survey.
+export type CornerRow=[number,number,number,number,number,number]
+export interface StreetRegister{rows:CornerRow[];names:Record<number,string>;ped:number[]}
+export interface Plate{
+  name:string;low:number;high:number;comuna:number;direction:number
+  dx:number;dz:number;road:number;arm:number;avenue:boolean
+}
+export interface Corner{
+  key:number;x:number;z:number;u:number;v:number;first:Plate;second:Plate;signal:boolean
+}
+
+function location(r:number[],ref:number){
+  const i=ref>0?6:r.length-2
+  return [r[i]*.5,r[i+1]*.5]
+}
+function streetName(data:Atlas,i:number){
+  const official=data.names[i]
+  return (data.corners?.names[i]||title(official.replace(/\.(?=\p{L})/gu,'. '))).replace(/\s+/g,' ')
+}
+
+function register(data:Atlas){
+  const cells=new Map<string,Corner[]>(),nodes=new Map<string,Corner>(),all:Corner[]=[]
+  const ped=new Set(data.corners?.ped)
+  const lights=new Set((data.signals||[]).map(([x,z])=>x+'/'+z))
+  function arm(ref:number,comuna:number):Plate{
+    const index=Math.abs(ref)-1,r=data.roads[index]
+    const dir=Math.sign(ref)
+    const [x,z]=location(r,ref)
+    let dx=0,dz=0,length=0
+    for(let i=ref>0?8:r.length-4;i>=6&&i<r.length;i+=2*dir){
+      dx=r[i]*.5-x;dz=r[i+1]*.5-z;length=Math.hypot(dx,dz)
+      if(length>=8.5)break
+    }
+    const name=streetName(data,r[0])
+    // CABA blocks begin at the even boundary, just before the first
+    // numbered door. Where just one side is present restore its missing end.
+    const low=r[2]-1-(r[2]%2===0?1:0),high=r[3]+(r[3]%2)
+    const direction=ped.has(index)?2:r[4]*dir
+    return {name,road:r[0],arm:ref,dx:dx/length,dz:dz/length,low,high,direction,comuna,avenue:r[1]===2}
+  }
+  for(const [a,b,x,z,c,d] of data.corners?.rows||[]){
+    const [u,v]=location(data.roads[Math.abs(a)-1],a)
+    const key=all.length+1
+    const p={key,x:x*.1,z:z*.1,u,v,first:arm(a,c),second:arm(b,d),signal:lights.has(2*u+'/'+2*v)}
+    const id=sector(p.x,p.z)
+    if(!cells.has(id))cells.set(id,[])
+    cells.get(id)!.push(p)
+    nodes.set(u+'/'+v,p)
+    all.push(p)
+  }
+  return {cells,nodes,all}
+}
+const saved=new WeakMap<Atlas,ReturnType<typeof register>>()
+export function streetCorners(data:Atlas){
+  if(!saved.has(data))saved.set(data,register(data))
+  return saved.get(data)!
+}
+export function plateText(p:Plate,face:number){
+  const forward=p.arm*face>0
+  return {start:forward?p.low:p.high,end:forward?p.high:p.low,arrow:p.direction===2?2:p.direction*face}
+}
+export function signCamera(p:Corner,distance=5.6,side=0):NonNullable<Destination['view']>{
+  // Approach across the intersection on the outside bisector. Both panels
+  // face the viewer at a similar angle, including at a diagonal crossing.
+  const a=p.first.dx+p.second.dx,b=p.first.dz+p.second.dz
+  const len=Math.hypot(a,b),dx=a/len,dz=b/len
+  const x=p.x-dx*distance-dz*side,z=p.z-dz*distance+dx*side
+  const heading=Math.atan2(p.x+dx*.51-x,z-p.z-dz*.51)
+  return [x,z,heading,Math.atan2(.727,distance+.51)]
+}
+export const cornerId=(p:Corner)=>'E'+String(p.key).padStart(5,'0')
+export function atCorner(p:Corner):Destination{
+  const view=signCamera(p),a=p.first,b=p.second
+  return {x:p.x,z:p.z,label:a.name+' y '+b.name,
+    note:cornerId(p)+' · '+a.low+'–'+a.high+' / '+b.low+'–'+b.high,road:a.road,lookout:cornerId(p),
+    view,yaw:view[2],eye:1.75,entrance:6}
+}
