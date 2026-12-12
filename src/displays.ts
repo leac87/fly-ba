@@ -1,3 +1,4 @@
+import {homePlates,homePlate,homeGlass,type HomePlate} from './home-art'
 import {stallPanels,stallPanel,type StallPanel} from './press-rack'
 import {foodWindow} from './food-windows'
 import {shopScenes,shoppingWindow,type ShopScene} from './retail-windows'
@@ -8,10 +9,10 @@ import {paint,random} from './shapes'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels]
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates]
 // Keep both axes under 4096 px while sharing one atlas across sectors.
-const cols=11,rows=Math.ceil(types.length*2/cols)
+const cols=14,rows=Math.ceil(types.length*2/cols)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
   const size=288
@@ -27,7 +28,8 @@ function displays(){
       const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
       c.save();c.translate(i%cols*size,Math.floor(i/cols)*size);c.scale(size/320,size/320)
       c.beginPath();c.rect(0,0,320,320);c.clip()
-      if(stallPanels.includes(kind as StallPanel))stallPanel(c,kind as StallPanel,rng,i>=types.length)
+      if(homePlates.includes(kind as HomePlate))homePlate(c,kind as HomePlate,rng,i>=types.length)
+      else if(stallPanels.includes(kind as StallPanel))stallPanel(c,kind as StallPanel,rng,i>=types.length)
       else if(kind==='bread'||kind==='grocer'||kind==='fiambres')foodWindow(c,kind,rng,i>=types.length)
       else if(shopScenes.includes(kind as ShopScene))shoppingWindow(c,kind as ShopScene,rng,i>=types.length)
       else if(schoolPanels.includes(kind as SchoolPanel))schoolPanel(c,kind as SchoolPanel,i>=types.length)
@@ -380,7 +382,7 @@ export class Displays{
     const base=this.pos.length/3
     const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
     this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
-    const glass=schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
+    const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.pane.push(glass,glass,glass,glass)
     this.uv.push(u,v-.984/rows,u+.984/cols,v-.984/rows,u+.984/cols,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
