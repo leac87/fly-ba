@@ -2,6 +2,12 @@
 
 Hold **Shift + W** in flight for up to **165 m/s (594 km/h)**. Holding Shift alone maintains the extra speed in level flight. Release Shift to ease back to the normal 55 m/s ceiling. S brakes. In a guided flight, a steering input switches to manual control. C cycles chase, cockpit and wide cameras. M toggles sound, which starts off. Shift on foot and takeoff on the runway still use the original controls.
 
+## Playable settings
+
+The final source ran the 5.17 km route at **29.58 FPS**, starting at 1920 × 1080 and rendering 893 of 940 frames at 1490 × 838. The HUD stayed at full resolution. Every sampled block was loaded beneath the plane and ahead of it. Compared with the previous fixed 1080p run on identical flight positions, the number of frame intervals over 50 ms fell from **203 to 16** (12.7× fewer), and time beyond that threshold fell from **2877.4 to 360.3 ms** (8.0× less). One frame took 160.2 ms. The 99th percentile was 59.6 ms and the slowest measured steering response was 45.7 ms.
+
+This is a single end-to-end check using the later scenery edits and automatic rendering settings. The same-resolution checks below hold the scenery constant. Background load changed during testing. None of the results establishes a 100× gain in overall smoothness.
+
 ## Final check at fixed 1080p on December 12, 2026
 
 **The 5.17 km route had 8.1× less excess delay at 594 km/h.** The 9.9 km stress run had 1.5× less. The city was loaded beneath the aircraft and 1.25 seconds ahead at every sample on both runs. The earlier repeated tests below show how much the results vary. The final check uses one run per build with identical flight positions and a fixed 1920 × 1080 drawing area, including the first-turn improvement.
@@ -90,7 +96,7 @@ The first input and worst frames improved. The later, moderately slow intervals 
 
 ## Timing files
 
-The local archive `.geo/high-speed-timings.zip` includes every measured frame. Filenames use `o` for the previous version and `n` for the first optimized version. The six `speed` runs are the repeated comparison, `fixed` is the resolution check and `stress` is the 9.9 km test. The final table compares `fixed-o1` and `stress-o2` with `prewarm-fast` and `prewarm-stress`, respectively.
+The local archive `.geo/high-speed-timings.zip` includes every measured frame. Filenames use `o` for the previous version and `n` for the first optimized version. The `release-live` run uses the playable settings. The six `speed` runs are the repeated comparison, `fixed` is the resolution check and `stress` is the 9.9 km test. The final table compares `fixed-o1` and `stress-o2` with `prewarm-fast` and `prewarm-stress`, respectively.
 
 ## Reproducing the runs
 
