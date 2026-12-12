@@ -6,7 +6,7 @@ from geo import cache, output, local, packed, json, gzip, math, sh
 from wall_study import canonical
 from collections import Counter
 from aerial import pixel, tilecache
-from geo import origin, wgs
+from geo import wgs
 from functools import lru_cache
 from PIL import Image
 import numpy as np
@@ -82,7 +82,9 @@ def main():
             grade = 0
             if code in lookup:
                 value,polygon = lookup[code]
-                point = sh.Point(x/4-math.sin(angle)*1.5,z/4-math.cos(angle)*1.5)
+                # This release uses the same shifted grid as frentes-parcelas.
+                # Undo the correction from directory.py on the query only.
+                point = sh.Point(x/4+52.75-math.sin(angle)*1.5,z/4+51.75-math.cos(angle)*1.5)
                 if polygon.distance(point)<1.6:
                     grade = value
                 else:
