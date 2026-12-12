@@ -2,7 +2,9 @@
 
 Open **Fly-BA.html**, press **F**, choose **All** and select **Buenos Aires en detalle**. Select a stop and choose **Open view**. Press **F** again to return to the list. To jump directly to a view, type its code in **All**. Use **W A S D** to move and **Q / E** to descend or rise.
 
-[Views D01–D20](Detalle-A.png) · [Views D21–D40](Detalle-B.png)
+[Browse all 40 WebGL views](Detalle.html) · [Contact sheet D01–D20](Detalle-A.png) · [Contact sheet D21–D40](Detalle-B.png)
+
+In the gallery, use the arrow keys or the list to switch views. Click a picture to enlarge it. **Open in Fly BA** starts the game at that camera. Keep the gallery beside the `dist` folder for the links to work. You can also open the game with a shortcut such as `Fly-BA.html#D03` for the Salesforce dock entrance.
 
 ## Pick a starting point
 

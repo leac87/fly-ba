@@ -26,7 +26,7 @@ a{display:flex;align-items:center;justify-content:center;background:var(--sea);f
 button:focus-visible,a:focus-visible{outline:3px solid var(--sea);outline-offset:2px}
 button:hover{background:#203949}a:hover{background:#bff7ee}
 #stage{display:block;background:#08121b;border:0;padding:0;width:100%;cursor:zoom-in;overflow:hidden}
-img{display:block;width:100%;aspect-ratio:1160/705;object-fit:contain;max-height:calc(94dvh - 260px)}
+section{min-width:0}img{display:block;width:100%;aspect-ratio:1160/705;object-fit:contain;max-height:calc(94dvh - 260px)}
 #stage.expanded{position:fixed;inset:0;z-index:20;cursor:zoom-out;height:100dvh;border-radius:0;background:#060e14}
 .expanded img{max-height:100dvh;height:100dvh}
 .tools{gap:8px;justify-content:space-between;margin-bottom:14px}
@@ -57,7 +57,7 @@ h2:first-child{margin-top:0}select{display:none}
 <section>
 <div class="tools"><span class="id" id="code"></span><span id="meter"></span>
 <button id="back" aria-label="Previous view">←</button><button id="next" aria-label="Next view">→</button></div>
-<button id="stage" aria-label="Enlarge view" aria-pressed="false"><img id="scene" alt="" width="1160" style="height:auto" /></button>
+<button id="stage" aria-label="Enlarge view" aria-pressed="false"><img id="scene" alt="" width="1160" /></button>
 <footer><div aria-live="polite"><h1 id="name"></h1><div id="sub"></div></div><a id="play" href="dist/Fly-BA.html">Open in Fly BA <span>↗</span></a></footer>
 </section>
 <aside><nav id="list" aria-label="Select a view"></nav><select id="select" aria-label="Select a view"></select></aside>
@@ -88,6 +88,7 @@ function show(i){
  $('scene').src=src;$('scene').alt=label+' · '+caption
  $('name').textContent=label;$('sub').textContent=caption
  $('play').href='dist/Fly-BA.html#'+id
+ if(location.hash!=='#'+id)history.replaceState(null,'','#'+id)
  $('select').value=String(index)
  buttons.forEach((b,j)=>b.setAttribute('aria-current',String(j===index)))
  buttons[index].scrollIntoView({block:'nearest'})
@@ -109,4 +110,4 @@ document.addEventListener('keydown',e=>{
 show(Math.max(0,photos.findIndex(p=>p.id===location.hash.slice(1).toUpperCase())))
 </script>
 </html>`
-writeFileSync('Detalle.html',html.replace('width="1160" style="height:auto"','width="1160"'))
+writeFileSync('Detalle.html',html)
