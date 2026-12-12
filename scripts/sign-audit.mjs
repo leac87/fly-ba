@@ -51,5 +51,53 @@ for(const [i,j] of atlas.tiles){
 const expected=atlas.places.reduce((n,p,i)=>n+Number(p.length>=10&&atlas.redirects[i]===undefined),0)
 if(seen.size!==expected)throw Error('directory and tile record counts differ')
 console.log('Directory placements',seen.size,'Generated signs',metrics,'Omissions',skips,'Retail window styles',{...generic})
+// Compare the principal name plates after fitting, including adjacent sectors.
+// Parallel walls within 63 cm and a shared vertical range are potential
+// collisions. The tolerance allows for the quarter-metre survey quantisation.
+const grid=new Map(),conflicts=[]
+for(const row of out){
+  const [id,x,z,a,w,y,h,kind]=row
+  if(kind==='fuel')continue
+  const i=Math.floor(x/14),j=Math.floor(z/14)
+  for(let ix=i-1;ix<=i+1;ix++)for(let iz=j-1;iz<=j+1;iz++){
+    for(const q of grid.get(ix+'_'+iz)||[]){
+      if(Math.cos(q[3]-a)<.981||Math.abs(y-q[5])>=(h+q[6])*.5)continue
+      const u=q[1]-x,v=q[2]-z
+      const depth=u*Math.sin(a)+v*Math.cos(a)
+      const span=u*Math.cos(a)-v*Math.sin(a)
+      if(Math.abs(depth)<.63&&(q[4]+w)*.5-Math.abs(span)>.1)conflicts.push([id,q[0]])
+    }
+  }
+  const key=i+'_'+j
+  if(!grid.has(key))grid.set(key,[])
+  grid.get(key).push(row)
+}
+console.log('Potential principal plate collisions',conflicts.length)
+if(conflicts.length||metrics.school!==1812||metrics.signed!==42424)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(process.argv.includes('--write')){
+  const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
+  const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0])
+  const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
+  writeFileSync('STOREFRONTS.md',[
+    '# Fly BA · Street signs',
+    '',
+    'This report runs the same frontage layout as the game. Each location counts once, even when it has multiple plates or a projecting sign. The last two columns are subsets of the generated names. The remaining placements include special buildings, attractions, shared interior shops and records withheld from display. Bespoke lettering in the landmark models falls outside this audit.',
+    '',
+    '| Barrio | Placement records | Generated names | Brand-specific lettering | Municipal school registry |',
+    '| --- | ---: | ---: | ---: | ---: |',
+    ...all.map(row),row(['**Total**',sum]),
+    '',
+    'The two registry campuses outside this sign batch are Villa Devoto School and Colegio Nacional de Buenos Aires. Their models carry hand-drawn school signs. A campus may host multiple schools.',
+    '',
+    '## How the check works',
+    '',
+    'The test found '+conflicts.length+' flagged pairs of primary sign panels. It checks vertical overlap and more than 10 cm of horizontal overlap between panels on near-parallel walls less than 63 cm apart. It excludes station canopies, projectors, secondary plates, street furniture and hand-made landmark signs. It cannot establish visibility from every camera angle or determine whether two businesses operated at the same time.',
+    '',
+    'The game selects interior illustrations by business type and, where that is missing, surveyed land use. Sizes and shop layouts are estimates. A placement does not establish whether a business is still open.',
+    '',
+    'Run `pnpm run audit:signs` to regenerate this table. See [survey coverage](COVERAGE.md) for addresses, public transport and street furniture.',
+    ''
+  ].join('\n'))
+}
 if(process.env.SIGN_REPORT)writeFileSync(process.env.SIGN_REPORT,JSON.stringify({totals,skips,out}))
 
