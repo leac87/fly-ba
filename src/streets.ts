@@ -107,19 +107,51 @@ export function streets(group:T.Group,b:Batch){
       b.ground(s*x,z,0.22,7.33,'#ecca61',0.012,Math.atan2(s*9*(arc(z+1)-arc(z-1)),1))
     }
   }
+  // Quay furniture follows the two shorelines of Dique 3. Leave room
+  // beside the approaches and the gangway of the Fragata Sarmiento.
+  const quay=(side:number,z:number)=>side<0?1396.72+(z-425)*.04332:1557.01+(z-425)*.04417
+  const approach=(x:number,z:number,r:number)=>
+    Math.abs(z-mujerAxis.z+(x-mujerAxis.x)*Math.tan(mujerAxis.a))<3.57+r||
+    x<1430&&Math.abs(z-675)<1.64+r
+  const dress=random(1811)
   for(let i=0;i<480;i++){
-    const z=310+rng()*609,side=rng()>.5?1:-1,x=1487+(z-614)*.044+side*(84+rng()*5)
+    const z=310+rng()*609,side=rng()>.5?1:-1,offset=3.22+rng()*4.58
+    const x=quay(side,z)+side*offset
     const color=pick(['#4e6688','#d5ccae','#ed8d56','#e7c3a2','#22465e','#9d5744'])
-    b.box(x,1.22,z,.45,1.37,.52,color)
-    b.crown(x,2.08,z,.23,.23,.23,'#a06b4a')
+    if(approach(x,z,.58))continue
+    const size=.88+dress()*.18,forward=dress()<.5?1:-1
+    const skin=['#a66c4d','#e7ad86','#d79977','#ad765a'][i%4]
+    const hair=['#39302a','#5c3b2b','#3c3331','#b28c60','#392c23'][i%5]
+    const legs=['#303e47','#334d63','#424044'][i%3]
+    for(const sign of [-1,1]){
+      b.box(x+sign*.101,.236+size*.398,z+sign*.081,.153,.793*size,.186,legs,0,-sign*.162)
+      b.box(x+sign*.227,.236+size*1.104,z-sign*.078,.105,.577*size,.152,color,0,sign*.221)
+    }
+    b.box(x,.236+1.128*size,z,.396,.681*size,.286,color)
+    b.crown(x,.236+1.596*size,z,.166*size,.209*size,.166*size,skin)
+    b.crown(x,.236+1.693*size,z-forward*.049,.177*size,.139*size,.161*size,hair)
   }
   for(let j=0;j<36;j++){
     const z=288+j*18
     for(const side of [-1,1]){
-      const x=1487+(z-614)*.044+side*83
-      b.box(x,2.94,z,.19,5.3,.19,charcoal)
-      b.box(x,5.69,z,.8,.23,.8,cream)
-      b.box(x,1.13,z+10,1.4,.49,4,'#826446')
+      const x=quay(side,z)+side*1.41
+      if(!approach(x,z,.68)){
+        b.column(x,2.931,z,.084,5.38,charcoal)
+        b.column(x,.638,z,.148,.791,charcoal)
+        b.box(x,5.684,z,.684,.189,.647,cream)
+        b.box(x,5.831,z,.779,.128,.735,charcoal)
+      }
+      const u=quay(side,z+10)+side*1.74
+      if(!approach(u,z+10,1.53)){
+        for(const k of [-1,1]){
+          b.box(u,.458,z+10+k*.874,.563,.456,.092,charcoal,.044)
+          b.box(u+side*.297,1.007,z+10+k*.874,.082,.826,.083,charcoal,.044)
+        }
+        for(let k=-1;k<=1;k++){
+          b.box(u+k*.195,.704,z+10,.171,.076,2.41,'#976849',.044)
+          b.box(u+side*.261,1.127+k*.164,z+10,.073,.131,2.41,'#8b5d3d',.044)
+        }
+      }
       if((z<535||z>569)&&side<0)tree(x-1.6,z+6,1.93+rng()*1.08)
       if(side>0&&z>580&&z<716)tree(x+12,z+5,2.72+rng()*1.08)
     }
