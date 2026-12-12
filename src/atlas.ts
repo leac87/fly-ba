@@ -148,6 +148,12 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [1614,1122,-.84,-.51,114,"Dique 2 · Azucena Villaflor"],
   [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"]
 ]
+export const terminalViews: {id:string;item:Destination}[]=[
+  {id:'T26F',item:{x:-55.2,z:2681.4,yaw:2.991,eye:1.75,lookout:'T26F',
+    label:'Constitución · Av. Brasil',note:'T26F · Fachada de la estación',view:[-62.63,2639.48,2.991,.248]}},
+  {id:'T27F',item:{x:722.16,z:-1342.92,yaw:-.745,eye:1.75,lookout:'T27F',
+    label:'Retiro Mitre · Ramos Mejía',note:'T27F · Fachada de la estación',view:[750.31,-1311.43,-.745,.231]}}
+]
 export const lookouts=viewpoints.map(([x,z,yaw,pitch,eye,label],i)=>{
   const id='V'+String(i+1).padStart(2,'0')
   const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note:id+' · '+eye+' m'}
@@ -449,6 +455,9 @@ export function directory(data:Atlas,doors:Doors={}){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
     if(/^(?:estaciones de tren|trenes|trains|railways)$/.test(q))return trainStations
+    if(/^(?:terminales|terminales de tren|fachadas ferroviarias|estaciones historicas)$/.test(q))return terminalViews.map(p=>p.item)
+    if(/^(?:t26f|(?:estacion )?(?:plaza )?constitucion (?:frente|fachada|brasil))$/.test(q))return [terminalViews[0].item]
+    if(/^(?:t27f|(?:estacion )?retiro (?:mitre )?(?:frente|fachada|ramos mejia))$/.test(q))return [terminalViews[1].item]
     const train=q.match(/^t(\d\d?)$/)
     if(train&&trainStations[+train[1]-1])return [trainStations[+train[1]-1]]
     const branch=q.match(/^(?:trenes|tren|ferrocarril) (.+)$/)
