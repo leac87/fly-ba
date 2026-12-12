@@ -119,7 +119,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const flow=motorwayTraffic(city,data,vehicleModel)
-  const railwayTraffic=railways(city,data.rail||[],data.trackside,roads)
+  const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
   const stream=sectors(city,data,far,roads)
   batch.mount(city)
   const plane=airplane()
