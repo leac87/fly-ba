@@ -144,6 +144,14 @@ def main():
             # The normal points from the pavement back toward the street.
             # Some stop pins lie on a bus trajectory instead of on the curb.
             curb=[2.9,4.22,7.72][rtype]
+            if kind!=2 and abs(x)<75 and abs(z)<1150:
+                # The hand-built dual carriageways run past the service road.
+                if abs(x)>50 and abs(nx)>.8:
+                    curb=64.44;d=abs(x)
+                    nx,nz=-math.copysign(1,x),0
+                    angle=round(math.atan2(nx,nz)*1000)
+            if kind!=2 and abs(x+6651)<100 and abs(z+4964)<116 and .78<abs(nx)<.89:
+                curb=13.02
             suggested=0 if kind==2 else min(12 if kind<2 else 3.75,max(-9,d-curb-depth*.45))
             best=None;cost=1e5
             for along in ([0,-1,1,-2.25,2.25,-3.5,3.5] if kind!=2 else [0,-2,2]):
