@@ -246,7 +246,9 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 
 Release **W** to hold your speed in level flight. Slow down with **S** for tight turns and quick climbs or dives. The faster you fly, the more gradual the response to the same steering input.
 
-On touchscreens, use the left stick to steer or walk and drag the scenery to look around. Hold **+** to reach 800 km/h or **−** to brake. Sliding up from **+** accelerates faster. On foot these buttons change height. The camera button returns to flight. Tap the small radar to open the city map.
+**On touchscreens**, tap **Start flight** to follow the route. Drag anywhere on the lower part of the screen to take over. The stick starts where your thumb lands. Slide sideways to bank, up to climb or down to dive. Lift your thumb to level out. Drag the upper part of the screen to look around.
+
+Hold **+** to reach 800 km/h or **−** to brake. Slide up from **+** to accelerate faster. You can steer and change speed at the same time. Tap the radar to explore the map, drag to pan and pinch to zoom. On foot the stick moves you, **+** and **−** change height, and the camera button returns you to the plane. Pause to restart the guided flight.
 
 ## What is measured and what is inferred
 
