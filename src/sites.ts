@@ -17,6 +17,14 @@ export function destinations(picks:Destination[]){
     if(approach.street&&!pick?.view&&id!=='B09')item.view=approach.street as Destination['view']
     if(id==='A08')item.view=[1033.5,39.9,1.508,.454]
     if(id==='A13')item.view=[644.4,706,-.793,.462]
+    if(id==='A09')item.view=[-1192,-504,-2.54,.417]
+    if(id==='A22')item.view=[243.3,1.8,-.032,.321]
+    if(id==='A23')item.view=[-139,-514,-.215,.429]
+    if(id==='A24')item.view=[-640.5,5,3.103,.41]
+    if(id==='A25')item.view=[-237,597,3.132,.359]
+    if(id==='A27')item.view=[-875.4,-2315,.554,.187]
+    if(id==='A31')item.view=[-949.6,-2195,.418,.224]
+    if(id==='A38')item.view=[1621,4086.5,-1.306,.219]
     if(id==='B09')item.view=[1599.7,645.9,1.615,.27]
     item.yaw??=approach.yaw
     if(id>='S01'&&id<='S20'){
