@@ -707,12 +707,13 @@ function shopping(kit:StructureKit,id:string,near:boolean){
     }
   }
   if(id==='A41'){
-    const {block:b,arch,opening}=face(kit,-2697.3,-114.939,.004)
+    const {block:b,arch,opening}=face(kit,-2697.3,-112.406,.004)
     for(let i=-2;i<=2;i++){
       const u=i*19.54,R=i?8.94:10.14
       if(!near){
-        b(u,11.67,-3.27,19.55,23.43,8.24,'#ca9f6e')
-        b(u,14.27,.999,R*1.73,18.37,.511,'#4d6368')
+        b(u,11.67,-3.46,19.55,23.43,8.24,'#d7b78b')
+        b(u,14.27,.999,R*1.73,18.37,.511,'#48565c')
+        b(u,2.519,1.03,19.56,5.038,.54,'#ac8d6b')
         for(let k=0;k<25;k++){
           const a=pi*(k+.5)/25
           b(u+R*Math.cos(a),23.37+R*Math.sin(a),-17.86,pi*R/25+.14,.75,39.26,stone,0,0,a-pi/2)
@@ -729,7 +730,13 @@ function shopping(kit:StructureKit,id:string,near:boolean){
         for(const e of [-1,1])b(u+e*9.132,13.238,1.45,1.433,26.47,1.141,ochre)
       }
     }
-    if(near)kit.logo('Abasto',-2697.3,18.17,-112.74,13.6,4.3,.004,paint)
+    if(near){
+      b(0,6.64,1.93,21.16,3.89,.51,'#405564')
+      b(0,4.77,3.1,22,.256,4.46,stone)
+      for(let i=-4;i<=4;i++)b(i*2.44,4.178,3.62,.804,.049,.268,ivory)
+      kit.logo('ABASTO',-2697.3,6.939,-110.119,15.31,2.83,.004,paint)
+      kit.logo('BUENOS AIRES',-2697.3,5.534,-110.134,8.2,.604,.004,paint)
+    }
   }
 }
 
