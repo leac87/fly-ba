@@ -26,10 +26,10 @@ export function paint(w:number,h:number, draw:(c:CanvasRenderingContext2D)=>void
 }
 
 const cube=new T.BoxGeometry()
-const canopy=new T.DodecahedronGeometry(1,0)
-const ball=new T.IcosahedronGeometry(1,1)
-const cylinder=new T.CylinderGeometry(1,1,1,12)
-const cone=new T.CylinderGeometry(0.04,1,1,12)
+const canopy=mobileGraphics?new T.IcosahedronGeometry(1,0):new T.DodecahedronGeometry(1,0)
+const ball=new T.IcosahedronGeometry(1,mobileGraphics?0:1)
+const cylinder=new T.CylinderGeometry(1,1,1,mobileGraphics?8:12)
+const cone=new T.CylinderGeometry(0.04,1,1,mobileGraphics?8:12)
 const flat=new T.PlaneGeometry(1,1)
 export const stone=new T.MeshLambertMaterial()
 export const bright=new T.MeshBasicMaterial()
