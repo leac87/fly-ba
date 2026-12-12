@@ -102,7 +102,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;lookout?:string;schoolTour?:boolean;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Reproducible views from the scenery guide. Store the camera, not a
 // synthetic address or another landmark in the measured directory.
 const viewpoints:[number,number,number,number,number,string][]=[
@@ -229,7 +229,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   const bar=notable.get(id)
   if(bar)return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:bar[2],note:'Bar notable · '+note,site:id,yaw:heading===undefined?undefined:-heading/1000}
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
-  const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
+  let selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
+  if(p[5]===1)selection=selection.replace(/^[- ]+/,'')
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:unsignedFuel(p)?'Estación de servicio':title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
@@ -390,7 +391,7 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     if(/^(?:escuelas por barrio|escuelas de buenos aires|escuelas portenas|escuelas destacadas|school tour)$/.test(q))
-      return districtSchools.map(i=>atSite(data,i))
+      return districtSchools.map(i=>({...atSite(data,i),schoolTour:true}))
     const number=q.match(/^(?:escuela |esc )?(normal(?: superior)?|tecnica|de comercio|comercio|liceo|colegio|de educacion media)(?: n| no| nro| numero)?\s*0*(\d{1,2})(?:\s*(?:d e|de|distrito escolar|distrito)\s*0*(\d{1,2}))?$/)
     if(number){
       const kind=number[1].replace(/^normal$/,'normal superior').replace(/^comercio$/,'de comercio')

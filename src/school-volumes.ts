@@ -39,7 +39,7 @@ export function dressedEdges(data:Atlas,sector:string){
   const [i,j]=sector.split('_').map(Number)
   const facades:{x:number;z:number;s:number;c:number;shift:number;width:number;tolerance:number}[]=[]
   for(const key in data.schoolFacades){
-    const id=Number(key),p=data.schoolFacades[key]
+    const id=Number(key),p=data.schoolFacades[id]
     if(!p[2]||!p[6]&&!reference.has(id))continue
     const [,,,,,,x4,z4,t]=data.places[id]
     const x=x4/4,z=z4/4

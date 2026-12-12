@@ -128,7 +128,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let preferredHeight=height
   function select(item:Destination,move=true){
     choice=item
-    height=item.lookout?1.75:preferredHeight
+    height=item.lookout||item.schoolTour?1.75:preferredHeight
     levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
@@ -169,7 +169,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
       if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
-      if(query&&p.site!==undefined){
+      if(p.schoolTour)sub.textContent+=' · P'+p.site
+      else if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
@@ -179,7 +180,6 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       results.append(button)
     })
     results.scrollTop=0
-    paint()
     paint()
   }
   filters.forEach(btn=>btn.onclick=()=>{
@@ -219,7 +219,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('fitMap').onclick=fit
   levels.forEach(btn=>btn.onclick=()=>{
     height=Number(btn.dataset.level)
-    if(!choice.lookout)preferredHeight=height
+    if(!choice.lookout&&!choice.schoolTour)preferredHeight=height
     levelButtons()
   })
   function leave(){
