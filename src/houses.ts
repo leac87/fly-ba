@@ -16,7 +16,10 @@ export function homePlan(flags:number,home:number,wall:number,width:number,corne
   const levels=pitch>=2.59&&pitch<=4.65?floors:Math.max(1,Math.round(wall/typical))
   const h=wall?Math.min(4.22,Math.max(Math.min(2.55,wall-.07),wall/levels-.02)):2.62
   const lobby=multi&&floors>=4
-  const gate=corner||width<4.12?0:Math.min(garages>1?5.12:garages?2.96:0,width-1.94)
+  // Upper two bits specify a return, a garage-only return or an
+  // independent street entrance sharing the main garage.
+  const role=home>>3,secondary=role===1||role===2
+  const gate=role===1||role===3||corner||width<4.12?0:Math.min(garages>1?5.12:garages?2.96:0,width-1.94)
   const tiled=!!(home&4)
   let style:Style
   if(!wall)style='jardin'
@@ -28,14 +31,14 @@ export function homePlan(flags:number,home:number,wall:number,width:number,corne
   else if(variation<.38)style='ladrillo'
   else if(variation<.68)style='mosaico'
   else style='bandas'
-  return {style,gate,h,lobby,multi,protectedSite}
+  return {style,gate,h,lobby,multi,protectedSite,secondary}
 }
 
 export function house(w:number,door:number,flags:number,paint:string,corner:number,rand:()=>number,
   box:Box,panel:Panel,tag:Tag,site:Context){
   if(w<1.05)return
   const {access,x,z,dx,dz,home,wall}=site
-  const {style,gate,h,lobby,multi,protectedSite}=homePlan(flags,home,wall,w,corner,rand())
+  const {style,gate,h,lobby,multi,protectedSite,secondary}=homePlan(flags,home,wall,w,corner,rand())
   if(h<1.86)return
   const classic=style==='portico',patio=style==='patio',tiled=style==='chalet'
   const garden=style==='jardin',band=style==='bandas',mosaic=style==='mosaico'
@@ -51,7 +54,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   const central=!garden&&!gate&&w>=6.54&&(lobby||classic&&rand()<.33)
   const entry=central?0:-border+dw*.5+Math.min(.46,(w-dw)*.28)
   const garage=border-gate*.5-.21
-  const side=access.along(x,z,dx,dz,entry,garage,gate,rand()<.51?1:-1)
+  const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,rand()<.51?1:-1)
   const block:Box=(u,y,v,width,height,d,t,rx=0)=>box(side*u,y,v,width,height,d,t,rx)
   const face:Panel=(u,y,v,width,height,t,second=alt)=>panel(side*u,y,v,width,height,t,second)
   const plate=(u:number,y:number,v:number)=>{
@@ -89,14 +92,16 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   }
   if(garden){
     // A fence keeps the setback open. Never fill it with an invented house.
-    const left=entry+dw*.5+.14,right=border-gate-.31
-    for(const at of [-border+.101,left,border-.101]){
+    const left=secondary?-border+.101:entry+dw*.5+.14,right=border-gate-.31
+    for(const at of secondary?[left,border-.101]:[-border+.101,left,border-.101]){
       block(at,1.23,.045,.208,2.33,.263,color)
       block(at,2.414,.045,.271,.11,.335,trim)
     }
-    block(entry,1.21,.073,dw,2.15,.118,metal)
-    face(entry,1.21,.145,dw-.064,2.08,'pasillo')
-    plate(entry,1.785,.159)
+    if(!secondary){
+      block(entry,1.21,.073,dw,2.15,.118,metal)
+      face(entry,1.21,.145,dw-.064,2.08,alt?'pasillo':'vidrio')
+      plate(entry,1.785,.159)
+    }
     makeGarage(2.14)
     const span=right-left-.09
     if(span>.25){
@@ -140,7 +145,13 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     block(0,h-.202,.419,w,.122,.793,metal)
     block(0,h-.153,.819,w,.106,.049,trim)
   }
-  const doorStyle:Finish=lobby?'porter':classic?'zaguan':patio||multi?'pasillo':band?'vidrio':'tablero'
+  if(secondary){
+    makeGarage(Math.min(h-.414,lobby?2.53:2.27))
+    windows(-border+.221,border-gate-(gate?.391:.221))
+    return
+  }
+  const doorStyle:Finish=lobby?'porter':classic?'zaguan':band?'vidrio':tiled?'tablero':
+    patio?alt?'zaguan':'pasillo':multi&&rand()<.65?'pasillo':mosaic?'vidrio':'tablero'
   const top=dh+.144
   block(entry,dh*.5+.144,.187,dw,dh,.07,metal)
   face(entry,dh*.5+.144,.236,dw-.095,dh-.084,doorStyle)
