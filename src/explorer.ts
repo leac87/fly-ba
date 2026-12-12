@@ -128,7 +128,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let preferredHeight=height
   function select(item:Destination,move=true){
     choice=item
-    height=item.lookout||item.schoolTour||item.shopTour?1.75:preferredHeight
+    height=item.lookout||item.schoolTour||item.shopTour||item.train?1.75:preferredHeight
     levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
@@ -193,7 +193,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
       if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
-      if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
+      if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
+      else if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
       else if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
