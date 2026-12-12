@@ -1,4 +1,5 @@
 import {aerialView} from './stream-work'
+import {mobileGraphics} from './flight-resolution'
 import * as T from 'three'
 import {riverside} from './dock-offices'
 import {boulevard} from './corridors'
@@ -121,16 +122,16 @@ export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:
   let queue:typeof entries=[]
   function update(s:State,snap:boolean){
     let changed=false
-    if(snap||airborne!==aerialView(s,airborne)||Math.hypot(s.x-previousX,s.z-previousZ,s.y-previousY)>22){
+    if(snap||airborne!==aerialView(s,airborne,mobileGraphics)||Math.hypot(s.x-previousX,s.z-previousZ,s.y-previousY)>22){
       previousX=s.x;previousZ=s.z;previousY=s.y
-      airborne=aerialView(s,airborne)
+      airborne=aerialView(s,airborne,mobileGraphics)
       queue=[]
       const range=(entry:typeof entries[number])=>Math.hypot(s.x-entry.spec.x,s.z-entry.spec.z,Math.max(0,s.y-45))-(entry.spec.reach||0)
       for(const e of entries){
         const d=range(e)
         e.base.visible=d<Math.min(6000,1700+s.y*5)
         if(!airborne&&!e.close&&d<336)queue.push(e)
-        if(e.close&&d>398){
+        if(e.close&&(d>398||mobileGraphics&&airborne)){
           release(e.close)
           e.close=null;changed=true
         }
