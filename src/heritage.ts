@@ -181,6 +181,26 @@ function congress(b:Batch,solids:Solid[]){
   disc(76.52,3.91,.76,green)
   b.oval(x,76.94,z,3.27,2.23,3.27,copper)
   b.spire(x,79.3,z,.87,2.21,green)
+  for(const side of [-1,1]){
+    const u=side*33.27
+    const wing=facade(b,-1003.4,621.25)
+    wing(u,2.46,-2.01,37.77,4.96,4.78,'#bfb39e')
+    for(const y of [.62,4.83,5.19,20.6])wing(u,y,-1.47,37.81,.23,4.59,light)
+    for(let k=0;k<9;k++){
+      const a=side*(16.29+k*4.19)
+      wing(a,2.6,.431,2.18,1.62,.14,'#625a4f')
+      for(let m=-2;m<=2;m++)wing(a+m*.329,2.6,.54,.071,1.69,.08,'#49493f')
+      wing(a,3.49,.49,2.74,.19,.39,stone)
+    }
+    for(let k=0;k<5;k++){
+      const a=side*(16.16+k*4.23)
+      b.column(-1004.18,12.61,621.25-a,.63,14.73,'#ede2c5')
+      for(const h of [5.66,19.36])b.column(-1004.18,h,621.25-a,.86,.62,stone)
+    }
+    wing(side*43.57,27.81,-1.38,16.74,.45,4.48,light)
+    wing(side*43.57,25.25,-1.8,16.45,.19,5.13,stone)
+    wing(side*24.78,24.38,-1.47,20.66,.43,4.57,stone)
+  }
   // Six columns support the projecting ceremonial portico.
   const box=facade(b,-1006,623)
   box(0,13.7,-3,31,27.27,6.02,stone)
@@ -203,6 +223,8 @@ function congress(b:Batch,solids:Solid[]){
     box(side*7.6,29.05,1,16.7,1.02,10,light,-side*.312)
     for(let i=0;i<14;i++)box(side*(i+.5)*1.04,27.3,1,1.04,7.17-.38*i,7.7,stone)
   }
+  for(const side of [-1,1])box(side*15.4,14,2,1.84,24,7.06,stone)
+  for(let i=-20;i<=20;i++)box(i*.724,25.03,6.63,.31,.59,.43,light)
   // Quadriga silhouette and chariot.
   for(const side of [-1.5,-.5,.5,1.5]){
     const v=623+side*1.8
@@ -218,6 +240,25 @@ function congress(b:Batch,solids:Solid[]){
 }
 
 function towers(b:Batch,solids:Solid[]){
+  // Teatro Colón from Cerrito. Keep the fly tower well behind the lower
+  // entrance and build out the roof so it reads correctly from above.
+  const entry=facade(b,-72.32,-300.55)
+  entry(0,2.57,-.71,59.61,5.2,2.45,'#d0b895')
+  for(let i=-6;i<=6;i++){
+    const u=i*4.45
+    entry(u,2.29,.65,2.65,4.21,.54,shadow)
+    entry(u,2.28,1,2.19,3.97,.31,'#393a35')
+    for(const side of [-1,1]){
+      entry(u+side*.461,2.04,1.2,.81,2.74,.16,'#655044')
+      entry(u+side*.457,2.81,1.31,.67,.95,.12,'#283337')
+    }
+  }
+  for(const y of [4.99,9.05,17.53,23.27])entry(0,y,-.49,59.87,.23,3.31,light)
+  for(const u of [-26.73,-20.34,-6.96,6.96,20.34,26.73])entry(u,13.2,-.39,.41,16.65,3.21,stone)
+  entry(0,5.16,1.89,14.14,.4,5.53,lead)
+  for(const u of [-6.6,6.6])b.column(-68.35,2.53,-300.55-u,.123,5,bronze)
+  for(const side of [-1,1])entry(side*9.78,37.72,-35.4,22.68,.6,50,lead,-side*.45)
+  solids.push({x:-106,z:-300.55,w:50,d:39,h:42,rotation:0},{x:-72,z:-300.55,w:4,d:60,h:23,rotation:0})
   // Palacio Barolo, with its narrowing lantern and lighthouse.
   const x=-420,z=624
   const limestone='#efe1c2'
