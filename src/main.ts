@@ -5,6 +5,7 @@ import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight
 import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
 import {explorer} from './explorer'
+import {historyViewer} from './memory'
 import {explore,streetView} from './navigation'
 import {el,instruments,prepareMap,setCourse} from './hud'
 import {world} from './world'
@@ -16,7 +17,8 @@ async function run(){
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
-  const {solids,render,warm,collision}=world(canvas,data,far)
+  const {solids,render,warm,collision,visibleFront}=world(canvas,data,far)
+  const history=historyViewer(data,()=>{release();engine.update(0,false)})
   await warm(initial())
   let scout=false,destination:Destination|undefined
   let boundsClock=0
@@ -156,7 +158,7 @@ async function run(){
   })
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||navigator.dialog.open)return
+    if(e.ctrlKey||e.metaKey||e.altKey||navigator.dialog.open||history.dialog.open)return
     const code=e.code
     if(inputs.includes(code)||code==='Space')e.preventDefault()
     if(e.repeat)return
@@ -170,6 +172,7 @@ async function run(){
     }
     if(phase==='paused'||phase==='crashed')return
     if(code==='KeyV'){toggleScout();return}
+    if(scout&&code==='KeyH'){history.show();return}
     if(code==='KeyG')toggleGuide()
     if(code==='KeyM')audio()
     if(code==='KeyC')switchView()
@@ -222,7 +225,7 @@ async function run(){
   const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
   function frame(now:number){
     requestAnimationFrame(frame)
-    if(navigator.dialog.open){last=now;return}
+    if(navigator.dialog.open||history.dialog.open){last=now;return}
     if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
     if(!redraw&&phase==='ready'&&!drag&&now-last<30)return
     redraw=false
@@ -270,6 +273,7 @@ async function run(){
     }
     if(lastHud<0||now-lastHud>=33){
       instruments(s)
+      history.track(scout&&s.y<24?visibleFront(s):undefined)
       engine.update(s.speed,phase==='playing'||phase==='ready')
       lastHud=now
     }
