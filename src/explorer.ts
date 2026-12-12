@@ -13,7 +13,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
   const search=el('search') as HTMLInputElement,results=el('results')
   const go=el('go') as HTMLButtonElement,takeoff=el('takeoff') as HTMLButtonElement
-  const stairs=el('stairs') as HTMLButtonElement
+  const visit=el('visit') as HTMLButtonElement,stairs=el('stairs') as HTMLButtonElement
   const list=directory(data)
   let alternate:Destination|undefined
   let doors:Promise<void>|undefined
@@ -30,7 +30,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
-  let choice:Destination=suggested[0],height=135,loading=false
+  let choice:Destination=suggested[0],flightHeight=135,loading=false
   let x=-4840,z=920,zoom=.032,width=0,h=0,initial=true
   const root=document.querySelector('.finder')!
   const layout=()=>{
@@ -131,18 +131,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     x=-4900;z=1020;zoom=Math.min(w/20700,available/21800)
     paint()
   }
-  const closeLevel=levels.find(b=>b.dataset.level==='1.75')!
-  function levelButtons(){
-    const eye=choice.lookout||choice.train?choice.eye:undefined
-    closeLevel.firstChild!.textContent=choice.train?'Platform':eye?'View':'Street'
-    closeLevel.querySelector('small')!.textContent=eye?Number(eye.toFixed(2))+' m':'1.75 m'
-    levels.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===height)))
-    go.textContent=height<2?(choice.train?'Visit platform':eye?'Open view':'Explore at street level'):'Fly here'
-  }
-  let preferredHeight=height
   function select(item:Destination,move=true){
     choice=item
-    height=item.lookout||item.schoolTour||item.shopTour||item.train?1.75:preferredHeight
+    const eye=item.eye??1.75
+    visit.querySelector('span')!.textContent=item.train?'Visit platform':item.lookout||eye!==1.75?'Open view':'Street view'
+    visit.querySelector('small')!.textContent=Number(eye.toFixed(2))+' m'
     alternate=undefined
     if(item.lookout?.startsWith('J')){
       const street=item.lookout.endsWith('P')
@@ -158,11 +151,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       }
     }
     stairs.hidden=!alternate
-    levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
-    el('chosenInfo').textContent=item.park||/^(?:C\d\d|E\d{5}) ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street to see the bus':
+    el('chosenInfo').textContent=item.park||/^(?:C\d\d|E\d{5}) ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street view to see the bus':
       [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
       x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:item.lookout?.startsWith('G')?.94:.52
@@ -293,9 +285,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('mapMinus').onclick=()=>zoomBy(.59)
   el('fitMap').onclick=fit
   levels.forEach(btn=>btn.onclick=()=>{
-    height=Number(btn.dataset.level)
-    if(!choice.lookout&&!choice.schoolTour&&!choice.shopTour)preferredHeight=height
-    levelButtons()
+    flightHeight=Number(btn.dataset.level)
+    levels.forEach(b=>b.setAttribute('aria-pressed',String(b===btn)))
   })
   function leave(){
     if(loading)return
@@ -303,27 +294,27 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   }
   el('closeMap').onclick=leave
   dialog.oncancel=e=>{e.preventDefault();leave()}
-  async function start(fromStrip:boolean){
+  async function start(mode:'fly'|'view'|'runway'){
     if(loading)return
-    loading=go.disabled=takeoff.disabled=stairs.disabled=true
-    go.textContent='Preparing scenery…'
+    loading=go.disabled=visit.disabled=takeoff.disabled=stairs.disabled=true
+    el('chosenInfo').textContent='Preparing scenery…'
     try{
-      await travel(fromStrip&&choice.airport?takeoffPoint(choice):atlasPoint(choice,height,data))
+      await travel(mode==='runway'&&choice.airport?takeoffPoint(choice):atlasPoint(choice,mode==='fly'?flightHeight:1.75,data))
       dialog.close()
     }catch(error){
       console.error(error)
       el('chosenInfo').textContent='Scenery could not load. Try again.'
     }finally{
-      loading=go.disabled=takeoff.disabled=stairs.disabled=false
-      levelButtons()
+      loading=go.disabled=visit.disabled=takeoff.disabled=stairs.disabled=false
     }
   }
-  go.onclick=()=>start(false)
-  takeoff.onclick=()=>start(true)
+  go.onclick=()=>start('fly')
+  visit.onclick=()=>start('view')
+  takeoff.onclick=()=>start('runway')
   stairs.onclick=()=>{
     if(!alternate||loading)return
     select(alternate,false)
-    return start(false)
+    return start('view')
   }
   function show(){
     if(dialog.open)return
@@ -351,8 +342,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   // returns to the right place in the list on the very first visit.
   function openDetail(item:Destination){
     choice=item
-    height=1.75
-    return travel(atlasPoint(item,height,data))
+    return travel(atlasPoint(item,1.75,data))
   }
   return {show,dialog,openDetail}
 }
