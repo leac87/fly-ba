@@ -189,7 +189,7 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
 
 // Use the signed distance to the actual roof perimeter. The centre of a
 // bounding rectangle can be in a courtyard, across the street or mid-air.
-export function roofSeat(p:number[],x:number,z:number){
+export function roofSeat(p:number[],x:number,z:number,courts?:number[][]){
   let minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity
   let length=0,a=0
   for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
@@ -198,7 +198,7 @@ export function roofSeat(p:number[],x:number,z:number){
     const dx=p[i]-p[j],dz=p[i+1]-p[j+1],d=dx*dx+dz*dz
     if(d>length){length=d;a=Math.atan2(-dz,dx)}
   }
-  function radius(x:number,z:number){
+  function clearance(p:number[],x:number,z:number,invert=false){
     let distance=Infinity,inside=false
     for(let i=2,j=p.length-2;i<p.length;j=i,i+=2){
       const u=p[j]*.5,v=p[j+1]*.5,dx=p[i]*.5-u,dz=p[i+1]*.5-v
@@ -206,11 +206,17 @@ export function roofSeat(p:number[],x:number,z:number){
       const t=Math.min(1,Math.max(0,((x-u)*dx+(z-v)*dz)/(dx*dx+dz*dz||1)))
       distance=Math.min(distance,(x-u-t*dx)**2+(z-v-t*dz)**2)
     }
-    return inside?Math.sqrt(distance):0
+    return inside!==invert?Math.sqrt(distance):0
+  }
+  function radius(x:number,z:number){
+    let r=clearance(p,x,z)
+    if(courts)for(const ring of courts)r=Math.min(r,clearance(ring,x,z,true))
+    return r
   }
   let r=radius(x,z)
   if(r<2.78){
-    for(const i of [.25,.5,.75])for(const j of [.25,.5,.75]){
+    const samples=courts?[.08,.17,.25,.37,.5,.63,.75,.83,.92]:[.25,.5,.75]
+    for(const i of samples)for(const j of samples){
       if(i===.5&&j===.5)continue
       const u=minX+(maxX-minX)*i,v=minZ+(maxZ-minZ)*j,d=radius(u,v)
       if(d>r){r=d;x=u;z=v}
@@ -220,9 +226,9 @@ export function roofSeat(p:number[],x:number,z:number){
 }
 // Passing no batch skips the fixtures but keeps the sector's random
 // sequence stable for all subsequent buildings.
-export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number,aerial=false){
+export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number,aerial=false,courts?:number[][]){
   if(rng()>(kind===use.house?.46:kind===use.industry?.86:.679))return
-  const {x,z,r,a}=roofSeat(p,cx,cz)
+  const {x,z,r,a}=roofSeat(p,cx,cz,courts)
   if(r<1.52)return
   const dx=Math.cos(a),dz=-Math.sin(a)
   function box(u:number,y:number,v:number,w:number,t:number,d:number,color:string,rx=0){

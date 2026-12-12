@@ -29,7 +29,7 @@ export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
   const limit=boost?boostLimit:Math.max(cruiseLimit,speed-32*dt)
   return clamp(speed+acceleration*dt,minSpeed,limit)
 }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; courts?:number[][]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
@@ -54,6 +54,7 @@ export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').Grou
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){
       if(Math.abs(dx)<=b.w/2+1 && Math.abs(dz)<=b.d/2+1 && inside(s.x,s.z,b.outline)){
+        if(b.courts?.some(p=>inside(s.x,s.z,p)))continue
         if(b.roof&&y>b.h+.9+heightOnRoof(b.roof,s.x,s.z))continue
         return 'Building'
       }

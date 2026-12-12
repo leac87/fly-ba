@@ -43,6 +43,10 @@ export interface Atlas{
   // Original survey span followed by other pins on the same shopfront.
   branchWalls?:Record<number,[number,number,number,number,...number[]]>
   horizon?:Record<string,[string,string]>
+  // Quarter-metre inner rings. Near keys are section indices in the
+  // original tile. Distant keys are word offsets in the skyline stream.
+  lightwells?:Record<string,Record<number,number[][]>>
+  skyCourts?:Record<string,Record<number,number[][]>>
   walls?:Record<string,string>
   rooftops?:import('./roof-profile').RoofAtlas
   patios?:import('./patio-data').PatioAtlas

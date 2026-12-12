@@ -107,7 +107,7 @@ export class Roofs{
       for(const [a,b,c] of roofTriangles(points,face))surface.indices.push(start+a,start+c,start+b)
     }
   }
-  add(path:T.Vector2[],height:number,color:string,kind:number,sample:number){
+  add(path:T.Vector2[],height:number,color:string,kind:number,sample:number,holes?:T.Vector2[][]){
     let span=0,dx=1,dz=0
     for(let i=0,j=path.length-1;i<path.length;j=i++){
       const x=path[i].x-path[j].x,z=path[i].y-path[j].y
@@ -116,9 +116,10 @@ export class Roofs{
     }
     const mode=kind===use.industry&&span>=144?sheet:sample===1&&height<24?tile:slab
     const {surface,uv}=this.groups[mode]
-    surface.polygon(path,height,color)
+    surface.polygon(path,height,color,holes)
     const scale=1/(Math.sqrt(span||1)*(mode===sheet?16:mode===tile?6.4:9.6))
     for(const p of path)uv.push((p.x*dx+p.y*dz)*scale,(p.y*dx-p.x*dz)*scale)
+    if(holes)for(const ring of holes)for(const p of ring)uv.push((p.x*dx+p.y*dz)*scale,(p.y*dx-p.x*dz)*scale)
   }
   pack(){
     return this.groups.map(({surface,uv})=>surface.indices.length?

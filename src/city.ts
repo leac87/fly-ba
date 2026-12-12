@@ -10,10 +10,14 @@ export class Surfaces {
   vertices:number[]=[]
   colors:number[]=[]
   indices:number[]=[]
-  polygon(p:T.Vector2[],y:number,color:string){
-    const faces=T.ShapeUtils.triangulateShape(p,[])
+  polygon(p:T.Vector2[],y:number,color:string,holes:T.Vector2[][]=[]){
+    const faces=T.ShapeUtils.triangulateShape(p,holes)
     const start=this.vertices.length/3,c=new T.Color(color)
     for(const pt of p){
+      this.vertices.push(pt.x,y,pt.y)
+      this.colors.push(c.r,c.g,c.b)
+    }
+    for(const ring of holes)for(const pt of ring){
       this.vertices.push(pt.x,y,pt.y)
       this.colors.push(c.r,c.g,c.b)
     }

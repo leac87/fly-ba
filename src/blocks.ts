@@ -33,7 +33,7 @@ export function blockReader(atlas:Atlas){
   return (id:string)=>{
     if(!worker)return unpack<Tile>(id)
     const layer:Partial<Atlas>={}
-    for(const key of ['walls','homeLifts','homeHints','rooftops','schoolWings'] as const){
+    for(const key of ['walls','homeLifts','homeHints','rooftops','schoolWings','lightwells'] as const){
       const value=atlas[key]?.[id]
       Object.assign(layer,{[key]:value===undefined?undefined:{[id]:value}})
     }
