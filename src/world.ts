@@ -144,6 +144,12 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   }
   resize()
   window.addEventListener('resize',resize)
+  // Compile the other bearings and the cockpit while the first survey
+  // tiles load. Otherwise a turn can block on a new shader mid-flight.
+  const programs=renderer.compileAsync(scene,camera)
+  async function warm(s:State){
+    await Promise.all([programs,stream.warm(s)])
+  }
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
@@ -241,6 +247,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       target.style.top=(1-marker.y)*50+'%'
     }
   }
-  return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm:stream.warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
+  return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
 }
 
