@@ -4,7 +4,10 @@ import {sector,title,type Atlas,type Destination} from './atlas.ts'
 // Signed one-based segment indices point away from the junction. Positive
 // means the road starts there. Positions use decimetres like the curb survey.
 export type CornerRow=[number,number,number,number,number,number]
-export interface StreetRegister{rows:CornerRow[];names:Record<number,string>;ped:number[]}
+export interface StreetRegister{
+  rows:CornerRow[];names:Record<number,string>;ped:number[]
+  inlets?:Record<string,import('./inlets.ts').Inlet[]>
+}
 export interface Plate{
   name:string;low:number;high:number;comuna:number;direction:number
   dx:number;dz:number;road:number;arm:number;avenue:boolean

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {boedoShell,boedoEdge} from './boedo-scene'
 import {boedoCell} from './boedo'
+import {inlets} from './inlets'
 import {charcasFloors} from './shop-corners'
 import {airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
@@ -498,6 +499,8 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
   // Clip paving and fixtures at the same staircase openings as the paint.
   b.cuts=stairCuts(atlas)
+  b.foundation=undefined
+  inlets(b,atlas.corners?.inlets?.[name])
   yield
   for(let i=0;i<roads.length;i+=12){
     roadDetails(b,roads.slice(i,i+12),name,atlas.buses,occupied,'fixtures')
