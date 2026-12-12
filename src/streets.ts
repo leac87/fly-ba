@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
+import {cabildoCrossing} from './belgrano'
 import type {State} from './flight'
 import {SIZE,key} from './atlas'
 import { Batch, paint, panel, random } from './shapes'
@@ -171,25 +172,57 @@ function vehicleModel(color:string,bus:boolean,taxi:boolean){
   if(bus){
     box(2.2,0,2.62,1.11,12.1,'#273c4e')
     box(2.94,0,2.72,.42,12.22,'#e5ecde')
+    box(.64,0,2.681,.11,12.22,'#ecddaa')
+    box(.78,0,2.68,.12,12.23,'#943d3b')
+    box(1.16,0,2.67,.23,12.24,'#ebcb66')
+    for(const z of [-3.8,.95,4.68]){
+      box(1.5,z,.086,2.55,1.36,'#172637',-1.34)
+      for(const k of [-.33,.33])box(1.69,z+k,.08,1.89,.54,'#465a69',-1.38)
+    }
     box(3.25,-1.9,1.85,.28,3.48,'#b0b9bc')
     box(1.45,0,2.71,.19,12.21,'#fff1ca')
     for(let k=-5;k<=5;k++)box(2.21,k*1.04,2.65,1.18,.092,'#151e2c')
     box(2.7,6.09,2.51,.41,.11,'#22252c')
     box(2.7,6.16,1.47,.095,.04,'#ffb442')
   }else{
-    box(1.28,-.22,1.72,.5,2.63,'#354a59')
-    box(1.29,-.26,1.76,.51,.115,finish)
-    box(1.57,-.25,1.75,.18,2.48,color)
-    if(taxi)box(1.77,.43,.62,.23,.24,'#ffdf68')
+    const cabin=new T.BoxGeometry(1.78,.54,3.06)
+    const p=cabin.getAttribute('position')
+    for(let j=0;j<p.count;j++)if(p.getY(j)>0){
+      p.setZ(j,p.getZ(j)*.69-.11)
+      p.setX(j,p.getX(j)*.9)
+    }
+    cabin.computeVertexNormals()
+    part(cabin,0,1.307,-.16,'#365468')
+    box(1.29,-.26,1.771,.55,.106,finish)
+    box(1.583,-.27,1.63,.128,2.16,color)
+    box(1.24,-1.49,1.75,.087,.1,finish)
+    box(1.07,.985,1.894,.05,1.65,finish)
+    box(.5,2.198,1.87,.17,.094,'#30333b')
+    box(.709,2.183,.93,.235,.09,'#21252d')
+    box(.47,-2.196,1.81,.139,.13,'#30333c')
+    box(.85,-2.192,.59,.152,.072,'#e7e3d2')
+    box(.69,2.23,.49,.116,.043,'#f4ebdc')
+    if(taxi){
+      box(1.746,.41,.59,.201,.194,'#f8c03b')
+      box(1.74,.521,.4,.109,.03,'#41351f')
+    }
   }
   for(const s of [-1,1]){
     const x=s*(width/2-.23)
     box(.85,length*.5,.31,.17,.09,'#fff5ce',x)
     box(.86,-length*.5,.33,.22,.09,'#ce3529',x)
+    if(!bus){
+      box(.92,.24,.057,.056,.21,'#bebdb8',s*.954)
+      box(1.167,.95,.23,.136,.174,finish,s*.96)
+      box(.614,-.25,.049,.06,2.22,'#4c5053',s*.948)
+      box(.944,-2.18,.371,.071,.106,'#e86632',s*.71)
+    }
     const radius=bus?.47:.33
     for(const end of [-1,1]){
       const tire=new T.CylinderGeometry(radius,radius,.28,10).rotateZ(pi/2)
       part(tire,s*(width*.5-.09),radius,end*(bus?3.89:1.39),'#21232a')
+      const hub=new T.CylinderGeometry(radius*.56,radius*.56,.066,8).rotateZ(pi/2)
+      part(hub,s*(width*.5+.04),radius,end*(bus?3.89:1.39),'#a2a5a4')
     }
   }
   return mergeGeometries(parts)
@@ -216,6 +249,11 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     vehicle.push(car)
     return car
   })
+  const transit=Array.from({length:43},(_,i)=>{
+    const car={speed:8.7,side:1,offset:0,lane:0,color:buses[i%5],bus:true,taxi:false,street:[] as number[]}
+    vehicle.push(car)
+    return car
+  })
   let last=''
   function roadTraffic(s:State){
     const cell=key(Math.floor(s.x/SIZE),Math.floor(s.z/SIZE))
@@ -225,21 +263,33 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
     for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++)
       for(const r of streets.get(key(Math.floor(s.x/SIZE)+i,Math.floor(s.z/SIZE)+j))||[])
         if(r.type&&r.length>33)roads.add(r)
-    let n=0
+    let n=0,nb=0
     const distance=(r:Segment)=>Math.hypot(r.x+r.dx*r.length/2-s.x,r.z+r.dz*r.length/2-s.z)
     for(const r of Array.from(roads).sort((a,b)=>distance(a)-distance(b))){
       const {x,z,dx,dz,length,type}=r
+      const metro=cabildoCrossing(x+dx*length*.5,z+dz*length*.5)
       const count=Math.ceil(length/(type===1?85:37))
+      if(type===2&&length>70&&nb<transit.length-1&&(metro||r.id%4===1)){
+        for(const side of r.dir?[r.dir]:[-1,1]){
+          const bus=transit[nb++]
+          bus.speed=metro?8.9:7.3
+          bus.side=side
+          bus.offset=side===1?length*.29:length*.64
+          const k=(metro?1.87:5.29)*side
+          bus.street=[x-dz*k,z+dx*k,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:.172]
+        }
+      }
       for(let i=0;i<count&&n<pool.length;i++){
         const car=pool[n++]
         car.side=r.dir||((i+r.id)%2?-1:1)
-        const side=car.side*(type===1?.19:type===2?2.5:3.6)
+        const side=car.side*(metro?i%2?5.64:9.78:type===1?.19:type===2?2.5:3.6)
         car.offset=(i+((r.id%7)/9))*length/count
         car.speed=(type>=3?16:type===2?10:7)+(r.id%5)*.57
-        car.street=[x-dz*side,z+dx*side,dx*length,dz*length,length,Math.atan2(dx,dz),type>=3?.74:.153]
+        car.street=[x-dz*side,z+dx*side,dx*length,dz*length,length,Math.atan2(dx,dz),metro?.29:type>=3?.74:.153]
       }
     }
     for(;n<pool.length;n++)pool[n].street=[]
+    for(;nb<transit.length;nb++)transit[nb].street=[]
   }
   const batches=new Map<string,typeof vehicle>()
   for(const v of vehicle){
@@ -276,6 +326,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
+        if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<(v.bus?6.8:3.2))continue
         transform.makeRotationY(a).setPosition(x,v.street?.[6]??0,z)
         body.setMatrixAt(count++,transform)
       }
