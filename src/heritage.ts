@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {avenueLandmarks} from './avenues'
 import {devotoSchool} from './devoto'
 import {Batch,paint,panel} from './shapes'
 import type {Solid} from './flight'
@@ -313,6 +314,7 @@ function towers(b:Batch,solids:Solid[]){
 export function heritage(group:T.Group,b:Batch,solids:Solid[]){
   colegio(group,b)
   devotoSchool(group)
+  avenueLandmarks(group)
   congress(b,solids)
   towers(b,solids)
   solids.push({x:694.5,z:840.5,w:2.2,d:34.6,h:28,rotation:0})
