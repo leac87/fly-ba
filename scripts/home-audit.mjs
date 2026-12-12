@@ -1,0 +1,66 @@
+// Count the entrance panels submitted by the same layout as the live game.
+// This measures coverage after bay fitting and exclusions, not line of sight.
+import {createServer} from 'vite'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
+  appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
+const {layoutFrontages}=await load('fronts')
+const {districtAt}=await load('atlas')
+const {Displays}=await load('displays')
+const {homePlates}=await load('home-art')
+const {separateTrees}=await load('sectors')
+await server.close()
+const base=process.env.FLY_OUTPUT||'public/metro'
+const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
+const data=unpack('index'),batch=new Proxy({},{get:()=>()=>{}})
+const models=new Set(homePlates)
+const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])
+const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,shifted:0,entrances:0}
+const original=Displays.prototype.add
+Displays.prototype.add=function(x,y,z,a,w,h,kind,alt){
+  if(models.has(kind)){
+    assert.ok(Number.isFinite(x+y+z+a+w+h)&&w>.08&&h>.08,'invalid '+kind)
+    kinds.set(kind,(kinds.get(kind)||0)+1)
+    if(entrances.has(kind)){
+      counts.entrances++
+      const barrio=districtAt(data,x,z)?.[0]
+      if(barrio)districts.set(barrio,(districts.get(barrio)||0)+1)
+    }
+  }
+  original.call(this,x,y,z,a,w,h,kind,alt)
+}
+for(const [i,j,,total] of data.tiles){
+  const cell=i+'_'+j,tile=unpack(cell),r=tile[1],hints=data.homeHints[cell],lifts=data.homeLifts[cell]||[]
+  assert.equal(total,r.length)
+  if(hints)assert.equal(hints.length,r.length)
+  for(const [k,row] of r.entries()){
+    const home=Number(hints?.[k]||0)
+    assert.ok([0,1,2,4,5,6].includes(home))
+    const housing=row[4]===1&&row[6]<0
+    if(housing)counts.rows++
+    if(!home)continue
+    assert.ok(housing&&row[10])
+    if(home&1)counts.review++
+    if(home&2)counts.catalogue++
+    if(home&4)counts.warm++
+  }
+  for(let k=0;k<lifts.length;k+=2){
+    const f=r[lifts[k]]
+    assert.ok(f&&f[4]===1&&f[6]<0&&f[8]&&!f[9]&&(k===0||lifts[k-2]<lifts[k]))
+    assert.ok(lifts[k+1]>=17&&lifts[k+1]<=264)
+    counts.shifted++
+  }
+  separateTrees(tile,data,cell)
+  layoutFrontages(batch,r,data,[],cell,tile[2])
+  assert.ok(r.every(f=>f.length<=13),'layout changed original records')
+}
+Displays.prototype.add=original
+assert.equal(districts.size,48)
+assert.equal(kinds.size,models.size)
+assert.ok(counts.entrances>240000)
+console.log('Residential fronts',counts)
+console.log('Barrios',districts.size,'panel counts',Object.fromEntries([...kinds].sort()))
+
