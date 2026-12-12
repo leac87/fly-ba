@@ -230,6 +230,7 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
       box(0,height-.284,0,span,.199,.153,color)
       for(const k of [-1,1]){
         const end=k*(span*.5-.22)
+        if(modern)close.box(k*span*.21,height-.145,0,span*.443,.088,l+.151,'#cfd4cd')
         if(!nearEntry(t))brace(u,height*.66,u+(end-u)*.77,height-.25,0,.103,color)
         close.box(k*span*.23,height-.417,0,.211,.081,2.04,'#fcf7d7')
       }
@@ -268,6 +269,34 @@ function platform(stop:Stop,deck:Deck,index:number,b:Batch,near:Batch,shed:boole
         const [x,z]=close.at(-side*(w*.5-.94-r()*.57),-1.67-j*1.09)
         traveller(near,x,floor,z,p.a-side*pi*.5+(r()-.5)*1.3,r)
       }
+    }
+  }
+  if(primary&&deck.ref&&deckLength(deck)>90){
+    const numbers=deck.ref.replaceAll(' / ',' · ')
+    const at=primary.signT-4.15/length
+    const q=deckPoint(deck,at)
+    const u=side*(q.w*.5-.51)
+    const p=deckPoint(deck,at,u)
+    const {box,at:place}=frame(near,p.x,floor,p.z,p.a)
+    const tex=paint(288,280,c=>{
+      c.fillStyle='#173e68';c.fillRect(0,0,288,280)
+      c.fillStyle='#fbda70';c.fillRect(0,0,288,12)
+      c.textAlign='center';c.fillStyle=cream
+      c.font='bold 41px Arial';c.fillText(deck.ref.includes('/')?'Andenes':'Andén',144,72)
+      c.font='bold 151px Arial';c.fillText(numbers,144,222,248)
+    })
+    const number=new T.MeshBasicMaterial({map:tex})
+    box(0,1.401,0,.115,2.778,.132,steel)
+    box(0,2.154,0,.934,.919,.126,steel)
+    for(const k of [-1,1])near.add(plate,p.x+p.s*k*.071,floor+2.154,p.z+p.c*k*.071,.896,.881,1,'#fff',p.a+(k>0?0:pi),0,0,number,false)
+    if(q.w>3.92){
+      const [x,z]=place(-side*.682,-.078)
+      traveller(near,x,floor,z,p.a-side*.918,r)
+      const [tx,tz]=place(-side*1.047,.238)
+      const luggage=frame(near,tx,floor,tz,p.a-.31)
+      luggage.box(0,.367,0,.367,.61,.238,'#87482f')
+      luggage.box(0,.732,0,.129,.157,.067,steel)
+      for(const k of [-1,1])luggage.box(k*.102,.369,0,.035,.637,.255,'#c28f57')
     }
   }
   // Hanging name boards face passengers approaching along the platform.
