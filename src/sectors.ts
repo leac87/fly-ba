@@ -16,7 +16,7 @@ import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {foundationDepth} from './terrain'
-import {subteClearance} from './subte'
+import {stairCuts,subteClearance} from './subte'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
@@ -308,7 +308,11 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
   const occupied=frontages(g,b,tile[1],atlas,roads,name,tile[2])
+  // A painted crossing can project past the modeled curb onto the stairs.
+  b.cuts=stairCuts(atlas)
   roadDetails(b,roads,name,atlas.buses,occupied)
+  b.mount(g)
+  b.cuts=undefined
   parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
   return g

@@ -23,7 +23,8 @@ export const lineColors:Record<string,string>={A:'#149cca',B:'#e22f39',C:'#165c9
 // custom stonework, café awnings and street furniture in the game model.
 // Each correction is in metres, parallel to the curb and toward the street.
 const fit:Record<number,[number,number]>={
-  144:[0,2.56],309:[0,2.03],95:[0,1.4],186:[0,.88],180:[0,.96],377:[0,1.53],306:[0,.86],317:[0,.92],
+  144:[0,2.56],309:[0,2.03],95:[0,2.19],186:[0,.88],180:[0,.96],377:[0,1.53],306:[0,.86],317:[0,.92],
+  169:[0,.98],249:[0,1.02],373:[0,.65],
   201:[1.32,.07],199:[.91,.05]
 }
 export function access(row:Civic){
@@ -96,7 +97,7 @@ export function subteClearance(data:Atlas){
 // Custom pavement, pedestrian islands and plaza plots also need the holes,
 // independently of the road network's motorway cuts.
 export function raisedPad(p:Access){
-  return p.key===27||p.key===189||p.key===190||p.key===2||p.key===153
+  return p.key===27||p.key===189||p.key===190||p.key===2||p.key===153||p.key===221
 }
 const subway=new WeakMap<Atlas,Excavation>()
 export function stairCuts(data:Atlas){
