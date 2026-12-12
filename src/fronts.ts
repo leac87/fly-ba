@@ -1,7 +1,7 @@
 import * as T from 'three'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {simplify,title,sector} from './atlas'
+import {simplify,title,sector,schoolNames} from './atlas'
 import type {Segment} from './ground'
 import {arches} from './signage'
 import {cornerParcels} from './belgrano'
@@ -144,7 +144,8 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     const place=atlas.places[site]
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
-    const name=place?.[3].split(' / ')[0]||''
+    const names=school?schoolNames(place[3]):[place?.[3].split(' / ')[0]||'']
+    const name=names[0]
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
@@ -212,6 +213,16 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
         for(let k=0;k<3;k++)block(-w*.37+.85,6.35-k*.34,1.31,1.66,.34,.048,k===1?'#fffced':'#76c5eb')
         block(-w*.37+.85,6,1.35,.19,.2,.055,'#edb544')
         block(0,2.72,.72,signWidth,.12,1.64,'#736353')
+        // Schools sharing one site often run in different shifts. Stack
+        // smaller name plates beside the principal entrance.
+        if(names.length>1&&w>=3.4){
+          const width=Math.min(3,w*.41)
+          const count=Math.min(4,names.length-1)
+          const center=(w-width)*.49
+          block(center,1.9-(count-1)*.24,.405,width+.08,.5*count,.15,'#5b5446')
+          for(let i=1;i<=count;i++)
+            sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
+        }
       }else if(h4&&rng()<.47&&w<14){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
