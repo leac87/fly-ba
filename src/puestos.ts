@@ -44,7 +44,7 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
       for(const y of [1.008,1.431,1.859])box(side*.95,y,-.526,1.279,.034,.279,trim)
       // Flower racks on the side panels of the municipal kiosk.
       sheet(side*(w*.5+.014),1.176,-.074,1.133,1.46,'bouquets',side>0,side*Math.PI/2)
-      for(const y of [.432,.914,1.403])box(side*w*.5,y,-.074,.084,.034,1.181,trim)
+      for(const y of [.432,.914,1.403])box(side*w*.5,y,-.074,.066,.034,1.181,trim)
     }
     const dyes=['#fff7d3','#dc4145','#f3c445','#cc5384','#eb8368','#b7a2df']
     function bouquet(u:number,base:number,v:number,size:number){
@@ -84,7 +84,7 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
         for(const t of [-.5,.5])box(u+t*1.196,y,v,.022,.653,.029,trim)
       }
       sheet(side*(w/2+.014),1.305,-.079,.975,1.293,'front-pages',side<0,side*Math.PI/2)
-      for(const y of [.654,1.299])box(side*w/2,y,-.079,.085,.036,1.089,zinc)
+      for(const y of [.654,1.299])box(side*w/2,y,-.079,.078,.036,1.089,zinc)
       for(let k=0;k<4;k++){
         const u=side*(.238+k*.433)
         box(u,.986,.542,.391,.074,.47,'#d7ceb5')
