@@ -2,7 +2,9 @@
 // each outline is the origin for the packed ridge vertices, in millimetres.
 export type PackedHip=[number[],number[][]]
 export type RoofAtlas=Record<string,[string,Record<number,PackedHip>]>
-export type RoofShape={points:number[][];faces:number[][];rise:number;addition?:RoofShape}
+export type RoofShape={points:number[][];faces:number[][];rise:number;addition?:RoofShape
+  // A curved surface built in the scene can share its analytic height with flight.
+  heightAt?:(x:number,z:number)=>number}
 
 // Lightness follows the aerial samples. Compress the range so that an
 // overcast terrace and a sunlit one can share the same moving light.
@@ -31,8 +33,9 @@ export function roofShape(row:number[],[nodes,faces]:PackedHip):RoofShape{
 
 // Each facet starts at an eave. The line through its first two vertices
 // is level. Use its actual slope, including valleys in a recessed corner.
-export function heightOnRoof({points,faces,addition}:RoofShape,x:number,z:number):number{
+export function heightOnRoof({points,faces,addition,heightAt}:RoofShape,x:number,z:number):number{
   const extra=addition?heightOnRoof(addition,x,z):0
+  if(heightAt)return Math.max(extra,heightAt(x,z))
   for(const face of faces){
     let inside=false
     for(let i=0,j=face.length-1;i<face.length;j=i++){
