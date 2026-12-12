@@ -1,4 +1,5 @@
 import {sites,grounds,collections} from '../src/sites.ts'
+import {club,sports} from '../src/clubs.ts'
 import {tower,offices} from '../src/towers.ts'
 import {stadium} from '../src/stadium.ts'
 import {writeFileSync} from 'node:fs'
@@ -37,8 +38,8 @@ export function stadiumCounts(){
     return {id,previous,total,distant,boxes,seats,panels,solids:kit.solids}
   })
 }
-export function towerCounts(){
-  return offices.map(({id,previous},i)=>{
+function measure(list,draw){
+  return list.map(({id,previous},i)=>{
     let n=id==='B09'?previous:0
     const add=(...values)=>{
       assert.ok(values.every(v=>typeof v!=='number'||Number.isFinite(v)),id)
@@ -48,17 +49,19 @@ export function towerCounts(){
       assert.ok(w>0&&h>0&&d>0,id)
       add(x,y,z,w,h,d,...args)
     },column:add,foliage:add,logo:add,cap:add,solids:[]}
-    tower(i,kit,false)
+    draw(i,kit,false)
     const distant=n
-    tower(i,kit,true)
+    draw(i,kit,true)
     return {id,previous,total:n,distant,solids:kit.solids}
   })
 }
+export const towerCounts=()=>measure(offices,tower)
+export const clubCounts=()=>measure(sports,club)
 export function report(){
-  const metrics=[...stadiumCounts(),...towerCounts()]
+  const metrics=[...stadiumCounts(),...towerCounts(),...clubCounts()]
   const lines=['# Buenos Aires flight collection','',
     'The four groups reflect a selection for variety, local significance and recognizability. The numbers are map shortcuts. They do not indicate a public ranking. Open Explore and search for an ID or name.','',
-    'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. An empty comparison means no prior model was measured.','']
+    'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower and sports hall baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. An empty comparison means no prior model was measured.','']
   for(const [code,group] of Object.entries(collections)){
     lines.push('## '+group,'','| ID | Site | Previous | Close view | Ratio |','|---|---|---:|---:|---:|')
     for(const s of sites.filter(s=>s.id[0]===code)){
