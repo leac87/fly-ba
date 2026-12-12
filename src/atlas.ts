@@ -1,3 +1,5 @@
+import {railStops,type Railway} from './track.ts'
+
 // Positions in the world are metres from the Obelisco. Survey polygons use
 // half metres, detailed rooflines and shop fronts use quarter metres.
 export const SIZE=384
@@ -12,6 +14,7 @@ export type Civic=[number,number,number,number,string,string]
 export type Tile=[number[][],Front[],number[][]]
 export type Skyline=[number,number,number[]][]
 export interface Atlas{
+  rail:Railway[]
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
   roads:number[][];blocks:number[][];parks:number[][];tiles:number[][]
@@ -146,7 +149,7 @@ function intersections(data:Atlas,names:string[],first:string,second:string){
 }
 export function stationStops(data:Atlas){
   const best=new Map<string,{item:Destination;score:number}>()
-  for(const group of Object.values(data.civic))for(const [kind,u,v,angle,name,info] of group){
+  for(const group of Object.values(data.civic||{}))for(const [kind,u,v,angle,name,info] of group){
     if(kind>2||!name)continue
     const subte=kind!==2,id=(subte?info[0]:'metro')+name
     const x=u*.25,z=v*.25,a=angle*.001
@@ -164,7 +167,8 @@ export function stationStops(data:Atlas){
   return [...best.values()].map(p=>p.item)
 }
 export function directory(data:Atlas,doors:Doors={}){
-  const stations=stationStops(data).map(item=>({item,text:simplify(item.label+' '+item.note)}))
+  const trainStations=railStops(data.rail||[]).map(p=>p.item)
+  const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map(p=>simplify(p[3]+' '+p[4]))
   const names=data.names.map(simplify)
   const special:Destination[]=[
@@ -185,8 +189,8 @@ export function directory(data:Atlas,doors:Doors={}){
     const words=q.split(' ')
     for(const {item,text} of stations){
       if(!words.every(w=>text.includes(w)))continue
-      const name=simplify(item.label),stop=name.replace(/^(subte|metrobus) /,'')
-      const weight=name===q?-8:stop===q?-4.8:/^(subte|metrobus)\b/.test(q)?-3:1
+      const name=simplify(item.label),stop=name.replace(/^(subte|metrobus|estacion) /,'')
+      const weight=name===q?-8:stop===q?-4.8:/^(subte|metrobus|estacion|tren)\b/.test(q)?-3:1
       results.push([weight+text.length/500,item])
     }
     const address=q.match(/^(.+?) (\d{1,5})$/)
