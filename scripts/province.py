@@ -1,8 +1,9 @@
 """Draw the landscape beyond the 3D border from the same local sources as fringe.py."""
 from geo import cache,districts,gzip,json,output,packed,project,sh
 from fringe import metres,outlines
-from PIL import Image,ImageDraw,ImageFilter,ImageChops
+from PIL import Image,ImageDraw,ImageFilter
 from collections import Counter
+from pathlib import Path
 import osmium,sys,random
 
 # Match the local metre projection. Oversample the drawing before producing
@@ -146,6 +147,6 @@ def draw():
             name='p'+str(i)+'_'+str(j)
             page.resize((1024,1024),Image.Resampling.LANCZOS).save(out/(name+'.webp'),quality=74,method=5)
             ids.append([i,j])
-    (cache/'province-pages.json').write_text(json.dumps(ids,separators=(',',':')))
+    Path('src/province-pages.json').write_text(json.dumps(ids,separators=(',',':'))+'\n')
     print('Distant pages',len(ids),flush=True)
 if __name__=='__main__':draw()
