@@ -168,7 +168,22 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
     }
     block(.1,8.68,.292,20.3,17.36,.623,wall)
     block(.1,1.38,.912,20.56,2.75,1.865,base)
-    for(let j=0;j<10;j++)block(.13,.25+.238*j,1.996-j*.142,6.568,.276,1.7,base)
+    for(let j=0;j<12;j++){
+      const depth=4.67-j*.254,y=.14+.205*j
+      block(.13,y,depth,6.563,.245,.365,base)
+      block(.13,y+.112,depth+.123,6.59,.052,.163,trim)
+    }
+    for(const side of [-1,1]){
+      block(side*6.91,1.412,1.845,6.568,2.79,.397,base)
+      for(let j=0;j<5;j++)block(side*6.91,.484+j*.482,2.057,6.568,.024,.032,'#574e46')
+      for(let j=0;j<4;j++)block(side*(3.83+j*1.716),1.32,2.057,.023,2.584,.044,'#6f6151')
+      rail(side*7.145,.187,2.643,7.081,1.376,iron)
+      block(side*5.134,19.377,1.75,11.39,.269,.778,trim,0,-side*.396)
+      block(side*5.08,18.942,1.78,10.97,.111,.563,base,0,-side*.396)
+      for(let j=0;j<24;j++)block(side*(j+.5)*.417,21.202-j*.173,2.033,.166,.224,.197,'#b4a68e')
+    }
+    block(0,18.387,1.803,3.31,.113,.305,base)
+    face(0,19.274,1.857,1.13,1.376,'coat')
     for(const y of [2.62,12.77,13.194,16.61,17.18])block(.11,y,1.012,20.54,.32,2.081,trim)
     for(let j=0;j<6;j++){
       const u=(j-2.5)*3.613+.063
@@ -199,11 +214,47 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
       }
     }
     for(let j=0;j<71;j++)block(.1+(j-35)*.285,16.91,1.893,.149,.251,.569,'#95866e')
-    plaques(8.317,.787,8.59,'relief')
+    plaques(8.317,.787,5.61,'relief')
     sharedNames(5.42,1.866,2.73)
     doorNumber(-5.33,1.877)
-    flag(0,20.862,1.127)
+    flag(0,21.183,1.713)
     return
+  }
+  if(type==='krause'){
+    // The training wings step back from the three projecting pavilions.
+    // The orthogonal coordinate is measured in the portico frame.
+    for(const side of [-1,1]){
+      for(let k=0;k<10;k++){
+        const corner=k>=8
+        const width=corner?4.464:3.923
+        const x=side*(corner?39.124+width*(k-7.5):7.645+width*(k+.5))
+        const depth=(corner?.211:-.924)+x*.00748
+        const height=18.74
+        block(x,height*.5,depth-.236,width+.028,height,.544,trim)
+        block(x,.85,depth+.066,width+.044,1.7,.333,base)
+        for(const y of [1.716,6.39,12.62,18.379]){
+          block(x,y,depth+.21,width+.045,.235,.433,trim)
+          block(x,y-.189,depth+.147,width+.035,.081,.371,'#a78a6b')
+        }
+        for(let r=0;r<3;r++){
+          const mid=r*6.146+3.644,ww=corner?2.48:2.14,wh=r===0?3.477:3.762
+          face(x,mid-.046,depth+.055,width-.419,5.15,'brick')
+          block(x,mid,depth+.12,ww+.22,wh+.227,.148,reveal)
+          face(x,mid,depth+.204,ww,wh,'classroom',k%7===0)
+          for(const edge of [-1,1]){
+            const u=x+edge*(ww+.214)*.5
+            block(u,mid,depth+.243,.169,wh+.22,.298,trim)
+            block(x+edge*.348,mid,depth+.241,.066,wh,.091,sash)
+            for(let q=0;q<6;q++)block(u+edge*.115,mid-1.532+q*.621,depth+.247,.326,.207,.304,trim)
+          }
+          block(x,mid+wh*.5+.16,depth+.3,ww+.698,.206,.486,trim)
+          block(x,mid-wh*.5-.106,depth+.252,ww+.547,.19,.44,trim)
+          for(let q=-3;q<=3;q++)block(x+q*.348,mid+wh*.5+.454,depth+.17,.186,.186,.157,trim,0,.7854)
+        }
+        block(x,18.701,depth+.179,width+.062,.3,.91,trim)
+        block(x+side*(width*.5-.123),9.582,depth+.131,.344,17.944,.309,trim)
+      }
+    }
   }
   const back=.336
   const plinth=Math.min(floor*.34,h>6?1.433:1.062)
@@ -324,7 +375,19 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
     block(0,h*.688,1.026,.151,1.515,.089,chalk)
     block(0,h*.715,1.026,.989,.16,.089,chalk)
   }
-  vestibule(top,.512,portal)
+  if(id===126){
+    const red='#ad6049'
+    block(0,3.235,.604,portal+1.37,6.47,.48,red)
+    for(const s of [-1,1]){
+      block(s*(portal/2+.519),3.684,.873,.512,7.368,.563,red)
+      block(s*(portal/2+.519),6.367,.951,.898,.386,.781,'#c77b5f')
+    }
+    arch(0,6.512,.694,1.251,1.905,.572,red)
+    arch(0,6.517,.96,2.249,.142,.346,'#da9574')
+    face(0,6.868,1.173,1.07,1.218,'coat')
+    for(const s of [-1,1])block(s*(w+portal)*.25,.727,1.25,(w-portal)*.497,1.389,.31,'#f1e6cc')
+  }
+  vestibule(top,id===126?.942:.512,portal)
   if(type==='terrace'||!old){
     const awning=Math.min(w,portal+1.054)
     block(0,top+.105,.733,awning,.102,.981,trim,.046)
@@ -333,7 +396,7 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
   const letters:Letter=old?'relief':mural?'ceramic':type==='brick'||type==='panel'?'paint':'enamel'
   const nameW=Math.min(w-.177,Math.max(portal+.775,Math.min(8.486,Math.max(label.length,heading.length)*.209)))
   const y=top+Math.max(.497,Math.min(.648,nameW/10))
-  const z=old?.857:.753
+  const z=id===126?1.261:old?.857:.753
   if(id!==562)plaques(y,z,nameW,letters)
   if(id===562){
     block(0,5.441,.609,portal+.883,6.41,.258,'#573a4a')
@@ -358,15 +421,15 @@ export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:
     }
   }
   if(w>4.66){
-    if(w>6&&id!==613){
+    if(w>6&&id!==613&&id!==126){
       const x=-portal*.5-.742
       const high=Math.min(h-.454,top+.128)
       face(x,high,.857,.581,.713,'coat')
     }
-    if(w>5.27&&h>4.39)flag(-Math.min(w*.365,portal*.5+1.226),Math.min(h-.437,y+.7),.639)
+    if(w>5.27&&h>4.39&&id!==126)flag(-Math.min(w*.365,portal*.5+1.226),Math.min(h-.437,y+.7),.639)
   }
   const sideW=Math.min(2.56,(w-portal)*.336)
-  sharedNames(portal*.5+.372+sideW*.5,.86,sideW)
-  doorNumber(-portal*.5-.26,.834)
+  sharedNames(portal*.5+.372+sideW*.5,fence?1.294:.86,sideW)
+  doorNumber(-portal*.5-.26,fence?1.37:.834)
 }
 
