@@ -57,9 +57,14 @@ def move(row):
     return []
 for index in sorted(blocked,key=lambda i:records[i][:3]):
     row=records[index]
-    shifts['/'.join(map(str,row[:3]))]=move(row)
+    pos=move(row)
+    # In tight locations keep a narrow pole carrying the name or numbers.
+    if not pos and (row[0]==2 or row[4]):
+        pole=move([6,*row[1:]])
+        if pole:pos=[*pole,1]
+    shifts['/'.join(map(str,row[:3]))]=pos
 print('Moved or omitted',Counter((k[0],bool(v)) for k,v in shifts.items()))
-print('Mexico',shifts.get("2/-89/5258"))
+print('Pole substitutes',sum(len(v)==3 for v in shifts.values()))
 print('Omitted metrobus', [r for r in records if r[0]==2 and shifts.get('/'.join(map(str,r[:3])))==[]])
 Path('src/bay-offsets.json').write_text(json.dumps(shifts,separators=(',',':')))
 
