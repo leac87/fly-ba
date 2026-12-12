@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
+import {refineGrade} from './grade'
 import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
 import {parkedCar} from './parked'
@@ -136,7 +137,7 @@ class Sheet{
 }
 
 let pavementMaterial:T.MeshLambertMaterial|undefined
-export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation){
+export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation,grid?:Atlas['elevation']){
   if(!walks?.length)return
   const sheet=new Sheet()
   const colors=['#b7ac9d','#aca9a4','#c7bfaf','#bdb4aa','#c9c1ac','#aba7a0','#b59989','#b8b2a6']
@@ -163,6 +164,7 @@ export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation
   }
   if(sheet.points.length){
     cuts?.apply(sheet)
+    if(grid)refineGrade(sheet,grid)
     const mesh=sheet.mesh(pavementMaterial??=paving())
     mesh.userData.unique=true
     parent.add(mesh)
@@ -185,7 +187,7 @@ export function terrain(group:T.Group,data:Atlas){
   function floor(x:number,z:number,w:number,d:number){
     base.polygon([x,z,x+w,z,x+w,z+d,x,z+d],-.45,'#687176',1,0)
   }
-  const minX=-15360,maxX=3840,minZ=-8448,maxZ=12288
+  const minX=-16128,maxX=4992,minZ=-10368,maxZ=12672
   floor(-36000,-31000,62000,31000+minZ)
   floor(-36000,maxZ,62000,31000-maxZ)
   floor(-36000,minZ,36000+minX,maxZ-minZ)
@@ -369,7 +371,10 @@ export function terrain(group:T.Group,data:Atlas){
   const mat=pavementMaterial??=paving()
   for(const surface of [base,...sheets.values()]){
     motor.excavate.apply(surface)
+    if(data.elevation)refineGrade(surface,data.elevation,surface===base)
     group.add(surface.mesh(mat))
+    // Don't retain the CPU-side triangle lists while processing other tiles.
+    surface.points=[];surface.faces=[];surface.uv=[];surface.finish=[];surface.colors=[]
   }
   return streets
 }
