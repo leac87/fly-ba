@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
-import {shopStyle,signFace,emblem,blades} from '../src/shops.ts'
+import {shopStyle,signFace,emblem,blades,shopTag,merchandise} from '../src/shops.ts'
 import {createCanvas} from '@napi-rs/canvas'
 import {directory,contains,simplify,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
 import {railStops,railPoint,trainCycle} from '../src/track.ts'
@@ -190,6 +190,17 @@ test('directory plaques use shop numbers on the same block and omit conflicting 
   const belts=areas.search('Havanna Belgrano')
   assert.equal(belts.find(p=>/Juramento 2374/.test(p.note))?.note,'Juramento 2374 · Map location')
   assert.ok(!belts[0].note.includes('Map location'))
+})
+test('shops show the named tenant’s inventory even if the parcel had a different use',()=>{
+  for(const [name,category,landUse,expected] of [
+    ['Farmacity','pharmacy','BANCO','chemist'],
+    ['Burger King','fast_food','FARMACIA Y PERFUMERIA','coffee'],
+    ['Grido','ice_cream','BANCO','gelato'],
+    ['Banco Nación','bank','FERRETERIA','bank'],
+    ['Carrefour Express','convenience','LIBROS (VENTA)','market'],
+    ['','yes','LIBROS (VENTA)','books'],
+    ['','', 'FARMACIA Y PERFUMERIA','chemist']
+  ])assert.equal(merchandise(simplify(shopTag(name,category,landUse))),expected)
 })
 test('retail signs can be drawn at every supported width',()=>{
   const labels=new Map()
