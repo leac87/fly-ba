@@ -28,10 +28,22 @@ Across all runs, the main-thread scenery update took over 5 ms on **401 frames b
 
 Headless Chrome used an Intel Iris Xe via Direct3D 11 with vertical sync. The table is in execution order. The 1920 × 1080 viewport was unchanged for the previous build. The updated build started at 1920 × 1080 and used the adaptive 1490 × 838 3D viewport for 889–890 frames per run. These are end-user settings. Background GPU activity and free memory varied substantially. The previous version won the first pair for FPS and hitch duration. Repeating the route helped expose this variation. The source snapshots kept the same neighborhood edits and all aircraft positions matched exactly. The later change to rest unfocused launch screens was outside these measurements.
 
+## 9.9 km streaming stress test
+
+| Run | FPS | Excess delay (ms) | Frames >50 ms | Frames >100 ms | Missing beneath | Missing ahead | Worst steering to draw (ms) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Previous | 25.03 | 3876.3 | 112 | 20 | 425 | 544 | 39.7 |
+| Updated, adaptive | 27.51 | 825.1 | 27 | 4 | 0 | 0 | 124.0 |
+| Previous, fixed 1080p | 29.38 | 1467.2 | 54 | 7 | 427 | 544 | 87.4 |
+| Updated, fixed 1080p | 27.48 | 863.4 | 25 | 4 | 0 | 0 | 114.4 |
+
+A separate scenery benchmark ran during parts of the first pair. The fixed-resolution pair provides a check without that known overlap. At fixed 1080p the updated version rendered 1.36 million triangles per frame versus 1.24 million previously, since all the detailed blocks arrived in time. It had fewer long frames and no coverage misses. Average FPS and worst steering response regressed on that pair. The initial abrupt change of heading remains a source of stalls. All four runs followed identical positions.
+
 ## What changed
 
 * The game looks up to 3.2 seconds down the flight path. It gives nearby collision shapes, walls and roofs priority over balconies and shops. A worker decompresses tiles, triangulates roofs and prepares wall and normal buffers. The renderer takes ownership of the buffers without copying them. Browsers that block workers use the incremental builder. Collision checks are roughly 65 cm apart at maximum speed.
 * The skyline remains until the detailed block is present. In fast flight, simplified rooftop features replace the most expensive street details. Separate thresholds for approaching and departing prevent repeated swaps. Street-level inspection retains the detailed models. This uses the principle of prioritizing visible detail and likely future views described in [Cesium's tile selection controls](https://cesium.com/learn/cesiumjs/ref-doc/Cesium3DTileset.html).
+* The launch screen stops drawing after warmup when the window lacks focus. Active flights retain their normal frame loop.
 * Subdividing citywide batches lets the camera and shadow passes skip remote geometry. At large resolutions, 18 slow frames above 24 ms within a 48-frame sample trigger a smaller 3D viewport. The renderer stretches that area of the existing canvas to avoid reallocating the drawing buffer in flight. Full HD can drop to 1490 × 838. The text, radar and instruments keep their original resolution. The game tries full quality again after a smooth stretch and restores it on slowing down. See [MDN's WebGL best practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) and [Babylon.js scene optimization](https://doc.babylonjs.com/features/featuresDeepDive/scene/sceneOptimizer/).
 * The chase view widens from 54° to 62° in landscape at maximum speed. It follows changes of direction faster and looks up to 3.5° into a manual turn. Cockpit and street views retain their framing. Reduced motion disables the additional camera movement. The propeller blends into its disc as its blades approach the sampling limit. With sound enabled, wind grows brighter and louder with airspeed. [Game Developer's racing design guide](https://www.gamedeveloper.com/design/getting-under-the-hood-of-racing-games) discusses field of view and sound as speed cues. These effects are included in the measured build.
 
