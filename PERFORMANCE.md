@@ -1,5 +1,19 @@
 # Guided flight performance
 
+## Check after the Abasto and garden updates
+
+On December 12, 2026 at 13:02 in Buenos Aires, the guided flight reached the first turn at Salesforce. It averaged **30.83 FPS** over 940 frames at 1104 × 585 on the local Intel Iris Xe. Of those frames, 49 took longer than 50 ms. The slowest took 93.7 ms. Shorter tests also caught occasional longer stalls.
+
+| Version and run | Frames | Drawing buffer | FPS | Over 50 ms | Over 100 ms | Longest frame | Startup |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Gardens, first | 180 | 1104 × 585 | 20.51 | 55 | 12 | 220.7 ms | 13.98 s |
+| Gardens, repeat | 180 | 1104 × 585 | 16.27 | 105 | 18 | 229.8 ms | 12.49 s |
+| Abasto, opening | 180 | 1264 × 625 | 25.62 | 20 | 1 | 152.0 ms | 10.53 s |
+| Abasto, opening | 180 | 1104 × 585 | 25.05 | 27 | 2 | 112.2 ms | 10.46 s |
+| Abasto, full route | 940 | 1104 × 585 | 30.83 | 49 | 0 | 93.7 ms | 10.42 s |
+
+These runs used the benchmark bundle with 100 ms of simulated time per frame and 22 warmup frames for the opening or 45 for the full route. The shorter run covers the first 18 simulated seconds around the Obelisco. The full route covers 94 seconds. Neither reaches Abasto. System load and flight code changed between runs, so these observations cannot isolate the cost of a particular scenery change or predict performance in other barrios. The paired comparisons below refer to the earlier builds used in that experiment.
+
 ## Results on December 12, 2026
 
 **At 1264 × 625, the final build cut median time lost to long frames by 21.3×.** Excess delay per route fell from 4,254 ms to 199.6 ms, a 95.3% reduction. Pooling all three flights per build gives a 19.1× reduction, from 12.15 s to 0.64 s. Median average frame rate improved by 49%, from 28.93 to 43.12 FPS.
