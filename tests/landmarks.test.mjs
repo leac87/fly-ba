@@ -1,0 +1,43 @@
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {sites,grounds,collections,destinations,matchSites} from '../src/sites.ts'
+import {atlasPoint} from '../src/navigation.ts'
+import {cityDistance} from '../src/atlas.ts'
+import {hit} from '../src/flight.ts'
+import {stadiumCounts} from '../scripts/detail-audit.mjs'
+const data=JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/index.bin')))
+const index=destinations([])
+test('four collections of 50 distinct destinations with club aliases and map shortcuts',()=>{
+  assert.equal(sites.length,200)
+  assert.equal(new Set(sites.map(p=>p.x+','+p.z)).size,200)
+  for(const key of Object.keys(collections))assert.equal(matchSites(index,'',key).length,50)
+  for(const {id,x,z} of sites){
+    assert.equal(matchSites(index,id,'')[0].x,x)
+    assert.ok(cityDistance(data,x,z)<100,id)
+  }
+  assert.equal(matchSites(index,'el fortin','S')[0].label,'Estadio José Amalfitani')
+  assert.equal(matchSites(index,'river plate','S')[0].label,'Estadio Monumental')
+  assert.equal(matchSites(index,'river plate','B').length,0)
+})
+test('all 200 destinations have finite street views and launches at three altitudes',()=>{
+  for(const {id,item} of index)for(const y of [1.75,135,700,3000]){
+    const {state:s}=atlasPoint(item,y,data)
+    assert.ok(Number.isFinite(s.x+s.z+s.yaw+s.pitch)&&s.y===y,id)
+    assert.ok(cityDistance(data,s.x,s.z)<100,id+' '+y)
+  }
+})
+test('stadium stand dimensions, close detail counts and field access',()=>{
+  const counts=stadiumCounts()
+  assert.equal(counts.length,20)
+  for(const [i,m] of counts.entries()){
+    const {item}=index.find(p=>p.id===m.id)
+    const {state}=atlasPoint(item,1.75,data)
+    assert.ok(m.solids.length>0&&m.seats>0&&m.panels>0,m.id)
+    assert.equal(hit(state,m.solids),null,m.id+' midfield')
+    assert.equal(m.id,grounds[i].id)
+    assert.ok(m.distant<m.total,m.id)
+    if(m.previous)assert.ok(m.total>=m.previous*10,m.id+' has '+m.total+' vs '+m.previous)
+  }
+})
