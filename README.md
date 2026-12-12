@@ -114,7 +114,15 @@ Press **F**, keep **All** selected and search **Miradores**. Select a view, then
 - [Aerial views](Skyline-views.png) covers V17–V24. Look down 9 de Julio at **V17**, visit La Bombonera at **V18** and El Monumental at **V19**, or see the city from 3,100 m at **V24**.
 - [Puerto y río](Puerto-views.png) covers V25–V32. Search **Puerto y río** or **Waterfront** to get just these eight views. Start above Puerto Nuevo at **V25** and the Dique 4 marina at **V26**. At pavement level see the Corbeta Uruguay at **V27**, the old cranes at **V28** and the Fragata Presidente Sarmiento at **V29**. For the trip south try Puente de la Mujer at **V30**, Azucena Villaflor at **V31** and the mouth of the Riachuelo at **V32**.
 
+- [Abasto](Abasto.png) adds V33–V36. Search **Miradores Abasto** for the clock, the entrance at Corrientes 3247 and two views of the intersecting roofs at 48 and 88 metres. For the diagonal approach from Agüero, search **A41**.
+
 These previews come from the diagnostic renderer. The labels belong to the guide. Scenery and place search use the same coordinates.
+
+### Mercado de Abasto
+
+Five halls run at an angle to Corrientes. The central barrel rises to the survey height of 34.25 m. Three lower vaults cross the outer halls. The [city heritage guide](https://static.buenosaires.gob.ar/sites/default/files/media/document/2020/09/17/bfe1d71fe7d64e3381d981786e16458a15eafa57.pdf#page=57) and [Moderna Buenos Aires](https://www.modernabuenosaires.org/obras/20s-a-70s/ex-mercado-de-abasto-proveedor) describe the layout. The curves, coffer spacing and the arrangement of the rooftop fans are estimates. Flight clearance samples the same vault profiles used to make the roof. The landmark count in [LANDMARKS.md](LANDMARKS.md) omits the roof triangles and the custom window art.
+
+The clock dial, inscription and shop displays draw on [Corrientes in September 2024](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.604086%2C-58.410993&heading=357&pitch=20&fov=102). Look for the McDonald’s and FILA windows, then turn the corners for [AutoMac on Agüero](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.603693%2C-58.411603&heading=102&pitch=17&fov=84) and the [Cristóbal Colón display on Anchorena](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.603386%2C-58.410061&heading=249&pitch=7&fov=84), both seen in October 2025. The displays and goods are original illustrations. Eight automatic street signs have been retired. Tenants retain their pins in search and share the Corrientes entrance camera. No mall interiors are modeled.
 
 ### The waterfront
 
@@ -264,6 +272,8 @@ The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/
 
 ## Build and verify
 
+If the road or path order changes, run `node --experimental-strip-types scripts/path-curbs.mjs --write` before building. It trims the visible paving on 6,143 path segments where a crossing would otherwise cover a street. Of those, 1,779 use a nearby block outline to extend the trim beyond the moving lanes. These boundaries are estimated from the game’s road widths and block survey. The route lines, crosswalk markings, cycle paths and pedestrian streets remain intact. The path tests regenerate the trims and compare them to the shipped table.
+
 Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient for normal development.
 
 See [fast flight and stress tests](HIGH-SPEED.md) for the 594 km/h replay, camera response and graphics settings.
@@ -304,7 +314,7 @@ People on the sidewalks and quays have varied clothing, postures and accessories
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose **Street view** to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
-The 43,585 placement records produce 43,376 named signs in the regular street layer. The other three municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
+The 43,585 placement records produce 43,368 named signs in the regular street layer. The other three municipal school campuses have separate models with their own lettering. The search skips confirmed closure labels and several erroneous pins at the monument. Generic fuel station descriptors are not brand names. Retail illustrations include 20 specialist windows, 20 additional shop displays, three fresh food counters and separate pizzeria, grill and fast-food counters. Door designs, dated tenants and goods behind the glass are interpretations.
 
 Storefront references include [El Jevi](https://www.teletica.com/bbc-news-mundo/el-ucraniano-que-puso-heavy-metal-en-su-kiosco-de-buenos-aires-y-construyo-un-icono-de-la-ciudad_188051), [Ugi’s](https://www.vice.com/en/article/an-argentinian-pizza-chain-thrives-by-degrading-its-customers-and-itself-on-the-internet/), [Le Blé](https://www.tripadvisor.in/Restaurant_Review-g312741-d8665248-Reviews-Le_Ble-Buenos_Aires_Capital_Federal_District.html), [SportClub](https://puntoclick.com.ar/empresa/sportclub-colegiales) and [Banco Credicoop](https://www.cronista.com/informacion-gral/banco-credicoop-lanza-lineas-de-credito-para-proyectos-de-eficiencia-energetica/). The lettering is drawn by the game. A chain design is shared across its locations. These references do not establish the current appearance of every branch.
 
