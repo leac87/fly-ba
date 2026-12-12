@@ -297,7 +297,7 @@ test('retail signs can be drawn at every supported width',()=>{
     const style=shopStyle(simplify(p[3]),p[2])
     if(style)labels.set(style.id,p[3])
   }
-  assert.equal(labels.size,55)
+  assert.equal(labels.size,80)
   assert.equal(shopStyle('puma','sportswear_store'),undefined)
   assert.equal(shopStyle('puma','fuel')?.id,'puma')
   assert.equal(shopStyle('365','bank'),undefined)

@@ -25,7 +25,7 @@ export function clearOfDocks(data:Atlas,x:number,z:number){
 const sideViews:Record<string,[number,number,number,number?]>={
   // See the terrace panel on Vicente López and look past the street
   // fixtures on Lavalle and Cerrito. Keep the corner returns in view.
-  '-4576/-7143':[8.68,3.27,.083,-.25],
+  '-4576/-7143':[8.68,4.36,.087,-.25],
   '710/-547':[8.11,2.92,.107],
   '-283/304':[6.44,-1.63,.145],
   '-2912/-1028':[7.75,-.86,.146],

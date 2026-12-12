@@ -185,7 +185,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const corners=items[0]?.cornerTour
     const details=!category&&items.length===closeViews.length&&items[0]?.lookout==='D01'
     const rooftops=items[0]?.lookout?.startsWith('J')
-    const group=walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
+    const group=walk&&/^marquesinas/i.test(walk)?'Marquesinas':walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
     heading(details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
@@ -211,6 +211,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
       if(!category&&!query&&i===5&&data.corners)
         routeButton('Esquinas','48 barrios · Try “Esquinas Flores” or “Corrientes y Pellegrini”')
+      if(!category&&!query&&i===5&&data.branchWalls)
+        routeButton('Marquesinas','16 storefronts · Try “Marquesinas Daniel” or “Marquesinas Boedo”')
       if(!category&&!query&&i===5&&data.retailStart!==undefined)
         routeButton('Vidrieras','48 barrios · Try “Vidrieras Flores”')
       if(!category&&!query&&i===5&&data.branchWalls)
@@ -243,7 +245,13 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(p.note==='Surveyed parcel'&&sub.textContent!==p.note)sub.textContent+=' · '+p.note
       if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
-      else if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
+      else if(p.schoolTour||p.shopTour){
+        if(group==='Marquesinas'&&p.site!==undefined){
+          const address=data.places[p.site][4]
+          if(address&&address!==sub.textContent)sub.textContent+=' · '+address
+        }
+        sub.textContent+=' · P'+p.site
+      }
       else if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent

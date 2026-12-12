@@ -1,6 +1,7 @@
 import {streetCorners,atCorner} from './corners.ts'
 import {charcasDoor} from './charcas.ts'
 import storeIndex from './store-index.json' with {type:'json'}
+import installedSigns from './marquesinas.json' with {type:'json'}
 import roofStops from './roof-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
@@ -625,6 +626,27 @@ export function directory(data:Atlas,doors:Doors={}){
   const cornerList=streetCorners(data)
   const routes=cornerList.tour.map(({p,barrio})=>atCorner(p,barrio))
   const shops=Object.entries(storeIndex).map(([name,lists])=>({name,area:simplify(name),lists}))
+  const signWalk=[13886,9969,43166,22612,13884,25073,34087,19873,13174,17249,14757,2983,14497,2051,32747,30149]
+  const mounted=Object.entries(installedSigns).map(([name,ids])=>({name,key:simplify(name),ids}))
+  function marquesinas(text:string,term:string){
+    const result:Destination[]=[]
+    const match=mounted.find(row=>row.key===term)
+    const words=term.split(' ')
+    const add=(id:number)=>{
+      if(!data.places[id]||data.redirects?.[id]!==undefined)return
+      result.push({...atSite(data,id),shopTour:text})
+    }
+    if(!term)signWalk.forEach(add)
+    else if(match)match.ids.forEach(add)
+    else for(const {ids,key} of mounted){
+      for(const id of ids){
+        const record=sites[id]+' '+key
+        if(words.every(word=>record.includes(word)))add(id)
+      }
+    }
+    if(term)result.sort((a,b)=>a.label.localeCompare(b.label,'es')||a.note.localeCompare(b.note,'es',{numeric:true}))
+    return result
+  }
   // Start with one example per barrio. With a location or shop name,
   // use all the named windows actually drawn in that category.
   function stores(text:string,q:string):Destination[]|undefined{
@@ -772,6 +794,8 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     const walk=q.match(/^(?:vidrieras|shop tour)(?: (.+))?$/)
     if(walk)return shopWalk(walk[1]||'',text)
+    const signs=q.match(/^marquesinas(?: (?:de |en )?(.+))?$/)
+    if(signs)return marquesinas(text,signs[1]||'')
     const commerce=stores(text,q)
     if(commerce)return commerce
     const sameGate=schoolAliases.get(simplify(text))
