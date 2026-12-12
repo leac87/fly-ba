@@ -2,6 +2,7 @@ import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
 import approaches from './garden-approaches.json' with {type:'json'}
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
 import {boedoView} from './boedo.ts'
+import {trunkRadius,treeFamily} from './tree-forms.ts'
 
 // Keep entrance cameras behind the coping and rail on both sides
 // of the four basins, including near the channel between two docks.
@@ -133,11 +134,11 @@ export function streetView(target:Destination,data:Atlas){
 // few metres of the viewing ray without changing the positions of the trees.
 export function trunkInView(s:Pick<State,'x'|'z'|'yaw'>,trees:number[][]){
   const sin=Math.sin(s.yaw),cos=Math.cos(s.yaw)
-  for(const [u,v,h,type] of trees){
+  for(const [u,v,h,type,,profile] of trees){
     const x=u*.5,z=v*.5,dx=x-s.x,dz=z-s.z
     if(Math.abs(dx)>6||Math.abs(dz)>6||Math.abs(x)<74&&Math.abs(z)<1170)continue
     const d=dx*sin-dz*cos
-    const trunk=type===4?.34:clamp((h*.88+.88)*.029,.091,.459)
+    const trunk=trunkRadius(h,type,profile)*(treeFamily(type,profile)===12?1.44:1)
     if(dx*dx+dz*dz<(trunk+.57)**2)return true
     if(d>0&&d<5.6&&Math.abs(dx*cos+dz*sin)<trunk+.19+d*.052)return true
   }

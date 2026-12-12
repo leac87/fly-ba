@@ -63,7 +63,17 @@ export function trunkRadius(h:number,type:number,profile=0){
 }
 export function crownSize(h:number,group:number,seed:number){
   const plant=forms[group]
-  const width=Math.min(7.35,Math.max(.66,h*.307*plant.width)*(.87+.26*seed))
+  const broad=group===18||group===2
+  const width=Math.min(broad?11.8:7.35,Math.max(.66,h*(broad?.389:.307)*plant.width)*(.87+.26*seed))
   const depth=Math.min(h*.383,width*plant.depth)
   return {width,depth}
+}
+// Corrections share the raw record index with the address clusters.
+// Both layers store final projected centimetre-free positions in decimetres.
+export function fittedTrunks(...sets:(number[]|undefined)[]){
+  const out=new Map<number,[number,number]>()
+  for(const entries of sets)if(entries){
+    for(let k=0;k<entries.length;k+=3)out.set(entries[k],[entries[k+1]*.1,entries[k+2]*.1])
+  }
+  return out
 }

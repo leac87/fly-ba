@@ -11,7 +11,7 @@ import {parcelPicker} from './parcel-view'
 import {stations,canopyVolume} from './forecourts'
 import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
-import {inPark,treeProfiles,treeFamily} from './tree-forms'
+import {inPark,treeProfiles,treeFamily,fittedTrunks} from './tree-forms'
 import {replacedVolume} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
@@ -117,7 +117,8 @@ function railTrees(atlas:Atlas,cell:string){
   }
   return cells.get(cell)||[]
 }
-export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
+export function separateTrees(tile:Tile,atlas:Atlas,cell:string,source?:number[]){
+  const fits=fittedTrunks(atlas.treeCurbs?.[cell])
   const banks=atlas.treeBanks?.[cell]
   const off=atlas.fields?.exclude[cell]
   const blocked=(x:number,z:number)=>off?.some(([u,v])=>u===x&&v===z)
@@ -219,12 +220,15 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     // covered café. Use the kerb openings at either end of the terrace.
     if(cell===boedoCell&&u===-6595&&v===3916){x=-3299.15;z=1964.15}
     if(cell===boedoCell&&u===-6596&&v===3887){x=-3300.16;z=1944.22}
+    const adjusted=fits.get(n)
+    if(adjusted)[x,z]=adjusted
     if(nearPost(x,z,.52)){
       if(bank||nearPost(u/2,v/2,.52)||stalls.length)continue
       x=u/2;z=v/2
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
+    source?.push(n)
     trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0,profile])
   }
   // Distinct trees sharing an address were skipped by the coordinate pass
@@ -232,11 +236,14 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   // it only at a fitted point on the measured public sidewalk.
   const row=atlas.treeRows?.[cell]
   if(row)for(let i=0;i<row.length;i+=3){
-    const [,,h,type]=tile[2][row[i]]
+    const [,,h,legacy]=tile[2][row[i]],profile=measurements?.[row[i]]??0
+    const family=treeFamily(legacy,profile)
+    const type=family===1?1:family===20||family===4?4:legacy
     const x=row[i+1]/10,z=row[i+2]/10
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
     const trim=nearPost(x,z,canopy,true)||h<9
-    trees.push([x*2,z*2,h,type,trim?1:0,measurements?.[row[i]]??0])
+    source?.push(row[i])
+    trees.push([x*2,z*2,h,type,trim?1:0,profile])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76)&&!blocked(u,v))
   const field=atlas.fields?.crowns[cell]

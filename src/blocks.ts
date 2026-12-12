@@ -42,8 +42,9 @@ export function blockReader(atlas:Atlas){
   }catch(e){fallback(String(e))}
   function message(id:string,air:boolean){
     const layer:Partial<Atlas>={}
-    for(const key of ['walls','homeLifts','homeHints','rooftops','schoolWings','lightwells','groves'] as const){
-      if(air&&key!=='rooftops'&&key!=='lightwells'&&key!=='groves')continue
+    const keys=air?['rooftops','lightwells','groves','treeCurbs','treeRows'] as const:
+      ['walls','homeLifts','homeHints','rooftops','schoolWings','lightwells'] as const
+    for(const key of keys){
       const value=atlas[key]?.[id]
       Object.assign(layer,{[key]:value===undefined?undefined:{[id]:value}})
     }

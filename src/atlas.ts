@@ -72,6 +72,7 @@ export interface Atlas{
   schoolProperties?:Record<string,number>
   // Triples of source tree record and fitted pavement position in decimetres.
   treeRows?:Record<string,number[]>
+  treeCurbs?:Record<string,number[]>
   groves?:Record<string,string>
   schools:Record<number,Campus>
   redirects:Record<number,number>

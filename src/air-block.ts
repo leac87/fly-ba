@@ -5,7 +5,7 @@ import {cutouts,roofFaces} from './cutouts.ts'
 import {roofPaint,roofShape} from './roof-profile.ts'
 import {roofTriangles} from './roof-mesh.ts'
 import {foundationDepth} from './terrain.ts'
-import {crownSize,forms,treeFamily,treeProfiles} from './tree-forms.ts'
+import {crownSize,forms,treeFamily,treeProfiles,fittedTrunks} from './tree-forms.ts'
 
 const walls=facades.map(c=>new T.Color(c))
 const terrace=roofs.map(c=>new T.Color(c))
@@ -75,6 +75,7 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
   // relocated trees at the quays and the clear areas of playing fields.
   const banks=atlas.treeBanks?.[id],off=atlas.fields?.exclude[id]
   const measurements=treeProfiles(atlas.groves?.[id],tile[2].length)
+  const fits=fittedTrunks(atlas.treeRows?.[id],atlas.treeCurbs?.[id])
   const ring=[0,1,2,3,4].map(n=>[Math.cos(n*2*Math.PI/5),Math.sin(n*2*Math.PI/5)])
   let trees=0
   for(const rows of [tile[2],tile[4],atlas.fields?.crowns[id],atlas.islandTrees?.[id]]){
@@ -85,7 +86,8 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
       if((rows===tile[2]||rows===tile[4])&&off?.some(([x,z])=>u===x&&v===z))continue
       const bank=rows===tile[2]?banks?.find(p=>p[0]===u&&p[1]===v):undefined
       if(bank&&bank.length!==4)continue
-      const a=bank?bank[2]:u,b=bank?bank[3]:v
+      const move=rows===tile[2]?fits.get(n):undefined
+      const a=move?move[0]*2:bank?bank[2]:u,b=move?move[1]*2:bank?bank[3]:v
       const group=treeFamily(type,rows===tile[2]?measurements?.[n]:0)
       const {width,depth}=crownSize(h,group,.5)
       const x=Math.round(a*2),z=Math.round(b*2),r=(group===4||group===20?Math.min(3.41,h*.43):width)*4
