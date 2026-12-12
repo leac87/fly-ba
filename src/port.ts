@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch} from './shapes.ts'
 import type {Solid} from './flight'
 import {estuary,type Port} from './estuary.ts'
+import {freight} from './cargo.ts'
 import {ships} from './port-ships.ts'
 import {cranes} from './port-cranes.ts'
 import {frame,both,ivory,steel} from './port-kit.ts'
@@ -11,6 +12,7 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
   const furniture=new Batch()
   ships(furniture,solids,port)
   cranes(furniture,solids,port)
+  freight(group,solids,port)
   for(const mole of [false,true])for(const [id,width,...pts] of mole?port.moles:port.piers){
     for(let j=2;j<pts.length;j+=2){
       const x=pts[j-2]*.1,z=pts[j-1]*.1,dx=pts[j]*.1-x,dz=pts[j+1]*.1-z
@@ -29,7 +31,7 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
     }
   }
   // Low deck, pedestrian strips and abutments over the connecting locks.
-  for(const [x,z,a,width] of [[1435,-534,.062,17],[1467,228,.035,16],[1502,998,.048,17],[1530,1648,.04,17],[1666,2281,-.714,14]]){
+  for(const [x,z,a,width] of [[1435.3,-534.1,.062,17],[1468.45,228.23,.033,16],[1502.1,998.47,.048,17],[1530.55,1648.84,.04,17],[1691.05,2299.3,.868,14]]){
     const {box,body}=frame(b,solids,x,z,a)
     box(0,.739,0,43,1.137,width,steel)
     box(0,1.335,0,43,.129,width,'#5a5c5b')
