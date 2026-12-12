@@ -30,6 +30,7 @@ export interface Atlas{
   plazas?:Record<string,[string,number,number,number,...number[]][]>
   motor?:import('./motor').MotorData
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
+  schoolViews?:Record<number,[number,number,number,number]>
   schoolFacades?:Record<number,SchoolPlan>
   schools:Record<number,Campus>
   redirects:Record<number,number>
