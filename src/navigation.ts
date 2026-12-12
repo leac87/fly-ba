@@ -23,6 +23,8 @@ export function clearOfDocks(data:Atlas,x:number,z:number){
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
 const sideViews:Record<string,[number,number,number,number?]>={
   // Stand obliquely to see the corner windows and to avoid street furniture.
+  '-51/10733':[8.3,1,.15],
+  '-350/10735':[7.3,.38,.14],
   '5597/2973':[7.47,-3.75,.155],
   '5554/1939':[7.46,2.94,.148],
   '3882/6648':[7.4,2.1,0.137],
