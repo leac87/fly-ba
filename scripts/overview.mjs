@@ -132,6 +132,10 @@ function paint(region){
   }
   writeFileSync(join(dest,region+'.webp'),canvas.toBuffer('image/webp',78))
 }
-for(const name of regions)paint(name)
-console.log(regions.length,'overview tiles')
+const selected=process.argv.length>2?process.argv.slice(2):regions
+for(const name of selected){
+  if(!regions.includes(name))throw Error('Unknown roof region '+name)
+  paint(name)
+}
+console.log(selected.length,'overview tiles')
 
