@@ -23,6 +23,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
+const accessCheck=!!process.env.CHECK_ENTRANCES
 const {entrances,lookouts,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
@@ -103,7 +104,7 @@ const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padSta
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const {id,item,steps,p} of entrances(atlas)){
-  if(ids.includes(id)||ids.includes('SUBTE')||ids.includes('SUBTE'+p.lines[0]))selected.push({id,item})
+  if(ids.includes(id)||ids.includes('SUBTE')||ids.includes('SUBTE'+p.lines[0]))selected.push({id,item,accessSite:p})
   if(ids.includes(id+'S')||!p.lift&&ids.includes('STEPS'))selected.push({id:id+'S',item:steps})
 }
 if(process.env.ADDRESSES){
@@ -213,7 +214,7 @@ const canvas=createCanvas(width*4,(height+25)*Math.min(6,Math.ceil(selected.leng
 const view=createCanvas(W,H),source=view.getContext('2d')
 ctx.imageSmoothingEnabled=true
 ctx.imageSmoothingQuality='high'
-const cam=new T.PerspectiveCamera(54,W/H,.09,highFlight?28000:2000),frustum=new T.Frustum()
+const cam=new T.PerspectiveCamera(54,W/H,.09,accessCheck?25:highFlight?28000:2000),frustum=new T.Frustum()
 const distantWindow=new T.Color(.091,.152,.206)
 const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
@@ -247,6 +248,11 @@ function display(o){
   if(points.length<pos.count*5+15)points=new Float64Array(pos.count*5+15)
   for(let instance=0;instance<(o.isInstancedMesh?o.count:1);instance++){
     if(o.isInstancedMesh){
+      if(accessCheck&&o.matrixWorld.equals(identity)){
+        const row=o.instanceMatrix.array,k=instance*16
+        const radius=cam.far+2*(Math.abs(row[k])+Math.abs(row[k+1])+Math.abs(row[k+2])+Math.abs(row[k+4])+Math.abs(row[k+5])+Math.abs(row[k+6])+Math.abs(row[k+8])+Math.abs(row[k+9])+Math.abs(row[k+10]))+12
+        if(Math.abs(row[k+12]-cam.position.x)>radius||Math.abs(row[k+14]-cam.position.z)>radius)continue
+      }
       o.getMatrixAt(instance,matrix)
       meshWorld.multiplyMatrices(o.matrixWorld,matrix)
       sphere.copy(g.boundingSphere).applyMatrix4(meshWorld)
@@ -352,8 +358,9 @@ function display(o){
   }
 }
 
+const identity=new T.Matrix4()
 let page=1
-for(const [n,{item,id}] of selected.entries()){
+for(const [n,{item,id,accessSite}] of selected.entries()){
   const {state}=atlasPoint(item,level,atlas)
   if(item.pose)Object.assign(state,item.pose)
   const {near,walls,trees}=streetScene(state.x,state.z,state.y)
@@ -412,6 +419,20 @@ for(const [n,{item,id}] of selected.entries()){
   ctx.drawImage(view,left,top,width,height)
   ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
   ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+8,top+height+17,width-16)
+  if(accessCheck&&accessSite){
+    // Project a 5×3 grid inside each entrance panel. Compare with the
+    // rendered depth of scenery in front, including other props and signs.
+    const p=accessSite,ang=p.lift?p.a:p.angle,dx=Math.cos(ang),dz=-Math.sin(ang)
+    let visible=0
+    for(const u of [-.69,-.34,0,.34,.69])for(const h of [-.124,0,.124]){
+      const along=p.lift?u:-3.204,across=p.lift?1.118:u
+      const x=p.x+along*dx-across*dz,z=p.z+along*dz+across*dx
+      trans.set(x,heightAt(x,z)+(p.lift?2.979:2.57)+h,z,1).applyMatrix4(projection)
+      const ix=Math.round((1+trans.x/trans.w)*W/2),iy=Math.round((1-trans.y/trans.w)*H/2)
+      if(ix>=0&&ix<W&&iy>=0&&iy<H&&Math.abs(1/zbuffer[iy*W+ix]-trans.w)<.23)visible++
+    }
+    console.log('Panel',id,visible,'of 15')
+  }
   const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
   if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
