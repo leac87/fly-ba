@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {pedestrian} from './pedestrians'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 import type {Segment} from './ground'
 import type {Coach} from './bus-service'
@@ -114,6 +115,12 @@ export function streets(group:T.Group,b:Batch){
     Math.abs(z-mujerAxis.z+(x-mujerAxis.x)*Math.tan(mujerAxis.a))<3.57+r||
     x<1430&&Math.abs(z-675)<1.64+r
   const dress=random(1811)
+  const walkers:[number,number][]=[]
+  function space(x:number,z:number,gap:number){
+    if(walkers.some(([u,v])=>(x-u)**2+(z-v)**2<gap*gap))return false
+    walkers.push([x,z])
+    return true
+  }
   for(let i=0;i<480;i++){
     const z=310+rng()*609,side=rng()>.5?1:-1,offset=3.22+rng()*4.58
     const x=quay(side,z)+side*offset
