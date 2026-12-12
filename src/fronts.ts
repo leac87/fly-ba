@@ -38,6 +38,8 @@ import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {discSigns,localProfile} from './local-shops'
 import {fitStore,recoletaCafe} from './local-fronts'
+import {boedoClear,boedoPrint,boedoShops} from './boedo-scene'
+import {boedoCell,boedoRow} from './boedo'
 import {bakeryReturns,danielCorner} from './shop-corners'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
@@ -113,7 +115,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
+export type Sign={boedo?:string;foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
 export function panels(parent:T.Group,list:Sign[],ground?:Atlas['elevation']){
   complete(signPages(parent,list,ground))
 }
@@ -146,7 +148,8 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
         c.fillStyle=shade;c.fillRect(0,0,world,64)
         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
         const center=world/2
-        if(s.letter==='anniversary'){
+        if(s.boedo)boedoPrint(c,world,s.boedo)
+        else if(s.letter==='anniversary'){
           c.strokeStyle='#948b76';c.lineWidth=.41;c.strokeRect(4,3,world-8,58)
           c.font='bold 6px Georgia';c.fillText(s.subtitle||'',center,13,world-16)
           c.font='italic 11px Georgia';c.fillText(s.name,center,27,world-19)
@@ -309,7 +312,7 @@ export function clearFronts(signs:Sign[],atlas:Atlas,access?:ReturnType<typeof c
       seats.push([s.x+dz*u+dx*v,s.z-dx*u+dz*v])
     }
   }
-  return (x:number,z:number,car:boolean)=>access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+  return (x:number,z:number,car:boolean)=>boedoClear(x,z)||access?.blocks(x,z,car)||inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
     ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 
@@ -338,10 +341,12 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
   sidewalk(b,signs,atlas.civic[cell]||[],displays)
   highwayDetails(b,atlas,cell,signs)
   cornerFurniture(b,signs,atlas,cell)
+  if(cell===boedoCell)boedoShops(b,signs,displays,atlas)
   yield
   let index=0
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0,yard=0] of layoutRows(rows,atlas,cell)){
     if(++index%10===0)yield
+    if(cell===boedoCell&&road===1130&&boedoRow.some(shop=>shop.lot===smp))continue
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
     const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4
