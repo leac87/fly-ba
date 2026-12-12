@@ -11,7 +11,7 @@ export type Front=[number,number,number,number,number,number,number,number,numbe
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]
-export type Tile=[number[][],Front[],number[][]]
+export type Tile=[number[][],Front[],number[][],number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
@@ -19,6 +19,7 @@ export interface Atlas{
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
   posted:Record<number,number>
+  profiles:number[][]
   rail:Railway[]
   civic:Record<string,Civic[]>;signals:[number,number][]
   names:string[];kinds:string[];places:Place[];districts:District[]
