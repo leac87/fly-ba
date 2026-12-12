@@ -223,7 +223,9 @@ def grades(coords,arcs,end,cross,streets=()):
         slack=n+j
         constrain([(slack,1)],0)
         want([(slack,1)],0,18 if a['flags']&1 else 36)
-        constrain([(k,v*sign) for k,v in mix(a,d)]+[(slack,1)],6.39 if sign<0 else 6.75)
+        at_grade=[(k,v*sign) for k,v in mix(a,d)]
+        constrain(at_grade,6.27)
+        constrain(at_grade+[(slack,1)],6.39 if sign<0 else 6.75)
     matrix=sparse(loss,n+len(streets));bounds=sparse(limits,n+len(streets))
     solver=osqp.OSQP()
     solver.setup(P=sp.triu(matrix.T@matrix,format='csc'),q=-matrix.T@np.array(targets),A=bounds,l=np.array(low),u=np.array(high),
@@ -335,6 +337,7 @@ def compile():
     streets=list(street_crossings(data,skip,arcs,tree))
     y=grades(coords,arcs,end,cross,streets)
     print('Local clearances',Counter('clear' if abs(elevation(arcs[j],y,d))>=6.15 else 'limited' for j,d,ri,m in streets))
+    local=[[j,round(d*10),ri] for j,d,ri,m in streets]
     covers=sorted({ri for j,d,ri,m in streets if elevation(arcs[j],y,d)<-5.3})
     piers=supports(arcs,tree,y,ground)
     boards,gates=destinations(arcs,end,ways,y)
@@ -353,7 +356,7 @@ def compile():
     print('Replaced GCBA rows',Counter(data['roads'][i][1] for i in skip))
     print('Length',round(sum(a['line'].length for a in arcs)/1000,2),'km',stats)
     print('Max grade',max(round(float(np.max(np.abs(np.diff(y[a['nodes']])/a['lengths']))),4) for a in arcs))
-    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards,covers=covers,water=shoreline()))
+    packed(output/'motor.bin',dict(names=names,links=links,skip=skip,minor=minor,piers=piers,boards=boards,gates=gates,crossings=standards,local=local,covers=covers,water=shoreline()))
 
 if __name__=='__main__':compile()
 
