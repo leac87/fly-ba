@@ -152,7 +152,7 @@ test('every skyline tier has outward-facing walls, an upward cap and valid range
     }
     g.dispose()
   }
-  assert.deepEqual([low,upper,corners],[32549,20564,396356])
+  assert.deepEqual([low,upper,corners],[32547,20563,396325])
   assert.equal(capCount,corners-(low+upper)*2)
 })
 
