@@ -1,6 +1,6 @@
 import {DEG,OFFICE,type State} from './flight'
 import {route,location} from './guide'
-import type {Survey} from './city'
+import {districtAt,type Atlas,type Destination} from './atlas'
 export const el=(id:string)=>document.getElementById(id)!
 const tape=(el('tape') as HTMLCanvasElement).getContext('2d')!
 const map=(el('map') as HTMLCanvasElement).getContext('2d')!
@@ -31,40 +31,52 @@ function heading(yaw:number){
   c.fillStyle='white';c.font='800 14px "DM Sans Variable", sans-serif'
   c.fillText(String(Math.round(degrees)%360).padStart(3,'0')+'°',200,54)
 }
-const chart=document.createElement('canvas')
-const scale=0.54
-export function prepareMap(data:Survey){
-  chart.width=3840;chart.height=3100
+export const chart=document.createElement('canvas')
+export const mapScale=.19,mapX=14900,mapZ=9650
+let atlas:Atlas,goal:Destination|undefined
+let guided=true
+export function setCourse(follow:boolean,destination?:Destination){
+  guided=follow;goal=destination
+  el('routeName').hidden=!guided
+  el('remaining').hidden=!guided&&!goal
+}
+export function prepareMap(data:Atlas){
+  atlas=data
+  chart.width=3940;chart.height=4050
   const c=chart.getContext('2d')!
-  c.translate(1250,1190)
-  c.fillStyle='#889bab'
-  c.fillRect(-1250,-1190,3840,3100)
-  for(const key of ['pavement','park'] as const){
-    c.fillStyle=key==='pavement'?'#31465b':'#446f5e'
-    c.strokeStyle='#889bab';c.lineWidth=3.8
-    for(const p of data[key]){
-      c.beginPath()
-      for(let i=0;i<p.length;i+=2)c.lineTo(p[i]/2,p[i+1]/2)
-      c.closePath()
-      c.fill()
-      if(key==='pavement')c.stroke()
-    }
+  c.scale(mapScale,mapScale)
+  c.translate(mapX,mapZ)
+  c.fillStyle='#182e40';c.fillRect(-mapX,-mapZ,22000,22800)
+  function polygon(p:(string|number)[],start=0){
+    c.beginPath()
+    for(let i=start;i<p.length;i+=2)c.lineTo(+p[i]/2,+p[i+1]/2)
+    c.closePath();c.fill()
   }
-  c.fillStyle='#52816d'
-  for(const side of [-1,1])for(let j=-9;j<11;j++)c.fillRect(side*41,j*130+9,side*13,110)
-  c.fillStyle='#266889'
-  for(const [x,z,d] of [[1451,-123,635],[1487,614,691],[1515,1323,571]]){
+  c.fillStyle='#374e5f'
+  for(const p of data.districts)polygon(p,3)
+  c.fillStyle='#233d50'
+  for(const p of data.blocks)polygon(p)
+  c.fillStyle='#436e61'
+  for(const p of data.parks)polygon(p)
+  c.fillStyle='#225974'
+  for(const [k,,, ...p] of data.areas)if(k==='water')polygon(p)
+  for(const [k,...p] of data.ways)if(k==='shore')polygon([...p,-24000,-36000,47000,-36000,47000,35000])
+  for(const [,kind,,,,,...p] of data.roads){
+    c.strokeStyle=kind>=3?'#abb3ab':kind===2?'#8499a4':'#536778'
+    c.lineWidth=kind>=3?19:kind===2?13:6
+    c.beginPath()
+    for(let i=0;i<p.length;i+=2)c.lineTo(p[i]/2,p[i+1]/2)
+    c.stroke()
+  }
+  c.fillStyle='#225974'
+  for(const [x,z,d] of [[1451,-123,635],[1487,614,691],[1515,1323,571],[1548,1996,622]]){
     c.save();c.translate(x,z);c.rotate(-0.044);c.fillRect(-80,-d/2,160,d);c.restore()
   }
-  c.fillStyle='#50805d';c.fillRect(2077,-880,500,2560)
-  c.fillStyle='#ededdf';c.fillRect(1398,541,172,9)
-  c.strokeStyle=gold;c.lineWidth=6;c.lineJoin='round'
-  c.setLineDash([14,10]);c.beginPath()
-  for(const p of route)c.lineTo(p.x,p.z)
-  c.lineTo(OFFICE.x,OFFICE.z)
-  c.stroke()
+  c.fillStyle='#619273';c.fillRect(-19,-121,38,242)
 }
 function minimap(s:State){
+  const scale=s.y>180?Math.max(.026,95/s.y):.54
+
   const c=map
   c.setTransform(1,0,0,1,200,200)
   c.clearRect(-200,-200,400,400)
@@ -80,7 +92,14 @@ function minimap(s:State){
   c.rotate(-s.yaw)
   c.scale(scale,scale)
   c.translate(-s.x,-s.z)
-  c.drawImage(chart,-1250,-1190)
+  c.drawImage(chart,-mapX,-mapZ,chart.width/mapScale,chart.height/mapScale)
+  if(guided){
+    c.strokeStyle=gold;c.lineWidth=3/scale;c.lineJoin='round'
+    c.setLineDash([8/scale,6/scale]);c.beginPath()
+    for(const p of route)c.lineTo(p.x,p.z)
+    c.lineTo(OFFICE.x,OFFICE.z)
+    c.stroke()
+  }
   c.restore()
   const distance=Math.hypot(s.x,s.z)*scale
   if(distance<=176){
@@ -107,8 +126,10 @@ function minimap(s:State){
 export function instruments(s:State){
   el('speed').textContent=Math.round(s.speed*3.6).toString()
   el('alt').textContent=Math.round(s.y).toString()
-  const distance=Math.hypot(OFFICE.x-s.x,OFFICE.z-s.z)
-  el('place').textContent=location(s)
+  const aim=guided?OFFICE:goal||s
+  const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
+  const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires'
+  el('place').textContent=guided?location(s):goal&&distance<123?goal.label:barrio
   el('remaining').textContent=distance<45?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'
   heading(s.yaw-2.86*DEG)
   minimap(s)
