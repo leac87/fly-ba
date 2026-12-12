@@ -13,7 +13,12 @@ Press **F** or select **Explore** to change location. Search for a barrio, stree
 | Cabildo y Juramento | The pizza shop, El Ateneo, blue corner and bus lanes in Belgrano |
 | Congreso de la Nación | The ceremonial entrance, the green dome and the view down Avenida de Mayo |
 | Estadio Monumental | River’s stadium from above the pitch |
-| Villa Devoto | Residential roofs and the railway |
+| Villa Devoto School | Pedro Morán 4441, perforated brickwork and the gold gate lettering |
+| Café Tortoni | The green canopy on Avenida de Mayo and the Academia Nacional del Tango |
+| El Ateneo Grand Splendid | The curved theatre lettering and the shop windows |
+| Subte Acoyte | Line A access and the shops at Rivadavia and Acoyte |
+| Estación Devoto | The San Martín railway near Ricardo Gutiérrez |
+| Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
 ## Controls
@@ -39,9 +44,13 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,224,647 building sections, 31,916 road segments, 46,167 searchable places and 337,541 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,167 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
+
+There are 434,175 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,649 named placement records, 4,375 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+
+You can search for Subte, Metrobus and train stations. For example, search for **Subte Acoyte**, **Tren Flores** or **Estación Devoto**. Transit scenery includes 374 Subte entrances across 90 station and line combinations, plus 40 commuter rail stations on seven lines. The illustrations use [station access points](https://data.buenosaires.gob.ar/dataset/bocas-subte), [bus stop routes](https://data.buenosaires.gob.ar/dataset/colectivos-paradas), [street furniture](https://data.buenosaires.gob.ar/dataset/mobiliario-urbano) and [signal locations](https://data.buenosaires.gob.ar/dataset/semaforos). Some furniture is shifted to fit the modeled pavement. Some records are omitted where they overlap. Train positions follow selected OpenStreetMap routes with illustrative timings, vehicles, platform designs, elevations and slopes.
 
 The game mixes public surveys from different years, including [urban building heights](https://data.buenosaires.gob.ar/dataset/tejido-urbano), [land uses](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo), [schools](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos), [roof color samples](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea), [OpenStreetMap](https://www.openstreetmap.org/copyright) and [Overture places](https://docs.overturemaps.org/guides/places/). Exterior meshes at the Cabildo, cathedral, Casa Rosada, Congreso and Teatro Colón use selected elevations from the [GCBA laser surveys](https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d).
 
@@ -68,7 +77,7 @@ The build creates a regular web app in `dist` and the self-contained `dist/Fly-B
 
 This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, osmium and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
 
-Run the following from the project root with the dev server stopped. The geometry and placement repair steps operate on generated data. Review their counts and update the data tests after a deliberate change of survey vintage.
+Run the following from the project root with the dev server stopped. To stage a survey before updating the public files, the Python compiler and the Node overview, sightline and metro test scripts accept a FLY_OUTPUT directory. The geometry and placement repair steps operate on generated data. Review their counts and update the data tests after a deliberate change of survey vintage.
 
 ```sh
 python scripts/geo.py
@@ -81,7 +90,10 @@ python scripts/bake.py
 node --experimental-strip-types scripts/check-views.mjs --apply
 node --experimental-strip-types scripts/check-views.mjs --apply --extended
 node --experimental-strip-types scripts/check-views.mjs --unseat
+python scripts/entrances.py
 python scripts/addresses.py
+python scripts/sidewalks.py
+python scripts/rail.py
 python scripts/relief.py
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
@@ -94,8 +106,8 @@ pnpm build
 
 All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
 
-- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. Road and district outlines use half-metres. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
-- `i_j.bin` covers a sector with 384 m sides. Each file contains three arrays. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
+- `i_j.bin` covers a sector with 384 m sides. Each file contains three arrays. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores five relief meshes with centimetre depths and WebP surface color.
 - The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
