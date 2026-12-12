@@ -246,7 +246,7 @@ function intersection(b:Batch){
     const angle=A+Math.atan2(a-u,d-v)
     for(let k=0;k<n;k++){
       const t=(k+.5)/n,p=at(u+(a-u)*t,v+(d-v)*t)
-      b.ground(p.x,.211,p.z,3.13,.511,'#ebe8df',.212,angle)
+      b.ground(p.x,p.z,3.13,.511,'#ebe8df',.212,angle)
     }
   }
   stripe(4.1,5.66,-6.5,25.29)
@@ -277,7 +277,10 @@ function intersection(b:Batch){
   for(const [u,v] of [[8.56,21.4],[49.41,10.16],[79.28,20.39]]){
     const d=v>16?1:-1
     box(u,.193,v,2.74,.025,.204,ivory)
-    for(const edge of [-1,1])box(u+d*.82,.193,v+edge*.235,1.18,.027,.172,ivory,0,0)
+    for(const edge of [-1,1]){
+      const p=at(u+d*.82,v+edge*.235)
+      b.box(p.x,.193,p.z,1.18,.027,.172,ivory,A+edge*d*.43)
+    }
   }
 }
 
