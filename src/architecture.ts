@@ -1,6 +1,7 @@
 import volumes from './classics.json' with {type:'json'}
 import {sites} from './sites.ts'
 import {face} from './masonry.ts'
+import {lawSteps,murals} from './civic-detail.ts'
 import type {StructureKit} from './towers.ts'
 const pi=Math.PI,stone='#dcc9af',ivory='#efe3cb',cream='#e3d6bd',lead='#617574',bronze='#54857e',red='#b2553a',dark='#2f4149',paint='#fff1d6',cement='#a5a19a',ochre='#d8ac69',brick='#9c503a'
 type Family='palace'|'deco'|'school'|'mansion'|'theatre'|'warehouse'|'hall'|'church'|'chapel'|'gothic'|'steel'|'glass'|'screen'|'market'|'mosque'|'cloister'
@@ -300,6 +301,7 @@ function fortabat(kit:StructureKit,{box:[x,z,r,w,d]}:Profile,near:boolean){
   }
 }
 function ministry(kit:StructureKit,{ring,box:[x,z,a,w,d]}:Profile,near:boolean){
+  murals(kit,x,z,a,near)
   const {block:b,post}=face(kit,x,z,a)
   if(!near){
     kit.cap(ring,64,cement)
@@ -568,6 +570,7 @@ function stage(kit:StructureKit,id:string,near:boolean){
   }
 }
 function portico(kit:StructureKit,near:boolean,law:boolean){
+  if(law)lawSteps(kit,near)
   const [x,z,a,w,h,num,steps]=law?[-845.625,-2363.625,-.55483,76,21,14,20]:[-936.52,-2224.13,-.416,24.51,17.25,6,12]
   const {block:b,post,opening}=face(kit,x,z,a,law?4.48:1.83)
   const stone=law?'#bdb1a2':'#dc9790'
