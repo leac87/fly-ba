@@ -36,6 +36,11 @@ add('pigmento','pigmento|perfumerias pigmento','cosmetics perfumery chemist shop
 add('rex','rex|pinturerias rex|pintureria rex','paint hardware_store building_supply_store shopping shopping_mall','#ffcc23','#522980','paint','metal')
 add('prestigio','prestigio|pinturerias prestigio','paint','#ee641e',white,'paint','metal')
 add('galiciaMas','galicia mas','bank','#ed5d23',white,'bank','glass')
+add('cebra','cebra','toys shopping toy_store','#09559a',white,'toys','metal')
+add('m24','m24|m24 market','kiosk convenience','#cd2028','#ffd440','kiosk','metal')
+add('tendy','tendy','supermarket convenience','#15763c',white,'market','enamel')
+add('granja','la boutique del pollo','butcher','#f5ae26','#852222','deli','enamel')
+add('capille','capillemania','hairdresser','#b52d22','#fff2db','salon','glass')
 
 export function localMatch(key:string,category:string){
   const entry=directory.get(key)
@@ -99,6 +104,20 @@ export function roundShop(c:Ctx,id:string,x:number,y:number){
 }
 
 export function localPanel(c:Ctx,id:string,width:number,site?:number){
+  if(id==='charcasGlass'){
+    const {word,box,dot}=paint(c)
+    c.save()
+    // Black D-shaped vinyl decals, staggered across the clerestory.
+    for(let j=0;j<4;j++)for(let i=0;i<=width/18+1;i++){
+      c.save();c.translate(i*18+(j%2)*9,8+16*j)
+      c.rotate(((i*7+j*11)%13-6)*.088)
+      const r=(i+j)%3===0?5.6:8.5
+      dot(.8,0,r,coal);box(-r,-r,r,r*2,coal)
+      word('D',-.4,1,r*1.5,r*1.3,white,sans,'900')
+      c.restore()
+    }
+    c.restore();return true
+  }
   const profile=profiles.get(id)
   if(!profile)return false
   const {ink,base}=profile,{word,box,dot,line}=paint(c)
@@ -111,6 +130,34 @@ export function localPanel(c:Ctx,id:string,width:number,site?:number){
   const type=(str:string,size:number,color=ink,font=sans,style='bold')=>word(str,0,34,size,span,color,font,style)
   const spaced=(str:string,y:number,size:number,color=ink)=>word(str.split('').join(' '),0,y,size,span-35,color)
   switch(id){
+    case 'granja':
+      word('GRANJA',0,15,14,span,ink)
+      word('La Boutique del Pollo',0,39,31,span,ink,serif,'italic bold');break
+    case 'capille':
+      type('Capillemania',37,ink,serif,'italic bold');break
+    case 'cebra':{
+      box(-w/2,55,w,6,'#fb861f')
+      const dx=span*.148,x=-span*.396
+      dot(x,30,21,white)
+      for(let i=-1;i<=1;i++)line(coal,4.7,x-8+i*8,18,x-5+i*8,27,x-9+i*8,40)
+      const fills=['#ec5531','#f5bc38','#74b638','#ed4669','#fc8c29']
+      fills.forEach((color,i)=>{
+        const pos=(i-1.29)*dx
+        word('CEBRA'[i],pos,32,42,dx,color===white?coal:white,sans,'900')
+        word('CEBRA'[i],pos,32,37,dx-4,color,sans,'900')
+      })
+      break
+    }
+    case 'm24':
+      box(-w/2,55,w,5,ink)
+      word('M',-33,32,52,55,white,sans,'italic 900')
+      word('24',25,31,50,61,ink,sans,'italic 900')
+      if(w>282)word('MARKET',Math.min(121,w*.36),41,14,66,white)
+      break
+    case 'tendy':
+      box(-w/2,42,w,22,'#11548c')
+      word('Tendy',0,23,41,span,ink,sans,'italic 900')
+      spaced('SUPERMERCADOS',52,11);break
     case 'daniel':{
       for(let y=7;y<63;y+=7)box(-w/2,y,w,.9,'#2e2e30')
       const side=Math.min(88,span*.315)
