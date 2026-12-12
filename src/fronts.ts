@@ -38,6 +38,7 @@ import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {discSigns,localProfile} from './local-shops'
 import {fitStore,recoletaCafe} from './local-fronts'
+import {charcasDoors} from './charcas'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
 import {shopJoinery} from './shop-joinery'
@@ -68,7 +69,7 @@ function layoutRows(rows:Front[],atlas:Atlas,cell:string){
     entry[0]=fix[0];entry[1]=fix[1];entry[3]=fix[2]
     return entry
   })
-  return fitBays(joinCafeBays(adjusted),atlas).map(r=>{
+  return fitBays(joinCafeBays(cell==='-6_-3'?charcasDoors(adjusted):adjusted),atlas).map(r=>{
     if(r[10]==='97-001K-000'&&r[2]===-1527){
       // The fitted bays belong on the outside of Fortabat's dock-side
       // piers. Its custom model projects beyond the parcel frontage.

@@ -1,4 +1,5 @@
 import {streetCorners,atCorner} from './corners.ts'
+import {charcasDoor} from './charcas.ts'
 import storeIndex from './store-index.json' with {type:'json'}
 import roofStops from './roof-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
@@ -380,6 +381,8 @@ export function floatingMuseum(p:Place){
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  const charcas=charcasDoor(id,ax,az)
+  if(charcas)return {...charcas,label:title(name),note:address||'Charcas · Recoleta',site:id}
   // The municipal frontage point for the school falls on the chapel.
   if(id===942&&name.includes('DILLON'))return {x:ax/4,z:az/4,yaw:1.279,
     label:'Instituto Monseñor Dillon',note:'Almirante F. J. Seguí 863 · Caballito',site:id}
