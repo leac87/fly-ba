@@ -7,6 +7,7 @@
     "dev": "vite",
     "benchmark": "node scripts/benchmark.mjs",
     "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/verify-build.mjs",
+    "audit:air": "node scripts/audit-air.mjs",
     "audit:corners": "node --expose-gc scripts/inspect-scenery.mjs ESQUINAS",
     "audit:subte": "node scripts/subte-audit.mjs",
     "audit:detail": "node --experimental-strip-types scripts/detail-audit.mjs",
@@ -32,4 +33,3 @@
     "vite": "^7.2.0"
   }
 }
-    "audit:air": "node scripts/audit-air.mjs",
