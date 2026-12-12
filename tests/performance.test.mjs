@@ -162,9 +162,10 @@ test('streamed walls, roofs and collisions survive transfer from the offline wor
     globalThis.self={postMessage(value,options){result=structuredClone(value,options)}}
     await server.ssrLoadModule('/src/block-worker.ts')
     await self.onmessage({data:{init:structuredClone(init)}})
-    for(const id of ['0_-1','-3_0','-28_-5','-17_-14']){
+    for(const id of ['0_-1','-3_0','-28_-5','-17_-14','4_3','4_2']){
       const layer={walls:{[id]:walls[id]},rooftops:{[id]:rooftops[id]},homeLifts:{[id]:atlas.homeLifts?.[id]},homeHints:{[id]:atlas.homeHints?.[id]}}
       layer.schoolWings={[id]:atlas.schoolWings[id]}
+      layer.lightwells={[id]:atlas.lightwells[id]}
       await self.onmessage({data:{id,inline:archive(id).toString('base64'),layer:structuredClone(layer)}})
       assert.equal(result.error,undefined)
       assert.equal(result.id,id)
@@ -173,6 +174,15 @@ test('streamed walls, roofs and collisions survive transfer from the offline wor
       const expected=complete(buildingSteps(tile,{...init,...layer},sectorSeed(id),id))
       assert.ok(expected.solids.length&&expected.roofs.some(Boolean)&&expected.walls.p.length)
       assert.deepEqual(result.shell,expected)
+      if(id==='4_3'||id==='4_2'){
+        const {hit,localHit}=await server.ssrLoadModule('/src/flight.ts')
+        const p=id==='4_3'?{x:1771,z:1504,y:2}:{x:1654,z:900,y:2}
+        const shell=result.shell.solids
+        assert.ok(shell.some(o=>o.courts))
+        assert.equal(hit(p,shell,init.elevation),null)
+        assert.equal(localHit(shell,init.elevation)(p),null)
+        assert.equal(hit({...p,x:p.x+21},shell,init.elevation),'Building')
+      }
       const school=id==='-28_-5'?562:id==='-17_-14'?356:0
       if(school){
         assert.equal(expected.solids.filter(o=>o.elevation?.school===school).length,school===562?5:12)

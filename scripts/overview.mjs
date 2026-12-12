@@ -24,6 +24,11 @@ function paint(region){
   const canvas=createCanvas(1024,1024),c=canvas.getContext('2d')
   const stride=3072
   c.scale(1/3,1/3);c.translate(-i*stride,-j*stride)
+  function polygon(p,color){
+    c.fillStyle=color;c.beginPath()
+    for(let n=0;n<p.length;n+=2)c.lineTo(p[n]*.25,p[n+1]*.25)
+    c.closePath();c.fill()
+  }
   const lots=[],trees=[],paint=new Map(),profiles=new Map(),courts=new Map()
   for(let x=i*8-1;x<=i*8+8;x++)for(let z=j*8-1;z<=j*8+8;z++){
     const k=x+'_'+z
@@ -44,6 +49,8 @@ function paint(region){
         }
       }
     })
+    for(const [type,...ring] of atlas.courtFloors?.[k]||[])if(type<4)
+      polygon(ring,['#cfc1a8','#bc856d','#887d71','#82a059'][type])
     const [buildings,,leaves,,supplement=[]]=load(k)
     const omit=new Set(replaced[k])
     const [tones,shapes]=survey[k]||['',{}]
@@ -53,6 +60,7 @@ function paint(region){
       const row=buildings[n],code=codes[n]
       lots.push(row)
       if(code)paint.set(row,roofPaint[code&31])
+      if(k==='4_3'&&n===69||k==='4_2'&&n===47)paint.set(row,'#93a9ab')
       const holes=atlas.lightwells?.[k]?.[n]
       if(holes)courts.set(row,holes)
       else if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
@@ -71,6 +79,7 @@ function paint(region){
       c.closePath()
     }
   }
+  for(const [h,,, ...p] of Object.values(atlas.basins||{}))if(!h)polygon(p,'#45afbd')
   c.fillStyle='#22333f60'
   for(const row of lots){
     const h=Math.min(100,row[0]*.25)
@@ -95,6 +104,12 @@ function paint(region){
       c.fill()
     }
   }
+  for(const [h,,, ...p] of Object.values(atlas.basins||{}))if(h)polygon(p,'#45afbd')
+  // The custom aquatic centre remains visible when the far ground fades in.
+  c.save()
+  c.translate(-5976.8,7282.2);c.rotate(-.1045)
+  c.fillStyle='#9cb4c0';c.fillRect(-65,-32.5,130,65)
+  c.restore()
   c.fillStyle='#21313b66'
   for(const [u,v,h] of trees){
     c.beginPath();c.arc(u/2+h*.47,v/2+h*.41,Math.min(6,1+h*.23),0,Math.PI*2);c.fill()
