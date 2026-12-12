@@ -76,4 +76,12 @@ Additional architectural references for Escuela Presidente Roca and Escuela Téc
 https://buenosaires.gob.ar/gcaba_historico/noticias/edificio-de-la-escuela-presidente-roca-un-templo-grecorromano-para-el
 https://ute.org.ar/sin-clases-en-el-otto-krause-por-falta-de-luz/
 
+Port shoreline, dock outlines, mapped cranes, piers, breakwaters and moorings © OpenStreetMap contributors, ODbL. Cargo yard palette hints from GCBA aerial imagery (2017). Ship fittings, yard occupancy and local finishes are illustrative.
+https://www.openstreetmap.org/copyright
+https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
+Puerto Madero historical context from GCBA. Museum ship dimensions from Armada Argentina.
+https://buenosaires.gob.ar/gcaba_historico/laciudad/barrios/puerto-madero
+https://www.argentina.gob.ar/armada/museos/buque-uruguay
+https://www.argentina.gob.ar/armada/museos/buque-presidente-sarmiento
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
