@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {charcasFloors} from './shop-corners'
 import {airportBody,airportTree} from './aep-frame'
 import {motorNetwork} from './viaducts'
 import {rides,rideRoof} from './roundabouts'
@@ -423,6 +424,10 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       if(len<2.1)continue
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
+      if(name==='-6_-3'&&p[2]*2===-8221&&p[3]*2===-4300&&j<=6){
+        charcasFloors(b,u,v,angle,len,h,j===2)
+        continue
+      }
       if(studyEdges?.includes((j-2)/2)||dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
       if(wing){
         // The entire Morán / Nazca elevation and the recessed frontage

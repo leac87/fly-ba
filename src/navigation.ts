@@ -23,6 +23,12 @@ export function clearOfDocks(data:Atlas,x:number,z:number){
 // Tangent offsets reviewed from the street, in the local wall frame.
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
 const sideViews:Record<string,[number,number,number,number?]>={
+  // See the terrace panel on Vicente López and look past the street
+  // fixtures on Lavalle and Cerrito. Keep the corner returns in view.
+  '-4576/-7143':[8.68,3.27,.083,-.25],
+  '710/-547':[8.11,2.92,.107],
+  '-283/304':[6.44,-1.63,.145],
+  '-2912/-1028':[7.75,-.86,.146],
   // Look past the bus stops and lamps on the approach to shop windows.
   '-20516/5383':[7.75,-5.27,.152],
   '-53818/10993':[6.13,4.11,.18],

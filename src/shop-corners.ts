@@ -7,6 +7,43 @@ import type {Block} from './local-fronts'
 const gunmetal='#383838',slate='#60666b',plaster='#ddd8ce',marble='#b8b3aa'
 const cherry='#bd2130',vanilla='#ffe3ad'
 
+// The continuous concrete lintel over the shops carries four bands
+// of steel windows. The double-height corner glazing comes up to it.
+export function charcasFloors(b:Batch,x:number,z:number,a:number,w:number,h:number,long:boolean){
+  const c=Math.cos(a),s=Math.sin(a)
+  const box=(u:number,y:number,v:number,width:number,height:number,depth:number,color:string)=>
+    b.box(x+c*u+s*v,y,z-s*u+c*v,width,height,depth,color,a)
+  const from=5.63,step=(h-from)/4,n=Math.round(w/1.472),bay=(w-.413)/n
+  box(0,(from+h)*.5,.146,w+.237,h-from,.316,'#c4c0b8')
+  box(0,5.912,.44,w+.643,.59,.738,'#b2ada5')
+  box(0,5.647,.563,w+.722,.097,.558,'#7e776f')
+  box(0,h+.138,.257,w+.478,.341,.537,'#e4ded4')
+  if(long){
+    const left=w-8.85
+    box(-4.425,4.58,.147,left,2.138,.282,marble)
+    box(-4.425,4.631,.293,left-.721,1.421,.067,'#333941')
+    for(let i=0;i<14;i++)box(-w/2+.46+i*(left-.93)/13,4.637,.356,.056,1.441,.098,'#85817e')
+    box(-4.425,4.893,.352,left-.623,.062,.087,gunmetal)
+  }else if(w<5.5)box(0,4.593,.151,w,2.14,.301,plaster)
+  for(let j=0;j<4;j++){
+    const y=from+step*(j+.49)
+    box(0,y,.335,w-.249,2.587,.115,gunmetal)
+    for(let i=0;i<n;i++){
+      const u=(i+.5-n/2)*bay
+      const r=(j*23+i*7+i*j)%13,glass=['#354353','#627280','#495365','#333c48','#687785'][r%5]
+      box(u,y,.404,bay-.057,2.461,.064,glass)
+      if(r<4)box(u,y+.915-.157*r,.453,bay-.087,.593+.314*r,.043,r?'#a69d88':'#d4cbc0')
+      if(r===7){
+        box(u,y-.806,.555,.943,.489,.426,plaster)
+        for(let k=0;k<5;k++)box(u-.106,y-.953+.067*k,.773,.566,.028,.019,'#5b5855')
+      }
+    }
+    box(0,y+.67,.49,w-.312,.071,.077,gunmetal)
+    box(0,y-1.291,.415,w-.126,.075,.299,'#9e958a')
+    for(let k=1;k<n;k+=3)box((k-n/2)*bay,y+step/2-.02,.339,.038,step-2.597,.097,'#8f8a84')
+  }
+}
+
 function wall(b:Batch,signs:Sign[],panes:Displays,x:number,z:number,a:number){
   const dx=Math.cos(a),dz=-Math.sin(a)
   const point=(u:number,v:number)=>({x:x+u*dx-v*dz,z:z+u*dz+v*dx})
