@@ -211,7 +211,7 @@ The backdrop extends approximately 1.46 km past the municipal boundary. It uses 
 | W / S | Throttle | Move forward or backward |
 | A / D | Bank | Move sideways |
 | Q / E | | Descend or rise |
-| Shift | | Move faster |
+| Shift | Hold with W for up to 594 km/h. Release Shift to ease back to normal speed. | Move faster |
 | Drag | Look around | Turn the camera |
 | C | Chase, cockpit or wide angle | Return to the plane |
 | V | Go to street level | Return to the plane |

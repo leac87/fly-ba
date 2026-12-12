@@ -1,5 +1,5 @@
 import {CatmullRomCurve3,Vector3} from 'three'
-import {angleDelta,clamp,initial,OFFICE,type State} from './flight.ts'
+import {airspeed,angleDelta,clamp,initial,OFFICE,type State} from './flight.ts'
 
 const launch=initial()
 const path=new CatmullRomCurve3([
@@ -21,8 +21,8 @@ const at=(d:number)=>{
 const course=(d:number)=>at(d+7).sub(at(d-7)).normalize()
 const bearing=(v:Vector3)=>Math.atan2(v.x,-v.z)
 export const route=Array.from({length:125},(_,i)=>at(i*(pathLength-267)/124))
-export function guide(s:State,travel:number,dt:number,gas:number){
-  s.speed=clamp(s.speed+gas*11*dt,15,55)
+export function guide(s:State,travel:number,dt:number,gas:number,boost=false){
+  s.speed=airspeed(s.speed,gas,dt,boost)
   travel+=dt*s.speed
   const p=at(travel),t=course(travel)
   const curvature=angleDelta(bearing(course(travel-15)),bearing(course(travel+15)))/30

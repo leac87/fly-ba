@@ -158,7 +158,7 @@ export function airplane(){
     prop.rotation.z=time*(31+state.speed*0.53)
     model.visible=!inside
     cockpit.visible=inside
-    gauges[0].rotation.z=1.45-state.speed*0.083
+    gauges[0].rotation.z=1.45-Math.min(55,state.speed)*.083-Math.max(0,state.speed-55)*.006
     gauges[1].rotation.z=state.bank
     gauges[2].rotation.z=1-state.y*0.029
   }

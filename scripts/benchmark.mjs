@@ -35,8 +35,11 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       for(const probe of ['requestAnimationFrame(frame)','now-last<30','const dt=clamp((now-last)/1000,0,0.1)','render(s,time,dt,mode,']){
         if(!code.includes(probe))throw Error('Cannot instrument main.ts at '+probe)
       }
+      // Apply the same <=0.65 m collision steps to the older replay.
+      if(speed)code=code.replace('left-=1/90','left-=Math.min(1/90,.65/Math.max(s.speed,1))')
+        .replaceAll('Math.min(left,1/90)','Math.min(left,1/90,.65/Math.max(s.speed,1))')
       return code
-      .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch,s))return;requestAnimationFrame(frame)')
+        .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch,s))return;requestAnimationFrame(frame)')
       .replace('now-last<30','false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')

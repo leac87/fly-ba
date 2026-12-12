@@ -291,7 +291,8 @@ async function run(){
       const input={
         turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touchX,-1,1),
         lift:clamp(down('ArrowUp')-down('ArrowDown')+touchY,-1,1),
-        gas:down('KeyW')-down('KeyS')
+        gas:down('KeyW')-down('KeyS'),
+        boost:!!down('ShiftLeft','ShiftRight')
       }
       if(assisted&&(input.turn||input.lift)){
         autopilot(false)
@@ -314,10 +315,13 @@ async function run(){
             s.x=oldX;s.z=oldZ
           }
         }
-      }else for(let left=dt;left>0;left-=1/90){
-        if(assisted)travel=guide(s,travel,Math.min(left,1/90),input.gas)
+      }else for(let left=dt;left>0;){
+        // Bound travel per collision check even at full boost.
+        const step=Math.min(left,1/90,.65/Math.max(s.speed,1))
+        left-=step
+        if(assisted)travel=guide(s,travel,step,input.gas,input.boost)
         else{
-          const event=pilot(s,input,Math.min(left,1/90),returning,data.elevation)
+          const event=pilot(s,input,step,returning,data.elevation)
           if(event==='overrun'||event==='hard'){change('crashed');break}
           if(event==='landing')toast('Touchdown · W to depart · S to brake')
           if(event==='free')toast('Free flight')

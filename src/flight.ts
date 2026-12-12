@@ -20,7 +20,16 @@ export function initial():State {
   return {x:17, y:39, z:-176, yaw:Math.PI, pitch:0, bank:10*DEG, speed:27, time:0}
 }
 
-export interface Controls { turn:number; lift:number; gas:number }
+export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
+export const cruiseLimit=55,boostLimit=cruiseLimit*3
+
+// Shift permits extra throttle in flight. Letting go eases back to the
+// normal limit instead of discarding 110 metres per second in one step.
+export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
+  const acceleration=gas*(boost||speed>cruiseLimit?38:11)-Math.sin(pitch)*2.6
+  const limit=boost?boostLimit:Math.max(cruiseLimit,speed-32*dt)
+  return clamp(speed+acceleration*dt,15,limit)
+}
 export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
@@ -83,7 +92,7 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   const targetPitch = lift * (lift>0 ? 0.62 : 0.52)
   s.bank = approach(s.bank, turn * 0.84, 4.4,dt)
   s.pitch = approach(s.pitch, targetPitch, 3.2,dt)
-  s.speed = clamp(s.speed + input.gas*dt*11 - Math.sin(s.pitch)*dt*2.6, 15, 55)
+  s.speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
   s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*0.36) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed

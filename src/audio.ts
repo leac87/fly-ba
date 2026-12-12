@@ -33,6 +33,7 @@ export class Engine {
   update(speed:number,active:boolean){
     if(!this.ctx)return
     const t=this.ctx.currentTime
+    speed=Math.min(speed,55)+Math.max(0,speed-55)*.2
     this.volume!.gain.setTargetAtTime(this.enabled&&active?0.076+speed*0.001:0,t,0.1)
     this.motor!.frequency.setTargetAtTime(29+speed*0.82+0.22*Math.sin(t*5),t,0.06)
   }
