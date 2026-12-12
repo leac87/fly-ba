@@ -1,3 +1,4 @@
+import {mujerAxis} from './puente'
 import {housingRows} from './house-edges'
 import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
@@ -317,7 +318,11 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const campus=atlas.schools?.[site]
     const names=school?schoolNames(place[3],campus):[place?.[3].split(' / ')[0]||'']
     const name=place&&unsignedFuel(place)?'':/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
-    const w=Math.min(school?18:place?14:26,w4/4-.23)
+    // An inferred shop on the long Gorriti parcel shares the pavement
+    // with the west approach. Trim its frontage to the edge of that path.
+    const room=!h4&&smp==='98-005C-002'&&x>1380?
+      Math.max(2,2*(Math.abs(z-mujerAxis.z+(x-mujerAxis.x)*Math.tan(mujerAxis.a))-3.34)):Infinity
+    const w=Math.min(school?18:place?14:26,w4/4-.23,room)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
     const tag=simplify(verified!==undefined?kindName:shopTag(name,place?.[2]||'',kindName))
