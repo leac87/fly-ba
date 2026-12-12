@@ -1,4 +1,5 @@
 import inventory from './gardens.json' with {type:'json'}
+import {fountain} from './fountains.ts'
 import {equestrian} from './bronzes.ts'
 import {face} from './masonry.ts'
 import {eachSpan,local,lantern} from './park-kit.ts'
@@ -8,7 +9,7 @@ import type {StructureKit} from './towers.ts'
 const pi=Math.PI,tau=pi*2,iron='#354344',bronze='#425a53',verdigris='#57827a',copper='#bd8d4e',cream='#f6ebd4',white='#fff8e8',stone='#ceb89f',slate='#656467',brick='#a25037',glass='#355164',grey='#b4afa7',steel='#899999',cyan='#92c6cd'
 // L10, L14 and L15 use the first dedicated version recorded by the
 // collection audit, before the modeled horses, casts and plinths were replaced.
-const old:Record<string,number>={L06:1220,L10:68,L14:272,L15:272,L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
+const old:Record<string,number>={L06:1220,L10:68,L11:565,L12:772,L13:528,L14:272,L15:272,L01:28,L02:13,L03:inventory.L03.previous,L04:inventory.L04.previous,L05:28,L07:inventory.L07.previous,L09:3,L34:inventory.L34.previous}
 export const icons=sites.slice(150).filter(s=>s.id<'L16'&&s.id!=='L08'||s.id==='L34').map(s=>({...s,previous:old[s.id]||0}))
 
 type Vec=[number,number,number]
@@ -510,34 +511,6 @@ export function steps(kit:StructureKit,x:number,z:number,a:number,w:number,d:num
     }
   }
 }
-export function horse(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,s:number,color=bronze){
-  const P=(u:number,h:number,v:number)=>point(x,z,a,u*s,y+h*s,v*s)
-  const joint=(u:number,h:number,v:number,w:number,r:number,d:number)=>kit.oval(...P(u,h,v),w*s,r*s,d*s,color,a)
-  if(!near){
-    joint(0,1.39,0,1.05,.471,.428)
-    joint(-.664,1.394,0,.546,.498,.484)
-    joint(.807,1.493,0,.467,.552,.4)
-    joint(1.084,1.941,0,.319,.661,.314)
-    joint(1.379,2.269,0,.442,.287,.273)
-    for(const e of [-1,1]){
-      const f=e*.245
-      girder(kit,P(-.729,1.39,f),P(-.797,.756,f),.262*s,.263*s,color)
-      girder(kit,P(-.797,.756,f),P(-.761+e*.29,.05,f),.135*s,.167*s,color)
-      girder(kit,P(.719,1.324,f),P(1.183,.849+e*.481,f),.224*s,.207*s,color)
-      girder(kit,P(1.183,.849+e*.481,f),P(1.09+e*.251,.46+e*.383,f),.151*s,.156*s,color)
-    }
-    girder(kit,P(-1.015,1.654,0),P(-1.527,.383,0),.179*s,.218*s,color)
-    return
-  }
-  joint(1.657,2.128,0,.286,.175,.199)
-  for(const e of [-1,1]){
-    joint(1.281,2.539,e*.142,.07,.16,.072)
-    joint(1.424,2.391,e*.26,.061,.058,.038)
-    joint(-.761+e*.29,.111,e*.245,.152,.104,.132)
-    joint(1.09+e*.251,.46+e*.383,e*.245,.147,.091,.129)
-  }
-  for(let j=0;j<8;j++)joint(.716+.065*j,1.836+.101*j,0,.119,.15,.209)
-}
 export function pedestal(kit:StructureKit,near:boolean,x:number,z:number,a:number,y:number,r:number,color:string){
   const {column}=kit
   if(!near){
@@ -594,73 +567,7 @@ function monument(kit:StructureKit,id:string,near:boolean,x:number,z:number){
     if(near)kit.logo('25 DE MAYO',x+2.562,3.185,z,1.678,.223,pi/2,copper)
     return
   }
-  if(id==='L12'){
-    if(!near)kit.oval(x+8,.381,z,25.71,.29,20.316,'#73a9ae')
-    for(let i=0;i<64;i++){
-      const a=tau*i/64,px=x+8+25.669*Math.sin(a),pz=z+20.3*Math.cos(a)
-      if(!near)kit.box(px,.631,pz,2.71,.748,1.081,stone,Math.atan2(20.3*Math.sin(a),25.669*Math.cos(a)))
-      else if(i%2===0){
-        const {block:b}=face(kit,px,pz,a)
-        for(let j=0;j<9;j++){
-          const t=(j+.5)/9
-          b(0,.974+1.27*4*t*(1-t),-2.1*t,.058,.053,.612,cyan,0,Math.atan(2.42*(1-2*t)))
-        }
-      }
-    }
-    steps(kit,x-12,z,pi/2,19,12,5.15,9,near)
-    for(const side of [-1,1]){
-      steps(kit,x-9,z+side*8.24,pi/2,5.19,7.66,3.96,8,near)
-      statue(kit,near,x-9,z+side*8.24,pi/2,4.63,1.134,bronze)
-      for(let k=0;k<4;k++){
-        const t=(k+.28)*.29
-        const px=x-10+7.2*Math.sin(t),pz=z+side*(11.3+6.26*t)
-        if(!near)kit.box(px,1.952,pz,3.41,3.11,4.17,stone,-side*t)
-        statue(kit,near,px,pz,pi/2,3.54,.655,bronze)
-      }
-    }
-    pedestal(kit,near,x-13,z,0,9.348,2.39,stone)
-    statue(kit,near,x-13,z,pi/2,10.05,2.286,bronze)
-    if(!near)kit.solids.push({x:x-12,z,w:7,d:7,h:15.5,rotation:0})
-    return
-  }
-  if(id==='L11'||id==='L13'){
-    const tall=id==='L11',r=tall?14.1:7.14
-    if(!near){
-      kit.column(x,.524,z,r,.462,cream)
-      kit.column(x,.766,z,r-.239,.063,'#79adae')
-      kit.solids.push({x,z,w:r*.654,d:r*.654,h:tall?24.4:6.49,rotation:0})
-    }
-    for(let i=0;i<60;i++){
-      const f=face(kit,x,z,tau*i/60)
-      if(!near)f.block(0,.776,r,r*.109,.692,.569,white)
-      else{
-        f.block(0,1.144,r,r*.103,.139,.741,cream)
-        if(!tall)f.block(0,1.42,r*.418,.227,2.641,.271,white,0,.851)
-        if(i%3===0)for(let j=0;j<9;j++){
-          const k=j/8
-          f.block(0,1.22+3.871*k*(1-k),r*(.32+.511*k),.045,.063,.11*r,cyan,0,-Math.atan(7.59*(1-2*k)/r))
-        }
-      }
-    }
-    if(tall){
-      pedestal(kit,near,x,z,.56,18.28,2.769,white)
-      for(let i=0;i<4;i++){
-        const a=i*pi/2
-        statue(kit,near,x+8.51*Math.sin(a),z+8.51*Math.cos(a),a,1.19,1.898,bronze)
-        statue(kit,near,x+3.32*Math.sin(a),z+3.32*Math.cos(a),a,1.08,2.63,white)
-      }
-      statue(kit,near,x,z,.526,18.873,2.349,white)
-    }else{
-      for(let i=0;i<3;i++){
-        const a=tau*i/3
-        horse(kit,near,...local(x,z,a,0,3.83),a,1.11,1.028,white)
-        statue(kit,near,...local(x,z,a,0,1.51),a,1.09,1.283,cream)
-      }
-      if(!near)kit.oval(x,3.813,z,1.756,.537,1.762,white)
-      statue(kit,near,x,z,1.1,4.174,1.085,cream)
-    }
-    return
-  }
+  if(id==='L11'||id==='L12'||id==='L13')return fountain(kit,id,near,x,z)
   equestrian(kit,id==='L14'?'retiro':id==='L15'?'alvear':'mayo',near,x,z)
 }
 export function icon(i:number,kit:StructureKit,near:boolean){
