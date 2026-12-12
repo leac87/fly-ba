@@ -64,15 +64,19 @@ Press **F**, choose **All** and select **Vidrieras**. The [48 stops](RETAIL.md) 
 
 Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensaimada** and the produce crates at **Verdulería Juana**. [View twelve shopping streets](Shopping-views.png) or [compare four streets before and after](Street-upgrade-views.png).
 
-Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,141 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
+Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,140 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
 
 ## Tejados
+
+[Compare the 16 façades](Casas-comparacion.html) or [read the field notes](CASAS.md). Try **J07P** for the ironwork and arches on Helguera, **J09P** for the yellow shutters on the corner of Hortiguera and **J10P** for Tienda de Café at Directorio and Camacuá. Press **H** to see the municipal archive and the date of the newer street reference. Each model is an artistic interpretation of the exterior. The original images stay with their providers.
+
+[See 12 ordinary front gardens](Jardines.png). The game draws 21,236 front gardens in 47 barrios where parcel and building records show a gap clear of mapped structures and tree positions. Puerto Madero had no qualifying front in this pass. The survey indicates the setback and garage count. Paths, fences and plants are illustrative. The camera leaves room to see the entrance from beyond the fence.
 
 Press **F**, choose **All → Tejados** and open a view above one of [16 addresses](TEJADOS.md). Select **Street view** for the same house from the sidewalk. Reopen **F** and select **Above the block** to return. Try **J01** in Saavedra, **J02** in Villa Devoto, **J12** in Villa Luro or **Tejados calle** to start on foot. Use **Q** and **E** to descend and rise.
 
 [Compare four blocks before and after](Tejados-comparacion.html) · [Look down at the rooftops](Tejados.png) · [Stand outside the houses](Tejados-calle.png) · [Compare flight altitudes](Tejados-alturas.png)
 
-The [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea) contributes individual color estimates for 492,377 building sections. For 3,949 low-rise sections, a strong terracotta signal across the footprint suggests a tiled roof. The game fits hipped roofs to the surveyed outline, including valleys at recessed corners. The survey supplies the wall volume. Roof slopes, the additional rise of up to 2.15 m and the roof finishes are estimates. A red terrace can be mistaken for tile. Tiny or obscured sections keep their coarser color sample.
+The [2017 city aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea) contributes individual color estimates for 492,377 building sections. For 3,949 low-rise sections, a strong terracotta signal across the footprint suggests a tiled roof. The game fits hipped roofs to the surveyed outline, including valleys at recessed corners. The survey supplies the base volume. The generated roof slopes, additional rise of up to 2.15 m and finishes are estimates. The 16 field studies use individual eave heights where visible proportions warrant a correction. Two also have front gables, rising 1.25 m and 2.64 m above the eaves. A red terrace can be mistaken for tile. Tiny or obscured sections keep their coarser color sample.
 
 The game also shows 84,903 open surfaces on 79,559 housing parcels after subtracting buildings and excluding the street approaches. Green patches suggest 15,795 gardens. The 51,277 dividing wall segments follow shared parcel boundaries. Their height, material, planting and the appearance of the remaining patios are illustrative. Large trees and custom landmarks can suppress details. These are historical survey estimates.
 
@@ -232,7 +236,7 @@ When the exact house number is missing, the map labels an interpolated street po
 
 [See twelve houses and apartment entrances](Casas-views.png) and [compare four of the blocks from above](Casas-aerial-views.png). Press **F**, enter **Suárez 61** in La Boca, **Humboldt 665** in Villa Crespo, **Alberti 151** in Balvanera or **Saladillo 1673** in Mataderos. Choose **Surveyed parcel**, then **Street view** or **Fly here**. **H** opens the historical parcel viewer at street level where records are available. The pictures here show the game geometry in the software renderer. Live lighting, glass reflections, shadows and traffic differ.
 
-In the 48 barrios, the game draws 215,899 pedestrian entrances from 254,242 housing frontage records across 215,864 parcel codes. It also identifies 36,200 side walls and 2,133 garage-only returns. Windows, grilles or fences continue around the corner so that the same door and garage count do not repeat on every side. The alignment check lifts 10,595 fronts to a broader outer wall on the same parcel. It leaves the survey address for search unchanged. The counts measure placement, and some entrances may still be obscured.
+In the 48 barrios, the game draws 215,968 pedestrian entrances from 254,242 housing frontage records across 215,864 parcel codes. It also identifies 36,200 side walls and 2,133 garage-only returns. Windows, grilles or fences continue around the corner so that the same door and garage count do not repeat on every side. The alignment check lifts 10,595 fronts to a broader outer wall on the same parcel. It leaves the survey address for search unchanged. The counts measure placement, and some entrances may still be obscured.
 
 The [heritage dataset](https://data.buenosaires.gob.ar/dataset/areas-proteccion-historica) and municipal catalogue identify 10,395 housing fronts with catalogue matches. Another 109,476 match parcels flagged for review under [Ley 3056](https://boletinoficial.buenosaires.gob.ar/normativaba/norma/128188). These are historical design cues. They do not establish current legal status, age or appearance. A [municipal case study](https://documentosboletinoficial.buenosaires.gob.ar/publico/ck_PE-RES-MJGGC-SSREGIC-88-20-5998.pdf#page=2) informed the simulated stone, ironwork and carved trim. Red tones in the 2017 aerial survey suggest tiled details for 21,589 fronts. These hints overlap the other groups. About 142,000 upper wall segments match a nearby residential frontage by direction, depth and extent. Unmatched walls use the building’s usual finish.
 
@@ -273,6 +277,7 @@ pnpm test
 pnpm run audit:views
 pnpm run audit:curbs
 pnpm run audit:homes
+node --experimental-strip-types scripts/garden-audit.mjs
 pnpm run audit:roofs
 pnpm run audit:schools
 pnpm run audit:archives

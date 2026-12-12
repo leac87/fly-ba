@@ -92,6 +92,7 @@ if(process.argv.includes('--write')){
   const report=[
     '# Tejados · Buenos Aires','','Press **F**, choose **All → Tejados** and select **Open view** above a house. Choose **Street view** to stand outside. Reopen **F** to switch sides or continue through the list. Search **Tejados calle** to list the sidewalk views first.',
     '','[Above the block](Tejados.png) · [From the sidewalk](Tejados-calle.png) · [At flight heights](Tejados-alturas.png) · [Four blocks before and after](Tejados-comparacion.html)','',
+    '[Street reference notes and garden coverage](CASAS.md) · [Compare the 16 façades](Casas-comparacion.html) · [Front gardens](Jardines.png)','',
     '| Above | Street | Barrio | Address | Height |','| --- | --- | --- | --- | ---: |',
     ...roofViews.filter(p=>!p.street).map(({id,barrio,item})=>'| '+[id,id+'P',barrio,item.label,item.eye+' m'].join(' | ')+' |'),
     '','## Coverage by barrio','',
