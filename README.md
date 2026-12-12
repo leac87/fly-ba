@@ -56,6 +56,14 @@ Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensai
 
 Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,141 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
 
+## Puestos de flores y diarios
+
+Press **F**, select **All** and search for **Puestos**. These [20 street views](Puestos-views.png) include the flower counter in Palermo (**FL09**), the newsstand in San Telmo (**PD06**) and a kiosk near McDonald’s in Almagro (**PD09**). Try **Puestos de flores**, **Canillitas** or **Puestos de diarios Recoleta**. [Compare the earlier models](Kiosk-upgrade-views.png).
+
+The scenery includes 294 flower stalls and 222 newsstands from the [city furniture survey](https://data.buenosaires.gob.ar/dataset/mobiliario-urbano). The metal frames, display racks, bouquets and canopies draw on the [city design manual](https://buenosaires.gob.ar/gcaba_historico/desarrollourbano/manualdedisenourbano/equipamiento/instalaciones-especiales/puesto-de-diarios-y-revistas) and [public space report](https://documentosboletinoficial.buenosaires.gob.ar/publico/PE-RES-MAYEPGC-MAYEPGC-114-16-ANX.pdf#page=21). The game draws original undated covers. Products, paint and any publications on sale are illustrative.
+
+The fitter checks the base against road strips, bus paths, street furniture, modeled walls, trees and approach lines. It moved 352 stalls relative to the previous game positions, typically about 2 m and by up to 16.81 m. Of the 516 positions, 443 had all four inset corners on surveyed pavement and 37 had three corners there. The other 36 use locations with less pavement evidence. The check cannot establish a real-world position or rule out every obstruction.
+
 ## Escuelas por barrio
 
 Press **F**, choose **All**, then select **Escuelas por barrio** below the first five destinations. Pick a barrio and select **Explore at street level**. Press **F** again to return to your stop in the list. You can also search for **Normal 2**, **Técnica 1 DE 4**, **P6** or **P40** from All and choose **Street**.
@@ -279,6 +287,9 @@ python scripts/school_colors.py
 python scripts/campus_profiles.py
 python scripts/retail.py
 node scripts/retail-fit.mjs --apply
+node --experimental-strip-types scripts/stand-streets.mjs
+python scripts/stand_placement.py
+node --experimental-strip-types scripts/stand-apply.mjs --apply
 node scripts/school-views.mjs --apply
 node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
@@ -300,6 +311,10 @@ pnpm build
 Use the CSV files for [pharmacies](https://data.buenosaires.gob.ar/dataset/farmacias), [restaurants](https://data.buenosaires.gob.ar/dataset/oferta-establecimientos-gastronomicos) and [cultural spaces](https://data.buenosaires.gob.ar/dataset/espacios-culturales) at `.geo/farmacias.csv`, `.geo/oferta_gastronomica.csv` and `.geo/espacios-culturales.csv`. Preserve their original encodings. The additional Overture query retains candidates separately in `.geo/overture-candidates.bin`.
 
 The retail scripts use the sector and directory order of this edition. They join active shops to surveyed trades, filter conflicts and test positions against the actual windows, principal panels and buildings. Keep the original snapshots. If the order changes, review the excluded listings, the 48 selected place IDs and the expected counts before regenerating. The intermediate proposals and review file stay in `.geo`. Refit school cameras after any change to commercial fronts. To render all 48 stops and the street sheet again, run `node --experimental-strip-types scripts/retail-report.mjs --render`.
+
+### Rebuilding the sidewalk stands
+
+The stand scripts use the baseline pins in `scripts/stand-pins.json` and the game’s road widths. The optional `--snapshot` argument on `stand-streets.mjs` replaces the baseline with the active map positions. Use it only with a new source survey before moving stands. Keep the baseline for repeat builds of this edition. Check the result against `src/puesto-views.json` and retest the 20 views with `node --expose-gc scripts/inspect-scenery.mjs FL PD`. Run `node scripts/street-comparison.mjs` with the original renders in `.geo/views` and the current preview sheets in the project directory to rebuild the comparisons.
 
 ### Rebuilding school entrances
 
