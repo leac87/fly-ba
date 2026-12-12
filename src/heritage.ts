@@ -142,8 +142,130 @@ function colegio(group:T.Group,b:Batch){
   }
 }
 
+function turn(b:Batch,x:number,z:number,sections:number[][],color:string,sides=48){
+  const shape=new T.LatheGeometry(sections.map(([y,r])=>new T.Vector2(r,y)),sides)
+  b.add(shape,x,0,z,1,1,1,color)
+}
+
+function congress(b:Batch,solids:Solid[]){
+  const x=-1048.25,z=624.75
+  const copper='#5c9580',green='#427767'
+  const disc=(y:number,r:number,h:number,tint=stone)=>b.add(round,x,y,z,r,h,r,tint)
+  disc(30,16.7,14.8)
+  disc(43,13.31,15,shadow)
+  for(let i=0;i<24;i++){
+    const a=pi*i/12,s=Math.sin(a),c=Math.cos(a)
+    b.box(x+13.23*s,42.67,z+13.23*c,1.86,9.77,.41,glass,a)
+    const m=a+pi/24,dx=Math.sin(m),dz=Math.cos(m)
+    b.column(x+14.52*dx,42.77,z+14.52*dz,.66,10.91,stone)
+    for(const h of [37.76,47.64])b.column(x+14.52*dx,h,z+14.52*dz,.84,.6,light)
+    b.box(x+15.6*dx,51.51,z+15.6*dz,.77,2.25,1.02,light,a)
+  }
+  for(const y of [32.15,35.61,36.68,48.62,49.88,51.77])disc(y,16.24,.97,light)
+  const dome=[[51.9,15.48],[53.6,15.41],[57.8,14.81],[61.86,13.37],[65.7,11.06],[68.94,7.94],[71.5,3.92]]
+  turn(b,x,z,dome,copper,64)
+  for(let i=0;i<16;i++){
+    const a=i*pi/8
+    for(let j=1;j<dome.length;j++){
+      const [u,r]=dome[j-1],[v,t]=dome[j]
+      const radius=(r+t)/2
+      b.box(x+Math.sin(a)*radius,(u+v)/2,z+Math.cos(a)*radius,.34,Math.hypot(v-u,r-t)+.1,.34,green,a,Math.atan2(t-r,v-u))
+    }
+    if(i%2===0){
+      b.box(x+15.22*Math.sin(a),55.58,z+15.22*Math.cos(a),1.55,2.78,.96,green,a)
+      b.box(x+15.72*Math.sin(a),55.58,z+15.72*Math.cos(a),.93,2.02,.18,glass,a)
+    }
+  }
+  disc(71.42,4.51,1,copper);disc(74.11,2.74,5,glass)
+  for(let i=0;i<8;i++)b.column(x+3.06*Math.sin(i*pi/4),74,z+3.06*Math.cos(i*pi/4),.26,4.62,green)
+  disc(76.52,3.91,.76,green)
+  b.oval(x,76.94,z,3.27,2.23,3.27,copper)
+  b.spire(x,79.3,z,.87,2.21,green)
+  // Six columns support the projecting ceremonial portico.
+  const box=facade(b,-1006,623)
+  box(0,13.7,-3,31,27.27,6.02,stone)
+  for(let i=0;i<19;i++)box(0,.24+i*.198,3.6-i*.188,28,.32,11.9-i*.38,i%2===1?'#aca594':'#cec4ae')
+  for(let i=-2;i<=2;i++){
+    const u=i*4.72
+    box(u,8.15,.22,2.92,9,.57,bronze)
+    box(u,16.43,.3,2.92,5.1,.64,glass)
+  }
+  for(let i=0;i<6;i++){
+    const u=(i-2.5)*4.72
+    b.column(-1002,13.04,623-u,1.11,18.15,light)
+    for(const y of [4.54,5.3,20.75,21.81]){
+      b.column(-1002,y,623-u,1.46,.63,stone)
+      box(u,y+.34,4,3.14,.29,3.14,light)
+    }
+  }
+  for(const y of [22.73,23.82,25.46,26.24])box(0,y,1.5,31.93,1.15,10.23,light)
+  for(const side of [-1,1]){
+    box(side*7.6,29.05,1,16.7,1.02,10,light,-side*.312)
+    for(let i=0;i<14;i++)box(side*(i+.5)*1.04,27.3,1,1.04,7.17-.38*i,7.7,stone)
+  }
+  // Quadriga silhouette and chariot.
+  for(const side of [-1.5,-.5,.5,1.5]){
+    const v=623+side*1.8
+    b.oval(-1003,33.8,v,2.1,.93,.68,'#3a5b53')
+    b.box(-1001.69,35.04,v,.77,2.32,.84,green,0,0,-.33)
+    b.oval(-1001.02,36.06,v,.87,.57,.44,green)
+    for(const foot of [-1,1])b.box(-1003+foot,32.72,v,.34,2.02,.44,green,0,0,-.32*foot)
+  }
+  b.oval(-1007,34.87,623,1.61,3.3,1.87,green)
+  b.oval(-1007,38.49,623,.74,.87,.74,green)
+  solids.push({x,z,w:31,d:31,h:72,rotation:0},{x,z,w:7,d:7,h:80,rotation:0},
+    {x:-1006,z:623,w:12,d:32,h:37,rotation:0})
+}
+
+function towers(b:Batch,solids:Solid[]){
+  // Palacio Barolo, with its narrowing lantern and lighthouse.
+  const x=-420,z=624
+  const limestone='#efe1c2'
+  turn(b,x,z,[[40,13.1],[51.5,13.1],[55,11.66],[63,10.5],[66.1,9.34],[76.92,9.34],[79,8.21],[81,7.6]],limestone,16)
+  for(const y of [51,55,62,66,71,76.27,79.42]){
+    const r=y<54?13.48:y<66?11.23:y<79?9.75:8.61
+    b.add(round,x,y,z,r,.62,r,stone)
+    for(let i=0;i<16;i++){
+      const a=i*pi/8
+      b.box(x+(r-.45)*Math.sin(a),y-1.75,z+(r-.45)*Math.cos(a),1.62,2.64,.7,glass,a)
+    }
+  }
+  turn(b,x,z,[[79.5,8.3],[83.21,7.4],[86.46,5.26],[89.97,3.33],[91.62,3.41]],'#697b70',16)
+  b.add(round,x,92,z,3.6,1,3.6,limestone)
+  b.add(round,x,94,z,2.55,3.43,2.55,'#f9df96')
+  for(let i=0;i<8;i++)b.column(x+2.55*Math.sin(i*pi/4),94,z+2.55*Math.cos(i*pi/4),.15,3.5,bronze)
+  b.spire(x,97.57,z,3.3,4.23,'#51514a')
+  solids.push({x,z,w:24,d:24,h:79,rotation:0},{x,z,w:11,d:11,h:100,rotation:0})
+  // Edificio Kavanagh, narrow central tower and stepped side wings.
+  const angle=-.36,c=Math.cos(angle),s=Math.sin(angle)
+  function tower(offset:number,width:number,depth:number,top:number){
+    const u=682+offset*c,v=-886-offset*s
+    b.box(u,top*.5,v,width,top,depth,'#e3dac0',angle)
+    b.box(u,top,v,width+.45,.56,depth+.45,light,angle)
+    for(let y=35;y<top-1.9;y+=3.57){
+      for(const side of [-1,1]){
+        const h=side*depth/2
+        b.box(u+s*h,y,v+c*h,width-.68,1.58,.15,'#44595c',angle)
+        b.box(u+side*width*c/2,y,v-side*width*s/2,.19,1.58,depth-.53,'#44595c',angle)
+        for(const j of [-1,0,1])b.box(u+s*h+j*c*width*.25,y,v+c*h-j*s*width*.25,.55,1.64,.24,stone,angle)
+      }
+    }
+    solids.push({x:u,z:v,w:width,d:depth,h:top,rotation:angle})
+  }
+  for(const side of [-1,1]){
+    tower(side*14.8,9.22,14.5,68.5)
+    tower(side*9,6.74,19.6,87.8)
+  }
+  tower(0,12.03,21.6,104.48)
+  tower(0,9,14.6,111.7)
+  tower(0,6,9,117.55)
+  b.column(682,120,-886,.28,7.9,lead)
+}
+
 export function heritage(group:T.Group,b:Batch,solids:Solid[]){
   colegio(group,b)
+  congress(b,solids)
+  towers(b,solids)
   solids.push({x:694.5,z:840.5,w:2.2,d:34.6,h:28,rotation:0})
 }
 
