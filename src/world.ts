@@ -109,7 +109,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const buildings=structures(city,solids)
   heritage(city,batch,solids)
   belgrano(city,solids)
-  surveyMeshes(city,reliefs)
+  const survey=surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const flow=motorwayTraffic(city,data,vehicleModel)
@@ -193,6 +193,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     }
     sky.position.set(camera.position.x,0,camera.position.z)
     sky.children[1].visible=s.y<490
+    survey(camera)
     renderer.render(scene,camera)
     marker.set(OFFICE.x,36,OFFICE.z).project(camera)
     target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
