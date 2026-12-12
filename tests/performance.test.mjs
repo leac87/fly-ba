@@ -71,7 +71,7 @@ test('splitting dense blocks preserves each transform, foundation, tint and shad
 async function withScenery(testScene){
   const {createServer}=await import('vite')
   const {createCanvas}=await import('@napi-rs/canvas')
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   const previous=globalThis.document
   try{
     globalThis.document={createElement:()=>createCanvas(1,1)}
