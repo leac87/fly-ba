@@ -140,9 +140,9 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [-5720,7650,0.384,-0.597,3100,"Sur de Buenos Aires"],
   [1512,-2164,.86,-.286,106,"Puerto Nuevo · Dársena B"],
   [1459,184,0,-.122,35,"Dique 4 · Amarras"],
-  [1377.6,154,.681,.313,1.75,"Corbeta Uruguay · Dique 4"],
+  [1377.6,154,.681,.363,1.75,"Corbeta Uruguay · Dique 4"],
   [1493,241,.709,.246,1.75,"Grúas de Puerto Madero"],
-  [1401.8,596,2.633,.282,1.75,"Fragata Presidente Sarmiento · Dique 3"],
+  [1402.85,595,2.547,.349,1.75,"Fragata Presidente Sarmiento · Dique 3"],
   [1514,794,-.14,-.22,57,"Puente de la Mujer · Dique 3"],
   [1614,1122,-.84,-.51,114,"Dique 2 · Azucena Villaflor"],
   [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"]
@@ -457,8 +457,8 @@ export function directory(data:Atlas,doors:Doors={}){
     }
     if(/^(?:puerto y rio|paseo del puerto|miradores del puerto|costa portena|waterfront)$/.test(q))
       return lookouts.slice(24,32).map(p=>p.item)
-    if(/^(?:corbeta(?: ara)? uruguay|fragata(?: ara)?(?: presidente)? sarmiento)$/.test(q))
-      return [lookouts[q.startsWith('corbeta')?26:28].item]
+    if(/^(?:buque museo |museo )?(?:corbeta (?:ara )?|ara )uruguay$/.test(q))return [lookouts[26].item]
+    if(/^(?:buque museo |museo )?(?:fragata (?:ara )?|ara )(?:presidente )?sarmiento$/.test(q))return [lookouts[28].item]
     const view=q.match(/^v(\d\d?)$/)
     if(view&&lookouts[Number(view[1])-1])return [lookouts[Number(view[1])-1].item]
     if(/^(?:miradores|lookouts|vistas|viewpoints|panoramas)( |$)/.test(q)){
