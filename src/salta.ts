@@ -81,7 +81,7 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
     for(const e of sides){
       box(u+e*(W/2+.05),mid,.225,.1,H+.205,.167,frame)
       box(u+e*(W/2+.122),mid,.181,.045,H+.267,.084,cream)
-      box(u+e*W*.232,mid,.211,W*.42,H-.12,.011,e===1?'#ffffff'===tone?ivory:tone:'#787a76')
+      if(e<0)box(u+e*W*.232,mid,.211,W*.42,H-.12,.011,'#787a76')
       box(u+e*W*.459,mid,.221,.039,H,.055,stone)
     }
     box(u,mid,.228,.043,H,.065,frame)
@@ -253,10 +253,10 @@ export function saltaFacade(batch:Batch,row:Front,parent?:T.Group,air=false){
     box(u,1.541,.333,width,3.037,.51,granite)
     for(let j=1;j<6;j++)box(u,.033+j*.491,.592,width,.009,.015,'#513833')
   }
-  box(-2.505,1.608,.278,3.725,2.81,.185,shade)
-  panel('shutter',-4.387,-.648,.173,2.962,.393)
-  for(const u of [-4.373,-.633])box(u,1.582,.446,.087,2.82,.17,iron)
-  box(-2.507,3.011,.473,3.78,.079,.191,wood)
+  box(-2.778,1.608,.278,3.265,2.81,.185,shade)
+  panel('shutter',-4.387,-1.157,.173,2.962,.393)
+  for(const u of [-4.373,-1.179])box(u,1.582,.446,.087,2.82,.17,iron)
+  box(-2.779,3.011,.473,3.28,.079,.191,wood)
   compressor(-4.269,3.342,.565,1.01)
   box(.696,1.312,.252,2.575,2.307,.145,'#463e3b')
   box(.696,2.731,.278,2.575,.534,.138,'#a03228')

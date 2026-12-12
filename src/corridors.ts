@@ -1,4 +1,6 @@
 import type {Front} from './atlas.ts'
+import type {Group} from 'three'
+import {saltaFacade,saltaLot} from './salta.ts'
 import type {Batch} from './shapes.ts'
 import type {StructureKit} from './towers.ts'
 import {face} from './masonry.ts'
@@ -6,7 +8,7 @@ import {lantern,local} from './park-kit.ts'
 
 const plaster=['#d9b98b','#cfbaa7','#cebca1','#e2d5c0','#d8b998','#c4bdac','#b88768']
 const iron='#343c40',cream='#f0e4cd',glass='#385867',slate='#6a7373',wood='#8f573a',bronze='#c39752'
-export const featureParcel=(id:string)=>id==='12-051-017'||id==='43-169-007'
+export const featureParcel=(id:string)=>id===saltaLot||id==='43-169-007'
 
 // Use the actual front wall bearing, available width and eave height from
 // the streamed parcel. Retain the trade, school and residential ground floors.
@@ -18,13 +20,13 @@ export function corridor(x:number,z:number,a:number){
   }
 }
 type Draw=(u:number,y:number,v:number,w:number,h:number,d:number,tone:string,rx?:number,rz?:number)=>void
-export function lobby(b:Draw,rio:boolean){
-  const w=rio?8.58:9.62,base=rio?'#71472f':'#525452'
+export function lobby(b:Draw){
+  const w=8.58,base='#71472f'
   b(0,1.933,.132,w,3.862,.39,base)
   for(let i=0;i<9;i++){
     const u=(i-4)*w/9
     b(u,1.682,.349,w/9-.045,2.963,.12,i<3?'#4b5251':glass)
-    b(u-w/18,1.702,.441,.061,3.14,.091,rio?bronze:iron)
+    b(u-w/18,1.702,.441,.061,3.14,.091,bronze)
     b(u,.37,.453,w/9,.188,.065,slate)
     if(i<3)for(let f=0;f<17;f++)b(u,.392+f*.152,.47,w/9,.064,.103,iron,-.251)
     if(i===4||i===5){
@@ -34,7 +36,7 @@ export function lobby(b:Draw,rio:boolean){
   }
   for(const u of [-1.718,1.751,3.814]){
     b(u,1.821,.518,.633,3.38,.41,base)
-    for(let i=0;i<13;i++)b(u,.383+i*.226,.741,.61,.022,.029,rio?wood:slate)
+    for(let i=0;i<13;i++)b(u,.383+i*.226,.741,.61,.022,.029,wood)
   }
   b(1.75,1.55,.805,.368,.652,.092,iron)
   for(let j=0;j<7;j++)for(const e of [-1,1])b(1.75+.073*e,1.355+j*.068,.868,.107,.035,.051,cream)
@@ -43,20 +45,21 @@ export function lobby(b:Draw,rio:boolean){
   b(0,3.622,1.827,w-.29,.381,.237,base)
   for(let j=-2;j<=2;j++)b(j*1.486,3.303,1.439,.37,.068,.186,'#ffefbd')
 }
-export function upperCorridor(b:Batch,front:Front){
+export function upperCorridor(b:Batch,front:Front,parent?:Group){
   const [x4,z4,r,w4,,,,,h4,,id]=front
   const x=x4/4,z=z4/4,a=r/1000,w=w4/4-.123,h=h4/4
   const lane=corridor(x,z,a)
   if(!lane||w<2.55||h<3.83||w>40)return
+  if(id===saltaLot)return saltaFacade(b,front,parent)
   const hero=featureParcel(id),rio=lane==='rio'
   const c=Math.cos(a),s=Math.sin(a)
   const wall:Draw=(u,y,v,W,H,D,col,rx,rz)=>b.box(x+u*c+v*s,y,z-u*s+v*c,W,H,D,col,a,rx,rz)
   const seed=Math.abs(x4*13+z4*101)
-  const finish=hero?(rio?'#a67257':'#ccba9c'):plaster[seed%plaster.length]
-  const storeys=hero?(rio?14:8):Math.max(2,Math.round(h/3.13))
+  const finish=hero?'#a67257':plaster[seed%plaster.length]
+  const storeys=hero?14:Math.max(2,Math.round(h/3.13))
   const floor=hero?3.79:Math.min(4.25,h-.25),step=(h-floor)/(storeys-1)
   const vintage=!hero&&!rio&&h<16
-  const n=hero?(rio?3:4):Math.max(1,Math.round(w/(vintage?2.423:3.15))),pitch=w/n
+  const n=hero?3:Math.max(1,Math.round(w/(vintage?2.423:3.15))),pitch=w/n
   wall(0,h+.164,.353,w+.12,.271,.91,cream)
   wall(0,h-.116,.307,w,.212,.754,finish)
   if(step<1.778)return
@@ -70,7 +73,7 @@ export function upperCorridor(b:Batch,front:Front){
     const base=floor+(j-1)*step,top=base+step
     const continuous=hero||rio&&h>12||!vintage&&seed%3===0
     const balcony=continuous||vintage&&j===1||!vintage&&j%2===1
-    const depth=hero?(rio?1.792:1.32):continuous?1.404:.914
+    const depth=hero?1.792:continuous?1.404:.914
     wall(0,base+.034,.452,w,.204,.544,cream)
     if(continuous){
       wall(0,base,depth*.5,w,.233,depth,cream)

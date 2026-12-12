@@ -23,7 +23,7 @@ const shots:Shot[]=[
   ['D09','Parque Saavedra · Feria','Paseo de los puestos',-8538,-6354,-8510,-6376.5,-1.846,.094],
   ['D10','Instituto La Providencia','Cochabamba 1414',providenciaGate.x,providenciaGate.z,-524.1,2219.15,2.743,.03,'Colegio La Providencia · Colegio de la Providencia',3.1],
   ['D11','UADE · Campus Lima','Lima 757',-86,1478,-49,1485,-1.383,.33,'Universidad Argentina de la Empresa Lima 775'],
-  ['D12','Salta 668','Monserrat',-199.5,1363.5,-207.3,1365.15,1.358,.195],
+  ['D12','Salta 668','Monserrat · Balcón del segundo piso',-199.5,1363.5,-205.75,1361.4,1.783,.085,'Salta 668 segundo piso balcón',7.52],
   ['D13','Salta entre Chile y México','Hacia México',-205,1350,-207.31,1406,.045,.106,'Salta y Chile'],
   ['D14','Salta entre México y Chile','Hacia Chile',-205,1350,-202.71,1290,-3.095,.078,'Salta y Mexico'],
   ['D15','Facultad de Ciencias Económicas','UBA · Córdoba y Junín',-1449,-502,-1452,-526,3.02,.432,'Avenida Córdoba 2122 FCE UBA Económicas'],

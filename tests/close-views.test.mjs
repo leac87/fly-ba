@@ -62,6 +62,7 @@ function geometry(){
     count++
   }
   return {solids:[],box:shape,oval:shape,column:shape,spire:shape,foliage:shape,crown:shape,cap(){},
+    add(geometry,...args){assert.ok(geometry.attributes.position.count>0);shape(...args)},
     logo(label,x,y,z,w,h,a){assert.ok(label&&w>0&&h>0&&Number.isFinite(x+y+z+a))},get count(){return count}}
 }
 

@@ -40,6 +40,7 @@ import {natatorioInterior} from './aquatic-centre'
 import {maderoSheet,summerGardens} from './summer'
 import {dillon,dillonWing} from './dillon'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
+import {saltaFacade,saltaLot} from './salta'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
 import {roofPaint,roofShape} from './roof-profile'
@@ -519,7 +520,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     const x=row[0]/4,z=row[1]/4
     if(!corridor(x,z,row[2]/1000))continue
     b.foundation=atlas.elevation?.height(x,z)
-    upperCorridor(b,row)
+    upperCorridor(b,row,g)
   }
   b.foundation=undefined
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
@@ -554,7 +555,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 // segment and the underside is inside the roof.
 const coping=new T.BoxGeometry()
 coping.setIndex(Array.from(coping.index!.array).filter((_,i)=>i>=12&&i<18||i>=24))
-function* flightDetails(solids:Solid[],seed:number){
+function* flightDetails(solids:Solid[],seed:number,salta?:Front){
   const b=new Batch(),g=new T.Group(),rng=random(seed)
   let n=0
   for(const o of solids){
@@ -573,6 +574,10 @@ function* flightDetails(solids:Solid[],seed:number){
       const length=Math.hypot(dx,dz),a=Math.atan2(-dz,dx)
       const u=(p[i]+p[j])*.25,v=(p[i+1]+p[j+1])*.25
       b.add(coping,u,h+.125,v,length+.09,.331,.26,'#dfd7c7',a)
+      if(salta&&Math.abs(u-salta[0]/4)<.3&&Math.abs(v-salta[1]/4)<.3){
+        saltaFacade(b,salta,undefined,true)
+        continue
+      }
       if(h<10||kind!==use.apartments||exposure(elevation,(i-2)/2)<edge.street)continue
       const levels=floors(h,elevation)
       for(let k=2;k<levels;k++)b.box(u,h*k/levels,v,length,.26,1.37,'#d9cfbd',a)
@@ -631,7 +636,8 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       yield
     }
     if(obj.air)return
-    const air=yield* flightDetails(obj.solids,obj.seed)
+    const salta=id==='-1_3'?obj.tile[1].find(row=>row[10]===saltaLot):undefined
+    const air=yield* flightDetails(obj.solids,obj.seed,salta)
     if(obj.trim){dispose(obj.trim.g);obj.trim=undefined}
     obj.g.add(air)
     obj.air=air

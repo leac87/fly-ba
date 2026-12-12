@@ -1,4 +1,5 @@
 import {featureParcel,lobby} from './corridors'
+import {saltaLot} from './salta'
 import {cornerFurniture,drawPlate,type PlateFace} from './corner-scene'
 import {complete} from './stream-work'
 import {crowd} from './pedestrians'
@@ -409,9 +410,13 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     if(study&&(kind===1&&site<0||study.id===10)&&studiedHouse(study,theta,w,door,block,face,sign,access,x,z,dx,dz,
       (u,y,v,r,t,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,r,t,d,tint,a)))continue
     if(featureParcel(smp)){
-      const rio=smp==='43-169-007'
-      lobby(block,rio)
-      sign(0,3.607,1.969,1.57,.351,rio?'2666':'668','#324141','#f8edd8')
+      if(smp===saltaLot){
+        // The two shop bays and the timber doors are part of saltaFacade.
+        sign(3.355,2.685,.34,.59,.221,'668','#463b2e','#f8edd8')
+      }else{
+        lobby(block)
+        sign(0,3.607,1.969,1.57,.351,'2666','#324141','#f8edd8')
+      }
       continue
     }
     function patio(){
