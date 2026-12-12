@@ -116,6 +116,36 @@ function planetarium(kit:StructureKit,near:boolean){
   if(!near){
     kit.column(x,4.154,z,6.42,7.62,glass)
     for(const h of [2.47,5.471,7.55])kit.column(x,h,z,6.77,.44,grey)
+    kit.column(x,1.393,z,4.35,2.386,slate)
+    for(let j=0;j<3;j++){
+      const {block:b}=face(kit,x,z,j*tau/3)
+      b(0,5.14,14.35,5.337,6.999,3.51,stone,0,.41)
+      for(const s of [-1,1])b(s*3.18,5.819,15.02,1.593,6.416,2.61,cream,0,.38,s*.33)
+    }
+  }else{
+    // Stagger each horizontal row by half a cell, closing the triangles
+    // at the pole. Light nodes follow the same curvature as the dome.
+    const node=(i:number,j:number):Vec=>{
+      const r=(i+.5*(j%2))*tau/52,t=j*pi/32
+      return point(x,z,r,0,11.689+17.146*Math.sin(t),18.069*Math.cos(t))
+    }
+    for(let j=0;j<16;j++)for(let i=0;i<52;i++){
+      const p=node(i,j)
+      girder(kit,p,node(i+1,j),.058,.058,white)
+      girder(kit,p,node(i,j+1),.057,.058,cream)
+      if(j<15)girder(kit,p,node(i+(j%2?1:-1),j+1),.057,.058,cream)
+      if(j<15&&i%2===j%2)kit.oval(...p,.107,.102,.107,j%3?'#e5fbff':'#88d3ef')
+    }
+    kit.box(x,10.036,z+21.231,14.377,1.459,.391,iron)
+    kit.logo('PLANETARIO GALILEO GALILEI',x,10.059,z+21.491,13.461,.737,0,white)
+    for(let j=-6;j<=6;j++){
+      kit.box(x+j*.339,2.639,z+16.34,.22,4.46,.133,glass)
+      kit.box(x+j*.339,2.639,z+16.42,.045,4.46,.114,steel)
+    }
+    for(const e of [-1,1])for(let j=0;j<8;j++){
+      const h=1.326+.282*j
+      kit.box(x+e*2.011,h,z+16.533,.817,.077,.111,cream)
+    }
   }
   for(let k=0;k<108;k++){
     const a=k*tau/108
@@ -140,12 +170,7 @@ function planetarium(kit:StructureKit,near:boolean){
     post(0,.97,35.86,.043,.849,slate)
     post(0,4.372,6.415,.064,7.638,white)
     for(let j=0;j<4;j++)b(0,3.516+.146*j,6.469,.392,.05,.076,grey)
-    // Geodesic bands with intermittent lamps on the dome skirt.
-    for(let k=0;k<16;k++){
-      const t=(k+.5)*pi/32
-      b(0,11.7+17.133*Math.sin(t),18.048*Math.cos(t),.04,.076,1.81,k%2?'#ddeae5':'#c2d6d7',0,pi/2-t)
-      if(k%2===0)b(0,11.716+17.149*Math.sin(t),18.054*Math.cos(t),1.063*Math.cos(t),.067,.062,white)
-    }
+    for(let j=0;j<6;j++)b(0,7.756,21.12+j*.303,1.29,.065,.101,j%2?grey:cream)
   }
   for(let i=0;i<3;i++){
     const a=i*tau/3
@@ -421,6 +446,32 @@ function caminito(kit:StructureKit,near:boolean){
     const {block:b,railing,opening}=face(kit,x,z,a)
     const floors=Math.max(1,Math.round(H/3.015)),step=H/floors
     const count=Math.max(1,Math.round(len/2.772)),pitch=len/count
+    if(near&&len>4.8){
+      const span=Math.min(4.71,len-.176),offset=len>9?len*.247:0
+      for(let l=-5;l<=5;l++){
+        const color=l%2?colors[(j+2)%colors.length]:white,u=offset+l*span/11
+        b(u,2.423,1.031,span/11+.009,.083,1.376,color,0,.275)
+        b(u,2.147,1.681,span/11+.009,.246,.073,color)
+      }
+      if(H>4){
+        b(offset,3.519,1.163,span,.817,.158,iron)
+        const label=j===18||j===6||j===20?'CAMINITO':j%2?'TANGO':'LA BOCA'
+        kit.logo(label,...point(x,z,a,offset,3.523,1.259),span*.882,.596,a,'#ffde88')
+        for(const s of [-1,1])for(let i=0;i<3;i++)b(offset+s*(span*.47-i*.073),3.496,1.253,.031,.532-i*.091,.044,white)
+      }
+      if(j%2===0||len>9){
+        // A small painted streetscape on a timber easel.
+        const u=offset+1.366
+        for(const s of [-1,1])b(u+s*.304,1.04,1.738,.068,1.569,.071,'#975432',0,.092,s*.16)
+        b(u,1.324,1.863,1.117,.929,.123,cream)
+        b(u,1.385,1.942,.963,.674,.053,'#78b8cd')
+        for(let i=-3;i<=3;i++){
+          const h=.173+.091*((i+4+j)%4)
+          b(u+i*.129,1.079+h/2,1.979,.131,h,.037,colors[(j+3+i)%colors.length])
+          b(u+i*.129,1.141+h/2,2.009,.062,.068,.031,iron)
+        }
+      }
+    }
     for(let f=0;f<floors;f++){
       const y=f*step
       if(!near){
@@ -470,7 +521,22 @@ function caminito(kit:StructureKit,near:boolean){
     const {block:b}=face(kit,x,z,a)
     if(!near)b(0,.267,0,w+.55,.076,5.18,'#a89e8f')
     else{
-      for(let n=0;n<w;n+=.326)b(n-w/2,.319,0,.029,.017,5.184,'#877f74')
+      for(let n=0;n<w;n+=.326){
+        b(n-w/2,.319,0,.019,.017,5.184,'#877f74')
+        for(let l=-4;l<=4;l++)b(n-w/2+.157,.318,l*.568+(Math.round(n/.326)%2)*.215,.306,.018,.016,'#857c73')
+      }
+      if(w>12){
+        const n=Math.floor(w/9)
+        for(let j=0;j<n;j++){
+          const u=(j+.5)*w/n-w/2
+          for(let l=-11;l<=11;l++){
+            const h=5.733+l*l*.0067
+            b(u,h,l*.471,.043,.039,.496,iron,0,-l*.028)
+            if(l%2)continue
+            for(let m=0;m<5;m++)b(u,h-.061-m*.089,l*.471,.032,.099,.447-m*.081,colors[(l+12+j+i)%9])
+          }
+        }
+      }
       if(i%2)lantern(kit,...local(x,z,a,-w/3,2.69),3.702)
     }
   })
