@@ -43,6 +43,7 @@ export interface Atlas{
   horizon?:Record<string,[string,string]>
   walls?:Record<string,string>
   rooftops?:import('./roof-profile').RoofAtlas
+  patios?:import('./patio-data').PatioAtlas
   buses?:import('./bus-service').Service[]
   busways?:number[][]
   plazas?:Record<string,[string,number,number,number,...number[]][]>

@@ -27,6 +27,7 @@ import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
 import {roofPaint,roofShape} from './roof-profile'
+import {patios} from './patios'
 import {frontageSteps,signPages,type Sign} from './fronts'
 import {complete} from './stream-work'
 import {hasCustomFront} from './corrientes'
@@ -278,6 +279,8 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   rooftops.mount(g,!!atlas.elevation)
   yield
   const paving=new Surfaces()
+  const yards=atlas.patios?.[cell]
+  if(yards)patios(cell,yards,paving,b,solids,tile[2].concat(tile[4]||[]),(x,z)=>skipBuilding(x,z,atlas))
   parkFurniture(b,atlas.plazas?.[cell],paving)
   if(paving.indices.length)paving.mount(g)
   walls.mount(g,!!atlas.elevation)
