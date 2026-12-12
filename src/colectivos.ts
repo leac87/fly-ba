@@ -213,6 +213,15 @@ export function colectivos(group:T.Group,routes:Service[]){
     return obj
   }
   const shell=fleet(body())
+  // Keep the roof, glazing and livery beyond the range of the door signs.
+  const far=fleet(build(b=>{
+    b(0,.43,0,2.25,.44,11.63,black)
+    b(0,2.133,0,2.579,1.23,12.043,'#365369')
+    b(0,2.893,0,2.639,.33,12.059,ivory)
+    b(0,3.076,0,2.495,.112,11.987,ivory)
+    b(0,3.245,-1.6,1.803,.264,3.24,silver)
+    for(const z of [-3.56,3.606])b(0,.472,z,2.64,.87,.94,black)
+  }))
   const paintwork=fleet(build(b=>b(0,.983,0,2.608,1.094,12.018)))
   const stripe=fleet(build(b=>{
     b(0,2.855,0,2.65,.177,12.067)
@@ -220,7 +229,7 @@ export function colectivos(group:T.Group,routes:Service[]){
   }))
   const edge=fleet(build(b=>b(0,1.286,0,2.653,.054,12.072)))
   const leaves=door(),left=fleet(leaves),right=fleet(leaves)
-  const meshes=[shell,paintwork,stripe,edge,left,right]
+  const meshes=[shell,paintwork,stripe,edge,left,right,far]
   const colours=new Map(routes.map(r=>{
     const p=livery(r)
     return [r[0],[new T.Color(p.lower),new T.Color(p.band),new T.Color(p.accent)]]
@@ -231,7 +240,9 @@ export function colectivos(group:T.Group,routes:Service[]){
   const m=new T.Matrix4(),open=new T.Matrix4()
   let visit:BusView|undefined,epoch=0
   function focus(target:BusView|undefined,time:number){visit=target;epoch=time}
-  function update(time:number,s:State){
+  function update(time:number,s:State,inView?:(x:number,y:number,z:number,r:number)=>boolean){
+    let drawn=0,close=0
+    far.count=0
     const local:Coach[]=[]
     const candidates=s.y<695?positions(service,time,s.x,s.z,860,visit,time-epoch):[]
     for(const p of candidates){
@@ -239,21 +250,32 @@ export function colectivos(group:T.Group,routes:Service[]){
       const dx=s.x-x,dz=s.z-z
       const sin=Math.sin(angle),cos=Math.cos(angle)
       if(s.y<3.45&&Math.abs(dx*sin+dz*cos)<6.28&&Math.abs(dx*cos-dz*sin)<1.46)continue
-      const i=local.length
+      // Keep off-screen buses in the traffic simulation.
       local.push(p)
+      if(inView&&!inView(x,1.8,z,7))continue
+      const i=drawn++
       const juramento=Math.abs(x+6651)<113&&Math.abs(z+4964)<104
       const ground=juramento?.293:Math.abs(x)<64&&Math.abs(z)<1150?.067:.173
       m.makeRotationY(angle).setPosition(x,ground,z)
-      shell.setMatrixAt(i,m);paintwork.setMatrixAt(i,m);stripe.setMatrixAt(i,m);edge.setMatrixAt(i,m)
+      paintwork.setMatrixAt(i,m);stripe.setMatrixAt(i,m);edge.setMatrixAt(i,m)
       const [lower,band,accent]=colours.get(trip.route[0])!
       paintwork.setColorAt(i,lower);stripe.setColorAt(i,band);edge.setColorAt(i,accent)
+      if(inView&&dx*dx+dz*dz+s.y*s.y>250**2){
+        far.setMatrixAt(far.count++,m)
+        continue
+      }
+      const near=close++
+      shell.setMatrixAt(near,m)
       const shift=.31+.561*p.open
-      left.setMatrixAt(i,open.copy(m).setPosition(x-shift*sin,ground,z-shift*cos))
-      right.setMatrixAt(i,open.copy(m).setPosition(x+shift*sin,ground,z+shift*cos))
+      left.setMatrixAt(near,open.copy(m).setPosition(x-shift*sin,ground,z-shift*cos))
+      right.setMatrixAt(near,open.copy(m).setPosition(x+shift*sin,ground,z+shift*cos))
       if(dx*dx+dz*dz<205**2&&s.y<134)letters.write(trip.route,m)
     }
+    shell.count=left.count=right.count=close
+    paintwork.count=stripe.count=edge.count=drawn
     for(const mesh of meshes){
-      mesh.count=local.length
+      mesh.visible=mesh.count>0
+      if(!mesh.visible)continue
       mesh.instanceMatrix.needsUpdate=true
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true
     }

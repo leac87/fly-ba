@@ -178,7 +178,7 @@ export function streets(group:T.Group,b:Batch){
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.
-export function vehicleModel(color:string,taxi:boolean){
+export function vehicleModel(color:string,taxi:boolean,distant=false){
   const parts:T.BufferGeometry[]=[]
   function part(shape:T.BufferGeometry,x:number,y:number,z:number,shade:string){
     const c=new T.Color(shade)
@@ -206,6 +206,7 @@ export function vehicleModel(color:string,taxi:boolean){
     part(cabin,0,1.307,-.16,'#365468')
     box(1.29,-.26,1.771,.55,.106,finish)
     box(1.583,-.27,1.63,.128,2.16,color)
+    if(distant)return mergeGeometries(parts)
     box(1.24,-1.49,1.75,.087,.1,finish)
     box(1.07,.985,1.894,.05,1.65,finish)
     box(.5,2.198,1.87,.17,.094,'#30333b')
@@ -292,18 +293,21 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
   const material=new T.MeshLambertMaterial({vertexColors:true})
   const fleets=Array.from(batches.values(),list=>{
     const {color,taxi}=list[0]
-    const body=new T.InstancedMesh(vehicleModel(color,taxi),material,list.length)
-    body.frustumCulled=false
-    body.receiveShadow=true
-    body.instanceMatrix.setUsage(T.DynamicDrawUsage)
-    group.add(body)
-    return {body,list}
+    function fleet(distant:boolean){
+      const body=new T.InstancedMesh(vehicleModel(color,taxi,distant),material,list.length)
+      body.frustumCulled=false
+      body.receiveShadow=true
+      body.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      group.add(body)
+      return body
+    }
+    return {body:fleet(false),far:fleet(true),list}
   })
   const transform=new T.Matrix4()
-  return (t:number,s:State,buses:Coach[])=>{
+  return (t:number,s:State,buses:Coach[],inView:(x:number,y:number,z:number,r:number)=>boolean)=>{
     roadTraffic(s)
-    for(const {body,list} of fleets){
-      let count=0
+    for(const {body,far,list} of fleets){
+      body.count=far.count=0
       for(const v of list){
         let x:number,z:number,a:number
         if(v.street){
@@ -319,6 +323,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           const bend=v.lane<40?Math.atan2((lane(v.lane,z+1)-lane(v.lane,z-1))*v.side,2):0
           a=bend+(v.side>0?pi:0)
         }
+        if(!inView(x,1,z,3.4))continue
         if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
         if(s.y<4&&buses[0]?.priority===-1&&buses[0].open&&Math.hypot(x-s.x,z-s.z)<10.5)continue
         // Give the approaching colectivo and its passenger door priority.
@@ -329,10 +334,13 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           return Math.abs(u*c-w*d)<2.4+1.21*Math.abs(Math.sin(a-p.angle))&&Math.abs(u*d+w*c)<8.4
         }))continue
         transform.makeRotationY(a).setPosition(x,v.street?.[6]??0,z)
-        body.setMatrixAt(count++,transform)
+        const fleet=(x-s.x)**2+(z-s.z)**2+s.y*s.y<160**2?body:far
+        fleet.setMatrixAt(fleet.count++,transform)
       }
-      body.count=count
-      body.instanceMatrix.needsUpdate=true
+      for(const mesh of [body,far]){
+        mesh.visible=mesh.count>0
+        if(mesh.visible)mesh.instanceMatrix.needsUpdate=true
+      }
     }
   }
 }

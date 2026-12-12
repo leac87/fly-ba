@@ -147,6 +147,14 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   let yaw=initial().yaw, pitch=0,roll=0
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
+  const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
+  // Fleet meshes move every frame and have no automatic frustum culling.
+  // Test each pose before writing the shared instance buffers.
+  function inView(x:number,y:number,z:number,r:number){
+    bound.center.set(x,height(x,z)+y,z)
+    bound.radius=r
+    return view.intersectsSphere(bound)
+  }
   const target=document.getElementById('target')!
   let shadowClock=0,refresh=true,closeUp=false
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
@@ -176,8 +184,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     airfield(time,s,scout)
     water(time,s)
     flags(time)
-    vehicles(time,s,bus.update(time,s))
-    flow(time,s)
     railwayTraffic(time,s)
     motion(time,s)
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4,dt)
@@ -212,6 +218,10 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       camera.position.copy(plane.pivot.position).add(displacement)
       camera.position.y=Math.max(2.2+height(camera.position.x,camera.position.z),camera.position.y)
     }
+    camera.updateMatrixWorld()
+    view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    vehicles(time,s,bus.update(time,s,inView),inView)
+    flow(time,s,inView)
     sky.position.set(camera.position.x,0,camera.position.z)
     sky.children[1].visible=s.y<490
     // Beyond this distance exponential fog transmits under 0.04% of
