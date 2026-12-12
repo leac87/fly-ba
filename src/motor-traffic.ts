@@ -6,7 +6,7 @@ import type {State} from './flight'
 import {random} from './shapes'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js'
 
-type Model=(tint:string,bus:boolean,taxi:boolean)=>T.BufferGeometry
+type Model=(tint:string,taxi:boolean)=>T.BufferGeometry
 type Route={arcs:Link[];ends:number[];length:number;left:number;right:number;top:number;bottom:number}
 function trace(start:Link,roads:Link[],used:Set<number>){
   let road:Link|undefined=start
@@ -65,7 +65,7 @@ export function motorwayTraffic(group:T.Group,atlas:Atlas,model:Model){
   const palette=['#e5e2d9','#ffffff','#a3a5a4','#2d3441','#505d66','#c24e41','#376492','#d9d1bf','#923e2a','#4c6378']
   const fleets=palette.map((tint,i)=>{
     const truck=i>=7
-    const instance=new T.InstancedMesh(truck?lorry(tint):model(tint,false,false),material,truck?42:79)
+    const instance=new T.InstancedMesh(truck?lorry(tint):model(tint,false),material,truck?42:79)
     instance.frustumCulled=false
     instance.receiveShadow=true;instance.instanceMatrix.setUsage(T.DynamicDrawUsage)
     group.add(instance);return instance
