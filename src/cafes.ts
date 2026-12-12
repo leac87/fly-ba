@@ -148,24 +148,61 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
   const [id,,name,palette,font,cover]=bar
   const [wall,enamel,ink,trim]=colors[palette]
   const ornate=palette==='violet'||id===28964||id===3947||id===16148
-  const high=ornate?4.26:Math.max(3.63,Math.min(4.03,height))
+  const short=height<3.01
+  const high=ornate?4.26:Math.max(3.73,Math.min(4.03,height))
+  const glazed=ornate||id===2555||id===2102
+  const timber=palette==='cedar'||id===2574||id===2736||id===3988||id===15050
+  const frame=timber?wood:palette==='pink'?'#76281e':palette==='yellow'?'#e7ad37':wall
+  const masonry=[2574,3988,20238,15050,2736,28964,20553,3947,3983,29928].includes(id)
+  const finish=palette==='pink'?wall:id===15050?'#ede6d9':masonry?'#cabb9f':wall
   const sill=high-.98,top=sill-.12
-  const n=Math.max(1,Math.round(w/(ornate?2.04:2.34))),bay=w/n
+  const n=Math.max(1,Math.round(w/(ornate?2.04:masonry?2.73:id%3===1?2.16:2.52))),bay=w/n
   const door=secondary?-1:Math.floor(n/2)
   if(detached)block(0,high/2,-.867,w,high,1.94,wall)
-  block(0,high/2,.067,w,high,.24,wall)
+  block(0,high/2,.067,w,high,.24,finish)
+  if(short){
+    block(0,high-.65,-.48,w,1.52,1.19,finish)
+    block(0,high+.02,-.31,w,.135,1.52,stone)
+  }
+  if(masonry||palette==='pink'){
+    const h=masonry?high+1.12:high+.75
+    block(0,(h+high)/2,.075,w,h-high,.35,finish)
+    block(0,h,.123,w,.126,.67,finish)
+    block(0,h+.108,.136,w,.094,.73,stone)
+    block(0,h-.138,.118,w,.051,.52,stone)
+    for(let j=0;j<=n;j++){
+      const x=(j/n-.5)*(w-.35)
+      block(x,h-.486,.235,.234,.729,.315,finish)
+      for(let k=0;k<4;k++)block(x,h-.254-k*.111,.339-k*.019,.286-.033*k,.089,.24,stone)
+    }
+    if(masonry)for(let j=0;j<n;j++){
+      const x=(j+.5)*bay-w/2
+      block(x,h-.572,.266,bay-.56,.457,.112,stone)
+      block(x,h-.572,.341,bay-.695,.327,.063,finish)
+      oval(x,h-.572,.393,.148,.137,.055,stone)
+    }
+  }
   block(0,.287,.222,w,.303,.12,wood)
   block(0,sill-.05,.267,w,.125,.227,trim)
   for(let j=0;j<n;j++){
     const u=(j+.5)*bay-w*.5,entry=j===door,low=entry?.264:.651
-    const rail=top-(ornate?.57:.36)
+    const rail=top-(glazed?.57:timber?.37:.24)
     face(u,(rail+low)/2,.207,bay-.181,rail-low,'saloon',!!((j+id)%2))
-    face(u,(rail+top)/2,.21,bay-.181,top-rail,'leaded',ornate)
+    if(glazed)face(u,(rail+top)/2,.21,bay-.181,top-rail,'leaded',ornate)
+    else{
+      block(u,(rail+top)/2,.208,bay-.18,top-rail,.041,timber?'#745743':'#425458')
+      const panes=timber?6:3
+      for(let k=1;k<panes;k++)block(u+(k/panes-.5)*(bay-.18),(rail+top)/2,.264,.036,top-rail,.075,frame)
+    }
     block(u,rail,.271,bay-.124,.072,.13,trim)
     block(u,rail-.052,.321,bay-.14,.018,.06,brass)
     for(const dir of [-1,1]){
       const x=u+dir*(bay/2-.067)
-      block(x,(top+.13)/2,.265,.114,top-.13,.197,wall)
+      block(x,(top+.13)/2,.265,.114,top-.13,.197,frame)
+      if(masonry){
+        block(x,(top+.13)/2,.336,.14,top-.13,.138,finish)
+        for(let k=0;k<8;k++)block(x,.62+k*.246,.408,.137,.014,.038,stone)
+      }
       block(x,(top+.13)/2,.368,.048,top-.17,.029,trim)
       block(x,top-.161,.342,.13,.187,.16,trim)
       block(x,top-.058,.35,.135,.041,.205,brass)
@@ -179,7 +216,7 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
         block(u+.126*dir,1.319,.387,.032,.491,.057,brass)
         for(const y of [1.11,1.53])block(u+.126*dir,y,.324,.049,.05,.137,brass)
       }
-      if(id===28964||id===16148){
+      if(id===28964||id===16148||id===2575){
         for(let k=-5;k<=5;k++){
           const t=k*Math.PI/11,r=bay*.427
           block(u+r*Math.sin(t),rail+r*(Math.cos(t)-.5),.377,bay*.138,.094,.11,brass,0,-t)
@@ -192,7 +229,20 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
         const x=u+dir*bay*.217
         block(x,.365,.266,bay*.401,.266,.103,trim)
         block(x,.365,.331,bay*.342,.19,.043,wall)
-        if(font==='roman'||ornate)block(x,(rail+.64)/2,.246,.037,rail-.64,.091,wood)
+        if(font==='roman'||ornate||timber)block(x,(rail+.64)/2,.246,.037,rail-.64,.091,wood)
+      }
+      if(palette==='pink'||palette==='yellow'||id===22790){
+        for(const side of [-1,1]){
+          const x=u+side*(bay/2-.245)
+          block(x,1.42,.362,.255,1.65,.112,frame)
+          for(let k=0;k<13;k++)block(x,.705+k*.119,.428,.217,.044,.061,trim,.4)
+        }
+      }else if(id===3758||id===3983||id===28363){
+        // Draw velvet panels back to leave a view into the room.
+        for(let k=0;k<7;k++)for(const side of [-1,1]){
+          const h=(rail-low)*(1-.124*k)
+          block(u+side*(bay*.44-k*.053),rail-h/2,.237,.068,h,.043,k%2?'#86242c':'#6f1623')
+        }
       }
       block(u,1.046,.359,bay-.18,.028,.032,brass)
       for(const dir of [-1,1])block(u+dir*(bay/2-.126),1.046,.311,.05,.049,.128,brass)
@@ -204,7 +254,6 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
         for(let t=0;t<6;t++)block(x,rail-.096-t*.055,.332,(6-t)*bay*.024,.057,.024,t===1?'#fcda88':tint)
       }
     }
-    if(j!==0&&j!==n-1&&j!==door&&j%2===1)continue
     if(j===0||j===door||j===door+1||j===n-1){
       const x=u+(j===n-1?1:-1)*(bay/2-.113)
       block(x,2,.481,.074,.078,.39,wood)
@@ -217,23 +266,23 @@ export function cafeFront(bar:Bar,secondary:boolean,w:number,height:number,detac
     block(0,y,.237,w,h,d,col)
   if(!secondary||w>=2.8){
     // The inscription on a return belongs to the same address.
-    block(0,sill+.422,.268,w-.05,.868,.228,enamel)
-    sign(0,sill+.422,.388,w-.112,.85,name,enamel,ink)
+    block(0,sill+.422,.348,w-.05,.868,.391,enamel)
+    sign(0,sill+.422,.551,w-.112,.85,name,enamel,ink)
   }
   if(cover){
-    const col=covers[cover],length=Math.min(1.41,.65+w*.136),v=.34+length
+    const col=covers[cover],length=Math.min(1.42,.74+w*.136),v=.39+length
     const count=Math.ceil(w/.344),step=w/count
-    const end=sill-.271
-    block(0,sill-.138,.34+length/2,w,.065,Math.hypot(length,.27),col,Math.atan(.27/length))
+    const end=sill-.337
+    block(0,sill-.182,.39+length/2,w,.074,Math.hypot(length,.32),col,Math.atan(.32/length))
     for(let j=0;j<count;j++){
       const u=(j+.5)*step-w/2,stripe=j%2===0&&cover==='stripe'
       const tint=stripe?'#fff4dd':col
-      if(stripe)block(u,sill-.095,.34+length/2,step,.024,Math.hypot(length,.27),tint,Math.atan(.27/length))
+      if(stripe)block(u,sill-.136,.39+length/2,step,.024,Math.hypot(length,.32),tint,Math.atan(.32/length))
       block(u,end-.072,v,step,.183,.066,tint)
       oval(u,end-.151,v,step*.51,.081,.036,tint)
       block(u,end-.127,v+.037,step,.013,.014,cover==='cream'?wood:'#f4dfb1')
     }
-    for(let i=0;i<=n;i++)block(i*(w-.18)/n-(w-.18)/2,end-.076,.34+length/2,.038,.036,length,wood,-.086)
+    for(let i=0;i<=n;i++)block(i*(w-.18)/n-(w-.18)/2,end-.076,.39+length/2,.038,.036,length,wood,-.086)
   }
   if(id===22790){
     block(-w*.41,.514,.834,.149,.776,.156,'#681f1e')
