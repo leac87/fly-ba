@@ -21,6 +21,8 @@ test('the Corrientes corner has one view for its business and civic address',()=
     assert.equal(state.z,-3)
     assert.ok(Math.hypot(state.x-result.x,state.z-result.z)>17)
   }
+  for(const id of [1991,613,1826,2244,2818,19947])assert.equal(index.search('P'+id)[0].site,id)
+  assert.deepEqual(index.search('P40885'),[])
   const p=atSite(atlas,1991)
   assert.equal(p.site,1991)
   assert.equal(p.label,'McDonald’s')
