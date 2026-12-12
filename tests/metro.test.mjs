@@ -384,6 +384,35 @@ test('mapped track network replaces every ground strip and joins at continuous e
   assert.ok(skip.every(p=>p[2]<=34))
 })
 
+test('yard vehicles, overhead lines and railway parcel layers reference mapped ground data',()=>{
+  const {tracks,wire,parked,buffers,cross,cover}=data.trackside
+  const ids=new Map(tracks.filter(([id])=>id>=0).map(p=>[p[0],p]))
+  assert.ok(wire.length>80&&wire.every(id=>ids.has(id)))
+  assert.ok(parked.length>50&&buffers.length>=80&&cross.length>200)
+  assert.ok(cover.length>200&&cover.every(p=>p.length>=7&&p.length%2===1))
+  for(const [id,style,...cars] of parked){
+    assert.ok(style>=0&&style<=4&&cars.length%3===0)
+    const line=ids.get(id)
+    assert.ok(line)
+    for(let i=0;i<cars.length;i+=3){
+      let best=Infinity
+      for(let j=5;j<line.length;j+=3){
+        const x=cars[i]-line[j-3],z=cars[i+1]-line[j-2]
+        const u=line[j]-line[j-3],v=line[j+1]-line[j-2]
+        const d=Math.max(0,Math.min(1,(u*x+v*z)/(u*u+v*v)))
+        best=Math.min(best,Math.hypot(x-u*d,z-v*d)*.1)
+      }
+      assert.ok(best<.35,id+' siding offset '+best)
+    }
+  }
+  const terminals=areas.search('Fachadas ferroviarias')
+  assert.equal(terminals.length,2)
+  for(const [i,key] of ['T26F','T27F'].entries()){
+    assert.deepEqual(areas.search(key),[terminals[i]])
+    assert.equal(atlasPoint(terminals[i],1.75,data).state.y,1.75)
+  }
+})
+
 test('all platform launches start at passenger eye level on the correct side of the train',()=>{
   const stops=railStops(data.rail),list=areas.search('Estaciones de tren')
   assert.equal(list.length,40)
