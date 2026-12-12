@@ -393,8 +393,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       if(wing){
         // The entire Morán / Nazca elevation and the recessed frontage
         // on Cuba have individually placed trim on the measured sections.
-        if(o.elevation?.school===562&&role>=edge.street||
-          o.elevation?.school===356&&role>=edge.street&&Math.abs(angle+1.012)<.05)continue
+        if((o.elevation?.school===562||o.elevation?.school===356)&&role>=edge.street)continue
         if(!o.roof&&len>=4.5)b.box(u,h+.1,v,len+.032,.256,.262,wing.trim,angle)
         wingTrim(b,u,v,angle,len,h,wing,role)
         continue

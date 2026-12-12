@@ -4,6 +4,8 @@ import type {Atlas} from './atlas'
 import type {Sign} from './fronts'
 import type {SchoolPrint} from './school-art'
 import {schoolFocal} from './education'
+import {puesto} from './puestos'
+import {random} from './shapes'
 
 // Midpoints, bearings and widths follow the actual quarter-metre rings. A
 // single survey door can be several bays away from the public inscription.
@@ -34,7 +36,7 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
     }
     function inscription(y:number,v:number,w:number,t:number,sub?:string){
       signs.push({site:id,x:X(0,v),y,z:Z(0,v),foundation,a,width:w,h:t,school:true,
-        letter:'raised',theme:paint,ink:'#fffae9',name,subtitle:sub})
+        letter:'raised',theme:paint,ink:id===356?'#817e76':'#fffae9',name,subtitle:sub})
     }
     function bay(u:number,y:number,w:number,t:number,screen:number,frame=white,depth=.2){
       box(u,y,depth-.032,w+.106,t+.103,.101,frame)
@@ -114,6 +116,7 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
     door.bay(1.728,1.579,2.373,1.16,.84,lime)
     door.box(1.72,.244,.44,4.21,.488,.893,clay)
     door.grills(1.72,.671,4.17,.861,.398)
+    for(const u of [-4.95,-1.87,1.21])door.grills(u,.719,2.59,3.719,.932)
     for(let i=-5;i<=5;i++)door.box(1.725+i*.374,.582,.451,.381,.21+Math.cos(i*5)*.094,.371,i%2?'#537240':'#486139')
     const moran=wall(-10426.25,-1764,.6037,17.61,9,light)
     for(const y of [.482,3.982,6.772])moran.box(0,y,.15,17.59,y>5?.699:.946,.097,lilac)
@@ -127,10 +130,10 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
     return true
   }
 
-  // Cuba. Recessed pairs of revolving shutters, alternating round piers,
+  // Cuba. Recessed pairs of roller shutters, alternating round piers,
   // and a blue ceramic portal with two entries below the national arms.
   const blue='#2660a4',tileBlue='#48769b',stucco='#eeeae5'
-  function wing(x:number,z:number,a:number,w:number,h:number,count:number,floors:number){
+  function wing(x:number,z:number,a:number,w:number,h:number,count:number,floors:number,murals=true){
     const wallKit=wall(x,z,a,w,h,stucco)
     const {box,pillar,bay,tile}=wallKit
     box(0,.835,.151,w,1.67,.1,blue)
@@ -145,7 +148,8 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
       }
     }
     const n=Math.max(1,Math.round(w/3.1))
-    for(let i=0;i<n;i++)tile((i+.5-n/2)*(w-.41)/n,.789,.218,(w-.411)/n,1.441,'festival')
+    if(murals)for(let i=0;i<n;i++)tile((i+.5-n/2)*(w-.41)/n,.842,.218,(w-.411)/n,1.376,'festival')
+    if(h>12)box(0,10.235,.217,w,.167,.355,'#d6d4ce')
     return wallKit
   }
   wing(-6423.125,-5026.875,-.9929,6.86,7.25,3,1)
@@ -159,13 +163,44 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
   runners.box(0,11.36,.181,7.141,.317,.47,white)
   wing(-6410.375,-5010,-1.0175,9.99,11.75,4,2)
   wing(-6401.25,-4995.75,-1.0122,9.43,19.5,4,3)
+  const end=wing(-6398.375,-4987.75,-1.0122,7.08,19.5,3,1,false)
+  end.tile(0,.862,.217,5.585,1.272,'sierras')
+  end.bay(0,12.782,1.454,2.09,.08,metal)
+  // Along Echeverría, a projecting first bay, the paired middle bays
+  // and five isolated windows on each level of the far section.
+  const side=wing(-6391.625,-4987.875,.57,11.58,19.5,5,2,false)
+  side.bay(-2.735,12.78,1.425,2.089,.146,metal)
+  for(let j=-1;j<=1;j++)side.bay(2.86+j*1.48,12.82,1.157,1.04,.075,metal)
+  const long=wall(-6375.75,-4998,.5667,26.08,17.5,stucco)
+  long.box(0,.835,.152,26.08,1.67,.097,blue)
+  long.box(0,10.235,.233,26.05,.173,.378,'#d6d4ce')
+  long.box(-1.07,8.70,.204,.132,17.4,.181,'#c3c2bb')
+  for(let f=0;f<3;f++){
+    for(let i=0;i<5;i++){
+      long.bay(.78+2.646*i,2.912+f*4.83,1.223,2.376,[.73,.31,.53,.95,.672][(f*2+i)%5],metal)
+      if(!f)long.box(.284+i*2.658,1.246,.214,.333,.333,.091,ink)
+    }
+    for(let i=0;i<6;i++){
+      const u=-11.91+i*1.706+(i>2?.873:0)
+      long.bay(u,2.914+f*4.83,1.262,f===2?1.22:2.39,[.42,.62,.76,.18][(i+f)%4],metal)
+      if(f<2&&i%3!==2)long.pillar(u+.852,2.91+4.83*f,.218,.173,2.466,stucco)
+    }
+  }
+  const back=wall(-6362.375,-5006.5,.5633,5.62,7,stucco)
+  back.box(0,.835,.161,5.62,1.67,.102,blue)
+  back.bay(-.932,2.84,2.054,1.567,0,metal)
+  // The June 2024 stand faces pedestrians. Its back is to the cycle lane.
+  const kx=-6391.625+8.37*Math.cos(.57)+4.29*Math.sin(.57)
+  const kz=-4987.875-8.37*Math.sin(.57)+4.29*Math.cos(.57)
+  art.foundation=b.foundation=atlas.elevation?.height(kx,kz)
+  puesto(b,art,kx,kz,.57+Math.PI,false,random(356))
   const gate=wall(focus[0],focus[1],focus[2],7.42,19.5,stucco)
   const {box,bay,panel,tile,pillar,grills}=gate
   for(const y of [7.69,12.656,16.492]){
     for(let i=-1;i<=1;i++)bay(1.53*i,y,1.145,y>14?1.601:2.242,.062,metal)
     box(0,y+1.234,.17,6.025,.127,.247,white)
   }
-  gate.inscription(9.822,.23,5.887,.648)
+  gate.inscription(9.822,.23,6.251,.739)
   box(0,5.484,.796,7.36,2.039,1.502,tileBlue)
   for(let i=-1;i<=1;i++)tile(i*2.44,5.484,1.56,2.443,2.042,'tiles-blue')
   for(const s of [-1,1]){
