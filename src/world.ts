@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {heritage} from './heritage'
+import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {terrain} from './ground'
@@ -99,6 +100,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const animateCity=landmarksAndScreens(city,batch,solids)
   venues(city,batch,data,solids)
   heritage(city,batch,solids)
+  belgrano(city,solids)
   surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
