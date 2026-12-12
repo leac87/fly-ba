@@ -1,3 +1,4 @@
+import {telecomSouth,riversideSections} from './dock-offices.ts'
 import gardens from './gardens.json' with {type:'json'}
 import classics from './classics.json' with {type:'json'}
 import extraGrounds from './grounds.json' with {type:'json'}
@@ -18,7 +19,7 @@ const specs:Specification[]=[
   ['faceted',33,1.51,'#215979','#94b4c6','#274d68'], // BBVA
   ['steel',29,1.38,'#397c92','#ccccbb','#5995ad'], // Macro
   ['fins',33,1.39,'#4d7981','#cad7d2','#547b84'], // Galicia
-  ['faceted',14,1.27,'#60747c','#aeb2b1','#43778c'], // Telecom
+  ['fins',14,1.27,'#306383','#acbec7','#365574'], // Telecom
   ['fins',9,1.45,'#487f97','#d1e3e2','#6095aa'], // Juana Manso
   ['steel',30,1.38,'#405f70','#a4bbc1','#58808c'],
   ['shades',26,1.26,'#395865','#c9cfca','#64919c'],
@@ -62,13 +63,17 @@ const specs:Specification[]=[
   ['stone',5,1.46,'#435a61','#cfb195','#ab8770'],
   ['stone',5,1.42,'#456370','#d0b999','#b59579']
 ]
-export const offices=sites.filter(s=>s.id[0]==='B').map((s,i)=>({
-  ...s,...envelopes[s.id as keyof typeof envelopes],spec:specs[i]
-}))
+export const offices=sites.filter(s=>s.id[0]==='B').map((s,i)=>{
+  const model={...s,...envelopes[s.id as keyof typeof envelopes],spec:specs[i]}
+  if(s.id!=='B08')return model
+  // The four additional sections count 239 baseline parts with the
+  // same former() rule as the existing northern envelope.
+  return {...model,suppress:[...model.suppress,...telecomSouth],previous:model.previous+239}
+})
 const replaced=new Map<number,Set<number>>()
 const distant=new Set<number>()
 const pair=(x:number,z:number)=>x*262144+z
-for(const {suppress} of [...offices,...Object.values(extraGrounds),...Object.values(classics),...Object.values(gardens)])for(const [x,z,h] of suppress){
+for(const {suppress} of [...offices,{suppress:riversideSections},...Object.values(extraGrounds),...Object.values(classics),...Object.values(gardens)])for(const [x,z,h] of suppress){
   const k=pair(x,z)
   if(!replaced.has(k))replaced.set(k,new Set())
   replaced.get(k)!.add(h)
