@@ -129,6 +129,26 @@ export function boedoShell(b:Batch,solids:Solid[],data:Atlas){
       obstruction(-.866,1.194,5.69,1.72,2.57,3.44)
     }
   }
+  // Service lines above the window wall. Follow the building line, with a
+  // short bracket at either end and a shallow sag between the two masts.
+  const {box,post}=frame(b,boedoRow[1],data)
+  for(const s of [-1,1]){
+    const x=12.52*s,top=8.74+s*.19
+    const low=s<0?5.28:7.92
+    post(x,(top+low)/2,.08,.056,top-low,iron)
+    for(const y of [top-.18,top-.42]){
+      box(x,y,.44,.06,.057,.91,iron)
+      for(const v of [.54,.836])post(x,y+.068,v,.05,.134,stone)
+    }
+    box(x,top-.57,.254,.21,.297,.201,'#5e6062')
+  }
+  for(const [v,top,sag,r] of [[.83,8.65,.43,.024],[.56,8.4,.61,.021],[1.07,8.14,.46,.035]]){
+    const line=(t:number)=>top+.19*t-sag*(1-t*t)
+    for(let k=-8;k<8;k++){
+      const y=line(k/8),end=line((k+1)/8),step=12.52/8
+      box((k+.5)*step,(y+end)/2,v,Math.hypot(step,end-y)+.01,r,r,'#343438',0,Math.atan2(end-y,step))
+    }
+  }
   b.foundation=undefined
 }
 
@@ -237,11 +257,29 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       box(3.342,1.463,.462,.04,.398,.083,iron)
       sign(3.73,2.897,.481,.447,.225,'825',iron)
       // Small pale bust on a brick plinth near the kerb.
-      for(let i=0;i<8;i++)box(-1.13,.314+.129*i,5.42,1.16,.122,.682,i%2?'#9b6349':'#b77c5e')
+      box(-1.13,.769,5.42,1.147,1.038,.668,'#b8a693')
+      for(let i=0;i<8;i++){
+        const y=.314+.129*i
+        box(-1.13,y,5.42,1.16,.118,.682,i%2?'#9b6349':'#b77c5e')
+        for(let k=0;k<4;k++)box(-1.13+(k-1.5)*.29,y,5.764,.278,.119,.013,
+          ['#935f49','#b57a5b','#a5664b','#a06c5a'][(k+i*3)%4])
+      }
       box(-1.13,1.325,5.42,1.228,.095,.743,stone)
-      oval(-1.13,1.531,5.42,.327,.23,.171,'#c1b5a2')
-      oval(-1.13,1.832,5.42,.162,.235,.176,stone)
-      box(-1.13,.896,5.768,.617,.273,.041,'#776248')
+      box(-1.13,1.393,5.42,.629,.069,.437,'#aba08f')
+      oval(-1.13,1.539,5.42,.352,.146,.174,'#aea496')
+      post(-1.13,1.712,5.42,.089,.182,stone)
+      oval(-1.131,1.865,5.43,.148,.193,.143,stone)
+      oval(-1.131,1.936,5.407,.157,.139,.153,'#aba394')
+      oval(-1.13,1.798,5.477,.118,.117,.119,stone)
+      oval(-1.13,1.844,5.587,.028,.052,.033,'#d7d0c4')
+      for(const s of [-1,1]){
+        oval(-1.13+s*.144,1.854,5.423,.021,.056,.029,stone)
+        oval(-1.13+s*.062,1.874,5.565,.039,.013,.009,'#8c8376')
+        box(-1.13+s*.137,1.55,5.592,.105,.247,.038,'#bcb5a7',0,-s*.526)
+      }
+      box(-1.13,.896,5.786,.617,.273,.041,'#776248')
+      for(let k=0;k<4;k++)box(-1.13,.954-.04*k,5.809,k===0?.356:.467,.013,.007,'#b9a785')
+      for(const s of [-1,1])for(const y of [.805,.987])oval(-1.13+s*.266,y,5.813,.012,.012,.009,'#c7b884')
     }else{
       sign(0,4.802,.372,8.126,1.157,'Calzarte','#e6e6e1','shoes',true)
       for(let j=0;j<4;j++){
@@ -253,10 +291,12 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
           const y=.621+k*.373
           box(u,y-.091,.535,1.881,.033,.18,chrome)
           for(const d of [-.61,-.22,.2,.602]){
-            const color=[ivory,'#89644e',black,'#ae7e63'][(j+k+(d>0?1:0))%4]
+            const color=[ivory,'#89644e',black,'#ae7e63',blue,'#7e4441'][(j+2*k+Math.round((d+.61)*2.5))%6]
             oval(u+d+.023,y-.017,.526,.149,.049,.081,color)
             box(u+d-.076,y+.011,.526,.132,.096,.128,color)
-            box(u+d+.011,y+.02,.526,.094,.012,.139,ivory,0,-.31)
+            box(u+d-.013,y+.032,.526,.103,.039,.139,color,0,-.39)
+            for(let n=0;n<3;n++)box(u+d-.033+n*.029,y+.031-n*.011,.526,.012,.037,.147,color===ivory?chrome:ivory,0,-.42)
+            box(u+d-.092,y+.055,.526,.085,.024,.092,'#3e3734')
             box(u+d,y-.052,.543,.307,.031,.147,ivory)
           }
         }
