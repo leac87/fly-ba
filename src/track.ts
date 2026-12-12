@@ -50,13 +50,15 @@ export function boardingView(route:Railway,name:string,d:number,deck:Deck){
     const di=Math.hypot(p.x-origin.x,p.z-origin.z)
     if(di<nearest){nearest=di;at=i/100}
   }
-  const t=Math.min(.85,at+26/length)
+  const along:Record<string,number>={Floresta:51,'Villa Lugano':43,Once:31,'Plaza Constitución':52,'Federico Lacroze':36,
+    'Lisandro de la Torre':35,'3 de Febrero':20,'Flores':41,'Núñez':32,'Rivadavia':35,'Pueyrredón':35}
+  const t=Math.min(.88,at+(along[name]??(d===0?52:26))/length)
   const p=deckPoint(deck,t)
   const camera=deckPoint(deck,t,deck.side*(Math.min(1.09,p.w*.41)-p.w*.5))
-  const signT=t-5.9/length
+  const signT=t-(name==='Retiro'||route.line==='Roca'?8.1:route.line==='Urquiza'?5.35:6.18)/length
   const centre=deckPoint(deck,signT)
   const sign=deckPoint(deck,signT,deck.side*(Math.min(1.96,centre.w*.59)-centre.w*.5))
-  const yaw=Math.atan2(sign.x-camera.x,camera.z-sign.z)-deck.side*.127
+  const yaw=Math.atan2(sign.x-camera.x,camera.z-sign.z)-deck.side*(p.w>4?.152:.111)
   const view:[number,number,number,number]=[camera.x,camera.z,yaw,.021]
   const train:[number,number]=[route.relation,d]
   const eye=Number((origin.y+deckHeight(route)+1.75).toFixed(2))
