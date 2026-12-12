@@ -55,7 +55,7 @@ const {airplane}=await moduleFor('plane')
 const {pilot,takeoffPoint}=await moduleFor('runway')
 const {escalators}=await moduleFor('subte-scene')
 const {stairCuts}=await moduleFor('subte')
-const {terrain}=await moduleFor('ground')
+const {terrain,treeBedTexture}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
@@ -277,7 +277,8 @@ let points=new Float64Array(2048)
 function display(o){
   if(!o.isMesh||!o.geometry.getAttribute('position'))return
   const g=o.geometry,mat=o.material,pos=g.attributes.position,uv=g.attributes.uv,colors=g.attributes.color,idx=g.index?.array
-  const tex=g.attributes.finish?null:texture(mat.map)
+  const finish=g.attributes.finish
+  const layer=finish?texture(treeBedTexture()):texture(mat.map)
   const distantShader=highFlight&&o.parent===background&&!o.userData.overview
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
@@ -319,12 +320,13 @@ function display(o){
       }else trans.applyMatrix4(mvp)
       const z=1/trans.w,k=j*5
       points[k]=(trans.x*z+1)*W/2;points[k+1]=(1-trans.y*z)*H/2;points[k+2]=z
-      if(tex&&uv){
+      if(layer&&uv&&(!finish||finish.getX(j)===11)){
         points[k+3]=uv.getX(j)*z;points[k+4]=(1-uv.getY(j))*z
       }
     }
     for(let j=0;j<Math.min(idx?.length??pos.count,g.drawRange.count);j+=3){
       const A=idx?idx[j]:j,D=idx?idx[j+1]:j+1,E=idx?idx[j+2]:j+2
+      const tex=finish&&finish.getX(A)!==11?null:layer
       const ia=A*5,ib=D*5,ic=E*5
       const za=points[ia+2],zb=points[ib+2],zc=points[ic+2]
       // Clip triangles straddling the eye, especially road surfaces. Keep

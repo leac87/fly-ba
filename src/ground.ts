@@ -29,6 +29,11 @@ export type Segment=Profile & {crossStart:number;crossEnd:number;x:number;z:numb
 
 // Use the dominant edge of each block to orient the paving joints.
 // Encoded channels carry asphalt grain, sidewalk tile and natural variation.
+let treeSheet:T.Texture|undefined
+export function treeBedTexture(){
+  return treeSheet??=paint(768,512,c=>treeBedArt(c,random(1691)))
+}
+
 function paving(){
   const noise=random(1520)
   const tex=paint(512,512,c=>{
@@ -70,7 +75,7 @@ function paving(){
   stones.colorSpace=T.NoColorSpace
   stones.wrapS=stones.wrapT=T.RepeatWrapping
   stones.anisotropy=4
-  const beds=paint(768,512,c=>treeBedArt(c,random(1691)))
+  const beds=treeBedTexture()
   const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,map:tex})
   const poolClock={value:0}
   mat.onBeforeRender=()=>{poolClock.value=performance.now()*.001}
