@@ -65,6 +65,10 @@ function entrance(f:Front,near:boolean){
     b(u,5.234,1.411,.335,.16,.035,'#fff7d6',0,-.61)
     b(u,5.36,.13,.124,.24,.195,iron)
   }
+  for(const u of [-2.94,-1.24,1.24,2.94]){
+    b(u,3.468,.606,.012,.66,.015,'#bcb7aa')
+    for(const y of [3.177,3.762])b(u,y,.617,.026,.026,.01,silver)
+  }
   label(levels,-5.51,4.719,.102,10.98,.875,blue,0,schoolLevels)
   label(schoolName,0,3.466,.622,5.96,.69,blue,0,nameplate)
   for(let i=0;i<3;i++){
@@ -167,6 +171,7 @@ function westWing(f:Front,near:boolean){
     if(j===4||j===5)continue
     const mid=x+2.25
     arch(mid,3.854,.076,1.187,.173,trim)
+    b(mid,3.881,.121,.204,1.21,.14,trim)
     for(const e of [-1,1]){
       const u=mid+e*.454
       opening(u,2.322,.086,.626,1.494,trim,.351,false,'#2f3e48')
@@ -187,6 +192,16 @@ function westWing(f:Front,near:boolean){
   label('1432',28.594,2.693,.206,.424,.151,white)
   b(40.52,1.351,.187,1.492,2.436,.14,'#543623')
   label('CENTRO SOCIAL',40.52,2.825,.274,2.429,.254,iron)
+  // Shallow parapets, the three skylights and the sheet metal section
+  // of the lower roof between the gate and the chapel.
+  for(const v of [-.08,-7.23])b(27.02,7.097,v,45.08,.277,.21,white)
+  for(const u of [4.69,19.75,30.01,49.33])b(u,7.096,-3.65,.197,.281,7.221,wall)
+  for(const [u,w] of [[12.94,6.36],[22.34,2.83],[27.15,2.86]]){
+    b(u,7.084,-3.77,w+.27,.341,2.747,stone)
+    b(u,7.249,-3.77,w,.095,2.527,'#77919d')
+    for(let j=-2;j<=2;j++)b(u+.194*w*j,7.313,-3.77,.055,.047,2.55,white)
+  }
+  for(let j=0;j<22;j++)b(30.54+j*.867,7.016,-3.706,.032,.085,6.976,'#a9bcc6')
   for(let i=0;i<9;i++){
     const u=51.25+3.48*i
     if(i===3){
@@ -260,6 +275,8 @@ function classrooms(f:Front,near:boolean){
     return
   }
   for(const y of [5.69,10.95,11.45])b(26,y,-9.388,47.241,.19,.398,white)
+  for(const v of [-15.18,-51.89])b(26,12.897,v,v===-15.18?47.264:27.99,.121,.345,'#bacad0')
+  for(const x of [7.68,44.34])b(x,12.844,-39.08,.361,.126,36.472,'#bacad0')
   for(let j=0;j<12;j++){
     const x=5.188+j*3.794
     for(const y of [3.52,8.668]){
@@ -273,7 +290,29 @@ function classrooms(f:Front,near:boolean){
       }
     }
   }
-  for(const e of [-1,1])b(26+e*3.71,12.253,-9.178,7.611,.283,.383,white,0,0,-e*.209)
+  for(const e of [-1,1]){
+    b(26+e*3.71,12.253,-9.178,7.611,.283,.383,white,0,0,-e*.209)
+    for(let j=0;j<12;j++)b(26+e*(j+.5)*.617,11.68+(11.5-j)*.065,-9.393,.627,(11.5-j)*.13+.14,.336,plaster)
+  }
+  // Classroom windows along the inside of the quadrangle, above the
+  // existing surveyed low roof. Keep the inner gallery open to the sky.
+  for(const v of [-20.955,-46.433])for(const y of [4.78,8.758]){
+    b(25.52,y-1.365,v,27.6,.159,.285,white)
+    for(let i=0;i<8;i++){
+      const u=13.62+i*3.407
+      b(u,y,v,1.684,2.539,.174,white)
+      b(u,y,v,1.373,2.312,.238,sash)
+      b(u,y+.417,v,1.396,.071,.256,wall)
+    }
+  }
+  for(const x of [11.786,39.226])for(const y of [4.78,8.758]){
+    b(x,y-1.365,-33.69,.284,.163,25.431,white)
+    for(let i=0;i<7;i++)b(x,y,-22.76-i*3.625,.26,2.337,1.389,sash)
+  }
+  // Checkerboard paving in the netted yard along San José.
+  for(let i=0;i<8;i++)for(let j=0;j<16;j++){
+    b(-12.61+1.874*i,.131,-25.21-j*1.537,1.875,.112,1.539,(i+j)%2?'#b69e81':'#d6c6a1')
+  }
   // Shutters in the end wall visible over the court from San José.
   for(let j=0;j<12;j++)for(const y of [3.738,8.688]){
     const v=-11.42-j*3.854
