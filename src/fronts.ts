@@ -24,6 +24,7 @@ import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
 import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {shopCard,shopPalette,paintCard,type ShopCard} from './trade-signs'
+import {shopJoinery} from './shop-joinery'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -88,7 +89,7 @@ export function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
   const addresses:Sign[]=[],small:Sign[]=[],large:Sign[]=[],badges:Sign[]=[]
-  for(const s of list)(s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85?small:large).push(s)
+  for(const s of list)(s.blade||s.icon==='subte'||s.icon==='school'?badges:s.h<.3?addresses:s.h<.85||s.surveyBay!==undefined&&s.name.length<15?small:large).push(s)
   renderSigns(parent,badges,128,128)
   renderSigns(parent,addresses,96,48)
   renderSigns(parent,small,256,64)
@@ -531,6 +532,8 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           for(const side of [-1,1])block(side*(w*.405),.507,.417,w*.18,.53,.128,'#a32927')
         }
       }
+      const fitted=!school&&!brand&&!gate&&!terraces[site]&&
+        shopJoinery(card,inventory,w,glassH,seed,!!(name||hasTrade),base,block)
       if(school){
         schoolTrim(campus,w,h4/4,glassH,base,block,face)
         block(-w*.407,4.8,.83,.065,3.63,.065,'#d3d2c0',.36)
@@ -558,7 +561,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           block(u,glassH+.091,.891,step*.447,.031,1.471,'#f8efdb',.166)
           block(u,glassH-.166,1.665,step*.447,.241,.031,'#f8efdb')
         }
-      }else if(!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!/^(banco|mcdonald)\b/.test(tag)){
+      }else if(!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!fitted&&!/^(banco|mcdonald)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
