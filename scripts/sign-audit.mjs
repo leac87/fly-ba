@@ -6,6 +6,8 @@ import {gunzipSync} from 'node:zlib'
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages,customZone}=await load('fronts')
+const splitTrees=process.env.SIGN_REPORT?(await load('sectors')).separateTrees:null
+const trees={}
 const {simplify,districtAt}=await load('atlas')
 const {shopTag,merchandise}=await load('shops')
 await server.close()
@@ -16,7 +18,11 @@ const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={}
 for(const [i,j] of atlas.tiles){
-  const key=i+'_'+j,rows=unpack(key)[1]
+  const key=i+'_'+j,tile=unpack(key),rows=tile[1]
+  if(splitTrees){
+    splitTrees(tile)
+    trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
+  }
   const {signs}=layoutFrontages(batch,rows,atlas,[],key)
   const actual=new Map()
   for(const s of signs){
@@ -102,5 +108,8 @@ if(process.argv.includes('--write')){
     ''
   ].join('\n'))
 }
-if(process.env.SIGN_REPORT)writeFileSync(process.env.SIGN_REPORT,JSON.stringify({totals,skips,out}))
+if(process.env.SIGN_REPORT){
+  writeFileSync(process.env.SIGN_REPORT,JSON.stringify({totals,skips,out}))
+  writeFileSync(process.env.SIGN_REPORT+'.trees',JSON.stringify(trees))
+}
 
