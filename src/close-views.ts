@@ -1,5 +1,9 @@
 import type {Destination} from './atlas.ts'
 
+// The gate is east of the parcel centre. Face the white nameplate above
+// the open iron gates from a little west of it, looking between the trees.
+export const providenciaGate={x:-520.5,z:2228.25,angle:-3.109}
+
 // The pin stays on the site when the camera is on the opposite sidewalk.
 // Each shot has a stable shortcut for the map and offline inspector.
 type Shot=[string,string,string,number,number,number,number,number,number,string?,number?]
@@ -13,7 +17,7 @@ const shots:Shot[]=[
   ['D07','García del Río y Cabildo','Bulevar hacia Parque Saavedra',-7691,-6522,-7715,-6518.3,-1.755,.057,'boulevard corredor'],
   ['D08','Bulevar García del Río','Plazoletas de Saavedra',-8247,-6419,-8206,-6427.2,-1.755,.046,'boulevard corredor'],
   ['D09','Parque Saavedra · Feria','Paseo de los puestos',-8538,-6354,-8510,-6376.5,-1.846,.094],
-  ['D10','Instituto La Providencia','Cochabamba 1414',-532,2228.75,-533.5,2215.6,3.029,.301,'Colegio de la Providencia'],
+  ['D10','Instituto La Providencia','Cochabamba 1414',providenciaGate.x,providenciaGate.z,-524.1,2219.15,2.743,.03,'Colegio La Providencia · Colegio de la Providencia',3.1],
   ['D11','UADE · Campus Lima','Lima 757',-86,1478,-49,1485,-1.383,.33,'Universidad Argentina de la Empresa Lima 775'],
   ['D12','Salta 668','Monserrat',-199.5,1363.5,-207.3,1365.15,1.358,.195],
   ['D13','Salta entre Chile y México','Hacia México',-205,1350,-207.31,1406,.045,.106,'Salta y Chile'],
@@ -47,6 +51,7 @@ const shots:Shot[]=[
 ]
 export const closeViews=shots.map(([id,label,note,x,z,cx,cz,yaw,pitch,alias='',eye])=>{
   const item:Destination={x,z,label,note:id+' · '+note,yaw,view:[cx,cz,yaw,pitch],lookout:id,eye:eye??1.75}
+  if(id==='D10'){item.site=867;item.arrivalKmh=5}
   return {id,item,terms:[label,note,alias]}
 })
 export const detailRoute='Buenos Aires en detalle'
@@ -62,6 +67,7 @@ export function detailView(id:string){
 
 // The atlas passes a query stripped of punctuation, accents and street prefixes.
 export function detailAliases(q:string):string[]{
+  if(/^(?:(?:instituto|colegio) (?:de )?)?(?:la )?providencia(?: cochabamba(?: 1414)?)?$/.test(q))return ['D10']
   if(/^(?:salesforce(?: juana manso 999)?|juana manso 999) (?:detras|atras|contrafrente|rear|back|behind|dique 3)$/.test(q))return ['D03']
   if(/^(?:salesforce|juana manso 999) (?:frente|front)$/.test(q))return ['D02']
   if(/^(?:edificio )?mop(?: sobre 9 de julio)?$/.test(q))return ['D16','D17']
