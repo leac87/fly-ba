@@ -158,9 +158,11 @@ export function streets(group:T.Group,b:Batch){
   }
   // Small groups waiting at the crossings and walking along the shop windows.
   for(let i=0;i<155;i++) {
-    const side=rng()>.5?1:-1,x=(side>0?65.5:-68)+rng()*1.9-.95
+    const side=rng()>.5?1:-1
+    let x=(side>0?65.5:-68)+rng()*1.9-.95
     const z=i<82?(rng()-.5)*382:i%2?-19-rng()*36:8+rng()*18
     if(z>-15&&z<7)continue
+    if(b.cuts?.overlaps(x,z,.57,1.36))x=66.63+(x-65.5)*.16
     const size=.81+rng()*.24
     for(const leg of [-1,1])b.box(x+leg*.114,.54*size,z+leg*.045,.164,.81*size,.21,'#343945')
     b.box(x,1.26*size,z,.5,.7*size,.36,pick(['#d2bcb6','#293747','#ec9a4c','#5092ae','#efebde','#903e3a']))

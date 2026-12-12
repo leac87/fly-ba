@@ -12,7 +12,7 @@ export const cornerParcels=new Set(['39-097-001','39-098-015B','25-003A-002A','2
 export function cabildoCrossing(x:number,z:number){
   return Math.abs(x-X)<125&&Math.abs(z-Z)<125&&Math.abs(c*(x-X)-s*(z-Z))<3.4
 }
-export function belgrano(parent:T.Group,solids:Solid[]){
+export function belgrano(parent:T.Group,solids:Solid[],paving?:Batch){
   const group=new T.Group(),b=new Batch()
   group.position.set(X,0,Z);group.rotation.y=angle
   parent.add(group)
@@ -134,7 +134,11 @@ export function belgrano(parent:T.Group,solids:Solid[]){
   // Coloured pedestrian crossings and separated colectivo lanes.
   b.ground(0,1,25.1,211,'#50565e',.236)
   for(const side of [-1,1]){
-    for(const d of [-1,1])b.ground(side*14.593,d*59+4,4.047,82,'#afa99e',.21)
+    for(const d of [-1,1]){
+      const u=side*14.593,v=d*59+4
+      if(paving)paving.ground(X+u*c+v*s,Z-u*s+v*c,4.047,82,'#afa99e',.21,angle)
+      else b.ground(u,v,4.047,82,'#afa99e',.21)
+    }
     b.ground(1,side*14+4,24.6,4.16,'#568bae',.261)
     for(let i=-10;i<=12;i+=2)b.ground(i+.25,side*14+4,1.06,4.16,'#eee9dd',.272)
     b.ground(side*1.79,4,3.17,23.61,'#ae4a45',.257)

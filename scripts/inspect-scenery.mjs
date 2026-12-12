@@ -136,6 +136,8 @@ if(ids.includes('ROUTE'))for(const metres of [0,97,191,478,926,1240,1550,pathLen
 }
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
+const {stairCuts}=await moduleFor('subte')
+B.cuts=stairCuts(atlas)
 const plane=process.env.DEPARTURES||ids.includes('ROUTE')?airplane():null
 const aircraft=new WeakSet()
 if(plane){
@@ -144,12 +146,12 @@ if(plane){
 }
 const airfield=airport(common,solids)
 const parks=calesitas(common,solids)
-const update=structures(common,solids),sport=stadiums(common,solids)
+const update=structures(common,solids,B.cuts),sport=stadiums(common,solids)
 plaza(common,B)
 landmarksAndScreens(common,B,solids,atlas)
 heritage(common,B,solids)
 venues(common,B,atlas,solids)
-belgrano(common,solids)
+belgrano(common,solids,B)
 median(common,B)
 B.mount(common)
 const floor=new T.Group()

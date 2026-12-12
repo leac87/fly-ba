@@ -10,13 +10,15 @@ import {architecture,classic} from './architecture'
 import {sports,club} from './clubs'
 import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
+import type {Excavation} from './excavation'
 
 export interface Structure {
   x:number;z:number;reach?:number;closeOnly?:boolean
   draw:(kit:StructureKit,near:boolean)=>void
 }
-function build(spec:Structure,solids:Solid[],near:boolean){
+function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
   const group=new T.Group(),b=new Batch(),tops=new Surfaces()
+  b.cuts=cuts
   const kit:StructureKit={
     solids,
     box:(...args)=>b.box(...args),
@@ -61,6 +63,12 @@ function build(spec:Structure,solids:Solid[],near:boolean){
     }
   }
   spec.draw(kit,near)
+  if(cuts&&tops.indices.length){
+    const s={points:tops.vertices,colors:tops.colors,faces:tops.indices,
+      uv:Array(tops.vertices.length/3*2).fill(0),finish:Array(tops.vertices.length/3).fill(0)}
+    cuts.apply(s,.56)
+    tops.indices=s.faces
+  }
   if(tops.indices.length)tops.mount(group)
   b.mount(group,!near)
   return group
@@ -76,7 +84,7 @@ function release(group:T.Group){
     }
   })
 }
-export function structures(parent:T.Group,solids:Solid[]){
+export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
   list.push({x:1492.35,z:-477.48,draw:riverside})
   icons.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>icon(i,kit,near)}))
@@ -87,7 +95,7 @@ export function structures(parent:T.Group,solids:Solid[]){
   sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{
-    const base=spec.closeOnly?new T.Group():build(spec,solids,false)
+    const base=spec.closeOnly?new T.Group():build(spec,solids,false,cuts)
     parent.add(base)
     return {spec,base,close:null as T.Group|null}
   })
@@ -113,7 +121,7 @@ export function structures(parent:T.Group,solids:Solid[]){
     // Limit allocation spikes for clustered skylines like Catalinas Norte.
     for(let i=0;i<(snap?2:1)&&queue.length;i++){
       const e=queue.shift()!
-      e.close=build(e.spec,solids,true)
+      e.close=build(e.spec,solids,true,cuts)
       parent.add(e.close)
       changed=true
     }

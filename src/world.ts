@@ -4,6 +4,7 @@ import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
 import {landmarksAndScreens} from './city'
 import {escalators} from './subte-scene'
+import {stairCuts} from './subte'
 import {railways} from './railways'
 import {colectivos} from './colectivos'
 import {calesitas} from './calesitas'
@@ -109,6 +110,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   prepareVenues(data)
   const solids:Solid[]=[]
   const batch=new Batch()
+  batch.cuts=stairCuts(data)
   const roads=terrain(city,data)
   const pavement=city.children.filter(child=>child.userData.pavement) as T.Mesh[]
   const airfield=airport(city,solids)
@@ -118,9 +120,9 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const animateCity=landmarksAndScreens(city,batch,solids,data)
   venues(city,batch,data,solids)
   const sport=stadiums(city,solids)
-  const buildings=structures(city,solids)
+  const buildings=structures(city,solids,batch.cuts)
   heritage(city,batch,solids)
-  belgrano(city,solids)
+  belgrano(city,solids,batch)
   const survey=surveyMeshes(city,reliefs)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
