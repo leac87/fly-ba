@@ -13,7 +13,9 @@ export type Place=[number,number,string,string,string,number,...number[]]
 export type District=[string,number,number,...number[]]
 export type Way=[string,...number[]]
 export type Area=[string,string,string,...number[]]
-export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?]
+// Optional fields after the parcel key are residential flags and the
+// verified trade door. Its low bit enables lettering on an unbranded bay.
+export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?,number?]
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]
@@ -23,6 +25,7 @@ export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
+  retailStart?:number
   horizon?:Record<string,[string,string]>
   walls?:Record<string,string>
   buses?:import('./bus-service').Service[]
@@ -225,7 +228,8 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const hint=nearbyAddress(data,id)
   const base=hint?'Near '+hint:address||kind.replaceAll('_',' ')
-  const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
+  const note=p[5]>=5?base+(p[5]===5?' · Survey match':' · Municipal directory'):
+    p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const bar=notable.get(id)
   if(bar)return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:bar[2],note:'Bar notable · '+note,site:id,yaw:heading===undefined?undefined:-heading/1000}
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]

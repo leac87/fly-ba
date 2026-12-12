@@ -31,7 +31,9 @@ export function fitBays(rows:Front[],atlas:Atlas){
     if(atlas.redirects?.[id]!==undefined||p&&(!activeListing(p)||p[2]==='attraction'||p[2]==='fuel'))continue
     const half=Math.min(p?(isCampus(p)?18.23:14.23):26.23,w/4)*.5
     const bay={row,x:x/4,z:z/4,c:Math.cos(t*.001),s:Math.sin(t*.001),half,u:0,order:0,parent:identified.length}
-    if(p)identified.push(bay)
+    // Supplemental names decorate surviving survey windows. A late
+    // tenant match must never move an already fitted neighbouring shop.
+    if(p&&p[5]<5)identified.push(bay)
     else unmarked.push(bay)
   }
   if(!identified.length)return rows
