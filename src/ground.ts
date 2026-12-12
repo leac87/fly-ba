@@ -219,6 +219,18 @@ export function terrain(group:T.Group,data:Atlas){
       else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
     }
   }
+  // The Riachuelo and port basins are multipolygon relations. Their outlines
+  // are independent of the narrow linear waterways in the street layer.
+  for(const [id,...ring] of data.motor?.water||[]){
+    const river=id===3961476
+    sheet(ring[0]*.25,ring[1]*.25).polygon(ring,.352,river?'#567c7a':'#508993',.25,2)
+    for(let j=0,k=ring.length-2;j<ring.length;k=j,j+=2){
+      const x=ring[k]*.25,z=ring[k+1]*.25,u=ring[j]*.25,v=ring[j+1]*.25
+      if(river&&x< -5490)continue
+      const strip=sheet(x,z)
+      strip.strip(x,z,u,v,river?.97:1.135,.388,river?'#8a9280':'#ada698')
+    }
+  }
   for(const p of data.blocks){
     if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
     sheet(p[0]/2,p[1]/2).polygon(p,.102,'#b3aa9b')
