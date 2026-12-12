@@ -56,7 +56,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('renderer.render(scene,camera)','window.bench.tick("terrain");window.bench.shadow=renderer.shadowMap.needsUpdate;renderer.render(scene,camera);window.bench.end(renderer,s)')
   }}]})
 const files=new Map(bundle.output.map(o=>['/'+o.fileName,o.code??o.source]))
-function measure({frames,step,profile,warm,shots,speed}){
+function measure({frames,step,profile,warm,shots,speed,legacyBoost}){
   const post=(data)=>fetch('/results',{method:'POST',body:JSON.stringify(data)})
   addEventListener('error',e=>post({error:e.message+' '+e.error?.stack}))
   addEventListener('unhandledrejection',e=>post({error:String(e.reason)}))
@@ -175,7 +175,8 @@ function measure({frames,step,profile,warm,shots,speed}){
     }
   }
 }
-const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots,speed})+')</script>'
+const legacyBoost=readFileSync(join(root,'src/flight.ts'),'utf8').includes('boost?boostLimit:')
+const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots,speed,legacyBoost})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
 function summarize({info,times,draws,uploads}){
   if(times.length!==frames||times.some(r=>!r.calls||!['interval','cpu','stream','scene','flight','render','x','y','z'].every(k=>Number.isFinite(r[k]))))throw Error('Incomplete flight or missing timing probe')

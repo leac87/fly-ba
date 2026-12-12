@@ -7,20 +7,30 @@ import {FlightView} from '../src/flight-view.ts'
 import {FlightResolution} from '../src/flight-resolution.ts'
 import {Engine} from '../src/audio.ts'
 
-test('normal throttle, boost, coast, release and braking stay continuous at both limits',()=>{
+test('plain throttle reaches 800 km/h in guided and manual flight and coasts there without Shift',()=>{
+  const guided=initial(),manual=initial()
+  let travel=0
+  for(let i=0;i<9*360;i++){
+    travel=guide(guided,travel,1/360,1)
+    fly(manual,{turn:0,lift:0,gas:1},1/360,false)
+  }
+  for(const s of [manual,guided]){
+    assert.equal(s.speed*3.6,800)
+    assert.equal(airspeed(s.speed,0,.1),s.speed)
+    assert.equal(airspeed(s.speed,1,.1,-0,-.5),boostLimit)
+    assert.ok(airspeed(s.speed,-1,.1)<s.speed)
+  }
+})
+
+test('boost shortens acceleration time and releasing Shift keeps the selected speed',()=>{
   let v=initial().speed
-  for(let i=0;i<300;i++)v=airspeed(v,1,1/90)
-  assert.equal(v,cruiseLimit)
-  for(let i=0;i<450;i++)v=airspeed(v,1,1/90,true)
+  assert.ok(airspeed(v,1,.1,true)>airspeed(v,1,.1))
+  for(let i=0;i<540;i++)v=airspeed(v,1,1/90,true)
   assert.equal(v,boostLimit)
-  assert.equal(v*3.6,800)
-  assert.equal(airspeed(v,1,.1,true,-.5),boostLimit)
-  assert.equal(airspeed(v,0,.1,true),v)
-  const taper=airspeed(v,1,.1,false)
-  assert.ok(taper>v-4&&taper<v)
-  assert.ok(airspeed(v,-1,.1)<taper)
-  for(let i=0;i<540;i++)v=airspeed(v,0,1/90)
-  assert.equal(v,55)
+  assert.equal(airspeed(v,1,.1,false),v)
+  assert.equal(airspeed(v,0,.1,false),v)
+  for(let i=0;i<720;i++)v=airspeed(v,-1,1/90)
+  assert.equal(v,15)
   assert.equal(airspeed(15,-1,.1,true),15)
 })
 

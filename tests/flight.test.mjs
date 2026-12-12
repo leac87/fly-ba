@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT } from '../src/flight.ts'
+import { fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT,boostLimit } from '../src/flight.ts'
 import { guide,pathLength,cornerPan,panAngle } from '../src/guide.ts'
 
 import {ElevationGrid} from '../src/terrain.ts'
@@ -71,10 +71,10 @@ test('banking and climbing change course and releasing the controls levels the p
 test('throttle and altitude limits',()=>{
   const state=initial()
   run(state,{turn:0,gas:1,lift:1},125)
-  assert.equal(state.speed,55)
+  assert.equal(state.speed,boostLimit)
   assert.equal(state.y,HEIGHT_LIMIT)
   assert.equal(HEIGHT_LIMIT,3500)
-  run(state,{turn:0,gas:-1,lift:0},5)
+  run(state,{turn:0,gas:-1,lift:0},8)
   assert.equal(state.speed,15)
 })
 test('ground, tower and nonrectangular footprint collision checks',()=>{
