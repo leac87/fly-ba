@@ -96,7 +96,7 @@ export function replacedSkyline(x:number,z:number){
 export interface StructureKit{
   box:Block
   spire:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
-  oval:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string,r?:number)=>void
+  oval:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string,r?:number,rx?:number,rz?:number)=>void
   column:(x:number,y:number,z:number,r:number,h:number,tone:string)=>void
   foliage:(x:number,y:number,z:number,w:number,h:number,d:number,tone:string)=>void
   cap:(p:number[],height:number,tone:string)=>void
