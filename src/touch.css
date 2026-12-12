@@ -217,8 +217,8 @@ html.touch{
 }
 .touch #explorer.typing .finder{
   inset:var(--visible-top) 0 auto;height:var(--visible-height);width:100%;border:0;
-  border-radius:0;padding:4px var(--right) 0 var(--left);background:#0e2334
+  border-radius:0;padding:var(--top) var(--right) 0 var(--left);background:#0e2334
 }
 .touch #explorer.typing :is(.selection,.credits,.collections,.zoomTools,.mapHead h2,.mapHead img){display:none}
-.touch #explorer.typing .mapHead{position:absolute;top:4px;right:var(--right);margin:0;padding:0}
+.touch #explorer.typing .mapHead{position:absolute;top:var(--top);right:var(--right);margin:0;padding:0}
 .touch #explorer.typing .query{margin:0 52px 0 0;min-height:44px;padding:4px 10px}
