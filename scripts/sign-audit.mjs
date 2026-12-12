@@ -9,6 +9,7 @@ const {layoutFrontages,customZone}=await load('fronts')
 const splitTrees=process.env.SIGN_REPORT?(await load('sectors')).separateTrees:null
 const trees={}
 const {simplify,districtAt}=await load('atlas')
+const {terraces}=await load('terraces')
 const {shopTag,merchandise}=await load('shops')
 await server.close()
 const data=process.env.FLY_OUTPUT||'public/metro'
@@ -16,7 +17,8 @@ const unpack=name=>JSON.parse(gunzipSync(readFileSync(data+'/'+name+'.bin')))
 const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
-const seen=new Set(),generic={}
+const seen=new Set(),generic={},seated=new Set()
+let tables=0
 for(const [i,j] of atlas.tiles){
   const key=i+'_'+j,tile=unpack(key),rows=tile[1]
   if(splitTrees){
@@ -48,6 +50,17 @@ for(const [i,j] of atlas.tiles){
     }
     add(metrics,'signed');t[1]++
     if(s.cafe)add(metrics,'historic café')
+    if(terraces[id]&&!process.env.SIGN_REPORT){
+      if(!s.shopBay)throw Error('Stale terrace '+id)
+      const [width,door]=s.shopBay
+      const rows=terraces[id]
+      for(let j=1;j<rows.length;j+=2){
+        const center=rows[j]/100
+        if(Math.abs(center)>width/2-.93||Math.abs(center-door)<1.68)throw Error('Terrace entrance clearance '+id)
+        tables++
+      }
+      seated.add(id)
+    }
     if(s.brand){add(metrics,'brand-specific');t[2]++}
     if(source===1){add(metrics,'school');t[3]++}
     const finish=merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
@@ -80,7 +93,11 @@ for(const row of out){
   grid.get(key).push(row)
 }
 console.log('Potential principal plate collisions',conflicts.length)
-if(conflicts.length||metrics.school!==1812||metrics.signed!==42424)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(!process.env.SIGN_REPORT){
+  console.log('Terrace fronts',seated.size,'tables',tables)
+  if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
+}
+if(metrics['historic café']!==73||conflicts.length||metrics.school!==1812||metrics.signed!==42424)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
 if(process.argv.includes('--write')){
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0])
