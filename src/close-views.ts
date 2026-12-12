@@ -6,7 +6,7 @@ type Shot=[string,string,string,number,number,number,number,number,number,string
 const shots:Shot[]=[
   ['D01','Torre Macro','Catalinas Norte',950,-1019,1040,-1098,-2.32,.536,'Banco Macro'],
   ['D02','Salesforce · Juana Manso 999','Entrada por Juana Manso',1665,644,1700,632,-1.894,.32,'Salesforce front frente'],
-  ['D03','Salesforce · Dique 3','Contrafrente y paseo del dique',1610,646,1592,627,2.346,.395,'Juana Manso 999 detrás atrás reverso rear back behind'],
+  ['D03','Salesforce · Dique 3','Contrafrente y paseo del dique',1610,646,1594,628,2.34,.361,'Juana Manso 999 detrás atrás reverso rear back behind'],
   ['D04','La Bombonera · Palcos','Boca Juniors',1372,3611,1352,3620,1.153,.23],
   ['D05','Estadio Monumental · Tribunas','River Plate',-5921,-6786,-5918,-6799,2.825,.159],
   ['D06','Av. García del Río 2666','Saavedra',-7954,-6452.25,-7956,-6463,2.924,.36],
@@ -33,7 +33,7 @@ const shots:Shot[]=[
   ['D27','Monumento a Urquiza','Figueroa Alcorta y Sarmiento',-2597,-3703,-2580,-3684,-.73,.212,'monumentos por figueroa alcorta'],
   ['D28','Monumento a Artigas','Av. Figueroa Alcorta',-1346,-2486,-1322,-2461,-.748,.203,'monumentos por figueroa alcorta'],
   ['D29','Columna Persa','Bosques de Palermo',-2468,-3547,-2446,-3527,-.833,.281,'monumentos por figueroa alcorta'],
-  ['D30','Iglesia del Inmaculado Corazón de María','Frente a Plaza Constitución',-74,2304,-57,2356,-.32,.376,'iglesia grande cerca de Plaza Constitución claretianos'],
+  ['D30','Iglesia del Inmaculado Corazón de María','Frente a Plaza Constitución',-74,2304,-81,2339,.248,.51,'iglesia grande cerca de Plaza Constitución claretianos'],
   ['D31','Plaza Constitución','Centro de Trasbordo',-102,2584,-112,2538,2.918,.123],
   ['D32','Plaza Constitución · Alberdi','Monumento a Juan Bautista Alberdi',-169,2595,-164,2608,-.37,.237],
 ]

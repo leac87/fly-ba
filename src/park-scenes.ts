@@ -30,7 +30,7 @@ export function saavedra(k:StructureKit,near:boolean){
     volume([0,.914,.227],.056,.071,.087,bronze)
   }
   const colors=['#aa4338','#286966','#cb812c','#395d85','#728549']
-  const angle=-1.849
+  const angle=1.849
   for(let j=0;j<19;j++){
     const side=j%2?1:-1
     const [px,pz]=local(-8508,-6378,angle,side*3.64,-6.68-j*4.269)
