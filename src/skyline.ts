@@ -144,13 +144,13 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
   function refresh(height:number,range:number,distance:(id:string)=>number,loaded:{has(id:string):boolean}){
     for(const [id,m] of boxes){
       const d=distance(id)
-      m.count=height>1100||d>2900?m.userData.high:height>535||d>1350?m.userData.mid:m.userData.all
+      m.count=height>2450||d>2900?m.userData.high:height>1100||d>1480?m.userData.mid:m.userData.all
       m.visible=m.count>0&&!loaded.has(id)&&d<range
     }
     for(const [id,m] of towers){
       const d=distance(id)
       const count=d>8800?m.userData.peaks:d>5660?m.userData.high:
-        height>1100||d>2900?m.userData.towersOnly:height>535||d>1350?m.userData.mid:m.userData.all
+        height>2450||d>2900?m.userData.towersOnly:height>1100||d>1480?m.userData.mid:m.userData.all
       m.visible=count>0&&!loaded.has(id)&&d<range
       m.geometry.setDrawRange(0,count)
     }
