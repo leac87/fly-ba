@@ -92,3 +92,108 @@ export function drawPrint(c:CanvasRenderingContext2D,kind:Print,rng:()=>number){
     }
     return
   }
+  if(kind==='frutas'||kind==='pan'){
+    const bread=kind==='pan',t=bread?'#693322':'#275637'
+    fade(0,0,256,256,bread?['#ffe6af','#f2a540']:['#d9e882','#458459'])
+    for(let i=0;i<13;i++){
+      const x=(i%4)*77+5+(i%2)*13,y=Math.floor(i/4)*54+117
+      if(bread){
+        c.save();c.translate(x,y);c.rotate(-.58)
+        oval(5,5,57,29,'#4c271eee');oval(0,0,56,28,'#b35920')
+        oval(1,-5,49,21,'#d99543')
+        for(let j=-2;j<=2;j++)oval(j*16,-7,4,j%2?14:16,'#f6d490',-.5)
+        c.restore()
+      }else orange(x,y,45+rng()*12,i%3?'#e85125':'#eea32b')
+    }
+    line(128,29,218,1,t,700,31,bread?'Panadería':'Frutas y verduras','Georgia')
+    line(128,62,201,1,t,700,15,bread?'P A N   F R E S C O':'F R E S C A S')
+    return
+  }
+  if(kind==='volante'||kind==='especiales'||kind==='ofertas'||kind==='compras'){
+    const club=kind==='especiales',simple=kind==='ofertas'||kind==='compras'
+    const bg=club?navy:red,ink=club?sun:milk
+    box(0,0,256,256,bg)
+    if(simple){
+      if(kind==='compras'){
+        box(0,0,256,256,'#f6e8ce')
+        for(let j=-1;j<=1;j++)bottle(137+42*j,180,48,116+j*17,bright[j+3],bright[2-j],white)
+        orange(61,162,32);orange(204,175,32,'#d55829')
+        box(36,168,179,62,red,9)
+        for(let j=0;j<9;j++)box(45+j*19,182,12,34,'#831824',4)
+        box(28,158,195,16,red,6)
+        line(128,28,211,1,navy,800,27,'Tu compra')
+      }else{
+        oval(128,112,162,84,'#ed3f32',-.52)
+        line(128,63,180,1,sun,900,28,'¡APROVECHÁ!')
+        line(128,124,223,1.3,white,900,56,'OFERTAS')
+        box(27,170,202,6,sun)
+        line(128,196,189,1,white,700,19,'DE LA SEMANA')
+      }
+      return
+    }
+    line(128,27,222,1,ink,900,32,club?'Especiales':'OFERTAS')
+    const cols=club?2:3,w=236/cols,h=club?92:61
+    for(let j=0;j<(club?4:9);j++){
+      const x=j%cols*w+12,y=Math.floor(j/cols)*h+51
+      box(x,y,w-4,h-4,white,4)
+      if(j===2||j===4)orange(x+w*.28,y+h*.44,h*.239)
+      else for(let k=-1;k<=1;k++)bottle(x+w*.264+k*w*.118,y+h*.79,w*.167,h*(k?.52:.7),bright[(j+4)%7],bright[(j+1)%7],bg)
+      box(x+w*.5,y+h*.244,w*.392,h*.414,j%2?red:navy,4)
+      line(x+w*.69,y+h*.45,w*.36,1,sun,900,h*.28,'%')
+      for(let k=0;k<2;k++)box(x+w*.51,y+h*(.719+.065*k),w*(k?.244:.335),1.84,'#192336')
+    }
+    return
+  }
+  if(kind==='helados'){
+    fade(0,0,256,256,['#089cc2','#287ba8','#103674'])
+    for(let j=-1;j<=1;j++){
+      c.save();c.translate(128+j*59,100+Math.abs(j)*22);c.rotate(j*.39)
+      box(-6,33,12,46,'#d7ad63',5);box(-27,-53,54,106,j===0?'#633225':j>0?'#e65571':'#e77f25',21)
+      box(-17,-35,7,48,'#fff3c277',3)
+      for(let k=0;k<23;k++)oval(rng()*40-20,rng()*72-43,1.7,4,j===0?'#e1ba7a':'#ffce9a',rng()*3)
+      c.restore()
+    }
+    line(128,211,201,1,white,900,44,'HELADOS')
+    return
+  }
+  const fridge=kind==='gaseosas'||kind==='heladera', cosmetics=kind==='perfumeria'
+  const counter=kind==='mostrador'||kind==='golosinas'
+  const glass=fridge||cosmetics
+  const color=kind==='heladera'?'#2674c6':cosmetics?teal:kind==='golosinas'?'#e48f20':red
+  fade(0,0,256,256,glass?['#aecfdf','#2e4754']:['#271f24','#462b21'])
+  if(fridge||counter){
+    box(0,0,256,36,color)
+    line(128,19,220,1,white,900,21,fridge?'BEBIDAS FRÍAS':kind==='mostrador'?'ALFAJORES':'GOLOSINAS')
+  }
+  const n=counter?4:fridge||cosmetics?5:kind==='snacks'?4:6
+  const start=fridge||counter?36:4,h=(252-start)/n
+  for(let i=0;i<n;i++){
+    const y=start+h*(i+1)
+    const count=counter?7:fridge?12:cosmetics?13:kind==='chocolates'?8:9,step=248/count
+    fade(0,y-h,256,h,['#10112a88','#d6bd861c','#10112288'])
+    for(let j=0;j<count;j++){
+      const x=4+j*step,d=step*.88
+      const group=(i*3+Math.floor(j/3)+(kind==='chocolates'?1:3))%7
+      const t=bright[group]
+      if(glass){
+        const tone=cosmetics?pale[group%5]:group===1?'#443434':group===3?'#7bb7c3':group===4?'#497845':'#d28436'
+        bottle(x+d*.5,y-3,d*.87,h*(cosmetics?.76+rng()*.2:.89),tone,t,cosmetics?teal:t,cosmetics&&j%2===1)
+      }else{
+        const ht=h*(.74+rng()*.143)
+        box(x,y-ht,d,ht-3,t,3)
+        if(counter||kind==='chocolates')oval(x+d*.5,y-ht*.431,d*.35,ht*.24,group%2?'#572c1a':milk)
+        else box(x+d*.24,y-ht*.46,d*.54,ht*.285,'#fed68c',3)
+        box(x+2,y-ht*.83,d-3,3.1,group%2?milk:red)
+        fade(x,y-ht+2,d,ht-5,['#0c102656','#ffffc935','#16122374'],false)
+      }
+    }
+    box(0,y-4,256,5,cosmetics?'#dedede':'#b8976c')
+    for(let k=0;k<5;k++)box(7+k*49,y-5,13,6,i%2?sun:milk)
+  }
+  if(fridge){
+    for(const x of [0,125,250])box(x,35,6,221,'#1a242b')
+    for(const x of [7,243])box(x,37,3,213,'#e4fcff')
+    for(const x of [119,134])box(x,121,4,58,'#98aab1')
+  }
+  if(glass)fade(0,0,256,256,['#baddf929','#ffffff0a','#2225454a'],false)
+}
