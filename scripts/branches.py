@@ -1,0 +1,54 @@
+"""Disambiguate shops without posted numbers and resolve duplicate map points."""
+import collections, re
+from geo import output, packed, math, gzip, json
+from directory import norm, streetname, near, grid
+
+def compile_branches(data):
+    # The same address can hold independent shops. Require both compatible
+    # names and a close match on the exact street and number.
+    addresses=collections.defaultdict(list)
+    redirects={}
+    for i,r in enumerate(data['places']):
+        m=re.fullmatch(r'(.+?) +(\d{1,5})',r[4].strip())
+        if not m:continue
+        key=streetname(m[1]),int(m[2])
+        if r[5]==2:addresses[key].append(i)
+        if r[5]!=3:continue
+        name=norm(r[3])
+        for j in addresses[key]:
+            s=data['places'][j]
+            if math.hypot(s[0]-r[0],s[1]-r[1])>150:continue
+            other=norm(s[3])
+            if name==other or min(len(other),len(name))>=6 and (name in other or other in name):
+                redirects[i]=j
+                break
+    data['redirects']=redirects
+    intersections=collections.defaultdict(set)
+    for road,t,*rest in data['roads']:
+        if t>2:continue
+        for x,z in zip(rest[4::2],rest[5::2]):intersections[x/2,z/2].add(road)
+    groups=collections.defaultdict(list)
+    for (x,z),ids in intersections.items():
+        if len(ids)>1:groups[grid(x,z)].append((x,z,ids))
+    hints={}
+    for i,j,*_ in data['tiles']:
+        fronts=json.load(gzip.open(output/f'{i}_{j}.bin'))[1]
+        for x4,z4,angle,w,kind,n,site,road,*_ in fronts:
+            if site<0 or site in redirects:continue
+            p=data['places'][site]
+            if any(c.isdigit() for c in p[4]):continue
+            x,z=x4/4,z4/4
+            if n:
+                hints[site]=[road,n,-1]
+                continue
+            options=[(math.hypot(x-u,z-v),r) for u,v,ids in near(groups,x,z,2) if road in ids for r in ids if r!=road]
+            dist,cross=min(options,default=(999,-1))
+            hints[site]=[road,0,cross if dist<=86 else -1]
+    data['hints']=hints
+    print('Aliases',len(redirects),'Location hints',len(hints),'numbers',sum(bool(n) for road,n,r in hints.values()),'corners',sum(r>=0 for road,n,r in hints.values()))
+if __name__=='__main__':
+    path=output/'index.bin'
+    data=json.load(gzip.open(path))
+    compile_branches(data)
+    packed(path,data)
+
