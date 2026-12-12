@@ -73,12 +73,22 @@ export function title(str:string){
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
 export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;view?:[number,number,number,number]}
-export function atSite(data:Atlas,id:number):Destination{
+export function schoolNames(name:string){
+  const names=name.split(' / ')
+  function score(s:string){
+    return /^(PROGRAMA |CURSOS |CENTRO EDUCATIVO DE NIVEL|CENTRO ACTIVIDADES)/i.test(s)?2:
+      /^(COLEGIO|INSTITUTO|ESC\.|ESCUELA|LICEO|JARD[IÍ]N)/i.test(s)?0:1
+  }
+  return names.sort((a,b)=>score(a)-score(b))
+}
+export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
   const base=address||kind.replaceAll('_',' ')
   const note=p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
-  return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:title(name.split(' / ')[0]),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
+  const names=p[5]===1?schoolNames(name):[name.split(' / ')[0]]
+  const selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
+  return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
   const [id,,low,high]=p
@@ -178,8 +188,9 @@ export function directory(data:Atlas,doors:Doors={}){
       const s=sites[i]
       if(!words.every(w=>s.includes(w)))continue
       const p=data.places[i]
-      const weight=s===q||simplify(p[3])===q?-4:s.startsWith(q)?0:s.includes(q)?1:3
-      results.push([weight+Math.min(.99,s.length/250),atSite(data,i)])
+      const item=atSite(data,i,q)
+      const weight=s===q||simplify(item.label)===q?-4:s.startsWith(q)?0:s.includes(q)?1:3
+      results.push([weight+Math.min(.99,s.length/250),item])
       if(results.length>1400&&q.length<3)break
     }
     return results.sort((a,b)=>a[0]-b[0]).slice(0,45).map(r=>r[1])
