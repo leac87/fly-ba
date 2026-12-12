@@ -2,6 +2,7 @@ import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
 import {seating,terraces} from './terraces'
+import {curbViews} from './curb-views'
 import offsets from './facade-offsets.json'
 import sharedFronts from './shared-fronts.json'
 import {fitBays} from './bays'
@@ -200,6 +201,11 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
   const {signs,displays}=layoutFrontages(b,rows,atlas,roads,cell)
   displays.mount(parent)
   panels(parent,signs)
+  return clearFronts(signs,atlas)
+}
+
+export function clearFronts(signs:Sign[],atlas:Atlas){
+  const inView=curbViews(atlas)
   // Keep kerbside furniture out of the dining area. Reserve a short
   // clear view of historic shop windows from across the street.
   const seats:[number,number][]=[],cafes:[number,number][]=[]
@@ -213,7 +219,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
       seats.push([s.x+dz*u+dx*v,s.z-dx*u+dz*v])
     }
   }
-  return (x:number,z:number,car:boolean)=>cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+  return (x:number,z:number,car:boolean)=>inView(x,z,car)||cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
     ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 
