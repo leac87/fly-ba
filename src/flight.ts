@@ -21,13 +21,14 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
+const minSpeed=15
 export const cruiseLimit=55,boostLimit=800/3.6
 
 // Letting go of Shift eases back to cruise even with the throttle held.
 export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
   const acceleration=gas*(boost||speed>cruiseLimit?38:11)-Math.sin(pitch)*2.6
   const limit=boost?boostLimit:Math.max(cruiseLimit,speed-32*dt)
-  return clamp(speed+acceleration*dt,15,limit)
+  return clamp(speed+acceleration*dt,minSpeed,limit)
 }
 export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
@@ -84,17 +85,24 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
 }
 
 export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
-  const turn = returning ? clamp(angleDelta(s.yaw,Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2))*2,-1,1) : input.turn
-  const lift = returning ? clamp((200-s.y)/15, -0.5, 1) : input.lift
+  let {turn,lift}=input
+  if(returning){
+    const home=Math.atan2(OFFICE.x/2-s.x,s.z-OFFICE.z/2)
+    turn=clamp(angleDelta(s.yaw,home)*2,-1,1)
+    lift=clamp((200-s.y)/15,-.5,1)
+  }
   // More authority and quicker reversals at low airspeed. Keep the runway
   // climb and the automatic turn home on their original response curves.
-  const assisted=returning||s.runway==='climb'
-  const agility=clamp((boostLimit-s.speed)/(boostLimit-15),0,1)**2
-  const bankLimit=assisted?.84:.80+.20*agility
-  const pitchLimit=assisted?(lift>0?.62:.52):lift>0?.28+.50*agility:.23+.42*agility
-  const rudder=assisted?.36:.31+.45*agility
-  s.bank = approach(s.bank, turn*bankLimit, assisted?4.4:4.4+6*agility,dt)
-  s.pitch = approach(s.pitch, lift*pitchLimit, assisted?3.2:3.2+6*agility,dt)
+  let bankLimit=.84,pitchLimit=lift>0 ? .62 : .52,rudder=.36,response=0
+  if(!returning&&s.runway!=='climb'){
+    const agility=clamp((boostLimit-s.speed)/(boostLimit-minSpeed),0,1)**2
+    bankLimit=.80+.20*agility
+    pitchLimit=lift>0 ? .28+.50*agility : .23+.42*agility
+    rudder=.31+.45*agility
+    response=6*agility
+  }
+  s.bank = approach(s.bank, turn*bankLimit, 4.4+response,dt)
+  s.pitch = approach(s.pitch, lift*pitchLimit, 3.2+response,dt)
   s.speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
   s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*rudder) * dt
   const x=s.x,z=s.z

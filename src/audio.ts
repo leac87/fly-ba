@@ -43,7 +43,8 @@ export class Engine {
     const rush=clamp((speed-15)/(boostLimit-15),0,1)
     this.filter!.frequency.setTargetAtTime(670+2450*rush,t,.12)
     this.wind!.gain.setTargetAtTime(.75+1.55*rush,t,.12)
-    speed=Math.min(speed,cruiseLimit)+Math.max(0,speed-cruiseLimit)*.2
+    // Keep the same peak engine pitch and gain across the wider boost range.
+    speed=Math.min(speed,cruiseLimit)+22*clamp((speed-cruiseLimit)/(boostLimit-cruiseLimit),0,1)
     this.volume!.gain.setTargetAtTime(this.enabled&&active?0.076+speed*0.001:0,t,0.1)
     this.motor!.frequency.setTargetAtTime(29+speed*0.82+0.22*Math.sin(t*5),t,0.06)
   }
