@@ -122,13 +122,34 @@ function running(s:Sheet,b:Batch,[kind,lanes,cm,outer,inner,grass]:Track){
     belt(s,offsetLoop(outer),-.28,.5,.317,kind===5?'#8ec0ac':'#b59778')
   }
 }
-function event(s:Sheet,ring:number[],tone:number,kind:number){
+function event(s:Sheet,b:Batch,ring:number[],tone:number,kind:number){
   const c=finishes[tone]
   const surface=['#c8bca5',c,tone===2?'#3e8fc3':'#537d9c','#e9cc8e',c,'#829f54',c][kind]
   s.polygon(ring,[.345,.311,.347,.34,.302,.279,.304][kind],surface,.5,kind===5?2:0)
   if(kind===1||kind===3){
     const p=points(ring,.5)
     for(let i=0;i<p.length;i++)s.strip(...p[i],...p[(i+1)%p.length],kind===3?.23:.103,.357,kind===3?'#be9e74':chalk)
+  }
+  if(kind===6){
+    const [[x,z],[u,v],[m,n],[a,c]]=points(ring,.5)
+    for(let j=0;j<=8;j++){
+      const t=j/8
+      s.strip(x+(a-x)*t,z+(c-z)*t,u+(m-u)*t,v+(n-v)*t,.081,.352,chalk)
+    }
+    for(const t of [.106,.873])s.strip(x+(u-x)*t,z+(v-z)*t,a+(m-a)*t,c+(n-c)*t,.13,.354,chalk)
+  }
+  if(kind===2){
+    const p=points(ring,.5)
+    const x=p.reduce((sum,a)=>sum+a[0],0)/p.length,z=p.reduce((sum,a)=>sum+a[1],0)/p.length
+    const [u,v]=p.reduce((edge,t,i)=>{
+      const [x,z]=p[(i+1)%p.length]
+      return Math.hypot(t[0]-x,t[1]-z)>Math.hypot(...edge)?[x-t[0],z-t[1]]:edge
+    },[0,0])
+    const a=Math.atan2(-v,u),co=Math.cos(a),sn=Math.sin(a)
+    b.box(x,.631,z,6.61,.558,4.88,'#324c74',a)
+    for(let i=-1;i<=1;i++)
+      b.box(x+i*2.17*co,.985,z-i*2.17*sn,2.12,.172,4.76,tone===2?'#389bc7':'#4c7ca9',a)
+    for(const e of [-1,1])b.column(x+e*2.57*sn,2.825,z+e*2.57*co,.049,5.1,'#afb5b1')
   }
 }
 
@@ -198,7 +219,7 @@ export function playfields(fields:PlayingFields,areas:Area[],batch:Batch,sheet:(
   }
   for(const [idx,[tone,kind]] of Object.entries(fields.events)){
     const [,,,...p]=areas[+idx]
-    event(sheet(p[0]/2,p[1]/2),p,tone,kind)
+    event(sheet(p[0]/2,p[1]/2),batch,p,tone,kind)
   }
   for(const idx of [1431,1432]){
     const [,sport,,...p]=areas[idx]
