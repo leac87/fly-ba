@@ -19,7 +19,7 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number; elevation?:import('./elevations.ts').Elevation }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
