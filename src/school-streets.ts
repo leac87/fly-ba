@@ -193,7 +193,7 @@ export function schoolStreet(id:number,b:Batch,art:Displays,atlas:Atlas,signs:Si
   const kx=-6391.625+8.37*Math.cos(.57)+4.29*Math.sin(.57)
   const kz=-4987.875-8.37*Math.sin(.57)+4.29*Math.cos(.57)
   art.foundation=b.foundation=atlas.elevation?.height(kx,kz)
-  puesto(b,art,kx,kz,.57+Math.PI,false,random(356))
+  puesto(b,art,kx,kz,.57+Math.PI,false,random(356),true)
   const gate=wall(focus[0],focus[1],focus[2],7.42,19.5,stucco)
   const {box,bay,panel,tile,pillar,grills}=gate
   for(const y of [7.69,12.656,16.492]){

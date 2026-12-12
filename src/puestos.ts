@@ -4,7 +4,7 @@ import type {StallPanel} from './press-rack'
 
 // Open doors, a return at each end and a recessed selling window.
 // Stay inside the curb fitter's 1.72 m deep footprint below the roof.
-export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flowers:boolean,rng:()=>number){
+export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flowers:boolean,rng:()=>number,metal=false){
   const c=Math.cos(a),s=Math.sin(a)
   function box(u:number,y:number,v:number,w:number,h:number,d:number,color:string,tilt=0){
     b.box(x+c*u+s*v,y,z-s*u+c*v,w,h,d,color,a,tilt)
@@ -14,8 +14,8 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
   }
   const w=flowers?3.4:3.76
   const shadow='#17221f',zinc='#93a49f',trim='#60716c'
-  const color=flowers?rng()<.46?'#2b4b43':'#30393e':rng()<.5?'#164a3e':'#225542'
-  const dark=flowers?'#222c2e':'#1c3931'
+  const color=metal?'#989fa5':flowers?rng()<.46?'#2b4b43':'#30393e':rng()<.5?'#164a3e':'#225542'
+  const dark=metal?'#42474a':flowers?'#222c2e':'#1c3931'
   // Pressed steel panels, a folded roof edge and a light below the awning.
   box(0,1.25,-.751,w,2.18,.124,dark)
   box(0,.54,-.058,w,.72,1.446,color)
