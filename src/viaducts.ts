@@ -67,7 +67,10 @@ export function motorNetwork(atlas:Atlas){
     for(const [i,d] of data.gates)feature(roads[i],d*.1,'gate')
   }
   for(const r of roads){
-    if(!(r.flags&TUNNEL))for(let d=21;d<r.length-10;d+=42)feature(r,d,'light')
+    if(!(r.flags&TUNNEL))for(let d=21;d<r.length-10;d+=42){
+      if(r.osm===28739006&&Math.abs(d-515)<53||r.osm===262962972||r.osm===262962977)continue
+      feature(r,d,'light')
+    }
     for(let i=1;i<r.p.length;i++){
       const a=r.p[i-1],b=r.p[i]
       const x=(a.x+b.x)/2,z=(a.z+b.z)/2
@@ -126,7 +129,7 @@ export function viaducts(group:T.Group,atlas:Atlas){
       }
       if(f&BOTH)ribbon(-.084,.043,.084,.043,orange)
       const start=!!(r.branch&1)&&a.d<19,finish=!!(r.branch&2)&&r.length-b.d<19
-      const open=start||finish
+      const open=start||finish||a.junction||b.junction
       for(const side of [-1,1]){
         const edge=w*side
         if(covered||raised){
