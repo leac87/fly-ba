@@ -1,6 +1,7 @@
 // Recover multiple trees recorded with one address coordinate. A repeated
 // entry needs its own length of measured pavement, a clear trunk and an
-// aerial vegetation signal. The original city register remains untouched.
+// comparison with the aerial vegetation layer. The original city register
+// remains untouched. Image evidence affects ranking, not the census count.
 import {createServer} from 'vite'
 import {createCanvas,loadImage} from '@napi-rs/canvas'
 import {readFileSync,writeFileSync,existsSync} from 'node:fs'
@@ -99,7 +100,7 @@ const views=Object.entries(data.schoolViews).map(([id,[x,z]])=>{
   return [x,z,dx/d,dz/d,d]
 })
 const layer={},districts=new Set()
-let stored=0,groups=0,matched=0,confirmed=0
+let stored=0,groups=0,matched=0,leafy=0
 const probe=[]
 for(const [i,j] of data.tiles){
   const cell=sector(i,j)
@@ -150,7 +151,7 @@ for(const [i,j] of data.tiles){
       const pz=Math.round((e.z+e.dz*q-e.dx*side*.958)*10)/10
       if(Math.abs(px-(i+.5)*384)>185||Math.abs(pz-(j+.5)*384)>185)continue
       if(!path(px,pz)||!path(px+e.dz*side,pz-e.dx*side))continue
-      if(space.some(([u,v])=>(px-u)**2+(pz-v)**2<5.1**2))continue
+      if(space.some(([u,v])=>(px-u)**2+(pz-v)**2<4.48**2))continue
       if(civic.some(([u,v,r])=>(px-u)**2+(pz-v)**2<r*r))continue
       if(nearPost(px,pz,1.82)||transit(px,pz,1.62))continue
       if(reserve.some(([a,b,dx,dz,d])=>{
@@ -164,14 +165,16 @@ for(const [i,j] of data.tiles){
       if(block.some(o=>px>o.left-1.21&&px<o.right+1.21&&pz>o.top-1.21&&pz<o.bottom+1.21&&
         [[0,0],[1.3,0],[-1.3,0],[0,1.3],[0,-1.3]].some(([u,v])=>contains(o.p,3,(px+u)*2,(pz+v)*2))))continue
       const score=await vegetation(px,pz)
-      if(score<6)continue
-      placements.push([px,pz,score-Math.abs(q-t)*.26,score])
+      // A row may be deciduous or in deep shadow. In that case only rely
+      // on a short displacement along this same documented curb.
+      if(score<6&&(Math.abs(q-t)>Math.min(19,5.94*members.length+1.72)||best>4.3))continue
+      placements.push([px,pz,score-Math.abs(q-t)*.48,score])
     }
     placements.sort((a,b)=>b[2]-a[2])
     members.sort((a,b)=>raw[b][2]-raw[a][2])
     for(const [px,pz,,score] of placements){
       if(here.length===members.length)break
-      if(here.some(([u,v])=>(px-u)**2+(pz-v)**2<6.16**2))continue
+      if(here.some(([u,v])=>(px-u)**2+(pz-v)**2<5.48**2))continue
       const district=districtAt(data,px,pz)
       if(!district)continue
       const index=members[here.length]
@@ -181,13 +184,13 @@ for(const [i,j] of data.tiles){
       here.push([px,pz])
       trees.push([px,pz])
       districts.add(district[0])
-      if(score>=13)confirmed++
+      if(score>=6)leafy++
       stored++
     }
   }
   if(rows.length)layer[i+'_'+j]=rows
 }
-console.log({groups,matched,stored,confirmed,districts:districts.size,cells:Object.keys(layer).length,probe})
+console.log({groups,matched,stored,leafy,districts:districts.size,cells:Object.keys(layer).length,probe})
 delete data.corners
 data.treeRows=layer
 if(process.argv.includes('--apply'))writeFileSync(base+'/index.bin',gzipSync(JSON.stringify(data),{level:6,mtime:0}))
