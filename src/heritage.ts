@@ -56,7 +56,7 @@ function colegio(group:T.Group,b:Batch){
   })
   const name=plaque('COLEGIO NACIONAL DE BUENOS AIRES','UNIVERSIDAD DE BUENOS AIRES')
   box(0,14.25,.22,34.58,28.5,.85,stone)
-  box(0,5,.69,34.42,9.98,.22,shadow)
+  box(0,5,.69,34.42,9.98,.22,stone)
   for(const u of [-9.7,0,9.7]){
     panel(group,arch,x+.81,4.59,z-u,5.55,7.13,pi/2)
     // Small voussoirs around the reveal.
@@ -67,8 +67,12 @@ function colegio(group:T.Group,b:Batch){
     for(let i=0;i<6;i++){
       const half=2.48+(5-i)*.173
       box(u,.199+i*.148,1.06,half*2,.157,1.01+(5-i)*.57,'#a8a4a0')
+      const rise=.199+i*.148
+      box(u,rise+.073,1.565+(5-i)*.285,half*2,.033,.088,'#d9d7cd')
+      box(u,rise-.013,1.568+(5-i)*.285,half*2,.043,.056,'#756d63')
       for(const side of [-1,1]){
-        box(u+side*(half-.09),.199+i*.148,1.45+(5-i)*.28,.48,.157,.52,'#ada7a2',0)
+        const radius=.26+(5-i)*.263
+        b.add(round,x+1.27,rise,z-u-side*(half-.25),radius,.153,radius,'#a5a29f')
       }
     }
     for(const s of [-1,1]){
