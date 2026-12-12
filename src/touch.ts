@@ -8,7 +8,7 @@ export function stickAxes(dx:number,dy:number,radius:number){
   if(!travel)return {turn:0,lift:0}
   const strength=travel*(.52+.48*travel)
   // A sideways sweep naturally arcs a little. Keep a level turn easy.
-  const axis=(v:number)=>Math.sign(v)*Math.max(0,(Math.abs(v)/distance-.14)/.86)
+  const axis=(v:number)=>Math.abs(v)<=distance*.14?0:Math.sign(v)*(Math.abs(v)/distance-.14)/.86
   return {turn:axis(dx)*strength,lift:axis(-dy)*strength}
 }
 
