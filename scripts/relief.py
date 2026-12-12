@@ -109,7 +109,7 @@ def encode(name,preview=False,close=False):
         # Preserve changes at architectural scale while reducing per-return noise.
         medium=gaussian_filter(light,2.32)
         shade=gaussian_filter(medium,11)
-        target=114 if name=='legislatura' else 103
+        target={'legislatura':114,'casa':143,'congreso':95,'colon':56}.get(name,103)
         light=target+.62*(shade-target)+.69*(medium-shade)+.23*(light-medium)
     refs,pal=tones[name]
     if name=='catedral':
@@ -155,10 +155,10 @@ def encode(name,preview=False,close=False):
     if close:
         # The high-frequency grid comes from the point returns at 48/m.
         # The extra east and south edges align with the coarser grid.
-        # Each of these façades has 1.55 metres of relief after clipping.
-        assert name in ('cck','legislatura')
-        offset=158 if name=='cck' else 197
-        grid=np.clip(np.rint(d*100)-offset,0,155).astype('uint8')
+        # The Colón pediment recedes by over 12 m. Keep centimetre
+        # precision across the full section, including negative offsets.
+        offset={'cck':158,'legislatura':197}.get(name,0)
+        grid=(np.rint(d*100)-offset).astype('uint8' if offset else '<i2')
         grid=np.pad(grid,((0,1),(0,1)),mode='edge')
         return dict(id=name,rows=h+1,cols=w+1,offset=offset,
           measured=int(np.count_nonzero(dist==0)),visible=int(np.count_nonzero(alpha)),
@@ -172,13 +172,14 @@ def encode(name,preview=False,close=False):
     return dict(id=name,x=cx,z=cz,angle=angle,w=width,h=height,cols=cols,rows=rows,
         depth=grid.ravel().tolist(),map=base64.b64encode(payload.getvalue()).decode())
 def detail_pages():
-    for name in ('cck','legislatura'):
+    for name in ('cck','legislatura','casa','congreso','colon'):
+        if sys.argv[1:2]==['--detail'] and sys.argv[2:] and name not in sys.argv[2:]:continue
         file=output/f'surface-{name}.bin'
         surface=encode(name,True,True)
         packed(file,surface)
         print(file,file.stat().st_size,{k:v for k,v in surface.items() if k not in ('values','map')})
 if __name__=='__main__':
-    if sys.argv[1:]==['--detail']:
+    if sys.argv[1:2]==['--detail']: 
         detail_pages()
     elif len(sys.argv)>1:
         for name in sys.argv[1:]:inspect(name)
