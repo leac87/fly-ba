@@ -5,7 +5,7 @@ import {vehicleModel} from './streets'
 import {airliner} from './airliners'
 import {Surfaces} from './city'
 import {panels,type Sign} from './fronts'
-import {airportX,airportZ} from './aep-frame'
+import {airportX,airportZ,onRunway} from './aep-frame'
 import type {Solid,State} from './flight'
 
 const pi=Math.PI,grey='#909a9e',metal='#b6bec1',pale='#e7e7df',glass='#31536a',deep='#243e50'
@@ -409,13 +409,15 @@ export function airport(parent:T.Group,solids:Solid[]){
   moving.position.copy(group.position);moving.rotation.y=data.angle
   moving.add(plane)
   parent.add(moving)
-  return (time:number,state:State)=>{
+  return (time:number,state:State,scout=false)=>{
     group.visible=Math.hypot(state.x+2925,state.z+5118)<4560+state.y*4.22
     const p=departure(time)
     plane.position.set(p.x,p.h,p.v)
     plane.rotation.set(p.pitch,p.yaw,p.bank,'YXZ')
     const d=Math.hypot(state.x-airportX(p.x,p.v),state.z-airportZ(p.x,p.v),state.y-p.h)
-    plane.visible=d<4330&&d>7
+    // Keep the player's runway clear during the roll and final approach.
+    const occupied=state.runway||!scout&&state.y<64&&onRunway(state.x,state.z)
+    plane.visible=!occupied&&d<4330&&d>19
   }
 }
 
