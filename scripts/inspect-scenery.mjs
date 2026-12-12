@@ -23,7 +23,7 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
-const {lookouts,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
+const {lookouts,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit}=await moduleFor('flight')
@@ -90,7 +90,7 @@ const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews,carouselViews,lookouts).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
+const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
@@ -362,4 +362,3 @@ for(const [n,{item,id}] of selected.entries()){
     page++
   }
 }
-
