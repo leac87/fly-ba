@@ -96,6 +96,8 @@ The game also shows 84,903 open surfaces on 79,559 housing parcels after subtrac
 
 ## Marquesinas
 
+Open a directory entrance directly by appending its code to the game URL, for example [Pigmento at street level](http://127.0.0.1:4173/#P20540) or [the flight toward Café Martínez](http://127.0.0.1:4173/?mode=fly#P14486) on the local preview. The same fragments work on a fresh load of `Fly-BA.html`. Codes refer to this release. Within a running game press **F** and search for a code.
+
 Press **F**, choose **All → Marquesinas** and select **Street view**. Reopen **F** to continue through the [16 stops](Marquesinas.png). Choose **Fly here** for an aerial approach. A search such as **Marquesinas Daniel**, **Marquesinas Boedo** or **Marquesinas Charcas 2601** filters all 4,084 fitted signs. The [street audit](STOREFRONTS.md) counts each directory frontage once. Explore groups the signs at 12 addresses where the same business occupies adjoining façades. You can still use each P code to see its side of the building.
 
 - On [Av. Boedo](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.622809,-58.416360&heading=265&pitch=4&fov=75), start at **P20551** for Calzarte, **P20540** for Pigmento or **P14486** for Café Martínez. The [eight views of the block](Boedo.png) show the shoe display, covered balcony, bust, café terrace and the separate entrance to Versalles. The reference was October 2025 Street View. Sign lettering, shop interiors, wires and fittings are drawn by the game. The three main walls follow the cadastral frontages. The awning heights, sculpture, materials and tree positions are estimates.
