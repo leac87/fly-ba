@@ -67,3 +67,4 @@ export function blockReader(atlas:Atlas){
     })
   }
 }
+  return {near,air}
