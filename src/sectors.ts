@@ -173,7 +173,8 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       x=u/2;z=v/2
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
-    trees.push([x*2,z*2,h,type,nearPost(x,z,1.96)?1:0])
+    const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
+    trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
   tile[2]=trees
