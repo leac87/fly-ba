@@ -68,7 +68,7 @@ export function puesto(b:Batch,panels:Displays,x:number,z:number,a:number,flower
       bouquet(side*1.333,1.565,-.145,1.014)
     }
     for(let j=-3;j<=3;j++)box(j*.43,.578,.678,.397,.485,.036,dark)
-    sheet(0,.609,.701,2.972,.482,'bouquets',true)
+    for(let j=-2;j<=2;j++)sheet(j*.574,.609,.701,.561,.482,'bouquets',j%2===0)
   }else{
     // Pairs of racks set at different depths around the open counter.
     const alt=rng()>.5
