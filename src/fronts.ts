@@ -628,7 +628,10 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
       // A projecting, double-sided sign remains legible down the block.
       const blade=brand?.id==='dr'?'chemist':brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
       if(!school&&!gate&&w>3.36&&blades.has(blade)&&![1887,1898,2133,2142,2746].includes(site)){
-        const u=(w-1)*.5*(brand?.id==='dr'||site===9969?-1:1),depth=1.138,y=sy+.157
+        // Hang the bracket at the outer jamb, clear of the lettering on a
+        // narrow bay. Leave space for both faces within this shop's width.
+        const inset=tile||signWidth<w-.94?.5:.136
+        const u=(w*.5-inset)*(brand?.id==='dr'||site===9969?-1:1),depth=1.138,y=sy+.157
         const round=blade==='chemist'||discSigns.has(blade),bw=.877
         block(u,y+.274,.654,.058,.052,.789,dark)
         block(u,y-.264,.654,.058,.052,.789,dark)
