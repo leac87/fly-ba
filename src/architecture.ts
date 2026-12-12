@@ -572,8 +572,9 @@ function portico(kit:StructureKit,near:boolean,law:boolean){
   const stone=law?'#bdb1a2':'#dc9790'
   const y0=steps*.15
   if(!near){
-    b(0,h*.5,-3.413,w,h,5.38,stone)
-    b(0,y0/2,2.87,w,y0,7.83,stone)
+    b(0,h*.5,-3.413,w,h,5.78,stone)
+    b(0,(h+y0)*.5,.53,w-.33,h-y0,.61,stone)
+    b(0,y0/2,2.87,w,y0,8.34,stone)
     b(0,h-1.588,2.59,w,3.172,7.45,stone)
     for(const y of [h-3.26,h-.625,h-.12])b(0,y,2.76,w+.58,.344,7.88,law?'#d0c8bb':'#eda39a')
   }
@@ -593,7 +594,7 @@ function portico(kit:StructureKit,near:boolean,law:boolean){
     }
   }
   if(near){
-    for(let i=-1;i<=1;i++)opening(i*(law?10.46:6.61),y0+.04,-.541,law?4.52:3.61,law?7.48:5.92,stone,0,true,'#443632')
+    for(let i=-1;i<=1;i++)opening(i*(law?10.46:6.61),y0+.04,.904,law?4.52:3.61,law?7.48:5.92,stone,0,true,'#443632')
     for(let k=0;k<steps;k++){
       const height=(k+1)*.15
       b(0,height*.5,6.959+(steps-k)*.43,w,height,.479,cement)
