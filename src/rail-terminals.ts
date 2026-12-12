@@ -8,6 +8,7 @@ const pi=Math.PI
 const pale='#ead9b8',mortar='#ae9270',dark='#343c40',brass='#c3934c',cream='#f4e6ce'
 const green='#566c66',slate='#48505a',ridge='#8c8874'
 const clockPlane=new T.PlaneGeometry()
+const hip=new T.CylinderGeometry(.47,.7071,1,4,1,false,pi/4)
 
 // Plaza-facing architecture in the terminal's own frame. The original
 // volumes remain behind the relief so the surveyed retail frontage stays
@@ -75,12 +76,10 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
   }
   function mansard(u:number,y:number,v:number,w:number,d:number,h:number){
     const [x,z]=pos(u,v)
-    const shrink=Math.min(1.882,w*.214),rx=Math.atan2(shrink,h)
+    const shrink=w*.168,rx=Math.atan2(d*.168,h)
     box(u,y+h-.187,v,w-2*shrink+.19,.484,d-2*shrink+.13,roof)
-    box(u,y+h*.5,v,w-2*shrink,h,d-2*shrink,roof)
+    b.add(hip,x,y+h*.5,z,w,h,d,roof,a)
     for(const k of [-1,1]){
-      box(u,y+h*.5,v+(d-shrink)*.5*k,w,Math.hypot(shrink,h),.27,roof,0,-rx*k)
-      box(u+k*(w-shrink)*.5,y+h*.5,v,.27,Math.hypot(shrink,h),d,roof,0,0,rx*k)
       for(let j=1;j<=3;j++){
         const U=u+w*(j-2)*.243,V=v+(d*.5-.378)*k
         box(U,y+h*.351,V,1.282,1.656,.957,trim)
@@ -89,7 +88,7 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
         box(U,y+h*.356,V+k*.584,.931,.076,.103,pale)
         box(U,y+h*.351+.923,V,1.452,.183,1.18,pale)
       }
-      for(let j=-4;j<=4;j++)f(u+j*w/9.3,y+h*.5,v+k*((d-shrink)*.5+.147),.055,Math.hypot(shrink,h),.094,ridge,0,-k*rx)
+      for(let j=-3;j<=3;j++)f(u+j*w/9.3,y+h*.5,v+k*(d*.416+.058),.055,Math.hypot(d*.168,h),.094,ridge,0,-k*rx)
       for(const j of [-1,1])post(u+(w*.5-shrink)*j,y+h+.544,v+(d*.5-shrink)*k,.092,1.382,brass)
     }
     b.oval(x,y+h+.33,z,.36,.49,.36,brass)
