@@ -126,7 +126,7 @@ The entrance review covered 27 schools where the old sign faced a different stre
 
 ## Bocas de Subte
 
-Press **F**, choose **All** and search **Subte** for 90 station and line combinations. Try **Subte B** for the 17 Line B stops. **Bocas de Subte** lists 374 distinct street entrances. **Bocas Acoyte** narrows the list to six on that corner. Choose **Stairs** to look down from the pavement and **Street view** to face the entrance again. [Compare twelve views across all six lines](Bocas-Subte.png).
+Press **F**, choose **All** and search **Subte** for 90 station and line combinations. Try **Subte B** for the 17 Line B stops. **Bocas de Subte** lists [374 distinct street entrances by address](SUBTE.md). **Bocas Acoyte** narrows the list to six on that corner. Choose **Stairs** to look down from the pavement and **Street view** to face the entrance again. [Compare twelve views across all six lines](Bocas-Subte.png).
 
 | Search | View |
 | --- | --- |
@@ -260,7 +260,7 @@ The Subte audit samples 45 points per stairwell in the triangulated road, sidewa
 
 ## Street details
 
-The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,074 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+People on the sidewalks and quays have varied clothing, postures and accessories. The figures are static and illustrative. The game switches from detailed people to simplified silhouettes in groups of 144 m, then hides these distant figures above the street. The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,074 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
@@ -343,6 +343,7 @@ node --experimental-strip-types scripts/retail-report.mjs
 node --experimental-strip-types scripts/school-report.mjs
 python scripts/rail_scene.py
 python scripts/subte.py
+node --experimental-strip-types scripts/subte-guide.mjs
 python scripts/terrain.py
 python scripts/terrain-audit.py
 node scripts/distant-exclude.mjs
