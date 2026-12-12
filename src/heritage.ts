@@ -243,6 +243,12 @@ function towers(b:Batch,solids:Solid[]){
   // Teatro Colón from Cerrito. Keep the fly tower well behind the lower
   // entrance and build out the roof so it reads correctly from above.
   const entry=facade(b,-72.32,-300.55)
+  entry(0,29.26,-6.95,40.5,6.56,2.95,'#cbb599')
+  for(let u=-17;u<=17;u+=3.4){
+    entry(u,29.27,-5.31,1.93,4.17,.51,'#7e6b5a')
+    entry(u,29.31,-4.94,1.37,3.42,.41,'#c4ae92')
+  }
+  entry(0,32.45,-5.69,40.61,.29,2.24,stone)
   entry(0,2.57,-.71,59.61,5.2,2.45,'#d0b895')
   for(let i=-6;i<=6;i++){
     const u=i*4.45
