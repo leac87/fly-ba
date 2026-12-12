@@ -73,6 +73,17 @@ class TreeClearance{
     return true
   }
 }
+function housingBlocks(x:number,z:number,w:number,d:number,h:number,a:number,k:number,
+    place:(x:number,z:number,w:number,d:number,h:number,seed:number)=>void){
+  const nx=Math.max(1,Math.min(6,Math.round(w/16))),nz=Math.max(1,Math.min(6,Math.round(d/16)))
+  const c=Math.cos(a),s=Math.sin(a)
+  for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
+    if(i*j>0&&i<nx-1&&j<nz-1)continue
+    const u=w*((i+.5)/nx-.5),v=d*((j+.5)/nz-.5),seed=k+i*71+j*19+i*j
+    const high=Math.min(h,3.38+(seed%11)*.18+(seed%3===1?2.81:0))
+    place(x+u*c+v*s,z-u*s+v*c,w/nx-.09,d/nz-.09,high,seed)
+  }
+}
 const cache=new WeakMap<Atlas,Network>()
 export function motorNetwork(atlas:Atlas){
   const known=cache.get(atlas)
@@ -121,9 +132,13 @@ export function motorNetwork(atlas:Atlas){
     }
   }
   const architecture=riverBridges(roads,o=>add(o.x,o.z).solids.push(o))
-  for(const [cx,cz,w,d,a,h] of atlas.fringe?.buildings||[]){
-    const x=cx*.5,z=cz*.5
-    add(x,z).solids.push({x,z,w:w*.5,d:d*.5,h:h*.25,rotation:a*.001})
+  const housing=new Set(atlas.fringe?.housing)
+  for(const [idx,[cx,cz,w,d,a,h]] of (atlas.fringe?.buildings||[]).entries()){
+    const x=cx*.5,z=cz*.5,rotation=a*.001
+    if(housing.has(idx)){
+      housingBlocks(x,z,w*.5,d*.5,h*.25,rotation,Math.abs(cx*23+cz*43),
+        (x,z,w,d,h)=>add(x,z).solids.push({x,z,w,d,h,rotation}))
+    }else add(x,z).solids.push({x,z,w:w*.5,d:d*.5,h:h*.25,rotation})
   }
   const chunks:Network['chunks']=[]
   const network={roads,local,architecture,chunks,trees:new TreeClearance(roads),excavate:new Excavation(roads),skip:new Set(data?.skip),minor:new Set(data?.minor)}
@@ -229,14 +244,9 @@ export function viaducts(group:T.Group,atlas:Atlas){
     if(housing.has(idx)){
       // Break the colour and height of large inferred residential roofs
       // into short street frontages. Leave mapped warehouses intact.
-      const nx=Math.max(1,Math.min(6,Math.round(w/16))),nz=Math.max(1,Math.min(6,Math.round(d/16)))
-      const c=Math.cos(a),s=Math.sin(a)
-      for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){
-        if(i*j>0&&i<nx-1&&j<nz-1)continue
-        const u=w*((i+.5)/nx-.5),v=d*((j+.5)/nz-.5),seed=k+i*71+j*19+i*j
-        const high=Math.min(h,3.38+(seed%11)*.18+(seed%3===1?2.81:0))
-        b.box(x+u*c+v*s,high*.5-.178,z-u*s+v*c,w/nx-.09,high+.442,d/nz-.09,roofs[seed%roofs.length],a)
-      }
+      housingBlocks(x,z,w,d,h,a,k,(px,pz,pw,pd,high,seed)=>{
+        b.box(px,high*.5-.178,pz,pw,high+.442,pd,roofs[seed%roofs.length],a)
+      })
       continue
     }
     b.box(x,h*.5-.176,z,w,h+.46,d,wall[k%wall.length],a)
