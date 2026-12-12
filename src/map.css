@@ -69,4 +69,18 @@ body.scout #scoutKeys{display:flex}
  #go{height:35px;margin-top:5px}
 }
 @media(pointer:coarse){body.scout #scoutKeys{display:none}}
+#past:not([hidden]){display:flex;gap:6px;position:absolute;bottom:90px;left:50%;transform:translateX(-50%);background:#102638d9;border:var(--line);border-radius:30px;padding:8px 14px;font-size:13px;font-weight:700;max-width:40vw}
+#past svg{color:var(--gold);width:17px;flex:none}
+#parcelName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#archive{background:#132b3f;color:white;border-radius:22px;border:var(--line);width:min(94vw,600px);padding:5px;max-height:93vh;overflow:auto;text-align:center}
+#archive::backdrop{background:#071b2a9e;backdrop-filter:blur(7px)}
+#archive h2{font-size:24px;max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-right:5px}
+#leavePast,.timeline button{background:#ffffff1c;font-size:24px;border-radius:50%;width:33px;height:33px;margin-left:auto}
+#pastFrame{background:#0e2132;min-height:160px;display:flex;align-items:center;justify-content:center}
+#oldPhoto{max-width:100%;max-height:58vh}
+.timeline{display:flex;align-items:center;justify-content:center;gap:25px;margin:12px}
+.timeline button{margin:0}
+#archive footer{margin:6px 10px 12px}
+#past[hidden],.timeline button[hidden]{display:none}
+@media(max-width:700px),(pointer:coarse){#past:not([hidden]){bottom:190px;max-width:70vw}}
 
