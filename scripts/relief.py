@@ -80,10 +80,16 @@ def encode(name,preview=False):
     cap=profile(name,x)
     dense=dist<.28
     alpha=(y<cap)|((y<cap+1.16)&binary_opening(dense,iterations=1))
-    if name=='congreso':alpha&=abs(x)>14.46
+    if name=='congreso':alpha&=(abs(x)>14.46)&(y>4.91)
+    if name=='catedral':alpha&=y>13.23
+    if name=='cabildo':
+        alpha&=(y<26.88)|((y<29.61)&(dist<.095))
+        alpha&=(y>11.57)|~((abs(x)<1.53)|(abs(abs(x)-7.48)<1.41)|(abs(abs(x)-12.19)<1.54))
+    if name=='colon':alpha&=y>5.1
     light=rgb[:,:,0]*.27+rgb[:,:,1]*.59+rgb[:,:,2]*.14
     light=median_filter(light,3)
-    light=gaussian_filter(light,.72)
+    light=gaussian_filter(light,.6)
+    light=light+.42*(light-gaussian_filter(light,4))
     refs,pal=tones[name]
     if name=='catedral':
         # The lowest returns include the backs of people crossing the square.
