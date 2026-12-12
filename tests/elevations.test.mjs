@@ -4,7 +4,9 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import * as T from 'three'
-import {districtAt,decode,key} from '../src/atlas.ts'
+import {atlasPoint} from '../src/navigation.ts'
+import {grounds} from '../src/sites.ts'
+import {districtAt,directory,lookouts,decode,key} from '../src/atlas.ts'
 import {edge,use,elevations,exposure,floors,finish} from '../src/elevations.ts'
 import {roofSeat} from '../src/upper-floors.ts'
 import {skyline,extrusion} from '../src/skyline.ts'
@@ -12,6 +14,30 @@ import {skyline,extrusion} from '../src/skyline.ts'
 const folder=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
 const unpack=k=>JSON.parse(gunzipSync(readFileSync(new URL(k+'.bin',folder))))
 const atlas=unpack('index')
+
+test('Miradores opens each preview camera within the city and leaves ordinary address search intact',()=>{
+  const db=directory(atlas)
+  assert.equal(db.search('Miradores').length,24)
+  assert.equal(db.search('vistas villa devoto')[0].lookout,'V23')
+  for(const {id,item} of lookouts){
+    assert.equal(db.search(id)[0],item)
+    const {state,scout}=atlasPoint(item,1.75,atlas)
+    assert.ok(scout)
+    assert.deepEqual([state.x,state.z,state.yaw,state.pitch],item.view)
+    assert.equal(state.y,item.eye)
+    assert.ok(districtAt(atlas,state.x,state.z),id)
+    assert.equal(atlasPoint(item,135,atlas).scout,false)
+    if(Number(id.slice(1))<=12){
+      const address=db.search(item.label).find(p=>p.road!==undefined)
+      assert.ok(address&&Math.hypot(address.x-item.x,address.z-item.z)<7,id)
+    }
+    if(id==='V18'||id==='V19'){
+      const target=grounds[id==='V18'?1:0]
+      const direction=Math.atan2(target.x-state.x,state.z-target.z)
+      assert.ok(Math.abs(direction-state.yaw)<.02)
+    }
+  }
+})
 
 test('the sidecar stays aligned through every surveyed wall and retains the compatible floor counts',()=>{
   const walls=unpack('walls'),totals=[0,0,0,0],uses=new Set(),districts=new Set()
