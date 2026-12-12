@@ -422,11 +422,17 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
 }
 
 export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
-  const {g,signs}=complete(detailSteps(tile,solids,atlas,roads,name,seed))
+  const {g,signs,walk,fixtures}=complete(detailSteps(tile,solids,atlas,roads,name,seed))
+  g.add(walk,fixtures)
   complete(signPages(g,signs,atlas.elevation))
   return g
 }
-function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
+function sidewalks(tile:Tile,atlas:Atlas,name:string){
+  const g=new T.Group()
+  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation,tile[2],atlas.corners?.inlets?.[name])
+  return g
+}
+function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number,existing?:Curb){
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
   const dressed=dressedEdges(atlas,name)
@@ -497,7 +503,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   for(const [u,v,h,type,trim,profile] of tile[2])censusTree(b,u,v,h,type,true,!!trim,profile)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   yield
-  raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation,tile[2],atlas.corners?.inlets?.[name])
+  const walk=existing?.walk??sidewalks(tile,atlas,name)
   stations(b,atlas,name)
   quayDetails(b,atlas.port,name)
   yield
@@ -509,26 +515,33 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   }
   b.foundation=undefined
   const {signs,occupied}=yield* frontageSteps(g,b,tile[1],atlas,roads,name,tile[2])
-  // Clip paving and fixtures at the same staircase openings as the paint.
+  // Keep these batches independent of the shops. Accelerating or climbing
+  // must not remove all the curbs, lights and parked cars in a visible block.
+  const fixtures=existing?.fixtures??new T.Group()
+  if(!existing?.fixtures){
+    const curb=new Batch()
+    curb.cuts=stairCuts(atlas)
+    inlets(curb,atlas.corners?.inlets?.[name])
+    yield
+    for(let i=0;i<roads.length;i+=12){
+      roadDetails(curb,roads.slice(i,i+12),name,atlas.buses,occupied,'fixtures')
+      yield
+    }
+    curb.mount(fixtures,true,true,96)
+  }
   b.cuts=stairCuts(atlas)
   b.foundation=undefined
-  inlets(b,atlas.corners?.inlets?.[name])
-  yield
-  for(let i=0;i<roads.length;i+=12){
-    roadDetails(b,roads.slice(i,i+12),name,atlas.buses,occupied,'fixtures')
-    yield
-  }
   parkFurniture(b,atlas.plazas?.[name])
   poolSides(b,atlas,name,true)
   summerGardens(b,name)
   yield
   b.mount(g,true,true,96)
-  return {g,signs}
+  return {g,signs,walk,fixtures}
 }
 
 // From above the roofline preserve parapets, rooftop equipment, and
 // balcony silhouettes. Leave shop canvases, railings, window interiors,
-// branches and parked-car trim to the independently streamed close model.
+// and branches to the independently streamed close model.
 // Cap the long sides and top. End faces adjoin the next parapet
 // segment and the underside is inside the roof.
 const coping=new T.BoxGeometry()
@@ -564,8 +577,9 @@ function* flightDetails(solids:Solid[],seed:number){
   return g
 }
 
+type Curb={walk?:T.Group;fixtures?:T.Group}
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
-type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;air?:T.Group;seed:number;check:ReturnType<typeof localHit>}
+type Loaded=ReturnType<typeof geometry>&Curb&{tile:Tile;trim?:Trim;air?:T.Group;seed:number;check:ReturnType<typeof localHit>}
 export function sectorSeed(id:string){
   const [i,j]=id.split('_').map(Number)
   return (i+77)*338+j+89
@@ -602,7 +616,13 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     loading.delete(id)
     changed=true
   }
-  function* furnish(obj:Loaded){
+  function* furnish(id:string,obj:Loaded,low:boolean){
+    if(low&&!obj.walk){
+      obj.walk=sidewalks(obj.tile,data,id)
+      obj.g.add(obj.walk)
+      yield
+    }
+    if(obj.air)return
     const air=yield* flightDetails(obj.solids,obj.seed)
     if(obj.trim){dispose(obj.trim.g);obj.trim=undefined}
     obj.g.add(air)
@@ -612,7 +632,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   // A 1 m sign is only a few pixels tall from the plane. Upload a smaller
   // atlas in flight, then swap in the original lettering on approach.
   function* trim(id:string,obj:Loaded,full:boolean){
-    const detail=obj.trim??(yield* detailSteps(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed))
+    const detail=obj.trim??(yield* detailSteps(obj.tile,obj.solids,data,streets.get(id)||[],id,obj.seed,obj))
     const labels=new T.Group()
     // Upload pages in separate slices. On cancellation none of the
     // detached labels will be reached by the normal sector cleanup.
@@ -627,12 +647,13 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }finally{
       if(!ready)dispose(labels)
     }
-    if(obj.trim)dispose(obj.trim.labels)
-    else{
+    if('walk' in detail){
       if(obj.air){dispose(obj.air);obj.air=undefined}
+      if(!obj.walk)obj.g.add(obj.walk=detail.walk)
+      if(!obj.fixtures)obj.g.add(obj.fixtures=detail.fixtures)
       obj.g.add(detail.g)
       changed=true
-    }
+    }else dispose(detail.labels)
     detail.g.add(labels)
     obj.trim={g:detail.g,signs:detail.signs,labels,full}
   }
@@ -680,6 +701,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
         if(o.trim){dispose(o.trim.g);o.trim=undefined;changed=true}
         if(o.air){dispose(o.air);o.air=undefined;changed=true}
       }
+      if(!o.trim&&(d>345||s.y>165)){
+        if(o.walk){dispose(o.walk);o.walk=undefined}
+        if(o.fixtures){dispose(o.fixtures);o.fixtures=undefined;changed=true}
+      }
     }
     const here=(id:string)=>distance(id,s.x,s.z)
     district.refresh(s,here,loaded,priority)
@@ -716,7 +741,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       if(tiles[i]){complete(build(id,tiles[i]!));work.delete(id)}
       const obj=loaded.get(id)!,full=s.y<28
       if(distance(id,s.x,s.z)<139&&s.y<540){
-        if(airborne){if(!obj.air)complete(furnish(obj))}
+        if(airborne)complete(furnish(id,obj,s.y<60))
         else if(!obj.trim||full&&!obj.trim.full)complete(trim(id,obj,full))
       }
     })
@@ -735,7 +760,8 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
           // continually upload and evict street-resolution pages.
           const release=obj.trim?.full&&(s.y>60||d>215)
           if(airborne){
-            if(!obj.air&&d<245)decoration={id,job:furnish(obj)}
+            const low=s.y<60&&d<205
+            if(!obj.air&&d<245||low&&!obj.walk)decoration={id,job:furnish(id,obj,low)}
           }else if(!obj.trim&&d<252||full&&!obj.trim?.full||release)decoration={id,job:trim(id,obj,full)}
         }
         continue
