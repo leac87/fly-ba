@@ -2,9 +2,9 @@
 
 ## Results on December 12, 2026
 
-**The final build cut median time lost to long frames by 21.3×.** Excess delay per route fell from 4,254 ms to 199.6 ms, a 95.3% reduction. Pooling all three flights per build gives a 19.1× reduction, from 12.15 s to 0.64 s. Median average frame rate improved by 49%, from 28.93 to 43.12 FPS.
+**At 1264 × 625, the final build cut median time lost to long frames by 21.3×.** Excess delay per route fell from 4,254 ms to 199.6 ms, a 95.3% reduction. Pooling all three flights per build gives a 19.1× reduction, from 12.15 s to 0.64 s. Median average frame rate improved by 49%, from 28.93 to 43.12 FPS.
 
-The main measure of hanging is **total time beyond 50 ms per frame**. A frame that arrives after 130 ms adds 80 ms. A frame that arrives after 30 ms adds nothing. The 10× goal means a 90% reduction in this delay on the same route. One of the 2,820 frames across the three final flights still took more than 100 ms.
+The main measure of hanging is **total time beyond 50 ms per frame**. A frame that arrives after 130 ms adds 80 ms. A frame that arrives after 30 ms adds nothing. The 10× goal means a 90% reduction in this delay on the same route. One of the 2,820 frames across the three final flights at this size still took more than 100 ms.
 
 | Run | FPS | Excess (ms) | Frames >50 ms | Frames >100 ms | 99th percentile (ms) | Longest (ms) | Startup (s) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -34,9 +34,30 @@ System load varied during testing. First pass 2 included a 1,245 ms interval wit
 
 ## Full HD checks
 
+These measurements include significant background activity. Another headless benchmark overlapped parts of Original 2 and Original 3, and free system memory dipped to about 50 MB during Original 2. This can inflate the apparent improvement. **The first 1080p pair alone showed 7.1× less excess delay and 41 vs. 2 frames over 100 ms.** Use the repeated smaller-window test for the main comparison.
+
+Three runs per build used a **1920 × 1080** drawing buffer (`WINDOW_SIZE=1936,1175` here). Median excess delay fell from 16407.6 to 1207.5 ms (**13.6×**). Across the combined runs it fell from 54.28 to 4.58 s (11.8×). Median FPS rose from 17.33 to 32.77. The median number of intervals over 100 ms fell from 82 to 2. The three pairs used the same 940 positions as the smaller window. The original build ran first in pairs 1 and 3.
+
+| Run | FPS | Excess (ms) | Frames >50 ms | Frames >100 ms | 99th percentile (ms) | Longest (ms) | Startup (s) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Original 1 | 21.42 | 8623.0 | 168 | 41 | 236.7 | 1059.2 | 10.75 |
+| Final 1 | 32.77 | 1207.5 | 42 | 2 | 75.6 | 580.3 | 9.71 |
+| Original 2 | 17.33 | 16407.6 | 320 | 82 | 369.4 | 582.5 | 13.74 |
+| Final 2 | 35.02 | 569.5 | 36 | 0 | 72.5 | 96.9 | 10.10 |
+| Original 3 | 15.13 | 29253.8 | 230 | 83 | 710.6 | 3638.8 | 36.27 |
+| Final 3 | 28.50 | 2806.4 | 78 | 11 | 104.1 | 474.1 | 10.89 |
+
+At 1080p the median 99th percentile of measured game work went from 174.7 to 19.8 ms. The 580 ms gap on Final 1 included only 6 ms of game work. The benchmark includes the whole interval. It cannot determine how much of the remaining time went to GPU work, the browser or the operating system.
+
+## Additional checks
+
 A separate real-time check of the first pass at 1920 × 1080 averaged 29.8 FPS over the first 940 frames, including five frames over 100 ms. On the same 33 ms simulation step, reducing the buffer to 1440 × 810 raised FPS from 29.4 to 32.9 but increased total excess delay from 437 to 829 ms. The game keeps its original resolution settings.
 
 Profiling at 1080p showed a burst of building buffer uploads on the first shadow update and two roof texture uploads on a turn. After preloading, the renderer call at those points fell from 106.8 to 8.2 ms and from 49.4 to 15.2 ms. Those two 435-frame diagnostic runs used a 33 ms simulation step. First draw took 7.8 and 10.0 seconds respectively. The measured renderer savings apply to these specific frames. Other work and browser scheduling still affect actual frame delivery.
+
+The final real-time check used the ongoing workspace scenery at 1920 × 1080 with `STEP=0`. It averaged 28.8 FPS across 940 frames and recorded 72 intervals over 50 ms, nine over 100 ms and a worst gap of 355 ms. Eight of the nine had less than 17 ms of measured game callback work. One included an 80 ms streaming step. This is a practical check on residual stalls. Real-time runs cover different distances by design and cannot be compared frame for frame.
+
+The raw timing archive uses `finalperf-b*` for the original runs, `finalperf-a*` for the first pass and `primed-a*` for the final runs. The 1080p pairs use `wide-before` and `wide-after` for pair 1, then `wide-b2` / `wide-a2` and `wide-b3` / `wide-a3`. The real-time runs are `realtime1080` and `final1080`. The `standard-test` and `scale-test` runs compare resolutions. The `shadow-profile` and `native-prime` runs record the upload diagnostics.
 
 ## Timing method
 
