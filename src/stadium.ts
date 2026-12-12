@@ -6,6 +6,17 @@ export type Chair=(x:number,y:number,z:number,a:number,tone:string)=>void
 export type Lettering=(text:string,x:number,y:number,z:number,w:number,h:number,a:number,ink:string,back:string)=>void
 export interface Kit{box:Block;coarse:Block;chair:Chair;sign:Lettering;solids:Solid[]}
 const pi=Math.PI, white='#f3f1e7',cement='#b9b6ac',steel='#77848a',glass='#284355',coal='#202830',red='#c92534',blue='#104596',gold='#ffc32c'
+// Five-column lettering is set out in pitch coordinates. It continues
+// through the seams between adjacent banks without covering the aisles.
+const letters:Record<string,number[]>={
+  A:[14,17,17,31,17,17,17],B:[30,17,17,30,17,17,30],C:[15,16,16,16,16,16,15],
+  J:[31,2,2,2,2,18,12],R:[30,17,17,30,20,18,17],P:[30,17,17,30,16,16,16]
+}
+function mosaic(word:string,u:number,row:number){
+  const i=Math.floor(u/1.83+11.5)
+  if(i<0||i>=23||row<0||row>6)return false
+  return !!(letters[word[Math.floor(i/6)]][row]&(16>>(i%6)))
+}
 type Club=[string,string,string,string,number[],number,number?]
 // Local stand depths (+Z,+X,-Z,-X), covered side, number of courses.
 // Small grounds have short or absent end stands and uncovered terraces.
@@ -232,7 +243,12 @@ export function stadium(index:number,kit:Kit,near:boolean){
           for(let j=0;j<n;j++){
             const u=w*((j+.5)/n-.5)
             if(aisle&&Math.abs(u)<.68)continue
-            const tone=river&&i%6===0&&j%3===0&&!stripe&&col!==red?'#72787d':col
+            let tone=river&&i%6===0&&j%3===0&&!stripe&&col!==red?'#72787d':col
+            if(t===2&&Math.abs(Math.sin(r))>.999){
+              const across=(z-u*Math.sin(r))*Math.sign(x)
+              if(mosaic(boca?'CABJ':'CARP',across,Math.floor(((boca?22:25)-i)/3)))tone=boca?gold:white
+              else if(boca&&Math.abs(across)<22)tone=main
+            }
             seat(u,y+.02,.026,tone)
           }
         })
@@ -253,6 +269,67 @@ export function stadium(index:number,kit:Kit,near:boolean){
       section((base+back)*.5,(x,z,r,w)=>wall(x,z,w+.78,back-base,y-step,r))
     })
     section(back+.25,(x,z,r,w,_,k)=>gate(x,z,r,w,y+.91,k%12===3))
+    if(river||boca){
+      const color=river?red:blue,accent=river?white:gold
+      const radius=halfZ+back
+      // End screens, catwalk and an open steel truss above the top row.
+      for(const e of [-1,1]){
+        const r=e===1?pi:0,z=e*(radius-1.65)
+        const {block:t,banner}=bay(0,z,r)
+        if(!near){
+          t(0,y+5.35,0,20.55,8.85,1.11,coal)
+          t(0,y+5.43,.618,19.84,8.26,.183,'#122935')
+          t(0,y+9.821,.34,20.77,.267,1.96,accent)
+          for(let j=-2;j<=2;j++)t(j*4.15,y+3.84,-.804,.38,10.594,.477,steel)
+          wall(0,z,20.77,2.46,y+10.1,r)
+          banner(river?'RIVER PLATE':'BOCA JUNIORS',0,y+7.81,.78,19.37,2.516,false,accent,color)
+        }else{
+          banner('0   –   0',0,y+4.027,.796,12.754,4.158,false,white,'#122935')
+          for(let j=-9;j<=9;j++)t(j,y+5.31,-1.21,.089,8.66,.091,steel)
+          for(let j=-4;j<=4;j++)t(j*2.05,y+5.31,-1.243,.131,8.61,.166,steel,0,0,j%2?.232:-.232)
+          for(const s of [-1,1]){
+            t(s*8.56,y+4.175,.822,.41,3.67,.075,color)
+            t(s*7.891,y+4.175,.822,.41,3.67,.075,accent)
+          }
+        }
+      }
+      section(back-.46,(x,z,r,w,_,i)=>{
+        const {block:t}=bay(x,z,r)
+        if(!near){
+          t(0,y+1.41,0,w+.14,.24,.31,steel)
+          t(0,y+2.82,0,w+.14,.24,.31,steel)
+          t(0,y+1.45,.143,.17,3.13,.173,steel)
+        }else{
+          const count=Math.max(2,Math.round(w/1.51))
+          for(let j=0;j<count;j++){
+            const u=w*((j+.5)/count-.5)
+            t(u,y+2.101,0,Math.hypot(w/count,1.416),.092,.118,steel,0,0,(j%2?1:-1)*Math.atan2(1.416,w/count))
+            if(i%3!==1){
+              t(u,y+2.62,-.344,1.143,.611,.417,coal,0,-.342)
+              for(const d of [-1,1])t(u+d*.247,y+2.544,-.565,.43,.45,.112,'#fff6d8',0,-.342)
+            }
+          }
+        }
+      })
+      // Advertising boards and steward gates are behind the touchlines.
+      if(near)for(const e of [-1,1]){
+        const edge=boca&&e>0?34.71:W+4.51
+        for(let i=-10;i<=10;i++){
+          if(e<0&&Math.abs(i)>0&&Math.abs(i)<4)continue
+          box(e*edge,.948,i*4.94,.161,.943,4.901,i%4?color:accent)
+          box(e*edge,1.443,i*4.94,.214,.089,4.94,coal)
+          for(let j=-2;j<=2;j++)box(e*(edge-.097),.922,i*4.94+j*.83,.047,.592,.183,accent,0,-.447)
+        }
+        for(let i=-5;i<=5;i++){
+          const zz=e*(D+5.64)
+          box(i*6.44,.92,zz,6.393,.992,.198,i%2?color:accent)
+          box(i*6.44,1.45,zz,6.44,.098,.229,coal)
+        }
+        const {block:t,banner}=bay(0,e*(halfZ+levels[1].radius-.939),e===1?pi:0)
+        t(0,levels[1].y-.299,.026,36.51,1.214,.166,accent)
+        banner(river?(e>0?'SÍVORI':'CENTENARIO'):(e>0?'LA BOCA':'1905'),0,levels[1].y-.269,.123,17.218,1.196,false,accent,color)
+      }
+    }
     if(boca){
       if(!near){
         wall(40.58,0,112,8.92,31.4,pi/2)
@@ -285,6 +362,19 @@ export function stadium(index:number,kit:Kit,near:boolean){
         for(let j=-8;j<=8;j++)box(45.23,2,j*6.25,.6,3.75,4.85,coal)
       }
       if(near)sign('BOCA JUNIORS',34.85,30.25,0,30,2.04,-pi/2,gold,blue)
+      if(near){
+        for(let j=-11;j<=11;j++){
+          const z=j*4.68
+          for(let h=0;h<9;h++){
+            const y=3.67+h*3.04
+            box(34.972,y+.952,z,.615,.158,4.63,h===4?gold:blue)
+            box(35.043,y-.232,z,.082,.064,4.621,steel)
+            for(let l=-2;l<=2;l++)box(35.066,y-.56,z+l*.861,.061,.731,.072,steel)
+            if((h+j)%4===0)box(35.322,y+.281,z,.093,.663,3.876,'#577185')
+          }
+        }
+        sign('C A B J',34.714,16.689,0,15.2,3.419,-pi/2,blue,gold)
+      }
       for(const side of [-1,1]){
         if(!near){
           box(27,(y+.9)/2,side*(halfZ+back-1),18,y+.9,2,main)
