@@ -5,6 +5,8 @@ Licensed under Creative Commons Attribution 2.5 Argentina.
 https://creativecommons.org/licenses/by/2.5/ar/
 https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
+https://data.buenosaires.gob.ar/es/dataset/elevacion-terreno
+Ground elevations are interpolated from the GCBA contour layer. Terrain is smoothed and adjusted at structures, playing fields, platforms, the airfield and water. Elevations are illustrative.
 https://data.buenosaires.gob.ar/dataset/veredas
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
 Residential architecture uses spatially checked parcel codes from Áreas de Protección Histórica, the land-use register and color cues from GCBA's 2017 aerial tiles. A heritage review does not establish that an older building or its finishes survive. Door, garage and balcony designs and their exact placement are illustrative.
