@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {Batch,paint,panel} from './shapes'
 import type {Atlas,Destination} from './atlas'
+import {grounds} from './sites'
 import type {Solid} from './flight'
 
 const pi=Math.PI
@@ -26,19 +27,19 @@ export const highlights:Destination[]=[
   {x:-12921,z:2868,label:'Estadio José Amalfitani',note:'Vélez Sarsfield'}
 ]
 export function prepareVenues(data:Atlas){
-  if(!data.grounds.some(([name])=>name.includes('Amalfitani')))
-    data.grounds.push(['Estadio José Amalfitani',-12919,2867,1.666,26350])
+  for(const site of grounds){
+    const entry:[string,number,number,number,number]=[site.label,site.x,site.z,site.courts![0][3],site.box![3]*site.box![4]]
+    const prev=data.grounds.findIndex(([,x,z])=>Math.hypot(x-site.x,z-site.z)<6)
+    if(prev<0)data.grounds.push(entry)
+    else data.grounds[prev]=entry
+  }
 }
 export function venues(group:T.Group,b:Batch,data:Atlas,solids:Solid[]){
   const bowl=new T.CylinderGeometry(1,1,1,52)
   const disc=new T.CylinderGeometry(1,1,1,24)
   for(const [name,cx,cz,angle,area] of data.grounds){
-    const boca=name==='La Bombonera',river=name==='Estadio Monumental'
-    const large=area>22000||boca
-    const sanLorenzo=name.includes('Bidegain')
-    const red='#b63036',blue='#12448a',gold='#f4b923'
-    const colors=boca?[blue,gold,blue]:river?[ivory,red,'#6c757e']:sanLorenzo?['#1c3160',red,'#1c3160']:
-      /Amalfitani|Islas Malvinas|Don León/.test(name)?[blue,ivory,blue]:/Etcheverri|Nueva Chicago/.test(name)?['#266d4b',ivory,'#266d4b']:[red,ivory,red]
+    if(!name.includes('Vicente López'))continue
+    const colors=['#595352',ivory,'#595352']
     const s=Math.sin(angle),c=Math.cos(angle)
     const pos=(u:number,v:number)=>[cx+u*c+v*s,cz-u*s+v*c]
     function block(u:number,y:number,v:number,w:number,h:number,d:number,color:string,r=0,rx=0,rz=0){
@@ -68,57 +69,27 @@ export function venues(group:T.Group,b:Batch,data:Atlas,solids:Solid[]){
       const [x,z]=pos(u,v)
       solids.push({x,z,w:width,d:depth,h,rotation:angle+rot})
     }
-    if(river){
-      // Oval bowl. Each row follows the local tangent of the pitch ellipse.
-      for(let j=0;j<80;j++){
-        const a=j*2*pi/80,dx=Math.sin(a),dz=Math.cos(a)
-        const tangent=Math.atan2(103*dx,84*dz)
-        for(let i=0;i<24;i++){
-          const u=dx*(49+i*2.02),v=dz*(65+i*2.04)
-          const width=(.081*Math.hypot((65+i*2.04)*dx,(49+i*2.02)*dz))
-          const stripe=(i>=10&&i<=13||Math.abs(i-((j+15)%40)*.63)<2)&&Math.abs(dx)>.55
-          const color=j%10===0?'#a6a5a1':i===8||i===15?concrete:stripe?red:i<7?'#676e76':i%6===0?'#d5d2cc':ivory
-          block(u,1+i*.79,v,width,1.54,2.61,color,tangent)
-        }
-        block(dx*96,10.3,dz*113,8.7,20.55,2.64,concrete,tangent)
-        block(dx*97,16.8,dz*114,8.9,2.5,2.3,red,tangent)
-        block(dx*92,22,dz*109,8.7,1.5,10,ivory,tangent)
-        if(j%2===0)wall(dx*74,dz*90,tangent,18,19,37)
-        if(j%8===0){
-          block(dx*95,26,dz*112,.68,15,.78,'#80858a')
-          block(dx*95,33,dz*112,12,3,1.2,ivory,tangent)
-        }
-      }
-    }else{
-      const tiers=boca?3:large?2:1
+    {
+      const tiers=1
       for(let side=0;side<4;side++){
         const a=side*pi/2,dx=Math.sin(a),dz=Math.cos(a)
         const base=side%2?41:60
         const length=side%2?114:91
-        const vip=boca&&side===1
-        if(vip){
-          block(48,14,0,13,28,113,'#23466b')
-          for(let j=0;j<8;j++)block(48,3.3*j+4,0,15.3,1.14,114,j%2?gold:blue)
-          block(46,29,0,23,1.3,115,blue)
-          wall(48,0,a,114,29,13)
-          continue
-        }
-        const steps=tiers*7,depth=boca?1.07:1.72
+        const steps=tiers*7,depth=1.72
         for(let j=0;j<steps;j++){
-          const d=base+j*depth,y=1.56+j*(boca?1.38:1.02)
+          const d=base+j*depth,y=1.56+j*1.02
           const tone=colors[Math.min(2,Math.floor(3*j/steps))]
           block(dx*d,y,dz*d,length+j*.9,1.69,depth+.15,tone,a)
           if(j%7===6)block(dx*d,y+.59,dz*d,length+j*.92,.31,depth+.43,concrete,a)
           for(let k=-2;k<=2;k++)block(dx*d+dz*k*20,y+.84,dz*d-dx*k*20,1.1,.22,depth+.2,concrete,a)
         }
-        const outer=base+steps*depth,H=steps*(boca?1.38:1.02)+.8
+        const outer=base+steps*depth,H=steps*1.02+.8
         block(dx*outer,H/2,dz*outer,length+steps*.9,H,1.6,colors[0],a)
         wall(dx*(outer+base)/2,dz*(outer+base)/2,a,length,H,outer-base)
         for(let j=-5;j<=5;j++){
           const u=dx*outer+dz*j*length/10,v=dz*outer-dx*j*length/10
           block(u,H/2,v,1.33,H+2,3,concrete,a)
         }
-        if(side===3&&large)block(dx*(outer-5),H+3,dz*(outer-5),length+7,1.04,17,ivory,a)
       }
       for(const u of [-48,48])for(const v of [-64,64]){
         block(u,16,v,.62,32,.62,concrete)
