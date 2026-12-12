@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "benchmark": "node scripts/benchmark.mjs",
     "build": "tsc --noEmit && vite build && node scripts/standalone.mjs && node scripts/verify-build.mjs",
     "audit:corners": "node --expose-gc scripts/inspect-scenery.mjs ESQUINAS",
     "audit:subte": "node scripts/subte-audit.mjs",
