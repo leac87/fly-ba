@@ -3,6 +3,8 @@ import {type Solid} from './flight'
 import {corrientes} from './corrientes'
 import {Batch} from './shapes'
 import {landmarks} from './landmarks'
+import {riverfront} from './port'
+import type {Atlas} from './atlas'
 
 export class Surfaces {
   vertices:number[]=[]
@@ -30,9 +32,10 @@ export class Surfaces {
     group.add(m)
   }
 }
-export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[]){
+export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:Atlas){
   const screens=corrientes(group,b,solids)
-  const water=landmarks(group,b,solids)
-  return (time:number)=>{water(time);screens(time)}
+  landmarks(group,b,solids)
+  const water=data.port?riverfront(group,b,solids,data.port):undefined
+  return (time:number)=>{water?.(time);screens(time)}
 }
 
