@@ -64,12 +64,27 @@ export function prepareMap(data:Atlas){
   c.fillStyle='#225974'
   for(const [k,,, ...p] of data.areas)if(k==='water')polygon(p)
   for(const [k,...p] of data.ways)if(k==='shore')polygon([...p,-24000,-36000,47000,-36000,47000,35000])
-  for(const [,kind,,,,,...p] of data.roads){
+  for(const [, ...p] of data.motor?.water||[])polygon(p.map(v=>v*.5))
+  const replaced=new Set(data.motor?.skip)
+  for(const [row,[,kind,,,,,...p]] of data.roads.entries()){
+    if(replaced.has(row))continue
     c.strokeStyle=kind>=3?'#abb3ab':kind===2?'#8499a4':'#536778'
     c.lineWidth=kind>=3?19:kind===2?13:6
     c.beginPath()
     for(let i=0;i<p.length;i+=2)c.lineTo(p[i]/2,p[i+1]/2)
     c.stroke()
+  }
+  if(data.motor){
+    c.save()
+    c.lineJoin=c.lineCap='round'
+    for(const [,,lanes,w,flags,,...p] of data.motor.links){
+      c.strokeStyle=flags&4?'#576f80':flags&1?'#91a3ac':'#c2c4b4'
+      c.lineWidth=Math.max(4.5,w*.01,lanes*3)
+      c.beginPath()
+      for(let i=0;i<p.length;i+=3)c.lineTo(p[i]*.1,p[i+1]*.1)
+      c.stroke()
+    }
+    c.restore()
   }
   c.fillStyle='#225974'
   for(const [x,z,d] of [[1451,-123,635],[1487,614,691],[1515,1323,571],[1548,1996,622]]){
