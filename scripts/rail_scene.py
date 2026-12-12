@@ -18,7 +18,7 @@ def levels(routes):
         p=r['path']
         # Carry the viaduct over the entire station footprint. Blend into
         # its approach at the original gradient, including the shared trunk.
-        spans={4572178:(7740,8036),2953074:(6500,6831),2790166:(6500,6831)}
+        spans={4572178:(7740,8036),2953074:(6330,6831),2790166:(6330,6831)}
         if r['relation'] in spans:
             lo,hi=spans[r['relation']]
             for i in range(0,len(p),4):
@@ -100,4 +100,134 @@ def tracks(data,features,paths):
             if g.geom_type=='LineString' and g.length>1:add(-1,g,gauge)
     print('all track segments',len(output),'metres',sum(stats.values()))
     return output
+
+def join_tracks(rows):
+    # Connect surveyed endpoints before constraining the approach gradient.
+    # At a junction the higher deck takes priority over a diverging siding.
+    import heapq
+    graph=defaultdict(list);height={}
+    for row in rows:
+        prev=None
+        for j in range(2,len(row),3):
+            point=tuple(row[j:j+2])
+            height[point]=max(row[j+2],height.get(point,0))
+            if prev:
+                grade=math.dist(prev,point)*.43
+                graph[prev].append((point,grade));graph[point].append((prev,grade))
+            prev=point
+    queue=[(-h,p) for p,h in height.items() if h>36]
+    heapq.heapify(queue)
+    while queue:
+        h,p=heapq.heappop(queue)
+        if -h<height[p]:continue
+        for q,slope in graph[p]:
+            if height[q]<-h-slope:
+                height[q]=-h-slope
+                heapq.heappush(queue,(h+slope,q))
+    for row in rows:
+        for j in range(2,len(row),3):
+            row[j+2]=round(height[tuple(row[j:j+2])])
+
+def platforms(data,features):
+    # Retiro's three terminals have adjacent approaches. Keep their throats
+    # separate. Several through stations have staggered opposing platforms.
+    retiro={'Mitre':{325551849,1188774499,1188982955,1188982956,1188982961,1188982963,1188982966,1188982968,1214705775},
+            'Belgrano Norte':{149656450,149656452,149656455,149656458},
+            'San Martín':{301017564,301017565,301017566,1087629582}}
+    stagger={140044781,87888964,1257038697,362337774}
+    shapes=[];lines=[];roofs=[]
+    for i,k,t,p in features:
+        if len(p)<2 or t.get('subway')=='yes' or t.get('layer','0').startswith('-'):continue
+        line=sh.LineString(p)
+        if k=='platform' and t.get('railway')=='platform' and line.length>=50:shapes.append((i,t.get('ref',''),line))
+        if k=='rail' and not t.get('tunnel')=='yes':lines.append(line)
+        if k=='roof' and line.is_closed:roofs.append(sh.Polygon(p).buffer(0))
+    tree=sh.STRtree(lines)
+    seen=set();used=set();stops=[]
+    for r in data['rail']:
+        r['decks']={}
+        path=r['path']
+        for name,d,side,*_ in r['stations']:
+            if (r['line'],name) in seen:continue
+            seen.add((r['line'],name))
+            x,z,height=interpolate(path,d)
+            p=sh.Point(x,z)
+            ax,az,_=interpolate(path,d-3)
+            bx,bz,_=interpolate(path,d+3)
+            yaw=math.atan2(bx-ax,bz-az)
+            c,s=math.cos(yaw),math.sin(yaw)
+            def local(g):return affine_transform(g,[c,-s,s,c,z*s-x*c,-x*s-z*c])
+            def world(u,v):return x+u*c+v*s,z-u*s+v*c
+            nearby=[local(lines[j]) for j in tree.query(p.buffer(465))]
+            platforms=[]
+            for i,ref,g in shapes:
+                if name=='Retiro':
+                    if i not in retiro[r['line']]:continue
+                elif g.distance(p)>(240 if i in stagger else 95 if name=='Once' else 68):continue
+                assert i not in used,i
+                used.add(i)
+                shape=local(g)
+                u0,v0,u1,v1=shape.bounds
+                if v1-v0<33:continue
+                start=v0+.8;end=v1-.8
+                count=math.ceil((end-start)/9.7)
+                points=[]
+                for j in range(count+1):
+                    v=start+(end-start)*j/count
+                    cut=sh.LineString([(-160,v),(160,v)])
+                    lo,_,hi,_=shape.intersection(cut).bounds
+                    if not math.isfinite(lo):continue
+                    mid=(lo+hi)*.5
+                    adj=[l.intersection(cut).bounds[0] for l in nearby if l.bounds[1]<=v<=l.bounds[3]]
+                    left=max([u for u in adj if u<mid],default=-900)
+                    right=min([u for u in adj if u>mid],default=900)
+                    limit=1.77 if r['gauge']>1000 else 1.59
+                    if not g.is_closed:
+                        half=3.12 if i==128828523 else 1.83
+                        lo=mid-half;hi=mid+half
+                    lo=max(lo,left+limit);hi=min(hi,right-limit)
+                    if hi-lo<1.94:
+                        if left+limit+1.94<=right-limit:
+                            lo=max(left+limit,min((lo+hi)/2-.97,right-limit-1.94));hi=lo+1.94
+                        else:lo,hi=mid-1.01,mid+1.01
+                    mid=(lo+hi)/2
+                    # A wide ramp or a concourse across the buffers should not
+                    # pull the last deck segment sideways into the next track.
+                    if points:
+                        mid=max(points[-1][0]-1.2,min(mid,points[-1][0]+1.2))
+                    points.append((mid,v,min(hi-lo,11.7),max(mid-left,right-mid)))
+                if len(points)<2:continue
+                target=min(points,key=lambda q:abs(q[1]))
+                mid,v,w,gap=target
+                sign=1 if mid>0 else -1
+                if abs(mid)>6:
+                    spans=[l.intersection(sh.LineString([(-160,v),(160,v)])).bounds[0] for l in nearby if l.bounds[1]<=v<=l.bounds[3]]
+                    if spans:sign=1 if min(spans,key=lambda q:abs(q-mid))<mid else -1
+                deck={'way':i,'ref':ref.replace(';',' / '),'side':sign,'island':gap<8.6 or ';' in ref,
+                      'path':[],'cover':[]}
+                for j,(u,v,w,_) in enumerate(points):
+                    if j in (0,len(points)-1):
+                        a,b=points[1:3] if not j else points[-2:-4:-1]
+                        if abs(u-a[0])>.6:u=2*a[0]-b[0]
+                        w=a[2]
+                    X,Z=world(u,v)
+                    deck['path'].extend([round(X*10),round(Z*10),round(w*10)])
+                bands=[]
+                for roof in roofs:
+                    if roof.distance(g)>1.35 and not (g.is_closed and sh.Polygon(g).buffer(0).intersects(roof)):continue
+                    ru,rv,rx,rz=local(roof).bounds
+                    lo=max(0,(rv-start)/(end-start));hi=min(1,(rz-start)/(end-start))
+                    if (hi-lo)*(end-start)>6:bands.append((lo,hi))
+                for lo,hi in sorted(bands):
+                    if deck['cover'] and deck['cover'][-1]+.015>=lo:deck['cover'][-1]=max(round(hi,4),deck['cover'][-1])
+                    else:deck['cover'].extend((round(lo,4),round(hi,4)))
+                platforms.append((abs(mid-side*4.16)+abs(v)*.2,deck))
+            platforms.sort(key=lambda item:item[0])
+            assert platforms,name
+            result=[deck for _,deck in platforms]
+            result[0]['side']=side
+            r['decks'][name]=result
+            stops.append((name,x,z,yaw,result,height,r['line']))
+    print(len(stops),'stops',len(used),'platforms')
+    return stops
 
