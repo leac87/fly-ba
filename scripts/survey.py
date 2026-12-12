@@ -56,6 +56,10 @@ def fronts():
     for (k,a,street,lindero),path in survey('frentes-parcelas',['smp','ochava','frente','lindero']):
         if lindero!='CALLE' and a!='S':continue
         (x,z),(u,v)=path[0],path[-1]
+        # Some sections use A → B → A rather than A → B even for a
+        # straight shop front. Restore the far end of those doubled lines.
+        if len(path)>2 and math.hypot(x-u,z-v)<.25:
+            u,v=max(path,key=lambda p:(p[0]-x)**2+(p[1]-z)**2)
         if math.hypot(x-u,z-v)<1.3:continue
         k=parcel(k)
         yield (x+u)/2,(z+v)/2,(k,round(x*4),round(z*4),round(u*4),round(v*4),a=='S',street,uses.get(k,[]))
