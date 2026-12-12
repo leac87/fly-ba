@@ -129,4 +129,6 @@ https://static.buenosaires.gob.ar/sites/default/files/media/document/2020/09/17/
 
 Escuelas · The two updated corner studies use visual references from Google Maps Street View along Pedro Morán and Nazca (July 2025), Cuba and Echeverría (June 2024). The game uses original geometry and illustrations. The school registry, municipal parcel IDs, land use and building survey supply the additional school wings. The public tree census, sidewalk geometry and aerial survey inform the estimated positions of trees grouped at one address.
 
+Patios y piletas · Building openings come from the interior rings of the Buenos Aires Tejido survey. Pool outlines use OpenStreetMap data. The 2017 city orthophoto informed garden and terrace estimates. Google Maps was used for visual comparison in Puerto Madero, Parque Norte and Villa Soldati. No Maps imagery is included. The aquatic pavilion is an original interpretation using the city’s published dimensions and the two mapped pools. https://buenosaires.gob.ar/gcaba_historico/noticias/la-federacion-de-natacion-de-buenos-aires-entrena-en-el-parque-olimpico
+
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.

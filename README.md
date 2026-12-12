@@ -66,6 +66,12 @@ Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensai
 
 Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,140 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
 
+## Piletas
+
+Search **piletas** and choose **Street view** to start at one of twelve camera positions. **Y01** looks over the paired pools on Aimé Painé. **Y04** puts you beside the curved pool on Juana Manso. **Y05** frames Parque Norte, and **Y07** through **Y10** take you from the roof to the starting blocks and diving platforms at Parque Olímpico in Villa Soldati. These are virtual viewpoints, including private courtyards.
+
+The municipal building outlines contain 3,775 restored openings across 3,281 sections. Smaller wings can have separate roofs inside an opening. The collision model tests them independently. Of 284 mapped pools, 202 fit exposed ground or the separately modeled Olympic hall, nine are fitted to likely terraces and 31 have dedicated sports models. Another 42 have ambiguous or covered outlines and retain their original ground mapping. The planting, decking, lane markings, pavilion interior and furniture are interpretations. The [city’s account of the Olympic pools](https://buenosaires.gob.ar/gcaba_historico/noticias/la-federacion-de-natacion-de-buenos-aires-entrena-en-el-parque-olimpico) gives the hall dimensions.
+
 ## Tejados
 
 [Compare the 16 façades](Casas-comparacion.html) or [read the field notes](CASAS.md). Try **J07P** for the ironwork and arches on Helguera, **J09P** for the yellow shutters on the corner of Hortiguera and **J10P** for Tienda de Café at Directorio and Camacuá. Press **H** to see the municipal archive and the date of the newer street reference. Each model is an artistic interpretation of the exterior. The original images stay with their providers.
@@ -416,6 +422,8 @@ python scripts/patios.py
 node --experimental-strip-types scripts/patio-edges.mjs --apply
 pnpm run audit:roofs
 python scripts/horizon.py
+python scripts/lightwells.py --apply
+python scripts/court_gardens.py --apply
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs

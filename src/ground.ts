@@ -419,7 +419,12 @@ export function terrain(group:T.Group,data:Atlas){
   spans.mount(group,true,true,960,320)
   const mat=pavementMaterial??=paving()
   if(terraces.points.length){
-    const mesh=terraces.mesh(mat)
+    // topography patches the street material in place. The elevated
+    // water already includes the same flat foundation as its host.
+    const raised=mat.clone()
+    raised.onBeforeCompile=mat.onBeforeCompile
+    raised.onBeforeRender=mat.onBeforeRender
+    const mesh=terraces.mesh(raised)
     mesh.userData.founded=true
     group.add(mesh)
   }
