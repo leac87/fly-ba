@@ -4,6 +4,7 @@ import type {Atlas,Front} from './atlas'
 import {simplify,title,sector} from './atlas'
 import type {Segment} from './ground'
 import {arches} from './signage'
+import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
   return Math.abs(x)<63&&Math.abs(z)<1170
@@ -138,7 +139,7 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
   }
   for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp] of rows){
     const x=x4/4,z=z4/4
-    if(customZone(x,z)||smp==='2-033-005')continue
+    if(customZone(x,z)||smp==='2-033-005'||cornerParcels.has(smp))continue
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     const place=atlas.places[site]
