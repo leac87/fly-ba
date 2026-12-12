@@ -103,7 +103,7 @@ export function merchandise(tag:string,category=''):Finish{
 type Ctx=CanvasRenderingContext2D
 const cream='#fffaf0'
 const styles:Record<string,[string,string]>={
-  farmacity:['#fffef4','#f46436'],carrefour:['#002e6b','#f2f8f6'],dia:['#d51e25',cream],
+  farmacity:['#faf9f3','#e04b25'],carrefour:['#002e6b','#f2f8f6'],dia:['#e12630',cream],
   coto:['#d8202f',cream],disco:['#d1202a',cream],loteria:['#126da2',cream],
   havanna:['#f1bc36','#4b281d'],bonafide:['#462520','#f7ded1'],cafe:['#422a24',cream],
   mostaza:['#252225',cream],army:['#473631',cream],res:['#c4222b',cream],
@@ -120,7 +120,7 @@ const styles:Record<string,[string,string]>={
   provincia:['#69a939','#ffffff'],
   patagonia:['#1a3561','#fffefe'],
   supervielle:['#cc1832','#fffefe'],
-  jevi:['#f6ae23','#93201c'],
+  jevi:['#f5a334','#472e55'],
   k365:['#414247','#fffdee'],
   laverap:['#176ab6','#ffffff'],
   big:['#1e1c20','#fffbee'],
@@ -184,6 +184,12 @@ const matches:Record<string,string>={
   'gulf':'gulf'
 }
 export function shopStyle(key:string,category=''){
+  if(/^(?:kiosk|convenience|convenience_store|grocery_store|candy_store|shopping|supermarket)$/.test(category)){
+    if(/^open ?25(?: ?hs?)?(?: market| drugstore)?$/.test(key))key='open 25'
+    if(key==='365 kioscos argentinos')key='kiosco 365'
+    if(key==='supermercado coto')key='coto'
+    if(/^dia (supermarket|maxi|express)$/.test(key))key='dia'
+  }
   if(category==='fuel'){
     if(key==='puma')key='puma energy'
     if(/^shell \d+$/.test(key))key='shell'
@@ -268,8 +274,12 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
     case 'puma':text(c,'PUMA',0,1,24,57,ink,'Arial','italic bold');break
     case 'aca':disc(c,0,0,26,ink);disc(c,0,0,23,styles.aca[0]);text(c,'ACA',0,0,19,39,ink,'Georgia');break
     case 'farmacity':
-      disc(c,0,0,24,'#b7c62f')
-      drawCross(c,0,0,29,'#ffffff')
+      c.fillStyle='#9dac30'
+      c.beginPath();c.moveTo(-22,-25);c.lineTo(22,-25);c.lineTo(22,4)
+      c.bezierCurveTo(22,31,-22,31,-22,4);c.closePath();c.fill()
+      drawCross(c,0,-3,33,'#ffffff')
+      c.fillStyle='#9dac30';c.fillRect(-3,-14,6,24)
+      c.fillStyle='#fbf9de';c.fillRect(-1.5,-13,3,24)
       break
     case 'chemist':
       drawCross(c,0,0,55,'#0d4931')
@@ -284,9 +294,7 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
       disc(c,5,0,6,'#fff')
       break
     case 'dia':
-      poly(c,ink,-26,-15,-11,-23,24,-23,24,23,-11,23,-26,10)
-      disc(c,-18,-4,2.7,'#c8242d')
-      text(c,'%',4,2,36,33,'#cc1924','Arial','900')
+      text(c,'Dia',0,2,38,55,ink,'Arial','900')
       break
     case 'loteria':
       for(let j=0;j<8;j++){
@@ -330,9 +338,25 @@ export function emblem(c:Ctx,id:string,x:number,y:number){
 }
 
 export const blades=new Set(['chemist','farmacity','carrefour','dia','loteria','nacion','coto','bbva','santander','galicia','havanna','cafe','bonafide','open','ypf','mcd','burger','icbc','macro','credicoop','farmaplus','leble','ugis','big','k365','shell','axion','gulf','aca','puma'])
-export function signFace(c:Ctx,id:string,width:number,name:string){
+export function signFace(c:Ctx,id:string,width:number,name:string,site?:number){
   const [base,ink]=styles[id]
   const center=width/2
+  if(id==='dia'){
+    text(c,'Dia',center,34,39,Math.min(width*.79,116),ink,'Arial','900')
+    return
+  }
+  if(id==='carrefour'&&site===2142){
+    c.save()
+    for(let y=0;y<64;y+=6){
+      c.fillStyle=y%12?'#706359':'#7d7163';c.fillRect(0,y,width,5.44)
+    }
+    c.shadowColor='#3a120d';c.shadowOffsetX=2;c.shadowOffsetY=3
+    const span=Math.min(width-18,326)
+    emblem(c,id,center-span/2+32,32)
+    text(c,'express',center+29,34,55,span-69,cream,'Arial','italic bold')
+    c.restore()
+    return
+  }
   c.save()
   c.translate(center,0)
   if(width<212)c.scale(width/212,1)
@@ -360,9 +384,9 @@ export function signFace(c:Ctx,id:string,width:number,name:string){
     case 'patagonia':word('BANCOPATAGONIA',38,327);break
     case 'supervielle':word('Supervielle',44,249,'Georgia','normal');break
     case 'jevi':
-      c.strokeStyle='#fff5c2';c.lineWidth=4
-      c.font='italic 900 52px Georgia';c.strokeText('EL JEVI',0,34,Math.min(216,span))
-      word('EL JEVI',52,216,'Georgia','italic 900')
+      c.fillStyle='#ffd676';c.fillRect(-width/2,26,width,18)
+      c.shadowColor='#f57351';c.shadowOffsetY=2
+      word('EL JEVI',47,202,'Arial','900')
       break
     case 'k365':
       text(c,'365',-Math.min(span*.216,65),33,54,Math.min(102,span*.417),ink,'Arial','900')
@@ -411,7 +435,6 @@ export function signFace(c:Ctx,id:string,width:number,name:string){
       }else logo('Carrefour',43,226,'Georgia')
       break
     }
-    case 'dia':logo('DIA',55,104,'Arial','900');break
     case 'coto':
       c.fillStyle=cream
       for(const d of [-1,1])for(const y of [20,30,40])c.fillRect(d===1?91:-center,y,Math.max(0,center-91),4)
