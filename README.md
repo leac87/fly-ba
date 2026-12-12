@@ -168,7 +168,9 @@ The compiler linked 1,212,572 of 1,226,404 building sections to parcel identifie
 
 Complete matching entries in [the city’s listed property register](https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf) identify 4,659 parcels with a street or recessed edge. The historic treatment adds pilasters, cornices, ironwork and window mouldings. Other finishes include exposed brick, roller shutters, garages and industrial cladding. Balcony rails, awnings, plants, air conditioners and roof equipment are illustrated. The roof colour classes come from the municipal aerial survey. Material, wear, position of individual details and dates of construction are estimates. Dedicated landmark models can replace these general treatments.
 
-A separate skyline layer uses 32,547 simplified outlines with 20,563 upper tiers. Another 199,613 selected lower sections use oriented boxes. The engine hides these representations when the full sector arrives. The distant roof maps use the same replacement list to avoid painting surveyed roofs over custom stadiums. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
+Between the nearest blocks and the distant skyline, the browser builds compact meshes from the same survey as the street view. These keep the individual footprints, heights, roof colours, ridges, courtyard openings and tree crowns visible as the plane climbs. The radius reaches 1.78 km on desktop and 1.09 km on touch devices. The worker gives the closest streets priority, then fills the view ahead. The regular flight view also retains lane dashes, crosswalks and estimated stop lines at signals. Run `pnpm run audit:air` to check the sector meshes and markings against the street view.
+
+The distant skyline uses 32,545 simplified outlines with 20,562 upper tiers. Another 199,611 selected lower sections have oriented box fits. The engine hides these approximations when a more detailed sector arrives. At City altitude the roof maps use the same exclusions to keep stadiums and the Abasto vaults open for their custom models. Small rooftop elements, interior courtyards and changes of height within a tier can disappear in the distance.
 
 ## Bares notables and sidewalk cafés
 
@@ -241,7 +243,9 @@ The [city’s account of Puente Alsina](https://turismo.buenosaires.gob.ar/es/ar
 
 The road layer contains 1,475 sections including 735 ramps, for about 259 km of carriageways counting opposing directions and approaches across the boundary. A slope-constrained fit estimates the heights from mapped alignments and layer order. The tests measure 245 highway crossings and 584 selected crossings with the local street grid. Eleven street decks span open cuts. The [Paseo del Bajo](https://buenosaires.gob.ar/gcaba_historico/noticias/cuenta-regresiva-para-la-inauguracion-del-paseo-del-bajo) has open and covered stretches with truck traffic. The 78 signs use mapped exit destinations. The [toll gantries](https://pagos.ausa.com.ar/Autopistas.html), traffic mix, lanes, supports, clearances, tunnel transitions, sign layouts and bridge details are approximations. The game does not model all connections to local streets.
 
-The backdrop extends approximately 1.46 km past the municipal boundary. It uses 4,622 mapped and 21,642 imagery-derived building outlines converted to oriented boxes, plus 7,015 street and rail traces. Only 1,715 building heights have height or storey information. Some large residential outlines receive illustrative roof divisions. The 23,411 trees in this outer band are illustrative. Coverage varies and the outer band does not add searchable addresses or storefronts.
+The 3D backdrop extends approximately 1.46 km past the municipal boundary. It uses 4,622 mapped and 21,642 imagery-derived building outlines converted to oriented boxes, plus 7,015 street and rail traces. Only 1,715 building heights have height or storey information. Some large residential outlines receive illustrative roof divisions. The 23,411 trees in this outer band are illustrative.
+
+At higher altitudes, 40 additional images at 6 m per pixel extend the landscape into Greater Buenos Aires. They are original drawings of roads, railways, parks, water, land uses and building footprints. Colours and vegetation are illustrative. The game loads these pages on demand. The region outside CABA is scenery only, with no additional address search or modeled storefronts.
 
 ## Controls
 
@@ -396,6 +400,7 @@ python scripts/approaches.py
 python scripts/canopy.py --apply
 python scripts/motorways.py --extract
 python scripts/fringe.py --extract
+python scripts/province.py --extract
 python scripts/aeroparque.py --extract
 python scripts/forecourts.py
 python scripts/colectivos.py
