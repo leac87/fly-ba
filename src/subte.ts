@@ -6,6 +6,7 @@ import type {Atlas,Civic} from './atlas.ts'
 type Row=[number,number,number,string,number,number,string,number,number]
 const rows=raw as unknown as Record<string,Row>
 const proper:Record<string,string>={
+  'AV. LA PLATA':'Av. La Plata','PLAZA DE LOS VIRREYES - EVA PERÓN':'Plaza de los Virreyes - Eva Perón',
   'PERU':'Perú','RIO DE JANEIRO':'Río de Janeiro','SAENZ PEÑA':'Sáenz Peña','PUAN':'Puán',
   'C. PELLEGRINI':'Carlos Pellegrini','PUEYRREDON':'Pueyrredón','ANGEL GALLARDO':'Ángel Gallardo',
   'CONSTITUCION':'Constitución','SAN MARTIN':'San Martín','CONGRESO DE TUCUMAN':'Congreso de Tucumán',
