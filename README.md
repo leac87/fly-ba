@@ -1,40 +1,102 @@
-# Fly BA
+# Fly BA · Ciudad de Buenos Aires
 
-A 3D flight from the Obelisco to Salesforce in Puerto Madero. Open **dist/Fly-BA.html** in a recent WebGL 2 browser. The standalone game includes the local city survey, Three.js, and fonts.
+Explore the 48 barrios by plane or step down to eye level. Open **dist/Fly-BA.html** in a recent WebGL 2 browser. The portable build includes the engine, fonts, place index, 3D scenery and city map. Flight and search work offline. The optional historical photograph viewer and the Google Maps link need an internet connection.
 
-Press **Space** to start. Autopilot approaches the Obelisco from the north, turns the chase camera toward the clock tower and McDonald’s on Corrientes, then takes the scenic route over Diagonal Norte, Plaza de Mayo, Casa Rosada and Puente de la Mujer. After passing **Juana Manso 999** it banks into an orbit. Steer to take over, or switch off Autopilot before starting. The distance over the map is straight-line distance to the office.
+Press **Space** to start the flight from the Obelisco to Salesforce at Juana Manso 999. The route follows Corrientes and Diagonal Norte, then crosses Plaza de Mayo, Casa Rosada and Puente de la Mujer. Steer to take over.
 
-| Controls | Action |
+Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select a result or tap the map and choose Street (1.75 m), Rooftops (135 m), Skyline (700 m) or City (3,000 m). At an aerial starting point, press **Space** to move. The maximum altitude is 3,500 m above the game’s ground plane.
+
+| Try this search | What to look for |
 | --- | --- |
-| ← / → or A / D | Bank and turn |
-| ↑ / ↓ | Climb or dive |
-| W / S | Increase or reduce speed, including during autopilot |
-| C | Cycle chase, cockpit and wide cameras |
-| Drag | Look around |
-| G | Disable autopilot or restart the guided route from the Obelisco |
-| M | Toggle engine and wind |
-| Escape or Space | Pause or resume |
-| R | Reset the flight |
+| Corrientes 992 | The clock tower and McDonald’s on the corner |
+| Bolívar 263 | The Colegio Nacional gates and the city’s 1997 archive photo |
+| Cabildo y Juramento | The pizza shop, El Ateneo, blue corner and bus lanes in Belgrano |
+| Congreso de la Nación | The ceremonial entrance, the green dome and the view down Avenida de Mayo |
+| Estadio Monumental | River’s stadium from above the pitch |
+| Villa Devoto | Residential roofs and the railway |
+| Caballito | The surrounding city grid at 3 km |
 
-On a touchscreen drag the left stick, hold + or − for speed, and use the upper buttons for camera, sound and pause.
+## Controls
 
-## Build
+| Key | Flying | Street and free camera |
+| --- | --- | --- |
+| Arrow keys | Bank and pitch | Look around |
+| W / S | Throttle | Move forward or backward |
+| A / D | Bank | Move sideways |
+| Q / E | | Descend or rise |
+| Shift | | Move faster |
+| Drag | Look around | Turn the camera |
+| C | Chase, cockpit or wide angle | Return to the plane |
+| V | Go to street level | Return to the plane |
+| H | | Open the historic façade viewer when a parcel is in view |
+| F | Open map | Open map |
+| M | Toggle engine and wind | |
+| G | Toggle or restart the guided route | Restart the guided route |
+| Space / Esc | Start, pause or resume | Pause or resume |
+| R | Reset to the Obelisco | Reset to the Obelisco |
 
-Use Node 24 and pnpm. Run `pnpm install`, then `pnpm dev`. Run `pnpm test` to test flight behavior against the bundled city. Run `pnpm build` to make the web files and portable HTML. All assets used in flight are local.
+On touchscreens, use the left stick to steer or walk and drag the scenery to look around. The + and − controls change speed in flight and height on foot. The camera button returns to flight. Tap the small radar to open the city map.
 
-## Geography
+## What is measured and what is inferred
 
-The title destination follows the [Salesforce office listing](https://www.salesforce.com/ca/company/locations/) and [Google Maps pin](https://www.google.com/maps/search/?api=1&query=Salesforce+Juana+Manso+999+Buenos+Aires). Google Maps was a visual reference for the city and courtyard. The game uses original geometry and contains no Google imagery or account information.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,224,647 building sections, 31,916 road segments, 46,167 searchable places and 337,541 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
-The corners at Corrientes and 9 de Julio were modeled using the June and October 2025 Street View panoramas around [Corrientes 992](https://www.google.com/maps/search/?api=1&query=-34.6037742,-58.3807452) as visual references. The shop lettering and digital billboards are hand-drawn approximations. Ad artwork and rotations are illustrative and may differ from what appears there today.
+When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-Map data adapted from the Gobierno de la Ciudad Autónoma de Buenos Aires, Buenos Aires Data, under [CC BY 2.5 Argentina](https://creativecommons.org/licenses/by/2.5/ar/).
+The game mixes public surveys from different years, including [urban building heights](https://data.buenosaires.gob.ar/dataset/tejido-urbano), [land uses](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo), [schools](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos), [roof color samples](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea), [OpenStreetMap](https://www.openstreetmap.org/copyright) and [Overture places](https://docs.overturemaps.org/guides/places/). Exterior meshes at the Cabildo, cathedral, Casa Rosada, Congreso and Teatro Colón use selected elevations from the [GCBA laser surveys](https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d).
 
-- [Tejido urbano](https://data.buenosaires.gob.ar/dataset/tejido-urbano) for roof heights and footprints
-- [Manzanas](https://data.buenosaires.gob.ar/dataset/manzanas) and [Calles](https://data.buenosaires.gob.ar/dataset/calles) for blocks and roads
-- [Espacios verdes](https://data.buenosaires.gob.ar/dataset/espacios-verdes) and [Arbolado público lineal](https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal) for park and tree placement
+Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustrated. Many are procedurally reconstructed, and store names may be out of date. Most small details load near the aircraft. At altitude a baked roof layer and simplified towers take over. The city has a level ground plane and simplified railways and bridges. This is a game and has no navigation or real-world flight guidance capability.
 
-The local axes follow Avenida 9 de Julio. The map covers the route with at least four blocks on either side. The survey is clipped, simplified and quantized to half-metre coordinates. Small structures are filtered. Some footprints are replaced by custom landmarks. The published survey predates some current construction. Facade materials, rooftop details, street furniture, aviation physics, traffic, distant silhouettes and waterfront landscaping are artistic approximations. The game uses simplified building collisions.
+The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
-The prepared map is stored in `public/city.bin`. To regenerate it, use Python 3.12 with pyshp 3.1 and Shapely 2.2, run `python scripts/fetch_city.py` followed by `python scripts/make_city.py` from the project directory. The first command caches official archives and local intermediates under `.geo/`. These steps are optional for normal development.
+## Build and verify
+
+Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient for normal development.
+
+```sh
+pnpm install
+pnpm dev
+pnpm test
+pnpm run audit:views
+pnpm build
+pnpm preview
+```
+
+The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
+
+## Rebuilding the survey
+
+This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, osmium and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
+
+Run the following from the project root with the dev server stopped. The geometry and placement repair steps operate on generated data. Review their counts and update the data tests after a deliberate change of survey vintage.
+
+```sh
+python scripts/geo.py
+python scripts/aerial.py
+python scripts/survey.py
+python scripts/places.py
+python scripts/overture.py
+python scripts/directory.py
+python scripts/bake.py
+node --experimental-strip-types scripts/check-views.mjs --apply
+node --experimental-strip-types scripts/check-views.mjs --apply --extended
+node --experimental-strip-types scripts/check-views.mjs --unseat
+python scripts/addresses.py
+python scripts/relief.py
+node scripts/overview.mjs
+node --experimental-strip-types scripts/report.mjs
+pnpm run audit:views
+pnpm test
+pnpm build
+```
+
+## Data format
+
+All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
+
+- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. Road and district outlines use half-metres. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
+- `i_j.bin` covers a sector with 384 m sides. Each file contains three arrays. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
+- `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores five relief meshes with centimetre depths and WebP surface color.
+- The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
 
