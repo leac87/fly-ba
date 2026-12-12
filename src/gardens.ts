@@ -17,7 +17,7 @@ type Garden={
 const pi=Math.PI,tau=2*pi,ivory='#f3ebd6',brass='#ba9444',iron='#39413d',cedar='#995f35',red='#c84231',slate='#666762',leaf='#537843',granite='#aea69c',blue='#437b94',wood='#b18055',water='#5fadb8',cream='#e1d1b5'
 export const greenPlaces=sites.slice(150).filter(s=>s.id==='L08'||s.id>'L15'&&s.id!=='L34').map(s=>{
   const data=inventory[s.id as keyof typeof inventory] as unknown as Garden
-  return {...s,data,previous:data.previous,reach:Math.min(685,Math.max(...s.box!.slice(3))*.54)}
+  return {...s,data,previous:data.previous,reach:s.id==='L32'?545:s.id==='L39'||s.id==='L47'?319:Math.min(685,Math.max(...s.box!.slice(3))*.54)}
 })
 export function local(x:number,z:number,a:number,u:number,v:number):[number,number]{
   return [x+Math.cos(a)*u+Math.sin(a)*v,z-Math.sin(a)*u+Math.cos(a)*v]
@@ -551,7 +551,7 @@ export function garden(i:number,kit:StructureKit,near:boolean){
     pavilion(kit,-3199,-3799.2,3.061,8,near,ivory)
     pergola(kit,-3108.44,-3902.23,-.741,31.84,near)
     pergola(kit,-3050.22,-3867.52,-.8,66.31,near)
-  }else if(id==='L39')pavilion(kit,-6083,-5260,6.577,12,near,'#47645b')
+  }else if(id==='L39')pavilion(kit,-6010.75,-5167.25,7.577,12,near,'#47645b')
   else if(id==='L41')plazaDorrego(kit,near)
 }
 
