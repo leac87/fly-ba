@@ -1,3 +1,5 @@
+import {gunzipSync} from 'node:zlib'
+import {readFileSync} from 'node:fs'
 import {sites,grounds,collections} from '../src/sites.ts'
 import {club,sports} from '../src/clubs.ts'
 import {tower,offices} from '../src/towers.ts'
@@ -59,9 +61,19 @@ export const towerCounts=()=>measure(offices,tower)
 export const clubCounts=()=>measure(sports,club)
 export function report(){
   const metrics=[...stadiumCounts(),...towerCounts(),...clubCounts()]
+  const laser=JSON.parse(gunzipSync(readFileSync('public/metro/heritage.bin')))
+  const ids={casa:'A01',congreso:'A02',colon:'A03',catedral:'A04',cabildo:'A05',cck:'A08',legislatura:'A13',dique:'Dique 3'}
   const lines=['# Buenos Aires flight collection','',
     'The four groups reflect a selection for variety, local significance and recognizability. The numbers are map shortcuts. They do not indicate a public ranking. Open Explore and search for an ID or name.','',
     'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower and sports hall baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. An empty comparison means no prior model was measured.','']
+  lines.push('## Surveyed façades','','Counts are grid cells for depth in close view, including masks and interpolated gaps. These measure mesh resolution, not independent survey returns or accuracy. The first five elevations previously sampled 3.5 points per metre.','',
+    '| Site | Previous cells | Current cells | Ratio |','|---|---:|---:|---:|')
+  for(const {id,w,h,cols,rows} of laser){
+    const baseline=['dique','cck','legislatura'].includes(id)?0:Math.round(w*3.5)*Math.round(h*3.5)
+    const count=(cols-1)*(rows-1)
+    lines.push('| '+ids[id]+' | '+(baseline||'')+' | '+count+' | '+(baseline?(count/baseline).toFixed(1)+'×':'')+' |')
+  }
+  lines.push('')
   for(const [code,group] of Object.entries(collections)){
     lines.push('## '+group,'','| ID | Site | Previous | Close view | Ratio |','|---|---|---:|---:|---:|')
     for(const s of sites.filter(s=>s.id[0]===code)){
