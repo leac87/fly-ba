@@ -98,7 +98,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline){
   venues(city,batch,data,solids)
   streets(city,batch)
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
-  const stream=sectors(scene,data,far,roads)
+  const stream=sectors(city,data,far,roads)
   batch.mount(city)
   const plane=airplane()
   scene.add(city,plane.pivot)
