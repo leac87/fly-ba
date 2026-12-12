@@ -8,20 +8,7 @@ export function landmarks(group:T.Group,b:Batch,solids:Solid[]){
     b.box(x,h/2,z,w,h,d,color,rotation)
     solids.push({x,z,w,d,h,rotation})
   }
-  // Plaza de Mayo. Diagonal paths meet at the Pirámide.
-  b.ground(833,563,202,99,'#d3bbb0',0.32,0.031)
-  for(const s of [-1,1])for(const k of [-1,1]){
-    b.ground(833+s*49,563+k*23,82,34,'#91ac56',0.38)
-    b.ground(833+s*49,563+k*23,105,8,'#d8bfab',0.43,-s*k*0.437)
-    for(let j=0;j<7;j++){
-      const x=833+s*(14+j*12),z=563+k*36
-      b.column(x,5.5,z,0.35,11,'#866343')
-      for(let r=0;r<8;r++){
-        const a=pi*r/4
-        b.crown(x+2.3*Math.sin(a),11,z+2.3*Math.cos(a),1.3,0.72,3.2,r%2?'#59813d':'#72984b',a)
-      }
-    }
-  }
+  // Plaza de Mayo now follows the mapped plots and census palms.
   // Cathedral, with a neoclassical portico and green dome.
   shape(742,448,46,84,16.4,'#d3bca4')
   b.box(742,16.5,448,46,0.8,85,sand)
