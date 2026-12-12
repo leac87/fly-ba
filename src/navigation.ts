@@ -88,9 +88,9 @@ export function streetView(target:Destination,data:Atlas){
     return {x:target.x,z:target.z,yaw:target.yaw||0,pitch:.115}
   if(target.entrance&&target.yaw!==undefined){
       const depth=target.road!==undefined?(approaches as Record<string,number>)[target.x*4+'/'+target.z*4]:0
-      const d=clamp(target.entrance*.85,depth?Math.max(6,depth*.1+2.3):6,13)
+      const d=clamp(target.entrance*.85,depth?Math.max(6,depth*.1+4.75):6,16)
     const yaw=target.yaw
-    return {x:target.x-Math.sin(yaw)*d,z:target.z+Math.cos(yaw)*d,yaw,pitch:Math.atan2(.85,d)}
+      return {x:target.x-Math.sin(yaw)*d,z:target.z+Math.cos(yaw)*d,yaw,pitch:Math.atan2(depth?.58:.85,d)}
   }
   if(site&&site.length>=10){
     const a=site[8]*.001

@@ -30,8 +30,9 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
   const fence=depth-.045
   const green=seed>.31&&!lobby
   const floor=green?'#68764a':seed>.56?'#a87760':'#aca095'
+  const modern=!classic&&(seed<.245||seed>.833)
   const base=classic?.491:seed>.68?.697:.354
-  const top=classic?1.93:lobby?1.418:1.35+seed*.648
+  const top=classic?1.93:lobby?1.418:modern?1.298:1.27+seed*.565
   const light=seed<.265?'#e1dbcc':iron
   const paint=seed>.68?'#a05e49':trim
   const end=entry+walk/2
@@ -60,8 +61,14 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
     }
     const h=high-low
     for(const y of [low+.22,high+.114])box(u,y,fence,span,.041,.054,light)
-    const bars=Math.min(35,Math.max(2,Math.round(span/.177)))
-    for(let i=0;i<=bars;i++)box(left+span*i/bars,.174+(low+high)/2,fence,.028,h,.033,light)
+    if(modern){
+      const bars=Math.max(3,Math.round(h/.148))
+      for(let i=1;i<bars;i++)box(u,.158+low+h*i/bars,fence,span,.047,.046,light)
+      if(span>1.67)box(u,.176+(low+high)/2,fence,.044,h,.047,light)
+    }else{
+      const bars=Math.min(35,Math.max(2,Math.round(span/.177)))
+      for(let i=0;i<=bars;i++)box(left+span*i/bars,.174+(low+high)/2,fence,.028,h,.033,light)
+    }
     if(isGate)box(u+.312,1.111,fence+.046,.176,.043,.06,'#c4ac81')
     if(span<.91||depth<1.42||!green||isGate)return
     const n=Math.min(6,Math.floor(span/.744))
@@ -80,6 +87,12 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
   if(entry-walk/2>-edge+.269)pier(entry-walk/2,top)
   section(entry-walk/2,end,0,top,true)
   pier(end,top)
+  if(end+.46<driveStart&&depth>2.1){
+    box(end+.174,1.214,fence+.079,.303,.234,.14,iron)
+    box(end+.174,1.33,fence+.102,.343,.049,.186,light,.176)
+    box(end+.174,1.258,fence+.157,.238,.044,.019,'#15191c')
+    box(end+.174,1.149,fence+.157,.138,.046,.023,'#cebc92')
+  }
   section(end,driveStart,base,top)
   if(gate&&driveStart>end+.267)pier(driveStart,top)
   pier(edge-.052,top)

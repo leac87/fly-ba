@@ -26,7 +26,7 @@ for(const [i,j] of atlas.tiles){
    const lifts=atlas.homeLifts[key]||[]
    let depth=q
    for(let i=0;i<lifts.length;i+=2)if(lifts[i]===k)depth+=Math.ceil(lifts[i+1]*.1)
-   if(depth>Math.max(60,row[3]*2.125)-23)approach[row[0]+'/'+row[1]]=depth
+   if(depth>Math.min(130,Math.max(60,row[3]*2.125))-47.5)approach[row[0]+'/'+row[1]]=depth
  }
  for(const row of fitBays(adjusted,atlas)){
    if(!row[14]||byParcel.has(row[10]))continue
