@@ -5,7 +5,7 @@ export type Place=[number,number,string,string,string,number,...number[]]
 export type District=[string,number,number,...number[]]
 export type Way=[string,...number[]]
 export type Area=[string,string,string,...number[]]
-export type Front=[number,number,number,number,number,number,number,number,number,number,string]
+export type Front=[number,number,number,number,number,number,number,number,number,number,string,number?]
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]
