@@ -7,6 +7,10 @@ export interface Launch {state:State;scout:boolean;destination:Destination}
 // the closest public street, avoiding a start inside a closed building.
 export function streetView(target:Destination,data:Atlas){
   const site=target.site===undefined?undefined:data.places[target.site]
+  if(target.view){
+    const [x,z,yaw,pitch]=target.view
+    return {x,z,yaw,pitch}
+  }
   if(target.label==='Obelisco')return {x:0,z:-75,yaw:Math.PI,pitch:.17}
   if(target.label==='Estadio Monumental'||target.label==='La Bombonera')
     return {x:target.x,z:target.z,yaw:target.yaw||0,pitch:.115}
