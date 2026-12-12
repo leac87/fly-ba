@@ -8,6 +8,10 @@ Press **F** or select **Explore** to change location. Search for a barrio, stree
 
 The four tabs in Explore offer [200 selected destinations](LANDMARKS.md) in groups of 50. Search for the site name, a club name such as **River Plate**, or a shortcut such as **B05**. Street launches for the first 20 stadiums start on the playing surface. The individual seats, lighting rigs and gates appear at close range. The seating arrangements, colors, lettering and stand dimensions are interpretations. They do not reproduce official seating charts.
 
+The outdoor collection uses mapped paths, lawns, railings, bridges and street furniture. Shortcuts include **L07** for Caminito, **L18** for the Jardín Japonés and **L22** for the [Parque Centenario amphitheater](https://buenosaires.gob.ar/gcaba_historico/parque-centenario/recreacion-y-esparcimiento). In larger cemeteries, metalwork and doors appear in sections as you approach. The Recoleta vault groups use surveyed outlines. The Chacarita rows, rose beds, sculpture silhouettes and extra benches are illustrative. The four [Parque de la Memoria](https://parquedelamemoria.org.ar/monumento/) walls follow mapped lines. Their surfaces show masonry joints without names.
+
+Reference dimensions and forms come from the [Torre Espacial](https://buenosaires.gob.ar/gcaba_historico/el-parque/mirador-de-la-torre-espacial), [Transbordador](https://www.argentina.gob.ar/node/218958), [Chacarita entrance](https://buenosaires.gob.ar/gcaba_historico/gobierno/gestion-comunal/cementerios-de-la-ciudad/cementerio-de-la-chacarita), [Obelisco inscriptions](https://buenosaires.gob.ar/areas/cultura/cpphc/archivos/libros/monumentos.pdf#page=45) and [lookout](https://turismo.buenosaires.gob.ar/es/article/mirador-obelisco), [Pirámide de Mayo](https://turismo.buenosaires.gob.ar/es/otros-establecimientos/pir%C3%A1mide-de-mayo?page=3), [Monumento a los Dos Congresos](https://buenosaires.gob.ar/gcaba_historico/piramide-de-mayo/monumento-los-congresos), [Fuente de las Nereidas](https://turismo.buenosaires.gob.ar/es/otros-establecimientos/fuente-de-las-nereidas), [Plaza Italia](https://buenosaires.gob.ar/gcaba_historico/noticias/plaza-italia-quedo-como-nueva), [Plaza Francia](https://buenosaires.gob.ar/gcaba_historico/obras-renovadas-por-el-moa/monumento-de-francia-la-argentina), [Plaza Lavalle](https://buenosaires.gob.ar/areas/cultura/cpphc/archivos/libros/monumentos.pdf#page=38) and [Plaza Miserere](https://buenosaires.gob.ar/gcaba_historico/cultura/patrimonio/septiembre).
+
 The historic collection combines the city’s measured footprints and roof levels with modeled fronts, window bays, ironwork, doors, dormers and towers. Construction details are interpretations. The 14-column [Facultad de Derecho](https://www.derecho.uba.ar/derechoaldia/notas/el-camino-a-la-actual-sede/%2B6435), [Biblioteca Nacional](https://www.bn.gov.ar/biblioteca/acerca/patrimonio-arquitectonico), [Gran Rex](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/cine-teatro-gran-rex), [Palacio de Aguas Corrientes](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/palacio-de-aguas-corrientes) and [Banco de Londres](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/banco-hipotecario-sa-ex-banco-de-londres) use architectural descriptions as references.
 
 Racecourses and sports complexes use mapped alignments, including 25 grandstand and bleacher footprints at the Autódromo. Its layout depicts the source map and may differ from the [2026 reconstruction](https://buenosaires.gob.ar/gcaba_historico/noticias/avanza-la-transformacion-del-autodromo-galvez-nuevas-tribunas-accesos-y). Court divisions and arena finishes are interpretations. The historic [Luna Park](https://www.argentina.gob.ar/capital-humano/cultura/monumentos/luna-park) and the [perforated metal exterior at Movistar Arena](https://www.clarin.com/arq/diseno-parametrico-movistar-arena_0_q29b-PrBG.html) informed the arena designs.
@@ -75,6 +79,8 @@ The [2019 city sidewalk survey](https://data.buenosaires.gob.ar/dataset/veredas)
 
 The game mixes public surveys from different years, including [urban building heights](https://data.buenosaires.gob.ar/dataset/tejido-urbano), [land uses](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo), [schools](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos), [roof color samples](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea), [OpenStreetMap](https://www.openstreetmap.org/copyright) and [Overture places](https://docs.overturemaps.org/guides/places/). Exterior meshes at the Cabildo, cathedral, Casa Rosada, Congreso, Teatro Colón, Palacio Libertad, the Legislatura and Dique 3 use selected elevations from the [GCBA laser surveys](https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d).
 
+The city’s street and park tree records supply 402,162 points. Gaps in parks and large institutional grounds are supplemented by 15,841 possible crowns in 596 sectors from the [2017 aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea). This estimate uses vegetation colour, texture, partial shade and a clearance test against mapped features. It can mistake shrubs for trees, and plantings may have changed since the survey. Estimated crowns use a generic canopy and have no species assignment.
+
 Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustrated. Many are procedurally reconstructed, and store names may be out of date. Most small details load near the aircraft. At altitude a baked roof layer and simplified towers take over. The city has a level ground plane and simplified railways and bridges. This is a game and has no navigation or real-world flight guidance capability.
 
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
@@ -86,6 +92,7 @@ Use Node 24 and pnpm. The prepared city database in `public/metro` is sufficient
 ```sh
 pnpm install
 pnpm dev
+pnpm run audit:detail
 pnpm test
 pnpm run audit:views
 pnpm build
@@ -93,6 +100,8 @@ pnpm preview
 ```
 
 The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
+
+For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. Set the environment variable `ALT` to `135` to check from above. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. It uses the scene meshes and a software rasterizer. The output omits flight camera motion, distant backdrop, animated traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
 
 ## Rebuilding the survey
 
@@ -126,9 +135,12 @@ python scripts/envelopes.py
 python scripts/classics.py
 python scripts/sportways.py
 python scripts/grounds.py
+python scripts/gardenways.py
+python scripts/gardens.py
 python scripts/approaches.py
-node --experimental-strip-types scripts/detail-audit.mjs
+python scripts/canopy.py --apply
 python scripts/relief.py
+node --experimental-strip-types scripts/detail-audit.mjs
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:views
@@ -141,9 +153,9 @@ pnpm build
 All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
 
 - `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Profiles store right and left curb offsets in decimetres, surface codes and lane counts per section. Zero denotes missing data. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
-- `i_j.bin` covers a sector with 384 m sides. Each file contains four arrays. The last array stores sidewalk polygons in decimetres. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `i_j.bin` covers a sector with 384 m sides. The first four arrays store buildings, frontages, recorded trees and sidewalk polygons. Sidewalks use decimetres. A fifth optional array stores the estimated canopy. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color.
-- `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/classics.json` stores exposed walls and roof heights for the historic collection. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
+- `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/classics.json` stores exposed walls and roof heights for the historic collection. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, `src/gardens.json` stores outdoor scenery and mapped paths, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
 - The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
 
