@@ -12,6 +12,31 @@ def tilepack(name,rows):
         (work/f'{i}_{j}.{name}').write_bytes(pickle.dumps(v,5))
     print(name,len(bins),sum(map(len,bins.values())),flush=True)
 
+def simplify_ring(points):
+    # Quantisation can collapse two (or many) consecutive vertices into
+    # the same grid cell. Retain the corner they represent. Removing both
+    # at once used to cut straight across the front of the building.
+    ring=[]
+    for x,z in reversed(points):
+        q=round(x*4),round(z*4)
+        if not ring or ring[-1]!=q:ring.append(q)
+    if len(ring)>1 and ring[-1]==ring[0]:ring.pop()
+    # Test against the surviving neighbours after each removal. A point
+    # beyond the ends of a segment cannot be approximated by that segment.
+    k=0;unchanged=0
+    while len(ring)>3 and unchanged<len(ring):
+        k%=len(ring)
+        bx,bz=ring[k-1];ax,az=ring[k];cx,cz=ring[(k+1)%len(ring)]
+        ux,uz=cx-bx,cz-bz
+        det=(ax-bx)*uz-(az-bz)*ux
+        between=(ax-bx)*(ax-cx)+(az-bz)*(az-cz)<=0
+        if (between and det*det<.36*(ux*ux+uz*uz)) or (bx==cx and bz==cz):
+            ring.pop(k)
+            if len(ring)>3 and ring[k-1]==ring[k%len(ring)]:ring.pop(k%len(ring))
+            k-=1;unchanged=0
+        else:k+=1;unchanged+=1
+    return ring
+
 def buildings():
     for n,((s,h,kind),points) in enumerate(survey('tejido',['smp','altura','tipo'])):
         if n%250000==0: print('structures',n,flush=True)
@@ -23,14 +48,7 @@ def buildings():
         xs,zs=zip(*points)
         x=(min(xs)+max(xs))*.5;z=(min(zs)+max(zs))*.5
         if x>5400 or x< -16100 or abs(z)>12000:continue
-        xy=[(round(x*4),round(z*4)) for x,z in points[-2::-1]]
-        # Discard collinear points closer than 15 cm to their shared edge.
-        clean=[]
-        for i,(ax,az) in enumerate(xy):
-            bx,bz=xy[i-1]
-            cx,cz=xy[(i+1)%len(xy)]
-            if abs((ax-bx)*(cz-bz)-(az-bz)*(cx-bx))<max(1,.60*math.hypot(cx-bx,cz-bz)):continue
-            clean.append((ax,az))
+        clean=simplify_ring(points)
         if len(clean)<3:continue
         yield x,z,(parcel(s),round(height*4),[v for p in clean for v in p])
 def trees():
@@ -64,6 +82,6 @@ def fronts():
         k=parcel(k)
         yield (x+u)/2,(z+v)/2,(k,round(x*4),round(z*4),round(u*4),round(v*4),a=='S',street,uses.get(k,[]))
 if __name__=='__main__':
-    for name,fn in [('b',buildings),('f',fronts),('t',trees)]:
+    for name,fn in [('b2',buildings),('f',fronts),('t',trees)]:
         tilepack(name,fn())
 
