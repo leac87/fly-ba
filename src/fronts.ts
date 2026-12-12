@@ -200,6 +200,21 @@ export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:
   const {signs,displays}=layoutFrontages(b,rows,atlas,roads,cell)
   displays.mount(parent)
   panels(parent,signs)
+  // Keep kerbside furniture out of the dining area. Reserve a short
+  // clear view of historic shop windows from across the street.
+  const seats:[number,number][]=[],cafes:[number,number][]=[]
+  for(const s of signs){
+    if(!s.shopBay||s.site===undefined)continue
+    const rows=terraces[s.site],dx=Math.sin(s.a),dz=Math.cos(s.a)
+    if(s.cafe)cafes.push([s.x+dx*2.23,s.z+dz*2.23])
+    if(!rows)continue
+    for(let i=1;i<rows.length;i+=2){
+      const u=rows[i]/100,v=rows[i+1]/100-(s.cafe?.551:.56)
+      seats.push([s.x+dz*u+dx*v,s.z-dx*u+dz*v])
+    }
+  }
+  return (x:number,z:number,car:boolean)=>cafes.some(([u,v])=>(u-x)**2+(v-z)**2<(car?4.8:1.45)**2)
+    ||seats.some(([u,v])=>(u-x)**2+(v-z)**2<(car?2.51:1.12)**2)
 }
 
 // Keep the same sign plan for the live renderer and the citywide label audit.
