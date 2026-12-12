@@ -11,7 +11,9 @@ export type Front=[number,number,number,number,number,number,number,number,numbe
 // 0 stairs, 1 lift, 2 Metrobus, 3 flowers, 4 newsstand, 5 shelter,
  // 6 stop pole, 7 school crossing, 8 bicycle station.
 export type Civic=[number,number,number,number,string,string]
-export type Tile=[number[][],Front[],number[][],number[][]?]
+// The last layer stores canopy inferred from aerial texture, separately
+// from the city's measured trees and their species.
+export type Tile=[number[][],Front[],number[][],number[][]?,number[][]?]
 export type Skyline=[number,number,number[]][]
 export type Campus=['state'|'private'|'infant',string,number,number,string,number]
 export interface Atlas{
