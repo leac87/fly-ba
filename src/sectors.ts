@@ -90,6 +90,10 @@ function separateTrees(tile:Tile){
 }
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   separateTrees(tile)
+  const {trees}=motorNetwork(atlas)
+  const clear=([u,v,h]:number[])=>trees.clear(u*.5,v*.5,h)
+  tile[2]=tile[2].filter(clear)
+  if(tile[4])tile[4]=tile[4].filter(clear)
   const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
   const rng=random(seed)
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
