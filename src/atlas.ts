@@ -56,6 +56,8 @@ export interface Atlas{
   // Alternating footprint index and school id in the same survey cell.
   schoolWings?:Record<string,number[]>
   schoolProperties?:Record<string,number>
+  // Triples of source tree record and fitted pavement position in decimetres.
+  treeRows?:Record<string,number[]>
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>

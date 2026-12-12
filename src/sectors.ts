@@ -200,6 +200,17 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
     trees.push([x*2,z*2,h,type,nearPost(x,z,canopy,true)?1:0])
   }
+  // Distinct trees sharing an address were skipped by the coordinate pass
+  // above. Reuse each one's own surveyed species group and height, placing
+  // it only at a fitted point on the measured public sidewalk.
+  const row=atlas.treeRows?.[cell]
+  if(row)for(let i=0;i<row.length;i+=3){
+    const [,,h,type]=tile[2][row[i]]
+    const x=row[i+1]/10,z=row[i+2]/10
+    const canopy=Math.min(3.6,(h*.88+.88)*(type===2?.492:.397))
+    const trim=nearPost(x,z,canopy,true)||h<9
+    trees.push([x*2,z*2,h,type,trim?1:0])
+  }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
   tile[2]=trees
 }
