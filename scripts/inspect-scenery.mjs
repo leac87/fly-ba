@@ -36,6 +36,8 @@ const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
 const {airport}=await moduleFor('airport')
+const {airplane}=await moduleFor('plane')
+const {pilot,takeoffPoint}=await moduleFor('runway')
 const {terrain}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
@@ -56,8 +58,15 @@ const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.starts
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
 }
+for(const [seconds,look,tilt,label] of JSON.parse(process.env.DEPARTURES||'[]')){
+  const {state}=takeoffPoint(airportViews[0].item)
+  for(let i=0;i<seconds*90;i++)pilot(state,{turn:0,gas:0,lift:0},1/90,false)
+  selected.push({id:seconds+'s',item:{...airportViews[0].item,label,pose:state,look,tilt,seconds}})
+}
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
+const plane=process.env.DEPARTURES?airplane():null
+if(plane)common.add(plane.pivot)
 const airfield=airport(common,solids)
 const update=structures(common,solids),sport=stadiums(common,solids)
 plaza(common,B)
@@ -222,10 +231,19 @@ for(const [n,{item,id}] of selected.entries()){
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
-  airfield(Number(process.env.TRAFFIC||0),state)
+  airfield(Number(process.env.TRAFFIC||0),state,item.seconds===undefined)
   flow?.(Number(process.env.TRAFFIC),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   cam.position.set(state.x,state.y,state.z)
+  if(plane){
+    plane.pivot.visible=item.seconds!==undefined
+    if(plane.pivot.visible){
+      if(hit(state,solids)||hit(state,walls))throw Error('Aircraft collision at '+item.seconds)
+      plane.display(item.seconds,state,false)
+      cam.rotation.set(item.tilt,-state.yaw-item.look,0,'YXZ')
+      cam.position.add(new T.Vector3(0,3.72,20).applyQuaternion(cam.quaternion))
+    }
+  }
   cam.updateMatrixWorld(true)
   projection.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)
   frustum.setFromProjectionMatrix(projection)
