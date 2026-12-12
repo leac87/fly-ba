@@ -6,13 +6,20 @@ Press **Space** to start the flight from the Obelisco to Salesforce at Juana Man
 
 Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select a result or tap the map and choose Street (1.75 m), Rooftops (135 m), Skyline (700 m) or City (3,000 m). At an aerial starting point, press **Space** to move. The maximum altitude is 3,500 m above the game’s ground plane.
 
+The four tabs in Explore offer [200 selected destinations](LANDMARKS.md) in groups of 50. Search for the site name, a club name such as **River Plate**, or a shortcut such as **B05**. Street launches for the first 20 stadiums start on the playing surface. The individual seats, lighting rigs and gates appear at close range. The seating arrangements, colors, lettering and stand dimensions are interpretations. They do not reproduce official seating charts.
+
+The tower collection uses individual footprints, heights and façade designs. Some heights and upper setbacks use modeled estimates. The designs draw on references for [YPF’s winter garden](https://puertomadero.com/nuevo-sitio/torre-ypf/), [the four BBVA rooftop logos](https://www.bbva.com/es/argentina-primer-pais-en-renovar-la-marca-bbva-en-todas-sus-oficinas/) and [SAFICO’s crown](https://buenosaires.gob.ar/areas/cultura/cpphc/archivos/libros/temas_15.pdf#page=108). Stadium references include [River’s renovations](https://www.riverplate.com/docs/socios/memoria-2022-2023.pdf#page=45) and [Boca’s galleries](https://www.bocajuniors.com.ar/obras).
+
 | Try this search | What to look for |
 | --- | --- |
 | Corrientes 992 | The clock tower and McDonald’s on the corner |
 | Bolívar 263 | The Colegio Nacional gates and the city’s 1997 archive photo |
 | Cabildo y Juramento | The pizza shop, El Ateneo, blue corner and bus lanes in Belgrano |
 | Congreso de la Nación | The ceremonial entrance, the green dome and the view down Avenida de Mayo |
-| Estadio Monumental | River’s stadium from above the pitch |
+| Estadio Monumental | Try Street from the center circle, then Rooftops for the whole bowl |
+| La Bombonera | The three tiers and private boxes on the east side |
+| Torre BBVA | The Catalinas skyline and the four roof signs |
+| Torre YPF | The curved glass façade and the elevated garden |
 | Villa Devoto School | Pedro Morán 4441, perforated brickwork and the gold gate lettering |
 | Escuela 1 DE 1 | Juan José Castelli, Ayacucho 1680 in Recoleta |
 | Escuela 5 DE 7 | The Juan B. Peña gate in Flores |
@@ -52,13 +59,15 @@ See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-There are 434,175 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,626 named placement records, 4,366 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,168 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,619 named placement records, 4,364 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
 
 The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. Most schools use one of several generated gate designs.
 
 The directory also recognizes combinations like **Havanna Belgrano**. A result labeled **Near** has a nearby street, crossing or surveyed parcel for orientation. **Map only** indicates a location without a matched frontage. The street archive refers to a parcel that may contain several shops. Business door numbers can differ from the parcel record. We use a stated number when it matches the street and block and withhold conflicting numbers. A recent shop may be missing or may have replaced a business listed here. The game uses 25 custom shop sign styles and additional generic treatments. The façades, typography and signboards are illustrations, and no affiliation with the businesses is implied.
 
 You can search for Subte, Metrobus and train stations. For example, search for **Subte Acoyte**, **Tren Flores** or **Estación Devoto**. Transit scenery includes 374 Subte entrances across 90 station and line combinations, plus 40 commuter rail stations on seven lines. The illustrations use [station access points](https://data.buenosaires.gob.ar/dataset/bocas-subte), [bus stop routes](https://data.buenosaires.gob.ar/dataset/colectivos-paradas), [street furniture](https://data.buenosaires.gob.ar/dataset/mobiliario-urbano) and [signal locations](https://data.buenosaires.gob.ar/dataset/semaforos). Some furniture is shifted to fit the modeled pavement. Some records are omitted where they overlap. Train positions follow selected OpenStreetMap routes with illustrative timings, vehicles, platform designs, elevations and slopes.
+
+The [2019 city sidewalk survey](https://data.buenosaires.gob.ar/dataset/veredas) supplies 323,460 paving polygons. Of 43,910 road sections, 31,015 have a curb measurement on at least one side, including 23,993 with measurements on both sides. Elsewhere the game estimates remaining widths by street type. Surface and lane data use nearby OpenStreetMap traces. Traffic is illustrative.
 
 The game mixes public surveys from different years, including [urban building heights](https://data.buenosaires.gob.ar/dataset/tejido-urbano), [land uses](https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo), [schools](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos), [roof color samples](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea), [OpenStreetMap](https://www.openstreetmap.org/copyright) and [Overture places](https://docs.overturemaps.org/guides/places/). Exterior meshes at the Cabildo, cathedral, Casa Rosada, Congreso and Teatro Colón use selected elevations from the [GCBA laser surveys](https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d).
 
@@ -104,6 +113,14 @@ python scripts/sidewalks.py
 python scripts/rail.py
 python scripts/schools.py
 python scripts/branches.py
+python scripts/pavement.py
+python scripts/curbside.py
+python scripts/tenant_review.py
+python scripts/architecture.py
+python scripts/catalog.py
+python scripts/envelopes.py
+python scripts/approaches.py
+node --experimental-strip-types scripts/detail-audit.mjs
 python scripts/relief.py
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
@@ -116,9 +133,10 @@ pnpm build
 
 All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at longitude −58.38157, latitude −34.603734. World coordinates are metres and north along 9 de Julio is negative Z. The frame is rotated by 2.86 degrees. The conversion functions are in `scripts/geo.py`.
 
-- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
-- `i_j.bin` covers a sector with 384 m sides. Each file contains three arrays. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Profiles store right and left curb offsets in decimetres, surface codes and lane counts per section. Zero denotes missing data. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
+- `i_j.bin` covers a sector with 384 m sides. Each file contains four arrays. The last array stores sidewalk polygons in decimetres. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores five relief meshes with centimetre depths and WebP surface color.
+- `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/envelopes.json` stores the tower outlines by roof height, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
 - The portable HTML encodes the same data in inert base64 tags. Full notices are embedded and supplied separately in `dist/third-party.txt`.
 
