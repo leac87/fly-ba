@@ -1,6 +1,6 @@
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
-import {atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {lookouts,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -22,6 +22,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const rides=busViews.filter(v=>[3807303,2499200,14176475,19481773].includes(v.item.bus![0])).map(v=>v.item)
   const parks=carouselViews.filter(v=>['C36','C40','C55','C58'].includes(v.id)).map(v=>v.item)
   const bars=[2575,3988,15050,5013].map(id=>atSite(data,id))
+  const views=lookouts.map(v=>v.item)
   suggested.push(...bars,...parks,...rides)
   let category='',points=suggested
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
@@ -116,8 +117,19 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     x=-4900;z=1020;zoom=Math.min(w/20700,available/21800)
     paint()
   }
+  const closeLevel=levels.find(b=>b.dataset.level==='1.75')!
+  function levelButtons(){
+    const eye=choice.lookout?choice.eye:undefined
+    closeLevel.firstChild!.textContent=eye?'View':'Street'
+    closeLevel.querySelector('small')!.textContent=eye?eye+' m':'1.75 m'
+    levels.forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.level)===height)))
+    go.textContent=height<2?(eye?'Open view':'Explore at street level'):'Fly here'
+  }
+  let preferredHeight=height
   function select(item:Destination,move=true){
     choice=item
+    height=item.lookout?1.75:preferredHeight
+    levelButtons()
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
@@ -132,7 +144,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   function listResults(){
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
-    const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...list.barrios]
+    const items:Destination[]=category?matches:query?[...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...list.search(query)]:[...suggested,...views,...list.barrios]
     points=category||query?items:suggested
     filters.forEach(btn=>btn.setAttribute('aria-pressed',String(category===btn.dataset.collection)))
     results.replaceChildren()
@@ -146,16 +158,17 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
-      if(!category&&!query&&i===suggested.length)heading('All 48 barrios')
+      if(!category&&!query&&i===suggested.length)heading('Miradores · Street to skyline')
+      if(!category&&!query&&i===suggested.length+views.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
-      if(seen.some(s=>simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
+      if(!p.lookout&&seen.some(s=>!s.lookout&&simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
         !(s.note.startsWith('Línea ')&&s.note!==p.note)))return
       seen.push(p)
       const button=document.createElement('button')
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(query&&p.site!==undefined){
         const hint=nearbyAddress(data,p.site)
         sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
@@ -205,9 +218,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('mapMinus').onclick=()=>zoomBy(.59)
   el('fitMap').onclick=fit
   levels.forEach(btn=>btn.onclick=()=>{
-    levels.forEach(b=>b.setAttribute('aria-pressed',String(btn===b)))
     height=Number(btn.dataset.level)
-    go.textContent=height<2?'Explore at street level':'Fly here'
+    if(!choice.lookout)preferredHeight=height
+    levelButtons()
   })
   function leave(){
     if(loading)return
@@ -227,7 +240,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       el('chosenInfo').textContent='Scenery could not load. Try again.'
     }finally{
       loading=go.disabled=takeoff.disabled=false
-      go.textContent=height<2?'Explore at street level':'Fly here'
+      levelButtons()
     }
   }
   go.onclick=()=>start(false)
