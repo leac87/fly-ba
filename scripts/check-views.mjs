@@ -8,7 +8,7 @@ const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),byCell=new Map(),seen=new Set()
 for(const [id,p] of data.places.entries()){
-  if(p.length<10)continue
+  if(p.length<10||data.redirects?.[id]!==undefined)continue
   const key=Math.floor(p[6]/1536)+'_'+Math.floor(p[7]/1536)
   if(!byCell.has(key))byCell.set(key,[])
   byCell.get(key).push(id)
@@ -133,4 +133,4 @@ if(fix||indoor.size){
   save('index',data)
 }
 console.log({n,inside,hidden,badSchools,shortened,relocated:relocated.size,unseated:indoor.size})
-if(!fix&&!indoor.size&&(hidden||inside||seen.size!==data.places.filter(p=>p.length>=10).length))process.exitCode=1
+if(!fix&&!indoor.size&&(hidden||inside||seen.size!==data.places.filter((p,id)=>p.length>=10&&data.redirects?.[id]===undefined).length))process.exitCode=1
