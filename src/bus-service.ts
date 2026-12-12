@@ -87,7 +87,7 @@ export function positions(trips:Trip[],time:number,x:number,z:number,range:numbe
       const center=location(trip,d)
       const dist=(x-center.x)**2+(z-center.z)**2
       if(dist>range*range)continue
-      const priority=target? -1:dist
+      const priority=target&&Math.abs(t-mod(phase,duration))<.01? -1:dist
       candidates.push({...poseAt(trip,d),open,trip,priority})
     }
   }
@@ -100,6 +100,39 @@ export function positions(trips:Trip[],time:number,x:number,z:number,range:numbe
     if(!placed.some(q=>overlaps(p,q)))placed.push(p)
   }
   return placed
+}
+// Index the routes once. Avoid spawning parked cars in a bus lane.
+const caches=new WeakMap<Service[],(x:number,z:number,dx:number,dz:number)=>boolean>()
+export function trafficLane(routes:Service[]){
+  if(caches.has(routes))return caches.get(routes)!
+  const cells=new Map<number,number[]>()
+  for(const route of routes)for(const [p] of route[5]){
+    for(let j=2;j<p.length;j+=2){
+      const x=p[j-2]/10,z=p[j-1]/10,u=p[j]/10,v=p[j+1]/10
+      for(let i=Math.floor((Math.min(x,u)-6)/56);i<=Math.floor((Math.max(x,u)+6)/56);i++){
+        for(let k=Math.floor((Math.min(z,v)-6)/56);k<=Math.floor((Math.max(z,v)+6)/56);k++){
+          const cell=i*2048+k
+          if(!cells.has(cell))cells.set(cell,[])
+          cells.get(cell)!.push(x,z,u-x,v-z)
+        }
+      }
+    }
+  }
+  const occupied=(x:number,z:number,dx:number,dz:number)=>{
+    const segments=cells.get(Math.floor(x/56)*2048+Math.floor(z/56))
+    if(!segments)return false
+    for(let j=0;j<segments.length;j+=4){
+      const u=segments[j+2],v=segments[j+3],length=u*u+v*v||1
+      for(const d of [0,-1.8,1.8]){
+        const a=x+dx*d-segments[j],b=z+dz*d-segments[j+1]
+        const t=Math.min(1,Math.max(0,(a*u+b*v)/length))
+        if((a-u*t)**2+(b-v*t)**2<2.58**2)return true
+      }
+    }
+    return false
+  }
+  caches.set(routes,occupied)
+  return occupied
 }
 type Position={x:number,z:number,angle:number}
 function overlaps(a:Position,b:Position){
