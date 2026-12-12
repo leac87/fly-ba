@@ -146,7 +146,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       let along=(x-ax/4)*nz-(z-az/4)*nx
       if(depth>-.6&&depth<12&&Math.abs(along)<w/8+2){
         const fence=(nearest[14]??0)*.1
-        const curb=fence+Math.min(3.15,Math.max(2.48,depth-fence))
+        const curb=fence+(depth-fence<4?2.48:3.15)
         if((site>=0||featureParcel(nearest[10]))&&Math.abs(along)<Math.min(w/8+1,4.6))along=(along<0?-1:1)*Math.min(w/8+1,4.6)
         x=ax/4+nx*curb+nz*along;z=az/4+nz*curb-nx*along
       }
