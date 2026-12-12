@@ -126,7 +126,7 @@ export class Batch {
   spire(x:number,y:number,z:number,r:number,h:number,color:T.ColorRepresentation){
     this.add(cone,x,y,z,r,h,r,color)
   }
-  mount(parent:T.Object3D,shadow=true,receive=true,cellSize=0){
+  mount(parent:T.Object3D,shadow=true,receive=true,cellSize=0,minInstances=9000){
     const p=this.paving
     if(p.faces.length&&this.cuts){
       this.cuts.apply(p,.56)
@@ -146,7 +146,7 @@ export class Batch {
     }
     this.packs.forEach((materials,geom)=>materials.forEach((pack,mat)=>{
       const {matrices,colors,casting}=pack
-      if(cellSize&&colors.length>=3*9000){
+      if(cellSize&&colors.length>=3*minInstances){
         mountCells(parent,geom,mat,pack,cellSize,shadow&&casting,receive)
         return
       }
@@ -176,6 +176,7 @@ function mountCells(parent:T.Object3D,geom:T.BufferGeometry,mat:T.Material,pack:
   }
   for(const cell of cells.values()){
     const mesh=new T.InstancedMesh(geom,mat,cell.length)
+    mesh.matrixAutoUpdate=false
     const a=mesh.instanceMatrix.array,rgb=new Float32Array(cell.length*3)
     for(let j=0;j<cell.length;j++){
       const i=cell[j]

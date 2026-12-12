@@ -110,6 +110,18 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     [{x:u/4,z:v/4,c:Math.cos(t*.001),s:Math.sin(t*.001),w:kind===3?1.72:1.92}]:[])
   const seen=new Set<string>()
   const frontage=tile[1]
+  // Trees only consider entrances within 14.5 m. Scatter the doors into
+  // neighboring bins in source order to preserve the original tie break.
+  const doors=new Map<number,Front[]>()
+  for(const f of frontage){
+    const x=f[0]/4,z=f[1]/4
+    for(let i=Math.floor((x-14.5)/32);i<=Math.floor((x+14.5)/32);i++)
+      for(let j=Math.floor((z-14.5)/32);j<=Math.floor((z+14.5)/32);j++){
+        const id=i*4096+j,bin=doors.get(id)
+        if(bin)bin.push(f)
+        else doors.set(id,[f])
+      }
+  }
   const {nearPost}=streetCorners(atlas)
   const transit=subteClearance(atlas)
   const trees:number[][]=[]
@@ -122,7 +134,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     // Some census points represent an entire address. Project street trees
     // back to the pavement, leaving a clear line of sight to entrance signs.
     let cost=Infinity,nearest:Front|undefined
-    for(const f of frontage){
+    for(const f of doors.get(Math.floor(x/32)*4096+Math.floor(z/32))??[]){
       const dx=f[0]/4-x,dz=f[1]/4-z,d=dx*dx+dz*dz
       if(d<cost&&d<210){cost=d;nearest=f}
     }
@@ -468,6 +480,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     const seed=sectorSeed(id)
     const result=yield* geometrySteps(tile,data,seed,id)
     loaded.set(id,{...result,tile,seed,check:localHit(result.solids,data.elevation)})
+    result.g.traverse(node=>{node.updateMatrix();node.matrixAutoUpdate=false})
     parent.add(result.g)
     backdrop.hide(id)
     loading.delete(id)
@@ -592,7 +605,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   function update(s:State){
     if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>38||Math.abs(s.y-lastHeight)>48||
         Math.abs(s.speed-lastSpeed)>18||s.speed>42&&Math.abs(s.yaw-lastYaw)>.3||airborne!==aerialView(s,airborne))refresh(s)
-    const deadline=performance.now()+(airborne?1.65:2)
+    const deadline=performance.now()+(airborne?1.3:2)
     for(const id of want){
       const obj=loaded.get(id)
       if(obj){

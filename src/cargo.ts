@@ -123,5 +123,5 @@ export function freight(group:T.Group,solids:Solid[],port:Port){
       box(aft,24.16,f,8.43,2.63,2.29,'#db6736')
     }
   }
-  b.mount(group)
+  b.mount(group,true,true,896,320)
 }

@@ -143,8 +143,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   setTerrain?.(city)
 
   function resize(){
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight))))
-    renderer.setSize(innerWidth,innerHeight,false)
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight))))
     camera.aspect=innerWidth/innerHeight
     camera.fov=camera.aspect<1?63:54
     camera.updateProjectionMatrix()

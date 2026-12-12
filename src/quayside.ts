@@ -55,5 +55,5 @@ export function terminals(group:T.Group){
       for(let j=-w*.5+1;j<w*.5-1;j+=5.33)box(j,.18,y+.62,3.14,.084,.32,'#e6b449')
     }
   }
-  b.mount(group)
+  b.mount(group,true,true,896,320)
 }
