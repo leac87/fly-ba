@@ -7,9 +7,9 @@ import {railPoint,trainCycle,type Railway,type Trackside} from './track'
 import type {State} from './flight'
 
 const pi=Math.PI
-const rail='#505760',rim='#bac4bf',concrete='#b2ab9e',metal='#838888'
+const rail='#505760',rim='#bac4bf',metal='#838888'
 const trains:Record<string,string>={
-  'Belgrano Norte':'#9d3634','Urquiza':'#ba763b','Sarmiento':'#2e79ad','Mitre':'#4292bf',
+  'Belgrano Norte':'#9d3634','Urquiza':'#c4a74c','Sarmiento':'#2e79ad','Mitre':'#4292bf',
   'San Martín':'#2c698e','Roca':'#509bc7','Belgrano Sur':'#4485ac'
 }
 const tyre=new T.CylinderGeometry(1,1,1,12)
@@ -115,7 +115,7 @@ function carriages(r:Railway,cab:boolean){
   const geo=new T.BufferGeometry()
   for(const [name,data] of [['position',pos],['normal',norm],['color',color]] as const)geo.setAttribute(name,new T.Float32BufferAttribute(data,3))
   geo.setIndex(idx)
-  return geo
+  return geo.scale(scale,1,1)
 }
 
 export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>){
@@ -148,7 +148,7 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     const train=stock(false),front=stock(true)
     const cycle=trainCycle(r)
     const count=Math.max(1,Math.ceil(p.at(-4)!/2960))
-    return {train,cycle,count,index,r,start}
+    return {train,front,cycle,count,index,r,start}
   })
 
   for(const {g,b} of groups.values())b.mount(g)
@@ -162,15 +162,15 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     const leg=cycle.legs.find(p=>Math.abs(p.to-d)<.01)
     // Bring the leading car into view just before the scheduled stop. At
     // a terminus, show the outgoing train leaving the buffer stops.
-    const at=leg?leg.start+leg.run-10.12:Math.sqrt(2*Math.max(0,d-32)/.85)
+    const at=leg?leg.start+leg.run-10.12:Math.sqrt(2*Math.max(0,d-39)/.85)
     offset=at-time
   }
   function update(time:number,state:State){
     const reach=2210+Math.min(state.y*3,4500)
     stations(state,reach)
     for(const group of groups.values())group.g.visible=Math.hypot(state.x-group.x,state.z-group.z)<reach
-    for(const {train,cycle,count,index,r,start} of services){
-      let drawn=0
+    for(const {train,front,cycle,count,index,r,start} of services){
+      let drawn=0,heads=0
       for(let n=0;n<count;n++){
         const t=service===r.relation?time+offset+cycle.duration*n/count:time+cycle.duration*((n+.347+index*.177)/count)
         const distance=cycle.position(t)
@@ -183,9 +183,11 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
           const p=railPoint(r,d),u=railPoint(r,d-7.4),v=railPoint(r,d+7.4)
           rotation.set(-Math.atan2(v.y-u.y,14.8),Math.atan2(v.x-u.x,v.z-u.z),0)
           matrix.makeRotationFromEuler(rotation).setPosition(p.x,p.y+.113,p.z)
-          train.setMatrixAt(drawn++,matrix)
+          if(j===2)front.setMatrixAt(heads++,matrix)
+          else train.setMatrixAt(drawn++,matrix)
         }
       }
+      front.count=heads;front.visible=heads>0;front.instanceMatrix.needsUpdate=true
       train.count=drawn;train.visible=drawn>0;train.instanceMatrix.needsUpdate=true
     }
   }
