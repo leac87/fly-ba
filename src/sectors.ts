@@ -58,7 +58,11 @@ export function skipBuilding(x:number,z:number,data:Atlas){
 
 const railRoofs=new WeakMap<Atlas,Set<string>>()
 function replacedShelter(atlas:Atlas,x:number,z:number,h:number){
-  if(!atlas.trackside||h!==2.75&&h!==5.25&&h!==8.5)return false
+  if(!atlas.trackside)return false
+  // The two low survey ledges at Av. Brasil would seal the new arcade and
+  // cover the retailers at its old frontage line.
+  if(h===6.75&&x*8===-619&&z*8===21488||h===7&&x*8===-179&&z*8===21490)return true
+  if(h!==2.75&&h!==5.25&&h!==8.5)return false
   let keys=railRoofs.get(atlas)
   if(!keys)railRoofs.set(atlas,keys=new Set(atlas.trackside.skip.map(p=>p.join('/'))))
   return keys.has((x*8)+'/'+(z*8)+'/'+h*4)
