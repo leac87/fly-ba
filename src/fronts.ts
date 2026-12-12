@@ -470,7 +470,11 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
             if(display==='coffee'){
               if(/pizz|pizzer|ugi s|ugis|tomasso|kentucky/.test(tag))display='pizza'
               else if(/parrill|asador|steakhouse|grill/.test(tag))display='grill'
-              else if(/fast food|comida rapida|mostaza|mcdonald|burger king/.test(tag))display='counter'
+              else if(/mcdonald|burger king|mostaza/.test(tag))display='autoservicio'
+              else if(/fast food|comida rapida/.test(tag))display='counter'
+              else if(/mccafe|coffee|cafeteria|croque madame|cafe martinez|starbucks/.test(tag))display='cafeteria'
+              else if(/siga la vaca|las lilas|brasas argentinas|villegas|la dorita/.test(tag))display='grill'
+              else if(/restaurant|ristorante|trattoria|parolaccia|friday s|bodegon|comedor|cantina/.test(tag))display='comedor'
             }
             const flip=inventory==='clothes'?((seed>>>9)+k)%2===1:((wide||k<doorIndex?k:k-1)%2===0)!==(variant%3===0)
             face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,flip)
