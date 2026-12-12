@@ -21,10 +21,9 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
-export const cruiseLimit=55,boostLimit=cruiseLimit*3
+export const cruiseLimit=55,boostLimit=800/3.6
 
-// Shift permits extra throttle in flight. Letting go eases back to the
-// normal limit instead of discarding 110 metres per second in one step.
+// Letting go of Shift eases back to cruise even with the throttle held.
 export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
   const acceleration=gas*(boost||speed>cruiseLimit?38:11)-Math.sin(pitch)*2.6
   const limit=boost?boostLimit:Math.max(cruiseLimit,speed-32*dt)
@@ -85,15 +84,19 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
 }
 
 export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
-  // Coordinated turns with a little rudder assist, especially at low speed.
-  const home = Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2)
-  const turn = returning ? clamp(angleDelta(s.yaw,home)*2,-1,1) : input.turn
+  const turn = returning ? clamp(angleDelta(s.yaw,Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2))*2,-1,1) : input.turn
   const lift = returning ? clamp((200-s.y)/15, -0.5, 1) : input.lift
-  const targetPitch = lift * (lift>0 ? 0.62 : 0.52)
-  s.bank = approach(s.bank, turn * 0.84, 4.4,dt)
-  s.pitch = approach(s.pitch, targetPitch, 3.2,dt)
+  // More authority and quicker reversals at low airspeed. Keep the runway
+  // climb and the automatic turn home on their original response curves.
+  const assisted=returning||s.runway==='climb'
+  const agility=clamp((boostLimit-s.speed)/(boostLimit-15),0,1)**2
+  const bankLimit=assisted?.84:.80+.20*agility
+  const pitchLimit=assisted?(lift>0?.62:.52):lift>0?.28+.50*agility:.23+.42*agility
+  const rudder=assisted?.36:.31+.45*agility
+  s.bank = approach(s.bank, turn*bankLimit, assisted?4.4:4.4+6*agility,dt)
+  s.pitch = approach(s.pitch, lift*pitchLimit, assisted?3.2:3.2+6*agility,dt)
   s.speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
-  s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*0.36) * dt
+  s.yaw += (9.81*Math.tan(s.bank)/s.speed + s.bank*rudder) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed
   s.x += Math.sin(s.yaw)*Math.cos(s.pitch)*dist
