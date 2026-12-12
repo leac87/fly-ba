@@ -86,6 +86,8 @@ def align(path,stops,boundary):
             lateral=-1.87 if dz>0 else 1.87
             x=-6651+u*lateral+v*along
             z=-4964-v*lateral+u*along
+        elif abs(x)<25 and abs(z)<23 and dx>.7:
+            z=min(13,max(9.9,z+dx*off))
         else:
             x-=dz*off;z+=dx*off
         if coords and math.dist(coords[-1],(x,z))>850:return
@@ -107,7 +109,6 @@ def align(path,stops,boundary):
             points.append(tuple(u[k]*(1-t)**2+2*b[k]*(1-t)*t+v[k]*t*t for k in (0,1)))
     g=sh.LineString([*points,p[-1]]).simplify(.15).segmentize(148)
     rounded=[(round(u*10),round(v*10)) for u,v in g.coords]
-    if any(math.dist(a,b)>3000 for a,b in zip(rounded,rounded[1:])):return
     g=sh.LineString([(x/10,z/10) for x,z in rounded])
     distances=[]
     for d in g.project(sh.points(calls)):
@@ -162,8 +163,57 @@ def choose():
             if count==2:break
     return result
 
+def clear_routes(routes):
+    """Cut out conflicts with building shells instead of driving through them."""
+    import numpy as np
+    by_sector=defaultdict(dict)
+    for i,l,t,c,g,r in routes:
+        for k,(p,d) in enumerate(r):
+            q=list(zip(p[::2],p[1::2]))
+            for h,(a,b) in enumerate(zip(q,q[1:])):
+                x=(a[0]+b[0])/20;z=(a[1]+b[1])/20
+                radius=math.dist(a,b)/20+60
+                for u in range(math.floor((x-radius)/384),math.floor((x+radius)/384)+1):
+                    for v in range(math.floor((z-radius)/384),math.floor((z+radius)/384)+1):
+                        by_sector[(u,v)][(i,k,h)]=(a,b)
+    bad=defaultdict(set)
+    for (x,z),lines in by_sector.items():
+        file=output/f'{x}_{z}.bin'
+        if not file.exists():continue
+        shells=[p for p in json.loads(gzip.decompress(file.read_bytes()))[0] if p[0]>=6 and len(p)>=9]
+        if not shells:continue
+        parts=np.array([len(p[3:])//2 for p in shells])
+        coords=np.array([n for p in shells for n in p[3:]]).reshape(-1,2)/4.
+        rings=sh.linearrings(coords,indices=np.repeat(np.arange(len(shells)),parts))
+        tree=sh.STRtree(sh.polygons(rings))
+        records=list(lines)
+        segments=sh.linestrings(np.array(list(lines.values()))/10)
+        ids=tree.query(segments,predicate='dwithin',distance=1.72)[0]
+        for j in ids:
+            i,k,h=records[j]
+            bad[(i,k)].add(h)
+    print('Conflicting segments',sum(map(len,bad.values())))
+    for item in routes:
+        runs=[]
+        for k,(p,d) in enumerate(item[-1]):
+            skip=bad.get((item[0],k))
+            if not skip:
+                runs.append((p,d))
+                continue
+            points=list(zip(p[::2],p[1::2]))
+            station=[0.]
+            for a,b in zip(points,points[1:]):station.append(station[-1]+math.dist(a,b))
+            start=0
+            for h in sorted(skip)+[len(points)-1]:
+                calls=[round(j-station[start]) for j in d if station[start]+90<j<station[h]-90]
+                if station[h]-station[start]>=4400 and calls:
+                    runs.append((p[start*2:2*h+2],calls))
+                start=h+1
+        item[-1]=runs
+    return [r for r in routes if r[-1]]
+
 if __name__=='__main__':
-    data=choose()
+    data=clear_routes(choose())
     packed(output/'colectivos.bin',data)
     print('Lines',len(set(l for i,l,*_ in data)),'relations',len(data),'legs',sum(len(r[-1]) for r in data),'calls',sum(len(d) for r in data for p,d in r[-1]))
     print('Size',(output/'colectivos.bin').stat().st_size)
