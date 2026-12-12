@@ -75,23 +75,30 @@ export function report(){
   const ids={casa:'A01',congreso:'A02',colon:'A03',catedral:'A04',cabildo:'A05',cck:'A08',legislatura:'A13',dique:'Dique 3'}
   const comparisons=metrics.filter(m=>m.previous)
   const gridIds=new Set(laser.map(m=>ids[m.id]).filter(id=>id!=='Dique 3'))
-  const newIds=[...metrics.filter(m=>!m.previous).map(m=>m.id),'A08','A13'].sort()
+  const newIds=[...metrics.filter(m=>!m.previous).map(m=>m.id)].sort()
   assert.equal(new Set([...metrics.map(m=>m.id),...gridIds]).size,200)
-  assert.equal(comparisons.length+5+newIds.length,200)
+  assert.equal(comparisons.length+gridIds.size+newIds.length,200)
   assert.ok(comparisons.every(m=>m.total>=10*m.previous))
   const lines=['# Buenos Aires flight collection','',
     'The four groups reflect a selection for variety, local significance and recognizability. The numbers are map shortcuts. They do not indicate a public ranking. Open Explore and search for an ID or name.','',
-    'Of the 200 destinations, '+comparisons.length+' have a measured comparison of modeled elements and five have comparable façade depth grids. All of those comparisons reach at least 10×. '+newIds.length+' have no comparable earlier model ('+newIds.join(', ')+'). For these, only the current counts are reported.','',
+    'Of the 200 destinations, '+comparisons.length+' have a measured comparison of modeled elements and seven have comparable façade depth grids. All of those comparisons reach at least 10×. '+newIds.length+' have no comparable earlier model ('+newIds.join(', ')+'). For these, only the current counts are reported.','',
     'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. Tower and sports hall baselines count the replaced survey volumes with an upper allowance for randomized rooftop units, or the original custom courtyard at Juana Manso. Sports comparisons also include the original pitch polygons and marked boundary segments for each covered ground. The first 20 stadium comparisons use their main playing surface. The architecture baseline includes the survey volumes selected for detailing and the pre-existing custom geometry at Barolo, Kavanagh and Colegio Nacional. Those three rows count only new elements in the close view, so their ratios are lower bounds. A18 and A19 compare the retained custom storefronts plus new ornament with the original storefronts. For outdoor sites the previous column covers old purpose-built elements, path segments, and survey shapes removed or dressed by the new scenery. It excludes the underlying park footprint, shared streets, trees and buildings elsewhere on the grounds. For L10, L14 and L15 the baseline is the first dedicated collection model recorded before the equestrian revision (68, 272 and 272 elements). The cemetery totals combine all close-range sections. Only the sections around the camera load in full. A blank comparison indicates a new model or no comparable earlier measurement.','']
-  lines.push('## Surveyed façades','','The depth grid includes masked cells and interpolated gaps. Its cell count measures mesh resolution. It cannot establish independent survey returns or accuracy. The first five elevations previously sampled 3.5 points per metre.','',
+  lines.push('## Surveyed façades','','The depth grid includes masked cells and interpolated gaps. Its cell count measures mesh resolution. It cannot establish independent survey returns or accuracy. The first five elevations previously sampled 3.5 points per metre. The two newer surveys compare their initial 12 cells per metre with the 48 cells per metre now available at pedestrian distances. Only a 16 m × 10 m patch renders at that resolution at one time.','',
     '| Site | Previous cells | Current cells | Ratio |','|---|---:|---:|---:|')
+  const sampling=[]
   for(const {id,w,h,cols,rows} of laser){
-    const baseline=['dique','cck','legislatura'].includes(id)?0:Math.round(w*3.5)*Math.round(h*3.5)
-    const count=(cols-1)*(rows-1)
+    let baseline=id==='dique'?0:Math.round(w*3.5)*Math.round(h*3.5)
+    let count=(cols-1)*(rows-1)
+    if(id==='cck'||id==='legislatura'){
+      const page=JSON.parse(gunzipSync(readFileSync('public/metro/surface-'+id+'.bin')))
+      baseline=count
+      count=(page.cols-1)*(page.rows-1)
+      sampling.push('| '+ids[id]+' | '+page.visible+' | '+page.direct+' | '+(page.direct*100/page.visible).toFixed(1)+'% |')
+    }
     if(baseline)assert.ok(count>=10*baseline,id)
     lines.push('| '+ids[id]+' | '+(baseline||'')+' | '+count+' | '+(baseline?(count/baseline).toFixed(1)+'×':'')+' |')
   }
-  lines.push('')
+  lines.push('','The high-resolution source pages also track where a laser return occupies a visible cell before smoothing. Other cells use nearest-neighbour filling. The percentages describe the 2016 survey at a spacing of roughly two centimetres.','','| Site | Visible cells | Directly sampled | Share |','|---|---:|---:|---:|',...sampling,'')
   for(const [code,group] of Object.entries(collections)){
     lines.push('## '+group,'','| ID | Site | Previous | Close view | Ratio |','|---|---|---:|---:|---:|')
     for(const s of sites.filter(s=>s.id[0]===code)){
