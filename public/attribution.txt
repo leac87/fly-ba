@@ -5,6 +5,7 @@ Licensed under Creative Commons Attribution 2.5 Argentina.
 https://creativecommons.org/licenses/by/2.5/ar/
 https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
+https://data.buenosaires.gob.ar/dataset/veredas
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
 https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d
 Selected exterior relief meshes and material colour values are derived from GCBA laser scans.
@@ -30,6 +31,7 @@ The local projection, geometry reduction, palette estimates, placement and rende
 Optional historic photographs are requested directly from the GCBA USIG service on demand. Credits and dates follow its individual records. No historic photographs are included in the game.
 
 © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, lane counts and surfaces. The artistic details and viewing positions are estimates.
 The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
 Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
 OpenStreetMap data and the derived place and street database are available under ODbL 1.0.
