@@ -1,3 +1,4 @@
+import route from './corner-views.json' with {type:'json'}
 import {sector,title,type Atlas,type Destination} from './atlas.ts'
 
 // Signed one-based segment indices point away from the junction. Positive
@@ -75,7 +76,11 @@ function register(data:Atlas){
     }
     return false
   }
-  return {cells,nodes,all,nearPost}
+  const tour=Object.entries(route).flatMap(([barrio,[u,v]])=>{
+    const p=nodes.get(u+'/'+v)
+    return p?[{p,barrio}]:[]
+  })
+  return {cells,nodes,all,nearPost,tour}
 }
 const saved=new WeakMap<Atlas,ReturnType<typeof register>>()
 export function streetCorners(data:Atlas){
@@ -86,19 +91,19 @@ export function plateText(p:Plate,face:number){
   const forward=p.arm*face>0
   return {start:forward?p.low:p.high,end:forward?p.high:p.low,arrow:p.direction===2?2:p.direction*face}
 }
-export function signCamera(p:Corner,distance=5.6,side=0):NonNullable<Destination['view']>{
+export function signCamera(p:Corner,distance=4.23,side=0):NonNullable<Destination['view']>{
   // Approach across the intersection on the outside bisector. Both panels
   // face the viewer at a similar angle, including at a diagonal crossing.
   const a=p.first.dx+p.second.dx,b=p.first.dz+p.second.dz
   const len=Math.hypot(a,b),dx=a/len,dz=b/len
   const x=p.x-dx*distance-dz*side,z=p.z-dz*distance+dx*side
   const heading=Math.atan2(p.x+dx*.51-x,z-p.z-dz*.51)
-  return [x,z,heading,Math.atan2(.727,distance+.51)]
+  return [x,z,heading,Math.atan2(.88,distance+.51)]
 }
 export const cornerId=(p:Corner)=>'E'+String(p.key).padStart(5,'0')
-export function atCorner(p:Corner):Destination{
+export function atCorner(p:Corner,barrio?:string):Destination{
   const view=signCamera(p),a=p.first,b=p.second
   return {x:p.x,z:p.z,label:a.name+' y '+b.name,
-    note:cornerId(p)+' · '+a.low+'–'+a.high+' / '+b.low+'–'+b.high,road:a.road,lookout:cornerId(p),
+    note:cornerId(p)+' · '+(barrio?barrio+' · ':'')+a.low+'–'+a.high+' / '+b.low+'–'+b.high,road:a.road,lookout:cornerId(p),
     view,yaw:view[2],eye:1.75,entrance:6}
 }

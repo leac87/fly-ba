@@ -1,4 +1,4 @@
-import {streetCorners} from './corners.ts'
+import {streetCorners,signCamera} from './corners.ts'
 import {subteClearance} from './subte.ts'
 import {atSite,type Atlas} from './atlas.ts'
 import {streetView} from './navigation.ts'
@@ -23,7 +23,13 @@ export function curbViews(data:Atlas):Occupied{
     if(!grid.has(key))grid.set(key,[])
     grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.min(8.5,Math.hypot(door.x-x,door.z-z))})
   }
-  const {nearPost}=streetCorners(data)
+  const {nearPost,all}=streetCorners(data)
+  for(const p of all){
+    const [x,z,yaw]=signCamera(p)
+    const key=hash(Math.floor(x/12),Math.floor(z/12))
+    if(!grid.has(key))grid.set(key,[])
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:4.5})
+  }
   const transit=subteClearance(data)
   const check:Occupied=(x,z,car)=>{
     if(nearPost(x,z,car?2.74:.34)||transit(x,z,car?2.45:.18))return true
