@@ -20,7 +20,7 @@ import {dwelling} from './residential'
 import {curbAccess} from './curb-access'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {activeListing,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
+import {activeListing,floatingMuseum,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
@@ -306,6 +306,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
     const record=atlas.places[site]
+    if(record&&atlas.port&&floatingMuseum(record))continue
     const place=record&&activeListing(record)?record:undefined
     if(stationSign(smp,site,place,signs))continue
     // These portals have their own modeled lettering. Keep the POI in search.
