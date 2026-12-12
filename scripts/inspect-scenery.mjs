@@ -77,13 +77,14 @@ async function drawSurvey(item){
 }
 const atlas=unpack('index')
 atlas.motor=unpack('motor')
+atlas.buses=unpack('colectivos')
 atlas.fringe=unpack('fringe')
 prepareVenues(atlas)
 const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
 const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
-const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...busViews.filter(({id})=>ids.includes(id)),...stops].flatMap(p=>
+const selected=[...places.concat(roadViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
@@ -108,7 +109,7 @@ median(common,B)
 B.mount(common)
 const floor=new T.Group()
 const streets=terrain(floor,atlas)
-const buses=selected.some(p=>p.item.bus)?colectivos(floor,unpack('colectivos')):null
+const buses=selected.some(p=>p.item.bus)?colectivos(floor,atlas.buses):null
 const flow=process.env.TRAFFIC?motorwayTraffic(floor,atlas,vehicleModel):null
 const loaded=new Map()
 const survey=new Set(atlas.tiles.map(([i,j])=>i+'_'+j))
