@@ -1,9 +1,9 @@
 // Original street-scale textures. Each plate occupies one cell of the
 // shared display sheet. The doors have separate 3D hardware and reveals.
-export const homePlates=['zaguan','pasillo','tablero','vidrio','porter','interfono','cortina','postigos','persiana','vitral','cochera','porton','listones','simil','venecitas','laja','tejas'] as const
+export const homePlates=['zaguan','pasillo','tablero','vidrio','porter','interfono','cortina','postigos','persiana','vitral','cochera','porton','listones','simil','venecitas','laja','tejas','hall-glass'] as const
 export type HomePlate=typeof homePlates[number]
 export function homeGlass(kind:string){
-  return kind==='porter'||kind==='cortina'||kind==='vidrio'||kind==='vitral'
+  return kind==='porter'||kind==='hall-glass'||kind==='cortina'||kind==='vidrio'||kind==='vitral'
 }
 export function homePlate(c:CanvasRenderingContext2D,kind:HomePlate,rng:()=>number,alt:boolean){
   const box=(x:number,y:number,w:number,h:number,t:string)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
@@ -79,6 +79,31 @@ export function homePlate(c:CanvasRenderingContext2D,kind:HomePlate,rng:()=>numb
       oval(x+109,y+8,18,8,dark);oval(x+109,y+6,13,6,brass)
     }
     for(const x of [27,293])for(const y of [15,304])oval(x,y,6,4,dark)
+  }else if(kind==='hall-glass'){
+    // Side lights give a view of one shared lobby through fixed glazing.
+    pane(0,0,320,320)
+    box(0,25,320,224,alt?'#846d5e':'#535456')
+    box(0,32,320,4,'#ffe6a8')
+    for(let j=0;j<19;j++)box(j*18,33,2,212,shade)
+    box(0,245,320,12,iron)
+    box(0,258,320,62,alt?'#b29f81':'#827567')
+    line(43,320,112,258,shade);line(302,320,250,258,shade)
+    if(alt){
+      box(90,73,143,95,'#423832');box(96,79,131,83,'#e4cca0')
+      oval(173,120,40,31,'#698489');box(109,113,58,24,'#975244')
+      box(31,209,261,10,deep);for(const x of [47,267])box(x,215,11,47,deep)
+      oval(88,198,18,13,'#ceba8d')
+    }else{
+      for(let j=0;j<22;j++){
+        const a=(rng()-.5)*2
+        const tx=150+87*Math.sin(a),ty=173-104*Math.cos(a)+rng()*38
+        line(154,209,tx,ty,'#40492d')
+        oval(tx,ty,11,27,j%2?'#597844':'#97a16a',a)
+      }
+      box(110,204,87,56,'#b3a791');box(102,200,103,10,'#cbc2ad')
+    }
+    box(0,0,320,320,'#95b4c431')
+    box(0,293,320,27,iron);box(0,293,320,3,shine)
   }else if(kind==='porter'){
     // Apartment hall, looking past the mail slots to a second glazed door.
     pane(0,0,320,320)
