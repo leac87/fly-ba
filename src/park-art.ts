@@ -111,6 +111,92 @@ function monumentLabel(x:number,z:number,a:number,y:number,v:number):[number,num
   const [u,w]=local(x,z,a,0,v)
   return [u,y,w]
 }
+function portico(kit:StructureKit,near:boolean){
+  // West face toward Av. del Libertador, from the mapped central projection.
+  const x=-7231.875,z=-7576.125,a=-1.1286
+  const {block:b,shaft,opening}=face(kit,x,z,a)
+  if(!near){
+    b(0,7.04,.124,15.92,14.16,.392,cream)
+    b(0,6.313,.386,13.58,10.57,.144,'#4c5953')
+    for(const u of [-6.39,-2.13,2.13,6.39])shaft(u,1.526,2.797,.671,10.493,white)
+    b(0,12.862,1.87,15.94,1.682,4.041,cream)
+    b(0,13.936,1.979,16.85,.501,4.372,white)
+    b(0,1.005,2.24,16.292,1.11,4.95,ash)
+    kit.solids.push({x,z,w:15.88,d:7.34,h:14.44,rotation:a})
+    for(const e of [-1,1]){
+      b(25.53*e,7.179,-6.62,35.16,14.242,.716,cream)
+      b(25.53*e,13.91,-6.531,35.91,.597,1.73,white)
+    }
+  }else{
+    for(let i=0;i<8;i++)b(0,.411+i*.156,7.076-.339*i,16.526,.161,.35,stone)
+    for(const u of [-4.26,0,4.26]){
+      opening(u,1.608,.525,2.61,3.31,white,.26,true)
+      opening(u,6.531,.509,2.53,3.64,white)
+    }
+    for(const e of [-1,1]){
+      for(let j=0;j<10;j++)for(let k=0;k<3;k++)opening(e*(10.1+j*3.365),1.38+4.196*k,-6.17,1.71,2.866,white)
+      for(let j=0;j<34;j++)b(e*(.169+j*.224),13.64,3.965,.127,.198,.178,stone)
+    }
+    b(0,12.099,1.918,16.419,.373,4.312,white)
+  }
+}
+// The exact four alignments are from the memorial's OSM wall records. Avoid
+// inventing inscriptions. The close view represents joints in the porphyry.
+export const walls=[
+  [-18726,-28879,-18944,-29162],[-18913,-28585,-18585,-28399],
+  [-18746,-28717,-18993,-28631],[-18877,-28833,-18645,-28704]
+]
+function memory(kit:StructureKit,near:boolean){
+  for(const p of walls)eachSpan(p,(x,z,a,w)=>{
+    const {block:b}=face(kit,x,z,a)
+    if(!near){
+      b(0,1.878,0,w,3.199,.637,'#8c746b')
+      b(0,3.51,0,w+.162,.219,.826,'#c2bbb0')
+      b(0,.539,0,w+.1,.536,.897,ash)
+      kit.solids.push({x,z,w,rotation:a,h:3.62,d:.71})
+      return
+    }
+    for(const e of [-1,1]){
+      for(let j=0;j<=21;j++)b(0,.813+.122*j,e*.331,w,.018,.026,'#584c46')
+      const n=Math.round(w/.809)
+      for(let j=0;j<n;j++)b(w*(j/n-.5),2.089,e*.332,.019,2.583,.027,'#584c46')
+      for(let j=0;j<n/6;j++)b(w*(j*6/n-.5)+2.284,.511,1.343*e,.351,.152,.213,slate)
+    }
+  })
+}
+function auditorium(kit:StructureKit,near:boolean){
+  const x=-5088.72,z=-25.54,a=.965
+  const {block:b}=face(kit,x,z,a)
+  if(!near){
+    b(0,.873,0,21.62,1.271,7.82,ash)
+    b(0,4.357,-3.15,22.65,8.078,.546,slate)
+    b(0,8.155,-.892,24.146,.578,9.487,iron,0,-.109)
+    kit.solids.push({x,z,w:23.84,h:8.98,rotation:a,d:9.41})
+    for(const e of [-1,1])b(11.088*e,4.149,1.916,.574,8.189,.667,slate)
+  }else{
+    for(let i=-8;i<=8;i++){
+      b(1.288*i,7.913,-.34,.16,.253,8.617,ash,0,-.109)
+      b(1.288*i,7.22,2.45,.471,.443,.66,slate,0,-.434)
+    }
+  }
+  for(let j=0;j<18;j++){
+    const angle=a+1.92*((j+.5)/18-.5)
+    for(let row=0;row<17;row++){
+      const r=12.23+row*.992,y=.45+row*.263,len=r*1.92/18
+      const f=face(kit,x,z,angle,r)
+      if(!near)f.block(0,y*.5,0,len+.112,y,1.021,'#bdaca1')
+      else if(j%5!==3){
+        const seats=Math.floor(len/.528)
+        for(let i=0;i<seats;i++){
+          const u=len*((i+.5)/seats-.5)
+          f.block(u,y+.26,0,.468,.136,.432,'#6a8c8c')
+          f.block(u,y+.54,.207,.468,.535,.091,'#4c716e',0,.137)
+          f.block(u,y+.115,0,.161,.236,.189,iron)
+        }
+      }else for(let i=0;i<2;i++)f.block(0,y-.127*i,-.129-.49*i,len+.039,.112,.5,stone)
+    }
+  }
+}
 export function parkArt(id:string,kit:StructureKit,near:boolean){
   switch(id){
     case 'L35':return portico(kit,near)
