@@ -4,6 +4,7 @@ import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {pathToFileURL} from 'node:url'
 import {directory,contains,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
+import {railStops,railPoint,trainCycle} from '../src/track.ts'
 import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
 const source=process.env.FLY_OUTPUT?pathToFileURL(process.env.FLY_OUTPUT+'/'):new URL('../public/metro/',import.meta.url)
@@ -202,4 +203,33 @@ test('Café Tortoni retains its front corner after survey grid rounding',()=>{
   const parts=unpack(sector(dest.x,dest.z))[0]
   assert.ok(parts.some(p=>p[0]>=44&&contains(p,3,281*2,564*2)))
   assert.ok(!parts.some(p=>contains(p,3,281*2,569*2)))
+})
+
+test('railway alignments, stops, grades, and smooth scheduled dwell',()=>{
+  assert.equal(new Set(data.rail.map(r=>r.line)).size,7)
+  assert.equal(railStops(data.rail).length,40)
+  for(const r of data.rail){
+    const p=r.path
+    assert.equal(p.length%4,0)
+    for(let k=4;k<p.length;k+=4){
+      const span=p[k]-p[k-4]
+      assert.ok(span>0&&span<32)
+      assert.ok(Math.abs(p[k+3]-p[k-1])/span<.05)
+      assert.ok(Math.abs(span-Math.hypot(p[k+1]-p[k-3],p[k+2]-p[k-2]))<.15)
+    }
+    const cycle=trainCycle(r)
+    for(const s of cycle.legs){
+      const at=s.start+s.run
+      assert.ok(Math.abs(cycle.position(at+2)-s.to)<1e-6)
+      assert.ok(Math.abs(cycle.position(at-1)-s.to)<.5)
+      assert.ok(Math.abs(cycle.position(at+9)-s.to)<1e-6)
+      const pt=railPoint(r,s.to)
+      assert.ok(Number.isFinite(pt.x+pt.y+pt.z+pt.yaw+pt.slope))
+    }
+  }
+  for(const [name,line] of [['Devoto','San Martín'],['Antonio Devoto','Urquiza'],['Belgrano C','Mitre'],['Flores','Sarmiento']]){
+    const dest=areas.search('estacion '+name)[0]
+    assert.equal(dest.note,'Tren · '+line)
+    assert.ok(dest.view.every(Number.isFinite))
+  }
 })
