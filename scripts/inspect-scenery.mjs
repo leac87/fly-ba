@@ -107,9 +107,10 @@ const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id
 const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
-for(const p of streetCorners(atlas).all){
+const corners=streetCorners(atlas),tour=ids.includes('ESQUINAS')
+for(const p of tour?corners.tour.map(t=>t.p):corners.all){
   const id=cornerId(p)
-  if(!ids.includes(id))continue
+  if(!tour&&!ids.includes(id))continue
   const item=atCorner(p)
   for(const view of changes[id]||[item.view])selected.push({id,item:{...item,view},cornerSite:p})
 }
@@ -446,6 +447,7 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
       return visible
     })
     console.log('Pair',id,scores.join('/'),'of 15/15')
+    if(tour&&(scores.some(n=>n<15)||Math.hypot(fromX-state.x,fromZ-state.z)>.02||veryNear>.08))process.exitCode=1
   }
   if(accessCheck&&down){
     // Probe the sloping treads at three depths. The stepped surface and
