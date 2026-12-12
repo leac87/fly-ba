@@ -1,3 +1,4 @@
+import stopAdjustments from './bay-offsets.json' with {type:'json'}
 import curbs from './colectivo-views.json' with {type:'json'}
 import {railStops,type Railway} from './track.ts'
 
@@ -235,12 +236,21 @@ export function medianBay(kind:number,u:number,v:number,angle:number){
   const side=Math.sign(angle)||1
   return {x:side*1.65,z:v*.25,a:side*Math.PI*.5}
 }
+export function stopPlacement(kind:number,u:number,v:number,angle:number){
+  const median=medianBay(kind,u,v,angle)
+  if(median)return {...median,median:true,compact:false}
+  const move=(stopAdjustments as Record<string,number[]>)[kind+'/'+u+'/'+v]
+  if(move&&!move.length)return
+  return {x:move?.[0]??u*.25,z:move?.[1]??v*.25,a:angle*.001,median:false,compact:!!move?.[2]}
+}
 export function stationStops(data:Atlas){
   const best=new Map<string,{item:Destination;score:number}>()
   for(const group of Object.values(data.civic||{}))for(const [kind,u,v,angle,name,info] of group){
     if(kind>2||!name)continue
     const subte=kind!==2,id=(subte?info[0]:'metro')+name
-    const {x,z,a}=medianBay(kind,u,v,angle)??{x:u*.25,z:v*.25,a:angle*.001}
+    const point=stopPlacement(kind,u,v,angle)
+    if(!point)continue
+    const {x,z,a}=point
     const score=(kind===1?4:0)+(Math.abs(x)<54&&Math.abs(z)<1170?1:0)
       +(name==='ACOYTE'&&Math.hypot(x+5081.7,z-1363.5)<6?-8:0)
     if((best.get(id)?.score??Infinity)<=score)continue
