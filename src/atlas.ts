@@ -3,6 +3,7 @@ import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
 import {rides} from './roundabouts.ts'
 import stopAdjustments from './bay-offsets.json' with {type:'json'}
+import vendors from './puesto-views.json' with {type:'json'}
 import curbs from './colectivo-views.json' with {type:'json'}
 import {railStops,type Railway} from './track.ts'
 
@@ -146,6 +147,15 @@ export const busViews=(curbs as Curb[]).map(([id,line,to,barrio,part,stop,x,z,u,
   const item:Destination={x,z,label:'Línea '+line+' · '+to,note:'Colectivo · '+barrio,yaw,
     bus:[id,part,stop],view:[u,v,yaw,-.015]}
   return {id:'BUS'+id,item,line,barrio:simplify(barrio),end:simplify(to)}
+})
+type Vendor=[string,number,number,number,number,number,string]
+export const stallViews=(vendors as Vendor[]).map(([id,k,u,v,t,along,barrio])=>{
+  const x=u/4,z=v/4,a=t/1000,d=4.55,c=Math.cos(a),s=Math.sin(a)
+  const label=k===3?'Puesto de flores':'Puesto de diarios'
+  const yaw=-a-Math.atan2(along,d)
+  const item:Destination={x,z,label:label+' · '+barrio,lookout:id,eye:1.75,yaw,
+    note:id+' · Approximate position',view:[x+d*s+along*c,z+d*c-along*s,yaw,-.084]}
+  return {id,item,terms:simplify(label+' '+barrio+(k===3?' florista':' revistas canillita'))}
 })
 export const carouselViews=rides.map(({id,label,x,z,yaw,distance,aliases,barrio,tall,open})=>{
   const item:Destination={label,note:id+' · '+barrio,x,z,yaw,
@@ -408,6 +418,12 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\.?)\s*/gi,' y '))
     if(!q)return special
+    const stand=q.match(/^(?:puestos?|canillitas?|fl0[1-9]|pd0[1-9]|fl10|pd10)(?: |$)/)
+    if(stand){
+      const words=q.replace(/^(?:puestos?)\s*(?:de )?/,'').replace(/^canillitas/,'canillita').split(' ')
+      const items=stallViews.filter(v=>v.id.toLowerCase()===q||words.every(w=>v.terms.includes(w)))
+      if(items.length)return items.map(v=>v.item)
+    }
     const walk=q.match(/^(?:vidrieras|shop tour)(?: (.+))?$/)
     if(walk)return shopWalk(walk[1]||'',text)
     const sameGate=schoolAliases.get(simplify(text))
