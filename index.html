@@ -7,7 +7,7 @@
   <title>Fly BA — Ciudad de Buenos Aires</title>
   <link rel="icon" href="/wing.svg" type="image/svg+xml" />
 </head>
-<body data-state="ready">
+<body data-state="ready" class="guided">
   <canvas id="game" aria-label="Explore Buenos Aires in 3D"></canvas>
   <div class="wash"></div>
   <main id="hud">
@@ -84,10 +84,14 @@
         <div>Guided flight<span>G</span></div>
         <div>Sound / pause<span>M &nbsp; / &nbsp; Esc</span></div>
       </div>
-      <div class="touchGuide">
+      <div class="touchGuide flying">
         <p>Drag on the lower screen to turn, climb or dive. Lift your thumb to level out.</p>
         <p>Hold + or − to change speed. Slide up from + for boost.</p>
         <p>Drag above the plane to look around. Tap the radar to explore.</p>
+      </div>
+      <div class="touchGuide walking">
+        <p>Drag on the lower screen to walk. Drag above to look around.</p>
+        <p>Hold + or − to change height. Tap the camera to return to the plane.</p>
       </div>
       <button class="primary" id="resume">Resume flight</button>
       <button id="pauseMap">Open city map</button>
