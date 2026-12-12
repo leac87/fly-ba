@@ -30,7 +30,7 @@ export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
   return clamp(speed+(gas*power-Math.sin(pitch)*2.6)*dt,minSpeed,boostLimit)
 }
 export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; courts?:number[][]; terrace?:boolean; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
-export type Crash = 'Street' | 'Building' | 'Obelisco'
+export type Crash = 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
 function inside(x:number,z:number,path:number[]) {
@@ -43,7 +43,6 @@ function inside(x:number,z:number,path:number[]) {
   return odd
 }
 export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').GroundLevel,walking=false):Crash | null {
-  if (s.y < 1.5) return 'Street'
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
   if (s.y < OBELISK+0.9 && Math.max(Math.abs(s.x), Math.abs(s.z)) < radius + 1.6) return 'Obelisco'
   const altitude=ground?s.y+ground.height(s.x,s.z):s.y
@@ -99,6 +98,9 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
     const agility=clamp((boostLimit-s.speed)/(boostLimit-minSpeed),0,1)**2
     bankLimit=.80+.20*agility
     pitchLimit=lift>0 ? .28+.50*agility : .23+.42*agility
+    // Give the last few metres more travel on the controls. Keep enough
+    // downward authority to reach the surface even with a partial stick.
+    if(lift<0)pitchLimit=Math.min(pitchLimit,.075+.05*s.y)
     rudder=.31+.45*agility
     response=6*agility
   }
@@ -116,6 +118,7 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
   // Free flight holds a level path over rising and falling ground.
   // Instruments, obstacles and runway operations use local clearance.
   if(ground)s.y+=ground.height(x,z)-ground.height(s.x,s.z)
+  s.y=Math.max(0,s.y)
   if (s.y > HEIGHT_LIMIT) {
     s.y = HEIGHT_LIMIT
     s.pitch = Math.min(s.pitch,0)
