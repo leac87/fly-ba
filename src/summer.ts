@@ -74,8 +74,8 @@ function pairedCourt(b:Batch,close:boolean){
   bed(0,19.21,11.99,3.87,cedar,.324)
   for(const side of [-1,1])for(let i=0;i<13;i++){
     const v=-42+i*7
-    box(side*14.25,11.8,v,.541,23.61,1.142,rust)
-    box(side*14.16,23.66,v,.781,.18,1.218,cream)
+    box(side*14.21+.79,11.8,v,.571,23.61,1.142,rust)
+    box(side*14.13+.79,23.66,v,.781,.18,1.218,cream)
   }
 }
 
@@ -107,7 +107,8 @@ function crescentCourt(b:Batch,close:boolean){
     }
     for(let j=0;j<8;j++)shrub(j*1.18-4.1,mid+side*4.79)
     line(-6.4,side*17.92,6.4,side*17.92,.31,'#998168',.313)
-    for(let i=-4;i<=4;i++)box(12.61*side,12.13,i*7.16+2.42,.71,24.22,1.071,rust)
+    for(const v of [-28,-21,-11,-4,3,10,17,25,32])
+      box(11.99*side+.63,12.13,v,.84,24.22,1.071,rust)
   }
 }
 
@@ -135,9 +136,9 @@ function parqueNorte(b:Batch,close:boolean,solids?:Solid[]){
     box(u,.552,v,w-.1,.05,2.64,'#c2aa8e',r)
     b.column(-4537+bx,.79,-6586+bz,.492,.519,blue)
   }
-  pier(-4,-76,-32,-58)
-  pier(-61,-62,-39,-56)
-  pier(-41,-44,-27,-26)
+  pier(-1,-76,-32,-58)
+  pier(-78,-60,-46,-57)
+  pier(-39,-51,-24,-24)
   const a=-.745
   box(-1,3.55,-1,35.21,.781,4.67,'#53565b',a)
   for(let j=-6;j<=6;j++){
