@@ -1,5 +1,7 @@
 import './style.css'
 import './map.css'
+import './touch.css'
+import {touchControls} from './touch'
 import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
@@ -15,6 +17,18 @@ import {world} from './world'
 import type {Relief} from './scans'
 
 const canvas=el('game') as HTMLCanvasElement
+const coarse=matchMedia('(pointer: coarse)')
+const touchUI=()=>document.documentElement.classList.contains('touch')
+function selectTouch(active:boolean){
+  document.documentElement.classList.toggle('touch',active)
+}
+selectTouch(coarse.matches)
+coarse.addEventListener('change',()=>selectTouch(coarse.matches))
+// Convertible laptops can have a mouse as the primary pointer.
+window.addEventListener('pointerdown',e=>{
+  if(!coarse.matches&&e.target===canvas)selectTouch(e.pointerType!=='mouse')
+  if(e.pointerType==='touch')selectTouch(true)
+},true)
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
   const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights,corners,rooftops,patios]=await Promise.all([
@@ -59,6 +73,7 @@ async function run(){
   let assisted=true,travel=0,visited=false
   function autopilot(value:boolean){
     assisted=value
+    document.body.classList.toggle('guided',value)
     setCourse(value,destination)
     el('auto').setAttribute('aria-pressed',String(value))
     const restart=!value&&phase==='playing'
@@ -76,7 +91,8 @@ async function run(){
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
   let look=0,elevate=0,pan=0,drag:{x:number;y:number;id:number}|null=null
-  let touchX=0,touchY=0
+  const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
+  const touch=controls.input
   const held=new Set<string>()
   let timer=0
   function toast(msg:string){
@@ -88,8 +104,7 @@ async function run(){
   function release(){
     held.clear()
     drag=null
-    touchX=touchY=0
-    handle.style.transform=''
+    controls.release()
   }
   function change(next:Phase){
     phase=next
@@ -100,14 +115,15 @@ async function run(){
     el('hud').inert=dialog
     if(dialog){
       release()
-      el('status').textContent=next==='crashed'?'Flight ended':'Flight paused'
-      el('message').textContent=next==='crashed'?'You made contact with the city.':assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
-      el('resume').textContent=next==='crashed'?'Fly again':previous==='ready'?'Start flight':'Resume flight'
+      el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
+      el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
+      el('guideAgain').hidden=assisted
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
       el('resume').focus({preventScroll:true})
     }
     engine.update(s.speed,!scout&&phase==='playing')
-    el('faster').setAttribute('aria-label',scout?'Rise':'Faster')
+    el('faster').setAttribute('aria-label',scout?'Rise':'Faster, slide up for boost')
     el('slower').setAttribute('aria-label',scout?'Descend':'Slower')
     el('camera').setAttribute('aria-label',scout?'Return to plane':'Change camera')
     lastHud=-1
@@ -155,7 +171,7 @@ async function run(){
       clearStreet(s,focus,blockedView)
       rememberDoor(focus)
       scout=true
-      toast('Street level · Drag to look · Q / E for height')
+      toast(touchUI()?'Street level · Drag above to look':'Street level · Drag to look · Q / E for height')
     }
     release()
     look=elevate=0;mode=0;snap=true
@@ -185,6 +201,7 @@ async function run(){
   el('pause').onclick=pause
   el('resume').onclick=launch
   el('reset').onclick=()=>reset(false)
+  el('guideAgain').onclick=()=>{autopilot(true);reset(true)}
   let beforeMap:Phase='ready'
   const navigator=explorer(data,()=>s,()=>{
     beforeMap=phase
@@ -204,7 +221,7 @@ async function run(){
     last=performance.now()
     autopilot(false)
     change(scout?'playing':'ready')
-    toast(s.runway?'Aeroparque · Start flight to take off':scout?matchMedia('(pointer: coarse)').matches?'Drag to look · Stick to move · + / − for height':'Drag to look · W / S to move · Q / E for height':destination.label)
+    toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
   })
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
@@ -239,43 +256,25 @@ async function run(){
     last=performance.now()
   })
   canvas.onpointerdown=e=>{
+    if(drag||phase==='paused'||phase==='crashed')return
     canvas.setPointerCapture(e.pointerId)
     drag={x:e.clientX,y:e.clientY,id:e.pointerId}
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return
-    look=(drag.x-e.clientX)*5/innerWidth
+    look=(drag.x-e.clientX)*5/Math.max(innerWidth,innerHeight*.7)
     elevate=clamp((drag.y-e.clientY)*2/innerHeight,-0.91,0.4)
   }
-  canvas.onlostpointercapture=()=>{
-    if(scout&&drag){
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id!==e.pointerId)return
+    if(scout){
       s.yaw+=look;s.pitch=clamp(s.pitch+elevate,-1.54,1.41);look=elevate=0
     }
     drag=null
   }
-  const stick=el('stick'),handle=stick.firstElementChild as HTMLElement
-  function stickInput(e:PointerEvent){
-    if(!stick.hasPointerCapture(e.pointerId))return
-    const box=stick.getBoundingClientRect()
-    const dx=e.clientX-box.x-box.width/2,dy=e.clientY-box.y-box.height/2
-    const range=Math.max(40,Math.hypot(dx,dy))
-    touchX=dx/range;touchY=-dy/range
-    handle.style.transform='translate('+touchX*38+'px,'+-touchY*38+'px)'
-  }
-  stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);stickInput(e)}
-  stick.onpointermove=stickInput
-  stick.onlostpointercapture=()=>{touchX=touchY=0;handle.style.transform=''}
-  for(const [name,key] of [['faster','KeyW'],['slower','KeyS']]){
-    const btn=el(name)
-    let active=key
-    btn.onpointerdown=e=>{
-      active=scout?(name==='faster'?'KeyE':'KeyQ'):key
-      btn.setPointerCapture(e.pointerId);held.add(active)
-    }
-    btn.onlostpointercapture=()=>held.delete(active)
-  }
   let redraw=true
-  window.addEventListener('resize',()=>{redraw=true})
+  window.addEventListener('resize',()=>{redraw=true;controls.release();drag=null})
+  window.addEventListener('pagehide',()=>{release();engine.update(s.speed,false)})
   const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
   function frame(now:number){
     requestAnimationFrame(frame)
@@ -294,14 +293,14 @@ async function run(){
     if(!drag){look=approach(look,0,6,dt);elevate=approach(elevate,0,6,dt)}
     if(phase==='playing'){
       const input={
-        turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touchX,-1,1),
-        lift:clamp(down('ArrowUp')-down('ArrowDown')+touchY,-1,1),
-        gas:down('KeyW')-down('KeyS'),
-        boost:!!down('ShiftLeft','ShiftRight')
+        turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touch.turn,-1,1),
+        lift:clamp(down('ArrowUp')-down('ArrowDown')+touch.lift,-1,1),
+        gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
+        boost:touch.boost||!!down('ShiftLeft','ShiftRight')
       }
       if(assisted&&(input.turn||input.lift)){
         autopilot(false)
-        toast('Free flight')
+        if(!touchUI())toast('Free flight')
       }
       boundsClock-=dt
       if(boundsClock<=0){
@@ -312,9 +311,9 @@ async function run(){
       }
       if(scout){
         const oldX=s.x,oldZ=s.z
-        const move=down('KeyW')-down('KeyS')+touchY
-        const turn=down('ArrowRight')-down('ArrowLeft')+touchX
-        explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ'),down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
+        const move=down('KeyW')-down('KeyS')+touch.lift
+        const turn=down('ArrowRight')-down('ArrowLeft')+touch.turn
+        explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
         if(move||down('KeyA','KeyD')){
           if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
             s.x=oldX;s.z=oldZ
@@ -328,7 +327,7 @@ async function run(){
         else{
           const event=pilot(s,input,step,returning,data.elevation)
           if(event==='overrun'||event==='hard'){change('crashed');break}
-          if(event==='landing')toast('Touchdown · W to depart · S to brake')
+          if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
           if(event==='free')toast('Free flight')
         }
         if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
