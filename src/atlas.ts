@@ -1,3 +1,4 @@
+import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
 import {notable} from './notables.ts'
 import squares from './plaza-views.json' with {type:'json'}
 import {rides} from './roundabouts.ts'
@@ -29,6 +30,7 @@ export interface Atlas{
   plazas?:Record<string,[string,number,number,number,...number[]][]>
   motor?:import('./motor').MotorData
   fringe?:{paths:number[][];areas:number[][];buildings:number[][];trees:number[][];housing:number[]}
+  schoolFacades?:Record<number,SchoolPlan>
   schools:Record<number,Campus>
   redirects:Record<number,number>
   hints:Record<number,[number,number,number]>
@@ -185,6 +187,8 @@ export function primaryHeading(school?:Campus){
 export function schoolNames(name:string,school?:Campus){
   const names=name.split(' / ')
   function score(s:string){
+    if(/^ENS\b/.test(s))return -3
+    if(/^ESC\.? TEC\b/.test(s))return -2
     return /^(PROGRAMA |CURSOS |CENTRO EDUCATIVO DE NIVEL|CENTRO ACTIVIDADES)/i.test(s)?2:
       /^(COLEGIO|INSTITUTO|ESC\.|ESCUELA|LICEO|JARD[IÍ]N)/i.test(s)?0:1
   }
@@ -343,6 +347,11 @@ function parkMatches(q:string,results:[number,Destination][]){
   }
 }
 export function directory(data:Atlas,doors:Doors={}){
+  const programmes=Object.keys(data.schools||{}).flatMap(key=>
+    data.places[+key][3].split(' / ').flatMap(raw=>{
+      const p=schoolTitle(raw)
+      return p?[{...p,site:+key,raw,kind:simplify(p.type).replace('escuela ','')}]:[]
+    }))
   const trainStations=railStops(data.rail||[]).map(p=>p.item)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
   const sites=data.places.map((p,i)=>{
@@ -374,6 +383,14 @@ export function directory(data:Atlas,doors:Doors={}){
       const id=data.redirects[+pin[1]]??+pin[1]
       const p=data.places[id]
       if(p&&activeListing(p))return [atSite(data,id)]
+    }
+    if(/^(?:escuelas por barrio|escuelas de buenos aires|escuelas portenas|escuelas destacadas|school tour)$/.test(q))
+      return districtSchools.map(i=>atSite(data,i))
+    const number=q.match(/^(?:escuela |esc )?(normal(?: superior)?|tecnica|de comercio|comercio|liceo|colegio|de educacion media)(?: n| no| nro| numero)?\s*0*(\d{1,2})(?:\s*(?:d e|de|distrito escolar|distrito)\s*0*(\d{1,2}))?$/)
+    if(number){
+      const kind=number[1].replace(/^normal$/,'normal superior').replace(/^comercio$/,'de comercio')
+      const exact=programmes.filter(p=>p.kind===kind&&p.number===+number[2]&&(!number[3]||p.district===+number[3]))
+      if(exact.length)return exact.map(p=>({...atSite(data,p.site),label:p.type+' Nº '+p.number+(p.name?' · '+title(p.name):'')}))
     }
     const view=q.match(/^v(\d\d?)$/)
     if(view&&lookouts[Number(view[1])-1])return [lookouts[Number(view[1])-1].item]
