@@ -1,5 +1,23 @@
-import {cityDistance,type Atlas,type Destination} from './atlas.ts'
+import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
 import {initial,clamp,HEIGHT_LIMIT,type State} from './flight.ts'
+
+// Keep entrance cameras behind the coping and rail on both sides
+// of the four basins, including near the channel between two docks.
+export function clearOfDocks(data:Atlas,x:number,z:number){
+  if(!data.port||x<1270||x>1780||z< -565||z>2335)return true
+  let water=false
+  for(const r of data.port.rings){
+    if(contains(r,0,x*5,z*5))water=!water
+    for(let i=0,j=r.length-2;i<r.length;j=i,i+=2){
+      const az=r[j+1]/10,bz=r[i+1]/10
+      if(z<Math.min(az,bz)-1.43||z>Math.max(az,bz)+1.43)continue
+      const a=r[j]/10,dx=r[i]/10-a,dz=bz-az
+      const t=clamp(((x-a)*dx+(z-az)*dz)/(dx*dx+dz*dz||1),0,1)
+      if((x-a-t*dx)**2+(z-az-t*dz)**2<1.43**2)return false
+    }
+  }
+  return !water
+}
 
 // Tangent offsets reviewed from the street, in the local wall frame.
 // Keep shared gallery doors and the Martín Fierro sign clear of obstructions.
@@ -64,7 +82,8 @@ export function streetView(target:Destination,data:Atlas){
   }
   if(site&&site.length>=10){
     const a=site[8]*.001
-    const d=site[10]?site[10]/10:Math.min(13,Math.max(6,site[9]/4*.85))
+    let d=site[10]?site[10]/10:Math.min(13,Math.max(6,site[9]/4*.85))
+    while(d>3.55&&!clearOfDocks(data,site[6]/4+Math.sin(a)*d,site[7]/4+Math.cos(a)*d))d-=.36
     return {x:site[6]/4+Math.sin(a)*d,z:site[7]/4+Math.cos(a)*d,yaw:-a,pitch:Math.atan2(1.08,d)}
   }
   let best=Infinity
