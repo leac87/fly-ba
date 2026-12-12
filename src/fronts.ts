@@ -20,7 +20,7 @@ import {dwelling} from './residential'
 import {curbAccess} from './curb-access'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {activeListing,floatingMuseum,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
+import {activeListing,dockRestaurant,floatingMuseum,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
@@ -74,7 +74,7 @@ const themes:[RegExp,string,string][]=[
   [/^icbc/,'#f2eee9','#261d1c'],[/^correo argentino/,'#ffd83d','#073877'],
   [/^banco nacion/,'#166875','#f1eee9'],[/^banco macro|^macro\b/,'#19365c','#f0f2ef'],[/farmac|pharmac/,'#116a62','#f7f8f0'],
   [/carrefour/,'#163e7d','#ffffff'],[/coto|^dia$|dia market|santander|supervielle/,'#bf2627','#fffdf1'],
-  [/mcdonald/,'#272528','#ffca21'],[/burger king/,'#bb3626','#fff3c3'],[/^ypf/,'#1066ad','#ffffff'],
+  [/mccafe/,'#382b25','#fff6dd'],[/mcdonald/,'#272528','#ffca21'],[/burger king/,'#bb3626','#fff3c3'],[/^ypf/,'#1066ad','#ffffff'],
   [/starbucks/,'#005338','#ffffff'],[/shell|mostaza/,'#eabc37','#963b32'],
   [/galicia/,'#ed6c24','#fff5db'],[/banco ciudad|personal|movistar/,'#118cc8','#ffffff'],
   [/bbva|banco|bank|atm/,'#14477c','#ffffff'],[/helad|ice cream|grido/,'#5c86b3','#fffdf3'],
@@ -317,7 +317,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     if(!place&&officeEntrance(x,z))continue
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const campus=atlas.schools?.[site]
-    const names=school?schoolNames(place[3],campus):[place?.[3].split(' / ')[0]||'']
+    const names=school?schoolNames(place[3],campus):place&&dockRestaurant(place)?["McDonald’s"]:[place?.[3].split(' / ')[0]||'']
     const name=place&&unsignedFuel(place)?'':/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
     // An inferred shop on the long Gorriti parcel shares the pavement
     // with the west approach. Trim its frontage to the edge of that path.
