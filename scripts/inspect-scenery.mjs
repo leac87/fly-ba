@@ -33,7 +33,10 @@ const {hit,initial}=await moduleFor('flight')
 const {guide,location,panAngle,cornerPan,pathLength}=await moduleFor('guide')
 const {structures}=await moduleFor('structures')
 const {skyline}=await moduleFor('skyline')
-const {geometry,details}=await moduleFor('sectors')
+const {geometry,details,replacedSection}=await moduleFor('sectors')
+const {airBlock}=await moduleFor('air-block')
+const {districtMesh,districtRange,districtMaterial}=await moduleFor('districts')
+const {complete}=await moduleFor('stream-work')
 const {Batch}=await moduleFor('shapes')
 const {plaza}=await moduleFor('plaza')
 const {landmarksAndScreens}=await moduleFor('city')
@@ -222,6 +225,20 @@ function streetScene(x,z,height){
     near.add(o.g);walls.push(...o.solids);trees.push(...o.trees)
   }
   for(const key of loaded.keys())if(tour||loaded.size>7)loaded.delete(key)
+  if(highFlight&&!process.env.LEGACY_DISTRICTS){
+    const reach=districtRange(height),{mat}=districtMaterial()
+    let bytes=0,faces=0,blocks=0
+    for(const id of survey){
+      if(!reach||distance(id)>reach||active.has(id))continue
+      const block=complete(airBlock(unpack(id),atlas,id,replacedSection))
+      const mesh=districtMesh(id,block,mat)
+      near.add(mesh);active.add(id)
+      blocks++
+      faces+=block.index.length/3
+      for(const a of Object.values(block))bytes+=a.byteLength
+    }
+    console.log('Air blocks',blocks,faces,'triangles',Math.round(bytes/1024),'KiB')
+  }
   backdrop?.refresh(height,2600+Math.min(10000,height*5.1),distance,active)
   return {near,walls,trees}
 }
@@ -340,6 +357,7 @@ function display(o){
       tint.copy(tone)
       if(colors&&mat.vertexColors)tint.multiply(new T.Color().fromBufferAttribute(colors,A))
       // Approximate the integrated window colour of the distant shader.
+      if(g.attributes.airSpan&&normal.y<.15&&g.attributes.airSpan.getX(A)<128)tint.lerp(distantWindow,.25125)
       if(distantShader){
         if(normal.y>.5)gain*=.87
         else tint.lerp(distantWindow,.25125)
