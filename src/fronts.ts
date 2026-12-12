@@ -15,6 +15,7 @@ import {castelli,schoolTrim} from './campuses'
 import {schoolBuilding,type Letter} from './school-building'
 import {reference} from './education'
 import {dwelling} from './residential'
+import {curbAccess} from './curb-access'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
 import {activeListing,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
@@ -43,8 +44,17 @@ export function customZone(x:number,z:number){
 
 const clearance:Record<number,number>=offsets
 const acrossBoundary:Record<number,number[]>=sharedFronts
-function layoutRows(rows:Front[],atlas:Atlas){
-  const adjusted=rows.map(r=>{
+function layoutRows(rows:Front[],atlas:Atlas,cell:string){
+  const hints=atlas.homeHints?.[cell]
+  if(hints&&hints.length!==rows.length)throw Error('Residential profiles and frontage order disagree for '+cell)
+  const adjusted=rows.map((r,i)=>{
+    // Install before splitting the bays so that a shop trimming a neighbour
+    // cannot shift historic details onto another parcel.
+    if(hints&&hints[i]!=='0'){
+      const copy=r.slice() as Front
+      copy[13]=Number(hints[i])
+      return copy
+    }
     const fix=acrossBoundary[r[6]]
     if(!fix)return r
     const entry=r.slice() as Front
@@ -235,11 +245,12 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
   }
 }
 
-export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
-  const {signs,displays}=layoutFrontages(b,rows,atlas,roads,cell)
+export function frontages(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
+  const {signs,displays,access}=layoutFrontages(b,rows,atlas,roads,cell,trees)
   displays.mount(parent)
   panels(parent,signs)
-  return clearFronts(signs,atlas)
+  const clear=clearFronts(signs,atlas)
+  return (x:number,z:number,car:boolean)=>access.blocks(x,z,car)||clear(x,z,car)
 }
 
 export function clearFronts(signs:Sign[],atlas:Atlas){
@@ -262,8 +273,8 @@ export function clearFronts(signs:Sign[],atlas:Atlas){
 }
 
 // Keep the same sign plan for the live renderer and the citywide label audit.
-export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string){
-  const signs:Sign[]=[],displays=new Displays()
+export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
+  const signs:Sign[]=[],displays=new Displays(),access=curbAccess(trees)
   const indoor=new Map<string,Front[]>()
   for(const r of rows){
     const i=r[6],p=atlas.places[i]
@@ -294,7 +305,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       signs.push({x:x+.049*Math.sin(a),y,z:z+.049*Math.cos(a),a,width,h:.42,name,theme:'#1d2830',ink:'#fafafa',subtitle,street:true})
     }
   }
-  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified] of layoutRows(rows,atlas)){
+  for(const [x4,z4,theta,w4,kind,door,site,road,h4,corner,smp,residential=0,verified,home=0] of layoutRows(rows,atlas,cell)){
     const occupants=shared.get(site)
     if(occupants&&occupants[0][6]!==site)continue
     const x=(occupants?.[0][0]??x4)/4,z=(occupants?.[0][1]??z4)/4
@@ -398,7 +409,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(place&&!school&&publicDoor(place[2],name,w,h,h4>0,block,sign))continue
     if(!shop){
-      if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign)
+      if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign,{access,x,z,dx,dz,home,wall:h4/4})
       continue
     }
     if(!h4&&!place)continue
@@ -592,5 +603,5 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       }
     }
   }
-  return {signs,displays}
+  return {signs,displays,access}
 }
