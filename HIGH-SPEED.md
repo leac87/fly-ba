@@ -6,7 +6,13 @@ Hold **W** or the touch **+** button to reach **800 km/h** (222.22 m/s). Release
 
 Slow down before a tight turn. At lower speeds the plane banks and pitches more quickly, holds steeper angles, and levels out sooner when you let go. These effects taper continuously with airspeed. At 97 km/h, half a second of full left or right input from level flight turns the plane about 27°, up from 11°. At 800 km/h the same input changes heading by about 5°. The runway climb, automatic return and guided route keep their existing steering.
 
-## Top-speed comparison on December 12, 2026
+## Throttle check on December 12, 2026
+
+From the normal guided start at 97 km/h in the standalone game, Chrome displayed 800 km/h after 7.6 seconds of holding W alone and 7.5 seconds of holding + in a touch viewport. Both held 800 for the next second after release. The flight tests also cover manual acceleration. The performance replay starts at the requested speed, so it cannot verify acceleration by itself.
+
+Three subsequent 940-frame replays at 800 km/h without Shift averaged 50.34, 48.89 and 54.39 FPS. All three used adaptive resolution and loaded every sampled block beneath and ahead of the plane. The median fell below the 63.45 FPS in the earlier comparison. The longest interval was 1,186 ms with 7.6 ms in the measured game callback. The scenery and other game code changed between sessions, so these measurements cannot isolate the cause.
+
+## Earlier top-speed comparison on December 12, 2026
 
 At **800 km/h**, the standard replay averaged **63.45 FPS** in the median run, up from **59.77 FPS** at 594 km/h. The stress replay held near **58 FPS** at both speeds. Every one of the 4,620 frames at the new limit had scenery loaded underneath and at the forward probe, now 278 m ahead. At full boost the shadow map moves about every 209 m, keeping the previous refresh cadence. Collision checks remain about 65 cm apart.
 
