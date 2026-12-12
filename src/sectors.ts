@@ -56,9 +56,16 @@ export function skipBuilding(x:number,z:number,data:Atlas){
   return false
 }
 
+const railRoofs=new WeakMap<Atlas,Set<string>>()
+function replacedShelter(atlas:Atlas,x:number,z:number,h:number){
+  if(!atlas.trackside||h!==2.75&&h!==5.25&&h!==8.5)return false
+  let keys=railRoofs.get(atlas)
+  if(!keys)railRoofs.set(atlas,keys=new Set(atlas.trackside.skip.map(p=>p.join('/'))))
+  return keys.has((x*8)+'/'+(z*8)+'/'+h*4)
+}
 export function replacedSection(p:number[],x:number,z:number,h:number,atlas:Atlas){
   return !!atlas.motor&&x> -3528&&x< -3489&&z>5921&&z<5943||
-    rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
+    replacedShelter(atlas,x,z,h)||rideRoof(x,z,h)||airportBody(x,z,p)||canopyVolume(x,z,h)||replacedVolume(x,z,h)||skipBuilding(x,z,atlas)
 }
 export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
   // The street-tree projection happens after the pavement fit. A census
