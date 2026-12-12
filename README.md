@@ -159,6 +159,7 @@ pnpm run audit:detail
 pnpm run audit:signs
 pnpm test
 pnpm run audit:views
+pnpm run audit:curbs
 pnpm build
 pnpm preview
 ```
@@ -168,6 +169,9 @@ The build creates a regular web app in `dist` and the self-contained `dist/Fly-B
 For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. Use `H` to inspect the road approaches and set `TRAFFIC=11.2` for a snapshot of motorway traffic at 11.2 seconds. Use `AEP` to inspect all six airport viewpoints. Use `BUS` to inspect all 230 bus viewpoints, or one identifier such as `BUS3807303` for the 59 toward Munro. Set `BUS_TIME=9` to see the departure after nine seconds. `DEPARTURES` accepts a JSON array of [seconds, look angle, tilt angle, label] entries for the runway experiment. Both angles are in radians. The renderer uses the scene meshes, survey textures and a software rasterizer. Set `STANDARD_SURVEY=1` to compare the original depth grids at A08 and A13. The output omits flight camera motion, distant city backdrop, local car traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
 
 ## Street details
+
+The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café or sidewalk table. The curb audit checks 39,489 retained cars and 91,855 lamp posts against the approach to each mapped entrance. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
 
@@ -232,6 +236,7 @@ node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
 pnpm run audit:signs
 pnpm run audit:views
+pnpm run audit:curbs
 pnpm test
 pnpm build
 ```
