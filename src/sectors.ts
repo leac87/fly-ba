@@ -125,6 +125,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number){
   if(rooftops.indices.length)rooftops.mount(g)
   walls.mount(g)
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
+  for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
   return {g,solids}
 }
@@ -166,6 +167,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
     }
   }
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
+  for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[])
   frontages(g,b,tile[1],atlas,roads,name)
   roadDetails(b,roads,name)
