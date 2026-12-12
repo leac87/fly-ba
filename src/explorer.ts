@@ -247,7 +247,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
       else if(p.schoolTour||p.shopTour){
         if(group==='Marquesinas'&&p.site!==undefined){
-          const address=data.places[p.site][4]
+          const address=data.posted?.[p.site]===0?'':data.places[p.site][4]
           if(address&&address!==sub.textContent)sub.textContent+=' · '+address
         }
         sub.textContent+=' · P'+p.site

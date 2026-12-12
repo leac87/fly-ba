@@ -2,6 +2,7 @@ import {streetCorners,atCorner} from './corners.ts'
 import {charcasDoor} from './charcas.ts'
 import storeIndex from './store-index.json' with {type:'json'}
 import installedSigns from './marquesinas.json' with {type:'json'}
+import branchViews from './branch-views.json' with {type:'json'}
 import roofStops from './roof-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
@@ -628,12 +629,17 @@ export function directory(data:Atlas,doors:Doors={}){
   const shops=Object.entries(storeIndex).map(([name,lists])=>({name,area:simplify(name),lists}))
   const signWalk=[13886,9969,43166,22612,13884,25073,34087,19873,13174,17249,14757,2983,14497,2051,32747,30149]
   const mounted=Object.entries(installedSigns).map(([name,ids])=>({key:simplify(name),ids}))
+  const leadView=new Map<number,number>()
+  for(const [first,...others] of branchViews)for(const id of others)leadView.set(id,first)
   function marquesinas(text:string,term:string){
     const result:Destination[]=[]
+    const listed=new Set<number>()
     const match=mounted.find(row=>row.key===term)
     const words=term.split(' ')
-    const add=(id:number)=>{
-      if(!data.places[id]||data.redirects?.[id]!==undefined)return
+    const add=(face:number)=>{
+      const id=leadView.get(face)??face
+      if(listed.has(id)||!data.places[id]||data.redirects?.[id]!==undefined)return
+      listed.add(id)
       result.push({...atSite(data,id),shopTour:text})
     }
     if(!term)signWalk.forEach(add)
@@ -642,7 +648,7 @@ export function directory(data:Atlas,doors:Doors={}){
       for(const id of ids){
         const p=data.places[id]
         if(!p)continue
-        const record=simplify(p[3]+' '+(data.posted?.[id]===0?'':p[4]))+' '+key
+        const record=simplify(p[3]+' '+(data.posted?.[id]===0&&!leadView.has(id)?'':p[4]))+' '+key
         if(words.every(word=>record.includes(word)))add(id)
       }
     }
