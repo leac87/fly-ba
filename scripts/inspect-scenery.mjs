@@ -8,6 +8,8 @@ import {createCanvas,ImageData} from '@napi-rs/canvas'
 // The atlas uses large sign sheets. Keep thumbnail sheets small even if the
 // underlying art is 4K. The in-game texture resolution is unaffected.
 const scale=Number(process.env.TEXTURE_SCALE||.19)
+const samples=Number(process.env.SAMPLES||1)
+if(!Number.isInteger(samples)||samples<1||samples>4)throw Error('Use a sample scale of 1 through 4.')
 globalThis.document={createElement:()=>({
   width:4,height:4,getContext(){
     if(!this.tex){
@@ -75,10 +77,14 @@ function streetScene(x,z){
   for(const key of loaded.keys())if(loaded.size>7)loaded.delete(key)
   return {near,walls,trees}
 }
-const W=Number(process.env.VIEW_W||300),H=Math.round(W*.6)
+const width=Number(process.env.VIEW_W||300),height=Math.round(width*.6)
+const W=width*samples,H=height*samples
 const files='.geo/views'
 mkdirSync(files,{recursive:true})
-const canvas=createCanvas(W*4,(H+25)*Math.min(6,Math.ceil(selected.length/4))),ctx=canvas.getContext('2d')
+const canvas=createCanvas(width*4,(height+25)*Math.min(6,Math.ceil(selected.length/4))),ctx=canvas.getContext('2d')
+const view=createCanvas(W,H),source=view.getContext('2d')
+ctx.imageSmoothingEnabled=true
+ctx.imageSmoothingQuality='high'
 const cam=new T.PerspectiveCamera(54,W/H,.09,2000),frustum=new T.Frustum()
 const light=new T.Vector3(-.48,.74,-.49).normalize()
 const zbuffer=new Float64Array(W*H),pixels=new Uint8ClampedArray(W*H*4)
@@ -215,10 +221,11 @@ for(const [n,{item,id}] of selected.entries()){
   }
   near.clear()
   if(n%6===5)globalThis.gc?.()
-  const left=(n%4)*W,top=Math.floor(n%24/4)*(H+25)
-  ctx.putImageData(new ImageData(pixels,W,H),left,top)
-  ctx.fillStyle='#18334a';ctx.fillRect(left,top+H,W,25)
-  ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+5,top+H+17,W-10)
+  const left=(n%4)*width,top=Math.floor(n%24/4)*(height+25)
+  source.putImageData(new ImageData(pixels,W,H),0,0)
+  ctx.drawImage(view,left,top,width,height)
+  ctx.fillStyle='#18334a';ctx.fillRect(left,top+height,width,25)
+  ctx.font='13px Arial';ctx.fillStyle='#ffffff';ctx.fillText(id+' '+item.label,left+8,top+height+17,width-16)
   const veryNear=zbuffer.reduce((k,z)=>k+(z>.42?1:0),0)/W/H
   if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
