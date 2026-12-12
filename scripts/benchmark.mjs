@@ -7,7 +7,9 @@ import {spawn} from 'node:child_process'
 
 const root=process.argv[2]||'.'
 const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||100)
-const profile=!!process.env.PROFILE, uncapped=!!process.env.UNCAPPED
+const profile=process.env.PROFILE==='1',uncapped=process.env.UNCAPPED==='1'
+const windowSize=process.env.WINDOW_SIZE||'1280,720'
+if(!/^\d+,\d+$/.test(windowSize)||windowSize.split(',').some(v=>+v<100||+v>8192))throw Error('Expected WINDOW_SIZE like 1280,720')
 const warm=Number(process.env.WARM||45)
 const shots=(process.env.SHOTS||'').split(',').filter(Boolean).map(Number)
 if(!Number.isInteger(frames)||frames<1||!Number.isInteger(warm)||warm<1||!(step>=0&&step<=100))throw Error('Expected FRAMES and WARM >= 1, STEP in 0..100')
@@ -18,11 +20,16 @@ if(!chrome)throw Error('Set CHROME_PATH to a Chromium executable')
 // Build only the benchmark with timing probes. The game and portable file have no hooks.
 const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false,build:{write:false},
   plugins:[{name:'measure-flight',enforce:'pre',transform(code,id){
-    if(id.endsWith('/src/main.ts'))return code
+    if(id.endsWith('/src/main.ts')){
+      for(const probe of ['requestAnimationFrame(frame)','now-last<30','const dt=clamp((now-last)/1000,0,0.1)','render(s,time,dt,mode,']){
+        if(!code.includes(probe))throw Error('Cannot instrument main.ts at '+probe)
+      }
+      return code
       .replace('requestAnimationFrame(frame)', 'if(!window.bench.start(launch))return;requestAnimationFrame(frame)')
       .replace('now-last<30','false')
       .replace('const dt=clamp((now-last)/1000,0,0.1)', 'const dt=phase==="ready"?0:window.bench.dt||clamp((now-last)/1000,0,0.1)')
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
+    }
     if(id.endsWith('/src/world.ts'))return code
       .replace('const h=height(s.x,s.z)', 'window.bench.prepare(renderer);const h=height(s.x,s.z)')
       .replace('if(sport(s))','window.bench.tick("stream");if(sport(s))')
@@ -107,7 +114,7 @@ function measure({frames,step,profile,warm,shots}){
 const script='<script>('+measure.toString()+')('+JSON.stringify({frames,step,profile,warm,shots})+')</script>'
 files.set('/index.html',files.get('/index.html').replace('<head>','<head>'+script))
 function summarize({info,times,draws,uploads}){
-  if(times.length!==frames||times.some(r=>!Number.isFinite(r.cpu)||!r.calls))throw Error('Incomplete flight')
+  if(times.length!==frames||times.some(r=>!r.calls||!['interval','cpu','stream','scene','flight','render','x','y','z'].every(k=>Number.isFinite(r[k]))))throw Error('Incomplete flight or missing timing probe')
   const excess=times.reduce((s,r)=>s+Math.max(0,r.interval-50),0)
   const stalls=times.filter(r=>r.interval>50).length
   const freezes=times.filter(r=>r.interval>100).length
@@ -148,7 +155,7 @@ const server=createServer(async(req,res)=>{
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const url='http://127.0.0.1:'+server.address().port+'/'
-const browser=spawn(chrome,['--headless=new','--no-first-run','--no-default-browser-check','--user-data-dir='+profileDir,'--window-size=1280,720','--force-device-scale-factor=1','--disable-background-networking',...(uncapped?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),url],{windowsHide:true,stdio:['ignore','ignore','pipe']})
+const browser=spawn(chrome,['--headless=new','--no-first-run','--no-default-browser-check','--user-data-dir='+profileDir,'--window-size='+windowSize,'--force-device-scale-factor=1','--disable-background-networking',...(uncapped?['--disable-frame-rate-limit','--disable-gpu-vsync']:[]),url],{windowsHide:true,stdio:['ignore','ignore','pipe']})
 let log=''
 browser.stderr.on('data',chunk=>log=(log+chunk).slice(-3000))
 const ended=new Promise(resolve=>{
