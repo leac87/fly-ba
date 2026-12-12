@@ -57,7 +57,7 @@ for(const [i,j] of data.tiles){
         const u=(a[0]+b[0]+c[0])/3,v=(a[2]+b[2]+c[2])/3
         const y=(a[1]+b[1]+c[1])/3
         const size=ShapeUtils.area([ring[n],ring[m],ring[k]])
-        assert.ok(size>0)
+        assert.ok(size>0,'Bad triangle '+size+' at '+key+' '+index+' '+JSON.stringify([f[n],f[m],f[k],a,b,c]))
         area+=size
         if(size>.0002){
           assert.ok(contains(r,3,u*2,v*2),'Slope projects beyond wall '+key+' '+index)
