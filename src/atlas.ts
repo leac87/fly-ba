@@ -354,20 +354,25 @@ function parkMatches(q:string,results:[number,Destination][]){
 }
 // A sample of address matches across different trades. The rest are
 // discoverable with a barrio, shop name or street after “Vidrieras”.
-const windowStops=[47153,46594,46456,46799,46900,46200,47134,46770,46179,46728,47188,46243,46558,46974,46764,47017,46588,46589,46807,47163,47010,46256,46667,47046]
+const windowStops=[
+  46271,46900,47010,47203,46588,46907,46728,46594,46521,46664,47177,46456,
+  46515,47215,46524,46212,46200,47153,46221,46822,46605,46799,46517,46770,
+  17814,46978,47218,46987,47163,46269,47061,47188,47212,46286,46173,46667,
+  46256,46179,46558,46404,46243,46523,46235,46167,46408,46284,20410,46270
+]
 export function directory(data:Atlas,doors:Doors={}){
-  let windows:{item:Destination;terms:string}[]|undefined
+  let windows:{item:Destination;terms:string;barrio:string}[]|undefined
   function shopWalk(term:string,query:string):Destination[]{
     const start=data.retailStart
     if(start===undefined)return []
-    if(!term)return windowStops.filter(i=>data.places[i]?.[5]>=5).map(i=>({...atSite(data,i),shopTour:'Vidrieras'}))
-    windows??=data.places.slice(start).map((p,i)=>{
-      const item=atSite(data,start+i)
-      const barrio=districtAt(data,item.x,item.z)?.[0]||''
-      return {item,terms:simplify(barrio+' '+p[3]+' '+p[4])}
+    if(!term)return windowStops.filter(i=>data.places[i]).map(i=>({...atSite(data,i),shopTour:'Vidrieras'}))
+    windows??=[...windowStops.filter(i=>i<start),...data.places.slice(start).map((_,i)=>start+i)].map(i=>{
+      const p=data.places[i],item=atSite(data,i)
+      const barrio=simplify(districtAt(data,item.x,item.z)?.[0]||'')
+      return {item,barrio,terms:simplify(barrio+' '+p[3]+' '+p[4])}
     })
-    const parts=term.split(' ')
-    return windows.filter(row=>parts.every(word=>row.terms.includes(word)))
+    const parts=term.split(' '),exact=districts.some(d=>d.name===term)
+    return windows.filter(row=>exact?row.barrio===term:parts.every(word=>row.terms.includes(word)))
       .map(({item})=>({...item,shopTour:query}))
       .sort((a,b)=>a.note.localeCompare(b.note,'es',{numeric:true}))
   }
@@ -539,4 +544,3 @@ export function directory(data:Atlas,doors:Doors={}){
     return results.sort((a,b)=>a[0]-b[0]).slice(0,45).map(r=>r[1])
   }}
 }
-
