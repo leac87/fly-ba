@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {Batch,random} from './shapes'
-import {title,medianBay,type Civic} from './atlas'
+import {title,stopPlacement,type Civic} from './atlas'
 import {label,fill} from './signage'
 import type {Sign} from './fronts'
 
@@ -57,8 +57,9 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
 
 export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
   for(const [kind,x4,z4,theta,name,more] of items){
-    const bay=medianBay(kind,x4,z4,theta)
-    const {x,z,a}=bay??{x:x4/4,z:z4/4,a:theta/1000}
+    const bay=stopPlacement(kind,x4,z4,theta)
+    if(!bay)continue
+    const {x,z,a}=bay
     const dx=Math.cos(a),dz=-Math.sin(a)
     const rng=random(x4*91+z4*379)
     function box(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rz=0){
@@ -67,7 +68,12 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
     function print(u:number,y:number,v:number,angle:number,w:number,h:number,style:Sign['icon'],bg=night){
       signs.push({x:x+dx*u-dz*v,y,z:z+dz*u+dx*v,a:angle,width:w,h,theme:bg,ink:'#fff',name:title(name),subtitle:more,icon:style})
     }
-    if(bay){
+    if(bay.compact){
+      b.column(x,1.53,z,.063,2.91,steel)
+      box(0,2.72,0,1.542,.659,.108,night)
+      print(0,2.77,.062,a,1.52,.43,kind===2?'metro':'bus')
+      if(more)signs.push({x:x-.074*dz,y:2.526,z:z+.074*dx,a,width:1.51,h:.189,name:more,ink:'#fff',theme:night})
+    }else if(bay.median){
       // Open central platforms with the boarding edges facing the buses.
       box(0,.229,0,27.9,.382,3.28,'#beb7ac')
       box(0,.432,1.47,27.76,.026,.237,yellow)
