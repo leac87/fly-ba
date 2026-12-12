@@ -1,6 +1,6 @@
 // Each vignette is drawn once and shared by the entire city. The models
 // provide glazing bars, projecting canopy, sill, shutter rails and trim.
-export const shopScenes=['dress','denim','rail','tailor','bolts','jewels','handbags','notions','frames','sweets','dry-goods','baskets','ticket'] as const
+export const shopScenes=['dress','denim','rail','tailor','bolts','jewels','handbags','notions','frames','sweets','dry-goods','baskets','ticket','antiques','travel','dance'] as const
 export type ShopScene=typeof shopScenes[number]
 type Ctx=CanvasRenderingContext2D
 const ink='#20242b',brass='#d8ac63',cream='#f4e4c3'
@@ -149,6 +149,61 @@ export function shoppingWindow(c:Ctx,kind:ShopScene,rand:()=>number,alt:boolean)
       box(x+12,y+14,67,87,pick());oval(x+44,y+41,17,18,pick())
       poly(pick(),x+12,y+65,x+51,y+73,x+79,y+48,x+79,y+101,x+12,y+101)
     }
+  }else if(kind==='antiques'){
+    // Wood case clock, gilt frames and an opaline reading lamp.
+    c.save()
+    if(alt){c.translate(320,0);c.scale(-1,1)}
+    box(19,77,94,211,'#482b1e')
+    oval(66,77,47,38,'#482b1e')
+    oval(66,90,37,37,brass);oval(66,90,33,33,cream)
+    for(let j=0;j<12;j++)oval(66+27*Math.cos(j*.524),90+27*Math.sin(j*.524),2,2,ink)
+    edge(ink,3,49,81,66,90,75,69)
+    box(34,142,64,116,brass);box(37,145,58,110,ink)
+    edge(brass,3,66,145,56,229)
+    oval(56,229,17,17,brass);oval(52,226,9,9,cream)
+    for(const x of [133,221]){
+      box(x,55,76,98,brass);box(x+5,60,66,88,timber)
+      oval(x+38,104,25,39,pick());oval(x+39,88,10,13,'#c29470')
+      oval(x+38,120,18,20,ink)
+    }
+    box(124,239,184,51,timber)
+    box(121,232,190,8,brass);oval(216,257,5,4,brass)
+    for(let j=0;j<6;j++)box(131+rand()*5,224-j*8,62,7,pick())
+    oval(250,228,25,5,brass);box(246,168,8,61,brass)
+    poly(cream,227,164,274,164,288,202,211,202)
+    for(let i=0;i<10;i++)edge('#cf9e63',1.3,228+i*5,165,212+i*8,202)
+    c.restore()
+    ledge(290)
+  }else if(kind==='travel'){
+    for(let j=0;j<3;j++){
+      const x=8+104*j
+      box(x,48,94,126,cream);box(x+4,53,86,93,alt?'#d39470':'#609dba')
+      oval(x+25,77,15,15,'#ffe097')
+      poly('#42587a',x+4,134,x+4,111,x+22,95,x+47,121,x+75,83,x+89,99,x+89,145,x+4,145)
+      poly('#f0f0df',x+62,100,x+75,83,x+85,95,x+73,94)
+      box(x+4,129,86,16,'#3586aa')
+      if((j+Number(alt))%2===0){
+        box(x+4,102,86,43,'#46afba')
+        poly(cream,x+4,145,x+4,114,x+34,119,x+69,138,x+90,129,x+90,145)
+      }
+      box(x+17,155,59,5,ink)
+    }
+    box(0,226,320,59,alt?'#363f59':timber)
+    for(const x of [70,251]){box(x-32,190,64,33,ink);box(x-4,217,8,10,ink)}
+    ledge(229);ledge(286)
+  }else if(kind==='dance'){
+    box(0,211,320,109,'#b6916c')
+    for(let j=-7;j<8;j++)edge('#77483d',1,160+13*j,211,160+53*j,320)
+    for(let i=0;i<5;i++){
+      const x=i*64
+      box(x+1,45,62,167,alt?'#808698':'#967d78')
+      poly('#eee8ff43',x+1,135,x+50,45,x+62,45,x+1,177)
+      box(x+4,165,58,4,'#483437')
+    }
+    for(const x of [7,282])for(let i=0;i<4;i++)box(x+i*9,0,10,251,i%2?'#7f293a':'#512835')
+    for(const x of [53,269])box(x-3,156,6,133,ink)
+    box(21,157,273,7,'#d5aa77')
+    edge(cream,2,22,157,294,157)
   }else if(kind==='ticket'){
     box(0,32,320,256,'#1c425d')
     for(let j=0;j<6;j++){
@@ -179,4 +234,3 @@ export function shoppingWindow(c:Ctx,kind:ShopScene,rand:()=>number,alt:boolean)
   poly('#e0f5ff16',0,0,118,0,23,320,0,320)
   poly('#fff5ee0e',178,0,222,0,83,320,47,320)
 }
-
