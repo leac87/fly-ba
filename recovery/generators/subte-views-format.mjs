@@ -1,0 +1,1 @@
+import fs from 'node:fs';const f='src/subte-views.json', d=JSON.parse(fs.readFileSync(f));for(const [id,[x,z]] of Object.entries(d))if(x!==+x.toFixed(2)||z!==+z.toFixed(2))delete d[id];fs.writeFileSync(f,'{\n  '+Object.keys(d).sort().map(id=>JSON.stringify(id)+': '+JSON.stringify(d[id])).join(',\n  ')+'\n}\n');console.log(Object.keys(d).length)

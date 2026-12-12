@@ -1,0 +1,1 @@
+import fs from 'node:fs';let f='src/terraces.json',t=JSON.parse(fs.readFileSync(f));console.log(t[14933],t[32005]);if(t[14933]?.[0]===2&&t[32005]?.[0]===0){delete t[14933]; delete t[32005];fs.writeFileSync(f,JSON.stringify(t))}

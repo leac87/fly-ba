@@ -1,0 +1,1 @@
+import fs from 'node:fs';const file='src/subte-views.json',map=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):{};for(const [,id,p] of fs.readFileSync('.geo/sub-fit.log','utf8').matchAll(/^Fitted (U\d+) (\[.*?\])/gm))map[id]=JSON.parse(p); fs.writeFileSync(file,JSON.stringify(map,null,2)+'\n');console.log(Object.keys(map).length)
