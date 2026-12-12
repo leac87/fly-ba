@@ -1,6 +1,9 @@
 import * as T from 'three'
-import {Batch,paint,panel} from './shapes'
-import {railPoint,railStops,trainCycle,type Railway} from './track'
+import {Batch} from './shapes'
+import {railBeds} from './rail-beds'
+import {stationScenes} from './rail-stations'
+import type {Segment} from './ground'
+import {railPoint,trainCycle,type Railway,type Trackside} from './track'
 import type {State} from './flight'
 
 const pi=Math.PI
@@ -67,7 +70,7 @@ function carriages(tint:string){
   return geo
 }
 
-export function railways(city:T.Group,routes:Railway[]){
+export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>){
   const groups=new Map<string,{x:number;z:number;g:T.Group;b:Batch}>()
   function chunk(x:number,z:number){
     const u=Math.floor(x/960),v=Math.floor(z/960),k=u+'/'+v
@@ -77,6 +80,8 @@ export function railways(city:T.Group,routes:Railway[]){
     }
     return groups.get(k)!
   }
+  if(data)railBeds(data,[...new Set([...streets.values()].flat())],chunk)
+  const stations=stationScenes(city,routes)
   const shade=new T.MeshLambertMaterial({vertexColors:true})
   const coaches=new Map<string,T.BufferGeometry>()
   const services=routes.map((r,index)=>{
