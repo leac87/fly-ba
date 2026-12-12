@@ -1,3 +1,4 @@
+import airfields from './approaches.json' with {type:'json'}
 import rows from './catalog.json' with {type:'json'}
 import {simplify,type Destination} from './atlas.ts'
 
@@ -12,10 +13,13 @@ export function destinations(picks:Destination[]){
     const {x,z,id,label,alias}=site
     const pick=picks.find(p=>p.label===label||id==='B09'&&p.label==='Salesforce')
     const item:Destination=pick?{...pick}:{x,z,label,note:collections[id[0]]}
+    const approach: {street?:number[],yaw:number}=airfields[id as keyof typeof airfields]
+    if(approach.street&&!pick?.view&&id!=='B09')item.view=approach.street as Destination['view']
+    if(id==='B09')item.view=[1599.7,645.9,1.615,.27]
+    item.yaw??=approach.yaw
     if(id>='S01'&&id<='S20'){
       const angle=site.courts![0][3]
       item.view=[x,z,id==='S02'?-.95-angle:1.11-angle,.148]
-      item.yaw??=Math.PI*.28-angle
       if(!pick&&alias)item.note=alias.split(' · ').at(-1)!
     }
     const index=simplify([label,alias,id].join(' '))
