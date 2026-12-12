@@ -3,7 +3,7 @@ import {subteClearance} from './subte.ts'
 import {atSite,type Atlas} from './atlas.ts'
 import {streetView} from './navigation.ts'
 
-type View={x:number;z:number;dx:number;dz:number;reach:number}
+type View={x:number;z:number;dx:number;dz:number;reach:number;corner?:boolean}
 type Occupied=(x:number,z:number,car:boolean)=>boolean
 const caches=new WeakMap<Atlas,Occupied>()
 
@@ -28,7 +28,7 @@ export function curbViews(data:Atlas):Occupied{
     const [x,z,yaw]=signCamera(p)
     const key=hash(Math.floor(x/12),Math.floor(z/12))
     if(!grid.has(key))grid.set(key,[])
-    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:4.5})
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:6.42,corner:true})
   }
   const transit=subteClearance(data)
   const check:Occupied=(x,z,car)=>{
@@ -39,10 +39,10 @@ export function curbViews(data:Atlas):Occupied{
       if(!cell)continue
       for(const view of cell){
         const a=x-view.x,b=z-view.z
-        if(a*a+b*b<(car?3.37:.76)**2)return true
+        if(a*a+b*b<(car?3.37:view.corner?1.34:.76)**2)return true
         const along=a*view.dx+b*view.dz
         if(along<=0||along>Math.min(view.reach,car?4.6:8.5))continue
-        if(Math.abs(a*view.dz-b*view.dx)<(car?2.56:.235+along*.034))return true
+        if(Math.abs(a*view.dz-b*view.dx)<(car?2.56:view.corner?.48+along*.286:.235+along*.034))return true
       }
     }
     return false

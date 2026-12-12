@@ -4,12 +4,22 @@ import type {Sign} from './fronts'
 import {streetCorners,plateText,type Corner,type Plate} from './corners.ts'
 
 export type PlateFace=ReturnType<typeof plateText>&{comuna:number}
+// Keep full names in the directory. Contract longer honorifics and
+// avenue prefixes only on the physical boards.
+export function lettering(s:string){
+  if(s.length<=20)return s
+  return s.replace(/^Avenida /,'Av. ').replace(/^Av /,'Av. ')
+    .replace(/\bGeneral\b/g,'Gral.').replace(/\bTeniente\b/g,'Tte.')
+    .replace(/\bCoronel\b/g,'Cnel.').replace(/\bPresidente\b/g,'Pte.')
+    .replace(/\bDoctor\b/g,'Dr.').replace(/\bIntendente\b/g,'Int.')
+    .replace(/\bCapitán\b/g,'Cap.').replace(/\bIngeniero\b/g,'Ing.')
+}
 export function drawPlate(c:CanvasRenderingContext2D,w:number,name:string,s:PlateFace){
   // Work in the physical aspect ratio so arrows and type stay in proportion.
   const middle=w*.5
   c.textAlign='center'
   c.font='bold 29px Arial'
-  c.fillText(name,middle,20,w-19)
+  c.fillText(lettering(name),middle,20,w-19)
   c.font='bold 18px Arial'
   c.fillText(String(s.start),32,49,48)
   c.fillText(String(s.end),w-32,49,48)

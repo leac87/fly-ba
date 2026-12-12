@@ -417,9 +417,14 @@ export function roadDetails(b:Batch,roads:Segment[],key:string,buses?:Atlas['bus
         const side=end===0?-1:1,edge=width*.5+.54
         const stem=edge-(type===2?3.81:2.64)
         const facing=a+(side===1?pi:0)
-        const cx=u+side*dz*stem,cz=v-side*dx*stem
-        b.column(u+side*dz*edge,2.94,v-side*dx*edge,.088,5.9,'#495257')
-        b.box(u+side*dz*(edge+stem)*.5,5.79,v-side*dx*(edge+stem)*.5,edge-stem+.29,.132,.14,'#444b50',a)
+        // Slide the generated signal along its own curb when the mast
+        // would cut through a sign, a door sightline or a stair opening.
+        const shift=[0,1.45,2.6,3.85,5.1,6.35].find(s=>
+          s+setback<length*.65&&!occupied?.(u+side*(dz*edge-dx*s),v-side*(dx*edge+dz*s),false))??0
+        const sx=u-side*dx*shift,sz=v-side*dz*shift
+        const cx=sx+side*dz*stem,cz=sz-side*dx*stem
+        b.column(sx+side*dz*edge,2.94,sz-side*dx*edge,.088,5.9,'#495257')
+        b.box(sx+side*dz*(edge+stem)*.5,5.79,sz-side*dx*(edge+stem)*.5,edge-stem+.29,.132,.14,'#444b50',a)
         b.box(cx,5.03,cz,.54,1.54,.39,'#262f34',a)
         // The sunshades project above each lens. Cross streets get opposite phases.
         const green=Math.abs(dx)>.707
