@@ -219,6 +219,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Comercios','Try “Farmacias Caballito”, “Kioscos Palermo” or “Supermercados”')
       if(!category&&!query&&i===5&&data.rooftops)
         routeButton('Tejados','16 blocks · Switch between rooftops and street level')
+      if(!category&&!query&&i===5&&data.groves)
+        routeButton('Arboledas','16 views · Tipas on Melián, jacarandás and the Rosedal')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
@@ -371,9 +373,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     open();dialog.showModal()
     const detail=choice.lookout?.startsWith('D')
     const rooftop=choice.lookout?.startsWith('J')
-    category='';search.value=rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    const grove=choice.lookout?.startsWith('AR')
+    category='';search.value=grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     listResults()
-    if(detail||rooftop||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()

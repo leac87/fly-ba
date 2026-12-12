@@ -280,6 +280,25 @@ function parkView([id,label,barrio,x,z,yaw,pitch,eye]:typeof poolStops[number]){
 export const poolViews=poolStops.map(parkView)
 export const lakeViews=lakeStops.map(parkView)
 export const sportViews=sportStops.map(parkView)
+const groveStops:typeof poolStops=[
+  ['AR01','Av. Melián · Tipas','Belgrano',-7678.26,-4262.01,2.441,.197,1.75],
+  ['AR02','Diagonal Norte · Jacarandás','San Nicolás',381.2,272.6,-.824,-.042,11],
+  ['AR03','Parque Los Andes · Jacarandás','Chacarita',-6418,-1838,-.52,-.23,22],
+  ['AR04','Plaza Irán · Palmeras','Palermo',-2493,-3537,.23,.363,1.75],
+  ['AR05','El Rosedal · Palmeras','Palermo',-2924,-3691,-.31,.085,7.3],
+  ['AR06','Parque Las Heras · Palos borrachos','Palermo',-2252,-2244,1.064,.292,1.75],
+  ['AR07','Barrancas de Belgrano · Gomero','Belgrano',-6090,-5222,-.94,.373,1.75],
+  ['AR08','Parque Centenario · Plátanos','Caballito',-4880,181,-2.1,.279,1.75],
+  ['AR09','Parque Patricios · Tipas','Parque Patricios',-2619,3685,.21,.33,1.75],
+  ['AR10','José P. Tamborini · Plátanos','Núñez',-7662.08,-5866.52,1.083,.147,1.75],
+  ['AR11','Llerena · Plátanos','Parque Chas',-8480.83,-2419.81,.88,.167,1.75],
+  ['AR12','Mujeres Argentinas · Plátanos','Puerto Madero',1854,585,.754,.27,3.8],
+  ['AR13','El Rosedal · Desde el lago','Palermo',-3098,-3591,-.078,-.758,174],
+  ['AR14','Parque Los Andes · Flores','Chacarita',-6365,-1800,-.593,-.728,112],
+  ['AR15','Av. Melián · Desde arriba','Belgrano',-7808,-4393,2.446,-.861,135],
+  ['AR16','Parque Centenario · El lago','Caballito',-4810,382,-.348,-.942,266],
+]
+export const groveViews=groveStops.map(parkView)
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -390,6 +409,7 @@ export function listedSite(data:Atlas,number:number){
   if(p&&activeListing(p))return atSite(data,id)
 }
 export function siteLink(data:Atlas,hash:string){
+  if(/^#ar\d\d$/i.test(hash))return groveViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   const pin=hash.match(/^#p(\d{1,5})$/i)
   if(pin)return listedSite(data,+pin[1])
 }
@@ -706,6 +726,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^ar\d\d$/.test(q))return groveViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
+    const grove=q.match(/^(?:arboledas?|arbolado|arboles|tree tour)(?: (.*))?$/)
+    if(grove)return groveViews.filter(p=>p.terms.includes(grove[1]||'')).map(p=>p.item)
     if(/^(?:capilla (?:del )?(?:instituto )?(?:monsenor )?dillon|segui 921|almirante f j segui 921)$/.test(q))
       return [{x:-6932.79,z:851.11,yaw:1.279,label:'Capilla · Instituto Monseñor Dillon',
         note:'Almirante F. J. Seguí 921 · Caballito',view:[-6947.829,855.622,1.279,.327]} as Destination]

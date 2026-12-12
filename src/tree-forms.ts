@@ -8,7 +8,7 @@ function form(name:string,leaf:string,bark:string,width:number,depth:number,habi
 export const forms=[
   form('Mixed','#87a65a','#80664e',1,.98),
   form('Jacarandá','#9d81c2','#7e6554',1.12,.86,'spreading'),
-  form('Tipa','#66944c','#766048',1.26,.78,'spreading'),
+  form('Tipa','#66944c','#766048',1.26,.58,'spreading'),
   form('Plátano','#a0b65b','#b5a887',1.07,1.05),
   form('Palmera de abanico','#688c48','#95795b',.84,1,'fan'),
   form('Fresno','#86ad53','#877664',.97,1.04),
@@ -69,7 +69,7 @@ export function crownSize(h:number,group:number,seed:number){
   return {width,depth}
 }
 // Corrections share the raw record index with the address clusters.
-// Both layers store final projected centimetre-free positions in decimetres.
+// Both layers store final projected positions in decimetres.
 export function fittedTrunks(...sets:(number[]|undefined)[]){
   const out=new Map<number,[number,number]>()
   for(const entries of sets)if(entries){

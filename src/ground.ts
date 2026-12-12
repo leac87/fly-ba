@@ -179,7 +179,7 @@ export class Sheet{
     }
   }
   bed({x,z,dx,dz,w,d,variant,level}:TreeBed){
-    const y=level===2?.358:.261
+    const y=level===2 ? .358 : .261
     this.pattern=11
     this.tint.set('#ffffff')
     const base=this.points.length/3
@@ -199,7 +199,7 @@ export class Sheet{
       const k=this.points.length/3
       for(const [j,step] of [[n,0],[n+1,0],[n+1,1],[n,1]]){
         const [u,v]=corners[j%4]
-        const scale=level===2?1:step?.783:.887
+        const scale=level===2 ? 1 : step ? .783 : .887
         this.vertex(x+scale*(w*dx*u-d*dz*v)/2,z+scale*(w*dz*u+d*dx*v)/2,
           level===2?(step?y:.226):y+.005)
       }
