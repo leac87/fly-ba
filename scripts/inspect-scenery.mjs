@@ -8,8 +8,9 @@ import {createCanvas,ImageData,loadImage,Path2D} from '@napi-rs/canvas'
 globalThis.Path2D=Path2D
 // The atlas uses large sign sheets. Keep thumbnail sheets small even if the
 // underlying art is 4K. The in-game texture resolution is unaffected.
-const scale=Number(process.env.TEXTURE_SCALE||.19)
-const samples=Number(process.env.SAMPLES||1)
+const tour=process.argv.slice(2).includes('ESQUINAS')
+const scale=Number(process.env.TEXTURE_SCALE||(tour?.56:.19))
+const samples=Number(process.env.SAMPLES||(tour?2:1))
 if(!Number.isInteger(samples)||samples<1||samples>4)throw Error('Use a sample scale of 1 through 4.')
 globalThis.document={createElement:()=>({
   width:4,height:4,getContext(){
@@ -107,7 +108,7 @@ const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id
 const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
-const corners=streetCorners(atlas),tour=ids.includes('ESQUINAS')
+const corners=streetCorners(atlas)
 if(tour&&corners.tour.length!==48)throw Error('Missing corner launch')
 for(const p of tour?corners.tour.map(t=>t.p):corners.all){
   const id=cornerId(p)
@@ -200,7 +201,7 @@ function streetScene(x,z,height){
     const [i,j]=id.split('_').map(Number)
     return Math.hypot(Math.max(0,Math.abs((i+.5)*384-x)-192),Math.max(0,Math.abs((j+.5)*384-z)-192))
   }
-  const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||172)
+  const near=new T.Group(),walls=[],trees=[],stateRange=Number(process.env.RANGE||(tour?126:172))
   for(const id of keys){
     const [i,j]=id.split('_').map(Number),d=distance(id)
     if(d>(highFlight?(height>845?-1:height>550?410:Number(process.env.RANGE||665)):level>2?332:stateRange))continue
@@ -219,7 +220,7 @@ function streetScene(x,z,height){
   backdrop?.refresh(height,2600+Math.min(10000,height*5.1),distance,active)
   return {near,walls,trees}
 }
-const width=Number(process.env.VIEW_W||300),height=Math.round(width*.6)
+const width=Number(process.env.VIEW_W||(tour?412:300)),height=Math.round(width*.6)
 const W=width*samples,H=height*samples
 const files='.geo/views'
 mkdirSync(files,{recursive:true})
@@ -502,7 +503,7 @@ for(const [n,{item,id,accessSite,down,cornerSite}] of selected.entries()){
   if(process.env.VERIFY_VIEWS&&veryNear>.4)process.exitCode=1
   console.log(id,'shift',Math.hypot(fromX-state.x,fromZ-state.z).toFixed(2),'altitude',state.y,'close pixels',veryNear.toFixed(3))
   if(n%24===23||n===selected.length-1){
-    writeFileSync(files+'/'+(process.env.GROUP||'sites')+'-'+level+'-'+page+'.png',canvas.toBuffer('image/png'))
+    writeFileSync(files+'/'+(process.env.GROUP||(tour?'Esquinas':'sites'))+'-'+level+'-'+page+'.png',canvas.toBuffer('image/png'))
     ctx.clearRect(0,0,canvas.width,canvas.height)
     page++
   }
