@@ -14,6 +14,10 @@ Press **F** or select **Explore** to change location. Search for a barrio, stree
 | Congreso de la Nación | The ceremonial entrance, the green dome and the view down Avenida de Mayo |
 | Estadio Monumental | River’s stadium from above the pitch |
 | Villa Devoto School | Pedro Morán 4441, perforated brickwork and the gold gate lettering |
+| Escuela 1 DE 1 | Juan José Castelli, Ayacucho 1680 in Recoleta |
+| Escuela 5 DE 7 | The Juan B. Peña gate in Flores |
+| Farmacity Palermo | Differentiate local branches by address and see the sign at Santa Fe 4180 |
+| Carrefour Express Caballito | Search by brand and barrio, then try Neuquén 520 |
 | Café Tortoni | The green canopy on Avenida de Mayo and the Academia Nacional del Tango |
 | El Ateneo Grand Splendid | The curved theatre lettering and the shop windows |
 | Subte Acoyte | Line A access and the shops at Rivadavia and Acoyte |
@@ -44,11 +48,15 @@ On touchscreens, use the left stick to steer or walk and drag the scenery to loo
 
 ## What is measured and what is inferred
 
-See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,167 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
+See [coverage by barrio](COVERAGE.md) and the [source and license notes](public/attribution.txt). The current build has 1,413 streamed sectors, 1,226,404 building sections, 31,916 road segments, 46,140 searchable places and 344,084 parcel-associated street numbers. One building can contain many sections. Multiple school records can share one of the 1,814 campus locations. Named storefront and gate placements are estimates tied to the cadastral survey.
 
 When the exact house number is missing, the map labels an interpolated street position as approximate. A surveyed parcel may contain several doors. Some businesses are points inside larger complexes. Entries with insufficient frontage evidence remain searchable without an exterior sign. A handmade building can replace several generated façades.
 
-There are 434,175 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,649 named placement records, 4,375 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+There are 434,175 parcel frontage records. The residential layer uses the housing type, floor count and private garage counts from the land-use survey. A property with multiple street frontages can supply several records. Of the 42,626 named placement records, 4,366 have inferred positions without a matched wall. Interiors, door designs, painted finishes and the locations of individual garage openings are interpretations.
+
+The [municipal school register](https://data.buenosaires.gob.ar/es/dataset/establecimientos-educativos) and matching map records supply the school and district numbers for 416 primary schools. Try **Escuela 1 DE 1** or **Escuela Nº 1 D.E. 1**. The gate at Ayacucho 1680 includes a raised gallery and green windows. Its name plaque is illustrated. Most schools use one of several generated gate designs.
+
+The directory also recognizes combinations like **Havanna Belgrano**. A result labeled **Near** has a nearby street, crossing or surveyed parcel for orientation. **Map only** indicates a location without a matched frontage. The street archive refers to a parcel that may contain several shops. Business door numbers can differ from the parcel record. We use a stated number when it matches the street and block and withhold conflicting numbers. A recent shop may be missing or may have replaced a business listed here. The game uses 25 custom shop sign styles and additional generic treatments. The façades, typography and signboards are illustrations, and no affiliation with the businesses is implied.
 
 You can search for Subte, Metrobus and train stations. For example, search for **Subte Acoyte**, **Tren Flores** or **Estación Devoto**. Transit scenery includes 374 Subte entrances across 90 station and line combinations, plus 40 commuter rail stations on seven lines. The illustrations use [station access points](https://data.buenosaires.gob.ar/dataset/bocas-subte), [bus stop routes](https://data.buenosaires.gob.ar/dataset/colectivos-paradas), [street furniture](https://data.buenosaires.gob.ar/dataset/mobiliario-urbano) and [signal locations](https://data.buenosaires.gob.ar/dataset/semaforos). Some furniture is shifted to fit the modeled pavement. Some records are omitted where they overlap. Train positions follow selected OpenStreetMap routes with illustrative timings, vehicles, platform designs, elevations and slopes.
 
@@ -94,6 +102,8 @@ python scripts/entrances.py
 python scripts/addresses.py
 python scripts/sidewalks.py
 python scripts/rail.py
+python scripts/schools.py
+python scripts/branches.py
 python scripts/relief.py
 node scripts/overview.mjs
 node --experimental-strip-types scripts/report.mjs
