@@ -20,7 +20,7 @@ const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
 atlas.corners=unpack('corners')
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
-const seen=new Set(),generic={},seated=new Set()
+const seen=new Set(),generic={},seated=new Set(),matchingFaces=new Map()
 const descriptive=[]
 let tables=0,joinedReturns=0
 const counters={},barrios=new Set(),branches=new Set(),selected=[]
@@ -99,6 +99,14 @@ for(const [i,j] of atlas.tiles){
       seated.add(id)
     }
     if(s.brand){add(metrics,'brand-specific');t[2]++}
+    if(s.brand&&rows.length&&/\d/.test(address)){
+      const parcel=rows.find(r=>r[6]===id)?.[10]
+      if(parcel){
+        const key=[s.brand,parcel,simplify(address)].join('/')
+        if(!matchingFaces.has(key))matchingFaces.set(key,[])
+        matchingFaces.get(key).push(id)
+      }
+    }
     if(source===1){add(metrics,'school');t[3]++}
     if(source>=5){add(metrics,'retail matches');t[4]++}
     const finish=localProfile(s.brand)?.finish??merchandise(simplify(shopTag(name,category,atlas.kinds[kind])),category)
@@ -156,6 +164,13 @@ if(process.argv.includes('--write')){
   const areas=Object.keys(byArea).sort((a,b)=>a.localeCompare(b,'es'))
   const catalog=Object.fromEntries(areas.map(k=>[k,byArea[k].sort((a,b)=>a-b)]))
   writeFileSync('src/marquesinas.json',JSON.stringify(catalog)+'\n')
+  // Keep distinct door IDs and all physical panels. Group only very
+  // close views on the same parcel, with the same tenant and address.
+  const sameBranch=[...matchingFaces.values()].filter(ids=>ids.length>1&&ids.every(i=>ids.every(j=>{
+    const a=atlas.places[i],b=atlas.places[j]
+    return Math.hypot(a[6]-b[6],a[7]-b[7])<=64
+  }))).map(ids=>ids.sort((a,b)=>a-b))
+  writeFileSync('src/branch-views.json',JSON.stringify(sameBranch)+'\n')
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
   const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
@@ -172,7 +187,7 @@ if(process.argv.includes('--write')){
     '',
     '## Marquesinas',
     '',
-    'Search **Marquesinas** in Explore for a selection of street views. Add a barrio, business or street to find the rest, for example **Marquesinas Caballito** or **Marquesinas Daniel**. The index includes only mounted signs and covers '+areas.length+' barrios.',
+    'Search **Marquesinas** in Explore for a selection of street views. Add a barrio, business or street to find the rest, for example **Marquesinas Caballito** or **Marquesinas Daniel**. The index includes only mounted signs and covers '+areas.length+' barrios. At '+sameBranch.length+' addresses the results group nearby signs on the same parcel under one entrance. Each side still has its own P code.',
     '',
     '## Shop windows',
     '',
