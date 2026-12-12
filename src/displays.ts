@@ -1,0 +1,225 @@
+import * as T from 'three'
+import {paint,random} from './shapes'
+import {fill} from './signage'
+
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby']
+export function merchandise(tag:string):Finish{
+  if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
+  if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
+  if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
+  if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
+  if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'
+  if(/coffee|cafe|bar |parrill|restaura|dining|pizza|fast food|comida|cervec|helad|ice cream|mostaza|mcdonald/.test(tag))return 'coffee'
+  if(/market|grocery|kios|convenience|almacen|supermerc|minimerc|carnice|dietetic|ferreter|bebidas|sandwich|pet shop|bazar|fiambr/.test(tag))return 'market'
+  return 'lounge'
+}
+
+let material:T.MeshLambertMaterial|undefined
+function displays(){
+  const size=384
+  const tex=paint(size*8,size*4,c=>{
+    for(let i=0;i<32;i++){
+      const kind=types[i%16],rng=random(3339+i*1739)
+      const box=(x:number,y:number,w:number,h:number,color:string)=>fill(c,color,x,y,w,h)
+      const oval=(x:number,y:number,w:number,h:number,tint:string,rot=0)=>{
+        c.beginPath();c.ellipse(x,y,w,h,rot,0,Math.PI*2);c.fillStyle=tint;c.fill()
+      }
+      const pick=(arr:string[])=>arr[Math.floor(rng()*arr.length)]
+      const stock=['#955045','#cd9655','#b8c4cb','#cf7f70','#738563','#efdcb0','#345466','#923d35','#d7b474']
+      c.save();c.translate(i%8*size,Math.floor(i/8)*size);c.scale(size/320,size/320)
+      c.beginPath();c.rect(0,0,320,320);c.clip()
+      if(kind==='stone'||kind==='brick'||kind==='tiles'){
+        const brick=kind==='brick',tile=kind==='tiles'
+        const colors=brick?(i>=16?['#a86952','#a36751','#985941','#945442']:['#8d4932','#99593f','#9e614b','#a55f46']):
+          tile?['#aba69c','#b4aea4','#bfb6aa','#c9beb5']:['#a5856e','#a5846f','#bc9f85','#b49984','#9a7f6a']
+        box(0,0,320,320,brick?'#cfb395':'#827565')
+        const step=brick?8:tile?32:20
+        for(let y=0;y<320;y+=step)for(let x=-48*(y/step%2)*.5;x<320;){
+          const w=brick?24:tile?32:24+rng()*51
+          box(x,y,w-.79,step-.97,pick(colors))
+          box(x,y,w-.8,1.2,'#ffffff20')
+          box(x,y+step-2,w-.8,1,'#201d1e33')
+          x+=w
+        }
+      }else if(kind==='wood'||kind==='shutter'||kind==='metal'){
+        const wood=kind==='wood',slats=kind==='shutter'
+        box(0,0,320,320,wood?i<16?'#784931':'#513629':i<16?'#596369':'#979991')
+        if(slats)for(let y=0;y<320;y+=7.5){
+          box(0,y,320,1.1,'#2b292b9b');box(0,y+1.5,320,1.35,'#ffffff61')
+        }else{
+          for(let x=1;x<320;x+=wood?24:13){
+            box(x,0,1.35,320,'#151417a6')
+            box(x+2,0,1.75,320,'#fffde946')
+            if(wood)for(let t=0;t<8;t++)box(x+rng()*22,320*rng(),.9,92,'#130e1027')
+          }
+          for(const y of [11,86,233,309]){
+            box(0,y,320,5,'#27272566');box(0,y,320,1.3,'#ffffff42')
+          }
+        }
+        box(0,0,320,4,'#29293480')
+        if(!wood)for(let x=62;x<310;x+=75)box(x,306,32,2,'#262829ad')
+      }else{
+        const cafe=kind==='coffee',market=['books','market','chemist','grocer','bread'].includes(kind)
+        const dark=kind==='lobby'||kind==='lounge'||kind==='window'
+        const light=kind==='chemist'||kind==='clothes'
+        const glow=c.createLinearGradient(0,0,15,320)
+        glow.addColorStop(0,dark?'#26313c':'#4c413c')
+        glow.addColorStop(.47,dark?'#514b42':light?'#b9af99':cafe?'#885132':'#8b7256')
+        glow.addColorStop(1,'#221b1a')
+        c.fillStyle=glow;c.fillRect(0,0,320,320)
+        const wood=kind==='books'?'#75452d':'#45352b'
+        for(let j=0;j<4;j++){
+          box(j*95-3,38,9,224,wood)
+          box(j*95+6,38,3,224,'#130f1366')
+        }
+        if(market||cafe){
+          const rows=cafe?3:kind==='grocer'?4:5
+          for(let row=0;row<rows;row++){
+            const y=84+row*42
+            for(let left=4;left<317;){
+              const book=kind==='books',h=(book?27:17)+rng()*(book?12:19)
+              const w=book?4+rng()*7:kind==='bread'?31:10+rng()*8
+              const tint=kind==='chemist'?pick(['#eff1eb','#ccccb9','#a5b4b5']):pick(stock)
+              if(kind==='bread'){
+                for(let k=0;k<3;k++){
+                  const x=left+6+10*k
+                  oval(x,y-14,5.4,16,pick(['#de994e','#eda858','#cb8847']),.15)
+                  for(let d=0;d<3;d++)oval(x,y-9-d*6,2.6,1,'#f6ce92',.4)
+                }
+              }else if(kind==='grocer'){
+                for(const off of [0,7.5,15])oval(left+off,y-5-rng()*9,6,6,pick(['#a73627','#c44929','#729349','#ebae4a','#648537']))
+              }else if(cafe){
+                box(left,y-h*.72,w-3,h*.72,pick(['#672f22','#323424','#4a3f29','#664c34']))
+                box(left+w*.22,y-h,w*.34,h*.4,'#30271a')
+                box(left,y-h*.54,w-3,h*.26,tint)
+              }else{
+                box(left,y-h,w-.7,h,tint)
+                box(left,y-h+3,w-1,3,'#ffffff8c')
+                box(left+2,y-10,w-4,5,kind==='chemist'?pick(['#557da6','#e48243','#6b9479']):'#1e1b272b')
+              }
+              left+=w+.61
+            }
+            box(0,y,320,6,wood);box(0,y+6,320,2,'#241d20a0')
+            box(0,y,320,1.45,light?'#deebe8':'#c29b63')
+          }
+        }
+        if(kind==='clothes'){
+          for(const x of [81,231]){
+            const cloth=pick(stock)
+            oval(x,89,12.66,17.6,'#dfceac')
+            box(x-6,101,12,19,'#d9c5a4')
+            for(const t of [-1,1]){
+              box(x+11*t-9.5,178,19,89,i>15?'#454348':'#383644')
+              oval(x+28*t,151,7.4,38,cloth,-t*.139)
+              oval(x+t*34,194,6,13,'#dfceac')
+            }
+            oval(x,125,28,14,cloth);box(x-22,124,44,63,cloth)
+            box(x-21,184,42,4,'#312421')
+            box(x,125,1,53,'#fcf1c066')
+          }
+          box(18,268,284,37,'#817764')
+          box(12,263,296,7,'#d5ba96')
+        }
+        if(cafe||kind==='lounge'||kind==='lobby'){
+          if(!cafe){
+            box(60,62,204,152,'#282d35');box(69,69,187,143,'#657279')
+            for(let v=0;v<7;v++)box(70,v*17+73,187,8,'#1f2430a6')
+            box(46,213,242,12,'#554c40')
+          }
+          box(6,204,311,48,'#3b2921')
+          for(let k=0;k<24;k++)box(11+13*k,204,9,48,'#d69e7138')
+          box(0,200,320,6,'#deb681')
+          for(const x of [49,151,243]){
+            box(x,0,1.6,76,'#312820')
+            c.shadowColor='#ffc57e';c.shadowBlur=22
+            oval(x,83,13.59,11.74,'#ffe4a6');c.shadowBlur=0
+            oval(x,76,20,7,'#4a2a21')
+            box(x-3,237,6,69,'#342723')
+            oval(x,237,38,3.8,'#b38c66')
+            oval(x-2,232,6,5,'#d9d3bd')
+            box(x+23,250,26,5,'#2f201c')
+            box(x+43,217,6.8,80,'#392b24')
+            box(x+24,252,3.59,51,'#352621')
+          }
+        }
+        if(kind==='window'){
+          for(let x=0;x<320;x+=8){
+            const gap=i<16?115:33
+            if(Math.abs(160-x)>gap)box(x,6,8,310,x%16?'#918c7e':'#aca895')
+          }
+          box(0,0,320,10,'#dbd6c0')
+          box(156,0,8,320,'#7c8583')
+          box(0,95,320,8,'#b6b9b0')
+        }
+        box(0,0,320,320,'#345d822b')
+        box(0,0,320,93,'#96b8d424')
+        if(i>=16){
+          c.fillStyle='#d9ebff1a';c.beginPath();c.moveTo(184,0);c.lineTo(313,0);c.lineTo(157,320);c.lineTo(28,320);c.fill()
+        }
+      }
+      for(let n=0;n<5600;n++){
+        box(rng()*320,rng()*320,rng()*1.42+.54,1.25,rng()>.5?'#fff8e521':'#17162324')
+      }
+      const shade=c.createLinearGradient(0,0,0,320)
+      shade.addColorStop(0,'#211c2282');shade.addColorStop(.21,'#211c2216')
+      shade.addColorStop(.63,'#f6e8d509');shade.addColorStop(1,'#15151755')
+      c.fillStyle=shade;c.fillRect(0,0,320,320)
+      c.restore()
+    }
+  })
+  const m=new T.MeshLambertMaterial({map:tex})
+  m.onBeforeCompile=shader=>{
+    shader.vertexShader='attribute float pane; varying float glazing; varying vec3 look;\n'+shader.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      glazing=pane;
+      look=position-cameraPosition;
+    `)
+    shader.fragmentShader='varying float glazing; varying vec3 look;\n'+shader.fragmentShader.replace('#include <map_fragment>',`
+      #include <map_fragment>
+      if(glazing>.5){
+        float edge=1.-abs(dot(normalize(vNormal),normalize(vViewPosition)));
+        vec3 ray=normalize(look);
+        float az=atan(ray.x,ray.z)*2.9;
+        float lip=.035+.09*fract(sin(floor(az)*12.3)*4389.1);
+        vec3 reflected=mix(vec3(.06,.121,.168),vec3(.34,.53,.69),smoothstep(lip-.005,lip+.012,ray.y));
+        diffuseColor.rgb=mix(diffuseColor.rgb,reflected,.111+edge*edge*.46);
+      }
+    `)
+  }
+  return m
+}
+
+// One mesh per sector, shared material. Add depth with door frames, railings,
+// cornices and awnings in front of these illustrated window and masonry panels.
+export class Displays{
+  pos:number[]=[]
+  indices:number[]=[]
+  uv:number[]=[]
+  pane:number[]=[]
+  add(x:number,y:number,z:number,a:number,w:number,h:number,kind:Finish,alt=false){
+    if(w<=.08||h<=.08)return
+    const i=types.indexOf(kind)+(alt?16:0)
+    const v=1-(Math.floor(i/8)+.008)/4,u=(i%8+.008)/8
+    const base=this.pos.length/3
+    const dx=Math.cos(a)*w/2,dz=-Math.sin(a)*w/2
+    this.pos.push(x-dx,y-h/2,z-dz,x+dx,y-h/2,z+dz,x+dx,y+h/2,z+dz,x-dx,y+h/2,z-dz)
+    const glass=i%16<8||kind==='window'||kind==='lobby'?1:0
+    this.pane.push(glass,glass,glass,glass)
+    this.uv.push(u,v-.246,u+.123,v-.246,u+.123,v,u,v)
+    this.indices.push(base,base+1,base+2,base,base+2,base+3)
+  }
+  mount(group:T.Group){
+    if(!this.indices.length)return
+    const g=new T.BufferGeometry()
+    g.setAttribute('position',new T.Float32BufferAttribute(this.pos,3))
+    g.setAttribute('uv',new T.Float32BufferAttribute(this.uv,2))
+    g.setAttribute('pane',new T.Float32BufferAttribute(this.pane,1))
+    g.setIndex(this.indices)
+    g.computeVertexNormals()
+    const m=new T.Mesh(g,material??=displays())
+    m.userData.unique=m.receiveShadow=true
+    group.add(m)
+  }
+}
+
