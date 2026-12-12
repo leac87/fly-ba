@@ -6,7 +6,7 @@ import {castelli,schoolTrim} from './campuses'
 import {dwelling} from './residential'
 import {Batch,paint,random} from './shapes'
 import type {Atlas,Front} from './atlas'
-import {simplify,title,sector,schoolNames,primaryHeading} from './atlas'
+import {activeListing,unsignedFuel,simplify,title,sector,schoolNames,primaryHeading} from './atlas'
 import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
@@ -184,7 +184,8 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const rng=random((x4*883+z4*91)|0)
     const a=theta*.001,dx=Math.cos(a),dz=-Math.sin(a)
     if(atlas.redirects?.[site]!==undefined)continue
-    const place=atlas.places[site]
+    const record=atlas.places[site]
+    const place=record&&activeListing(record)?record:undefined
     // These portals have their own modeled lettering. Keep the POI in search.
     // Interior units of the shopping centre share one public entrance here.
     if(x> -2747&&x< -2648&&z> -115&&z< -109)continue
@@ -194,7 +195,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     const school=!!place&&(place[5]===1||/^(school|kindergarten|college|university)$/.test(place[2]))
     const campus=atlas.schools?.[site]
     const names=school?schoolNames(place[3],campus):[place?.[3].split(' / ')[0]||'']
-    const name=/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
+    const name=place&&unsignedFuel(place)?'':/^(Mostaza|Army)$/i.test(names[0])?names[0].toUpperCase():names[0]
     const w=Math.min(school?18:place?14:26,w4/4-.23)
     const h=h4===0?3.65:Math.min(4.2,h4/4-.09)
     const kindName=atlas.kinds[kind]
