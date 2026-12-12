@@ -17,6 +17,7 @@ import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {balconies,roofEquipment} from './upper-floors'
 import {Surfaces} from './city'
+import {Roofs} from './roofs'
 import {frontages} from './fronts'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
@@ -105,7 +106,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     !park.some(p=>(u*.5-p.x)**2+(v*.5-p.z)**2<(p.r+.45)**2)
   tile[2]=tile[2].filter(clear)
   if(tile[4])tile[4]=tile[4].filter(clear)
-  const g=new T.Group(),walls=new Walls(),rooftops=new Surfaces(),b=new Batch()
+  const g=new T.Group(),walls=new Walls(),rooftops=new Roofs(),b=new Batch()
   const rng=random(seed)
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
@@ -129,8 +130,8 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
     outline[1]=style
     solids.push({x,z,w,d,h,rotation:0,outline,elevation})
-    rooftops.polygon(path,h,roof)
     const levels=floors(h,elevation),kind=elevation?.kind??0
+    rooftops.add(path,h,roof,kind,p[2])
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
@@ -156,8 +157,10 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
     }
   }
   plans.check()
-  parkFurniture(b,atlas.plazas?.[cell],rooftops)
-  if(rooftops.indices.length)rooftops.mount(g)
+  rooftops.mount(g)
+  const paving=new Surfaces()
+  parkFurniture(b,atlas.plazas?.[cell],paving)
+  if(paving.indices.length)paving.mount(g)
   walls.mount(g)
   for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
