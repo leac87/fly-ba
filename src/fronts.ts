@@ -253,17 +253,18 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(occupants){
       const width=Math.max(...occupants.map(r=>r[3]))/4-.19
-      const strip=width*.89
-      const high=Math.min(3.64,2.33+.428*occupants.length)
+      const passage=smp==='25-050B-002A'
+      const strip=passage?width*.52:width*.89,axis=passage?width*.172:0
+      const high=Math.min(3.64,2.33+.428*occupants.length),step=passage?.351:.444
       block(0,high/2,.067,width,high,.238,bronze)
       face(0,1.16,.211,width-.21,1.98,'entry')
       block(0,1.16,.259,.079,2.06,.103,bronze)
       for(const side of [-1,1])block(side*.123,1.29,.327,.048,.512,.089,'#ceba93')
-      block(0,high-.224*occupants.length,.348,strip+.071,.444*occupants.length+.029,.213,dark)
+      block(axis,high-.5*step*occupants.length,.348,strip+.071,step*occupants.length+.029,.213,dark)
       for(let i=0;i<occupants.length;i++){
         const key=occupants[i][6]
         const u=.473
-        signs.push({x:x-u*dz,z:z+u*dx,y:high-.222-.445*i,a,width:strip,h:.409,name:atlas.places[key][3],site:key,theme:i%2?'#e4d4b7':'#293b40',ink:i%2?'#3c3532':'#faf3da'})
+        signs.push({x:x+axis*dx-u*dz,z:z+axis*dz+u*dx,y:high-step*(.5+i),a,width:strip,h:step-.029,name:atlas.places[key][3],site:key,theme:i%2?'#e4d4b7':'#293b40',ink:i%2?'#3c3532':'#faf3da'})
       }
       continue
     }
