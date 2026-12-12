@@ -283,39 +283,14 @@ function classrooms(f:Front,near:boolean){
   }
 }
 
-// Two street trees bracket the entrance. Keep the first branches above
-// the nameplate and the lamp arms. The tall cypress is inside the yard.
-function trees(k:StructureKit,f:Front,near:boolean){
-  const {point,block:b,post}=f
-  const bark='#675143'
-  for(const u of [-4.83,3.49]){
-    const v=2.36
-    if(!near){
-      post(u,2.112,v,.158,4.216,bark)
-      for(let i=-1;i<=1;i++){
-        const [x,z]=point(u+1.351*i,v+.425*i)
-        k.foliage(x,7.862-Math.abs(i)*.868,z,1.56,1.65,1.66,i===1?'#6f904a':i===0?'#749650':'#87a74f')
-      }
-      continue
-    }
-    b(u,.206,v,1.149,.059,1.158,'#716045')
-    for(const e of [-1,1]){
-      b(u+e*.582,.234,v,.115,.138,1.224,'#bcb5a8')
-      b(u,.234,v+e*.568,1.259,.138,.116,'#bcb5a8')
-      b(u+e*.472,4.984,v,.174,2.636,.178,bark,0,0,-e*.384)
-      b(u+e*1.088,5.832,v,.11,1.481,.126,bark,0,0,-e*.821)
-    }
-    for(let j=0;j<12;j++){
-      const a=j*2.4
-      const [x,z]=point(u+2.051*Math.cos(a),v+1.612*Math.sin(a))
-      k.foliage(x,6.807+(j%4)*.572,z,1.114,1.056,.948,['#789648','#89a656','#668744','#587840','#7c9d54'][j%5])
-    }
-  }
-  if(!near){
-    const [x,z]=point(-10.34,-11.381)
-    post(-10.34,2.87,-11.381,.241,5.74,bark)
-    for(let j=0;j<5;j++)k.foliage(x,4.496+j*1.558,z,2.193-j*.339,2.334,1.992-j*.291,j%2?'#375f47':'#42674a')
-  }
+// Use the city tree renderer, including its bark, foliage, pavement cuts
+// and sightline checks. These two street trees and the courtyard cypress
+// are absent from the address-based row on this side of Cochabamba.
+export function providenciaTrees(){
+  return [[-5.41,2.36,13,2,26],[3.71,2.36,12,5,31],[-10.34,-11.38,14,21,43]].map(([u,v,h,type,cm])=>{
+    const [x,z]=local(gate.x,gate.z,gate.angle,u,v)
+    return [x*2,z*2,h,0,1,(type<<8)|cm]
+  })
 }
 
 export function providencia(k:StructureKit,near:boolean){
@@ -325,5 +300,4 @@ export function providencia(k:StructureKit,near:boolean){
   westWing(f,near)
   classrooms(f,near)
   chapel(k,f,near)
-  trees(k,f,near)
 }

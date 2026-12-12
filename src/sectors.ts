@@ -13,6 +13,7 @@ import {parcelPicker} from './parcel-view'
 import {stations,canopyVolume} from './forecourts'
 import {parkFurniture} from './park-furniture'
 import {censusTree} from './botany'
+import {providenciaTrees} from './providencia'
 import {inPark,treeProfiles,treeFamily,fittedTrunks} from './tree-forms'
 import {replacedVolume} from './towers'
 import {grounds} from './sites'
@@ -254,6 +255,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string,source?:number[]
   if(field)trees.push(...field)
   const islands=atlas.islandTrees?.[cell]
   if(islands)trees.push(...islands)
+  if(cell==='-2_5')trees.push(...providenciaTrees())
   tile[2]=trees
 }
 type Panel=[number,number,number,number,number,number,number,number|undefined]
