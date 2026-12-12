@@ -82,7 +82,20 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
     return true
   }
   if(atDoor){
-    for(let t=.92;t>=.25;t-=.08)if(tryAt(target.x+(fromX-target.x)*t,target.z+(fromZ-target.z)*t))return
+    const rx=fromX-target.x,rz=fromZ-target.z,d=Math.hypot(rx,rz)
+    // Keep the whole entrance in frame. On a treed pavement a small
+    // sidestep usually works better than walking right up to the plaque.
+    if(d>1){
+      for(let t=.92;t*d>=3.65;t-=.08)if(tryAt(target.x+rx*t,target.z+rz*t))return
+      for(const t of [1,.84,1.1,.67])for(const gap of [.92,1.71,2.54,3.65]){
+        if(t*d<3.1||gap>d*.62)continue
+        for(const side of [-1,1]){
+          const delta=side*gap/d
+          if(tryAt(target.x+rx*t+rz*delta,target.z+rz*t-rx*delta))return
+        }
+      }
+      for(let t=.92;t>=.25;t-=.08)if(t*d<3.65&&tryAt(target.x+rx*t,target.z+rz*t))return
+    }
   }
   for(let d=1;d<=120;d+=d<16?1:4){
     for(let j=0;j<24;j++){
