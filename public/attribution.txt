@@ -13,6 +13,9 @@ The optional USIG photograph viewer retrieves images from the city service on re
 https://data.buenosaires.gob.ar/dataset/manzanas
 https://data.buenosaires.gob.ar/dataset/parcelas
 https://data.buenosaires.gob.ar/dataset/espacios-verdes
+https://data.buenosaires.gob.ar/dataset/espacios-culturales
+https://data.buenosaires.gob.ar/dataset/calesitas
+The cultural registry and plaza records help identify neighborhood carousels. Positions, ride sizes and operations reflect a mix of eras.
 https://data.buenosaires.gob.ar/dataset/arbolado-publico-lineal
 https://data.buenosaires.gob.ar/dataset/arbolado-espacios-verdes
 https://data.buenosaires.gob.ar/dataset/relevamiento-usos-suelo
@@ -32,6 +35,7 @@ The local projection, geometry reduction, palette estimates, placement and rende
 Optional historic photographs are requested directly from the GCBA USIG service on demand. Credits and dates follow its individual records. No historic photographs are included in the game.
 
 © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
+Park names and outlines, play equipment, benches, tables, exercise stations, carousels, fountains and court geometry use the Buenos Aires extract. Equipment designs, game markings, miniature paintings, flags and animation are illustrative.
 Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, garden paths, bridges, memorial alignments, park furniture, lane counts and surfaces. The artistic details and viewing positions are estimates.
 The colectivo network uses route relations, bus stops, terminus names and colour tags from OpenStreetMap. Paths, stop furniture and lane adjustments are adapted to the street model. The vehicle designs, line colours, destination displays and service timings are illustrations.
 The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
