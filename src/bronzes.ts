@@ -86,7 +86,10 @@ function mounted(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:number,a:n
     o([seat-.087,top+.509,0],.19,.346,.26,bronze,.109)
     o([seat-.081,head-.197,0],.099,.166,.119)
     o([seat-.072,head,0],.132,.167,.131)
-    if(cape||walk)o([seat-.092,head+.106,0],cape?.216:.197,.069,.177,deep)
+    if(cape||walk){
+      o([seat-.092,head+.094,0],cape?.213:.191,.035,.177,deep)
+      o([seat-.101,head+.127,0],.135,.072,.138,bronze)
+    }
     if(rear)o([seat-.098,head+.128,0],.284,.082,.135,deep,.08)
     for(const e of [-1,1]){
       const knee:Vec=[seat+.32,top-.257,e*.396]
@@ -154,7 +157,7 @@ function mounted(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:number,a:n
     o([seat-.071,top+.704,e*.233],.141,.051,.102,light)
     for(let k=0;k<8;k++)span([seat-.171+.027*k,top+.706,e*.293],[seat-.18+.029*k,top+.602,e*.326],.012,.013,gold,false)
     // Curled locks and raised collar, kept small enough to read as sculpture.
-    for(let i=0;i<7;i++)o([seat-.193+.021*i,head+.058,e*(.051+.012*i)],.052,.067,.043,deep)
+    for(let i=0;i<7;i++)o([seat-.191+.018*i,head+.041,e*(.051+.012*i)],.045,.055,.033,deep)
     o([seat-.051,head-.177,e*.092],.12,.067,.066,light)
     for(let j=0;j<12;j++){
       const f=j/11
@@ -315,13 +318,13 @@ export function equestrian(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:
       }
     }
     // Subtle joints on polished courses and a bevel at each cornice.
-    const dark=italia?'#ae9883':'#683f36',h=top-foot
+    const dark=italia?'#ae9883':'#71483a',h=top-foot,step=h/Math.ceil(h/.893)
     for(let i=1;i<h/.893;i++){
-      const cy=foot+h*i/Math.ceil(h/.893)
+      const cy=foot+step*i
       b(0,cy,0,w+.016,.014,d+.016,dark)
       for(const e of [-1,1]){
-        b(e*w*.5,cy+.336,e*(i%2?.286:-.283),.019,.676,.018,dark)
-        for(const k of [-1,1])b(k*(i%2?.247:.193)*w,cy+.336,e*d*.5,.017,.676,.019,dark)
+        b(e*w*.5,cy+step*.5,e*(i%2?.286:-.283),.019,step,.018,dark)
+        for(const k of [-1,1])b(k*(i%2?.247:.193)*w,cy+step*.5,e*d*.5,.017,step,.019,dark)
       }
     }
     for(const e of [-1,1])for(let j=0;j<4;j++){
@@ -331,16 +334,16 @@ export function equestrian(kit:StructureKit,plaza:Plaza,near:boolean,x:number,z:
   }
   mounted(kit,plaza,near,x,z,a,top+.148,scale)
   if(mayo){
-    if(near)for(const e of [-1,1]){
-      const [u,v]=at(0,e*(d*.5+.014))
-      const r=e>0?a:a+pi
-      const {block:slab}=face(kit,u,v,r)
-      slab(0,foot+1.065,.053,1.423,.692,.089,deep)
-      slab(0,foot+1.065,.101,1.358,.614,.019,bronze)
+    if(near){
+      // Small memorial on the plaza side. No invented inscription.
+      const [u,v]=at(.751,-d*.5-.014)
+      const {block:plaque}=face(kit,u,v,a+pi)
+      plaque(0,foot+.814,.031,.573,.387,.044,deep)
+      plaque(0,foot+.814,.056,.538,.347,.011,bronze)
       for(const k of [-1,1]){
-        slab(0,foot+1.065+k*.286,.119,1.306,.014,.024,light)
-        slab(k*.647,foot+1.065,.119,.014,.579,.024,light)
-        for(const l of [-1,1])slab(k*.597,foot+1.065+l*.23,.127,.032,.033,.026,gold)
+        plaque(0,foot+.814+k*.158,.065,.512,.009,.014,light)
+        plaque(k*.25,foot+.814,.065,.008,.319,.014,light)
+        for(const l of [-1,1])plaque(k*.226,foot+.814+l*.133,.067,.018,.018,.018,gold)
       }
     }
     return
