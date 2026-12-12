@@ -23,7 +23,7 @@ export function railPoint(r:Railway,metres:number){
 // One point every ~9 m, in decimetres. The path follows the platform
 // centre, independently of the curvature of the passenger track.
 export interface Deck{
-  way:number;ref:string;path:number[];side:number;island:boolean;cover:number[]
+  way:number;ref:string;access?:number[][];path:number[];side:number;island:boolean;cover:number[]
 }
 export interface Trackside{tracks:number[][];skip:number[][]}
 export function deckLength({path:p}:Deck){
