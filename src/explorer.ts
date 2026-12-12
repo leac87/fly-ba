@@ -192,6 +192,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
       if(!category&&!query&&i===suggested.length){
+        routeButton('Bocas de Subte','6 lines · Try “Bocas Acoyte” or “Escaleras Acoyte”')
         routeButton('Estaciones de tren','40 stops on 7 lines · Watch the trains arrive')
         if(data.elevation)routeButton('Barrancas y pendientes','8 walks uphill and downhill · Street level')
         routeButton('Puerto y río','8 views from Puerto Nuevo to La Boca')
