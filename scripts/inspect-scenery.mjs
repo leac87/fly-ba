@@ -96,7 +96,7 @@ let points=new Float64Array(2048)
 function display(o){
   if(!o.isMesh||!o.geometry.getAttribute('position'))return
   const g=o.geometry,mat=o.material,pos=g.attributes.position,uv=g.attributes.uv,colors=g.attributes.color,idx=g.index?.array
-  const tex=texture(mat.map)
+  const tex=g.attributes.finish?null:texture(mat.map)
   if(!g.boundingSphere)g.computeBoundingSphere()
   if(!g.boundingSphere||g.boundingSphere.radius<1e-5)return
   if(!o.isInstancedMesh&&!frustum.intersectsObject(o))return
