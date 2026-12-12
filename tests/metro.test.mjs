@@ -135,6 +135,43 @@ test('schools on a shared campus remain individually findable',()=>{
   assert.match(school.label,/Domingo Faustino Sarmiento/i)
   assert.equal(school.note,'Libertad 1257')
 })
+test('primary numbers and districts resolve to the correct shared school gates',()=>{
+  assert.equal(Object.keys(data.schools).length,1814)
+  const numbered=Object.entries(data.schools).filter(([,s])=>s[2])
+  assert.equal(numbered.length,416)
+  const keys=new Set()
+  for(const [key,[style,name,n,de,,row]] of numbered){
+    assert.ok(!keys.has(n+'-'+de))
+    keys.add(n+'-'+de)
+    const p=data.places[key]
+    assert.ok(style==='state'&&name&&p[5]===1&&p[3].split(' / ')[row])
+    assert.ok(de>0&&de<=21)
+  }
+  for(const query of ['Escuela Nº 01 D.E. 01','Escuela 1 de 1','Escuela 1 distrito 1','Juan José Castelli']){
+    const site=areas.search(query)[0]
+    assert.match(site.label,/Juan José Castelli/)
+    assert.equal(site.note,'Ayacucho 1670 - Ayacucho 1680')
+  }
+  assert.match(areas.search('Escuela 5 DE 7')[0].label,/Juan B. Peña/)
+  assert.deepEqual(areas.search('Escuela 1 DE 78'),[])
+})
+test('neighbourhood and number searches distinguish nearby outlets',()=>{
+  const results=areas.search('Farmacity Palermo')
+  assert.ok(results.length>5)
+  for(const p of results.slice(0,5)){
+    assert.equal(p.label,'Farmacity')
+    assert.equal(districtAt(data,p.x,p.z)[0],'Palermo')
+  }
+  assert.ok(new Set(results.slice(0,5).map(p=>p.note)).size>=3)
+  assert.equal(areas.search('Loi Suites Vicente López 1955').length,1)
+  assert.equal(areas.search('Estación Belgrano C').filter(p=>p.note.startsWith('Tren')).length,1)
+  assert.equal(Object.keys(data.redirects).length,27)
+  for(const [k,j] of Object.entries(data.redirects)){
+    assert.equal(data.places[j][5],2)
+    assert.equal(data.places[k][5],3)
+    assert.equal(data.redirects[j],undefined)
+  }
+})
 test('panorama links use geographic north and the game coordinate frame',()=>{
   const view=new URL(streetURL(-6651,-4964,-2.07,.02))
   assert.equal(view.searchParams.get('viewpoint'),'-34.562036,-58.456694')
