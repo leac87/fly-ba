@@ -11,6 +11,7 @@ import type {Segment} from './ground'
 import {sidewalk,printTransit} from './sidewalk'
 import {arches} from './signage'
 import {shopStyle,blades,signFace,emblem,shopTag,merchandise} from './shops'
+import {tradeColors,glazing,tradeTrim} from './shopfront'
 import {cornerParcels} from './belgrano'
 
 export function customZone(x:number,z:number){
@@ -50,7 +51,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
 const dark='#3a4248'
 const slate='#334555'
 const bronze='#4b4540'
-export type Sign={site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
+export type Sign={trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:boolean}
 function panels(parent:T.Group,list:Sign[]){
   // Give full shop names and longer school names more atlas space than
   // the enamel house numbers. Keep their letterforms in world proportions.
@@ -118,9 +119,14 @@ function renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number){
           if(m)arches(c,39,32,45)
           const dining=/pizza|café|cafe|bar |parrilla|panadería|heladería/i.test(s.name)
           c.fillStyle=s.ink
-          c.font=(dining?'italic bold 43px Georgia':'900 42px Arial')
+          const formal=s.trade==='hotel'||s.trade==='wine'||s.trade==='property'
+          const script=dining||s.trade==='salon'||s.trade==='flowers'||s.trade==='bread'
+          const heavy=s.trade==='workshop'||s.trade==='fitness'||s.trade==='hardware'
+          c.font=script?'italic bold 43px Georgia':formal?'38px Georgia':heavy?'italic 900 43px Arial':'bold 39px Arial'
           c.shadowColor='#101a2740';c.shadowOffsetY=2
-          c.fillText(s.name,m?center+28:center,s.subtitle?24:34,world-(m?99:27))
+          if(formal){c.fillRect(9,7,world-18,1.3);c.fillRect(9,56,world-18,1.3)}
+          if(heavy)for(let k=0;k<3;k++)c.fillRect(11+k*6,12,3.3,40)
+          c.fillText(heavy||formal?s.name.toLocaleUpperCase('es'):s.name,m?center+28:center,s.subtitle?24:34,world-(m?99:heavy?67:27))
           if(s.subtitle){
             c.font='bold 14px Arial';c.fillText(s.subtitle,center,49,world-27)
           }
@@ -224,15 +230,21 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
     }
     if(shop){
       const brand=name&&!school?shopStyle(simplify(name)):undefined
-      const color=themes.find(([re])=>re.test(tag))
-      const ink=brand?.ink||color?.[2]||'#fff7dc'
-      const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||color?.[1]||tones[Math.floor(rng()*tones.length)]
       const inventory=merchandise(tag,place?.[2])
-      const glassH=Math.min(h-.92,2.64)
+      const variant=Math.abs(x4*29+z4*127)
+      const color=themes.find(([re])=>re.test(tag))
+      const trade=tradeColors(inventory,variant)
+      const ink=brand?.ink||trade?.[1]||color?.[2]||'#fff7dc'
+      const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
+      const wide=!school&&(inventory==='workshop'||inventory==='showroom')
+      const glassH=Math.min(h-.92,wide?3.02:2.64)
+      const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
+      const middle=Math.floor(count/2)
+      const doorIndex=school||count<3||inventory==='hotel'?middle:variant%5===1?0:variant%5===2?count-1:middle
+      const doorX=-w/2+(doorIndex+.5)*bay
       if(!gate){
         if(!h4)block(0,h/2,-.881,w,h,1.87,paint)
         block(0,h/2,.05,w,h,.24,school?paint:dark)
-        const count=Math.max(1,Math.ceil(w/2.72)),bay=w/count
         for(let k=0;k<count;k++){
           const u=-w/2+(k+.5)*bay
           block(u,glassH/2+.16,.2,bay-.21,glassH,.13,school?'#514842':rng()<.5?'#324250':'#244454')
@@ -245,10 +257,10 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
               for(const q of [-.17,.17])block(u+q,1.21,.421,.053,.42,.07,'#c6a364')
             }else block(u,.72,.41,bay-.21,.13,.27,paint)
           }else{
-            const entry=k===Math.floor(count/2)
-            const doorPanel=entry&&count>1&&inventory!=='lounge'
-            const display=doorPanel?'aisle':inventory
-            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,(k%2===0)!==(site%3===0))
+            const entry=k===doorIndex
+            const display=glazing(inventory,entry,count)
+            face(u,.155+glassH*.5,.274,bay-.232,glassH-.098,display,((k<doorIndex?k:k-1)%2===0)!==(variant%3===0))
+            if(inventory==='workshop')continue
             block(u,.264,.291,bay-.21,.201,.081,base)
             block(u,glassH-.047,.301,bay-.29,.041,.087,'#efc682')
             if(entry){
@@ -262,7 +274,10 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           }
         }
       }
-      const signWidth=Math.max(1.68,Math.min(w-.09,school?9:11.5))
+      if(!school&&!gate)tradeTrim(inventory,w,glassH,bay,doorX,base,variant,/barber/.test(tag),block,
+        (u,y,v,w,h,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,w,h,d,tint,a))
+      const cap=school?9:brand?11.5:inventory==='hotel'?5.17:inventory==='salon'||inventory==='optics'?6.235:11.5
+      const signWidth=Math.max(1.68,Math.min(w-.09,cap))
       const sy=glassH+.51
       block(0,sy,.39,signWidth+.05,.97,.31,base)
       block(0,sy+.488,.43,signWidth+.16,.062,.42,school?'#c5ad81':'#afaba4')
@@ -273,6 +288,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
         const label=school?name.toLocaleUpperCase('es'):name
         sign(0,sy,.56,signWidth-.08,.91,label,base,school?'#fffceb':ink,primaryHeading(campus),school)
         if(brand)signs[signs.length-1].brand=brand.id
+        else if(!school)signs[signs.length-1].trade=inventory
       }
       // A projecting, double-sided sign remains legible down the block.
       const blade=brand?.id||(/pharmacy|farmacia/.test(tag)?'chemist':'')
@@ -311,7 +327,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
           for(let i=1;i<=count;i++)
             sign(center,1.9-(i-1)*.49,.494,width,.449,names[i],'#c8ac7c','#39352f',undefined,true)
         }
-      }else if(!gate&&!brand&&rng()<.39&&w<14&&!/^(banco|mcdonald)\b/.test(tag)){
+      }else if(!gate&&!brand&&!wide&&inventory!=='kiosk'&&inventory!=='hotel'&&rng()<.39&&w<14&&!/^(banco|mcdonald)\b/.test(tag)){
         block(0,glassH+.11,.7,w,.115,1.21,base,.21)
         block(0,glassH-.07,1.29,w,.22,.08,base)
         if(rng()<.42)for(let off=-w*.5+.26;off<w*.5-.2;off+=.63)block(off,glassH+.183,.7,.21,.024,1.21,'#f6e3bc',.21)
@@ -328,7 +344,7 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
             for(const t of [-1,1])block(u+k*.64,.362,1.46+t*.18,.063,.46,.048,bronze)
           }
         }
-      }else if(rng()<.36&&w>4.1){
+      }else if(!wide&&inventory!=='grocer'&&inventory!=='flowers'&&inventory!=='hotel'&&rng()<.36&&w>4.1){
         const u=w*.387
         block(u,.464,.93,.72,.67,.71,'#a18169')
         block(u,.772,.93,.8,.123,.8,'#bba183')
