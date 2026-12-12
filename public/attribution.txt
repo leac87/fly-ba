@@ -20,6 +20,7 @@ https://data.buenosaires.gob.ar/dataset/establecimientos-educativos
 Includes Establecimientos Educativos and Padrón de Establecimientos Educativos. School numbers combine the local register with matched OpenStreetMap names.
 Storefronts and signs are artistic interpretations. Business names and trademarks belong to their respective owners.
 https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea
+Roof color estimates and additional vegetation locations are derived from the public GCBA 2017 aerial survey. Estimated canopy locations and heights are illustrative.
 https://data.buenosaires.gob.ar/dataset/bocas-subte
 https://data.buenosaires.gob.ar/dataset/colectivos-paradas
 https://data.buenosaires.gob.ar/dataset/metrobus
@@ -31,7 +32,7 @@ The local projection, geometry reduction, palette estimates, placement and rende
 Optional historic photographs are requested directly from the GCBA USIG service on demand. Credits and dates follow its individual records. No historic photographs are included in the game.
 
 © OpenStreetMap contributors. https://www.openstreetmap.org/copyright
-Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, lane counts and surfaces. The artistic details and viewing positions are estimates.
+Selected landmarks and road materials use OpenStreetMap names, footprints, pitches, heights, garden paths, bridges, memorial alignments, park furniture, lane counts and surfaces. The artistic details and viewing positions are estimates.
 The commuter rail models use selected route relations, stops, viaducts and platform geometry from OpenStreetMap. Trains and times are illustrated.
 Buenos Aires extract via BBBike. https://download.bbbike.org/osm/bbbike/BuenosAires/
 OpenStreetMap data and the derived place and street database are available under ODbL 1.0.
