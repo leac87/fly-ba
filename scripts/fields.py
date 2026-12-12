@@ -226,7 +226,7 @@ def trees(atlas,routes,planting,keepClear):
                 if len(path.query(q,predicate='dwithin',distance=2)):continue
                 occupied[i,j].append((a,b))
                 cell='%d_%d'%key(a,b)
-                crowns[cell].append([round(a*2),round(b*2),rng.randrange(7,14),rng.choice([0,0,3,4])])
+                crowns[cell].append([round(a*2),round(b*2),rng.randrange(7,14),rng.choice([0,0,3,2])])
     print(sum(map(len,crowns.values())),'estimated crowns,',sum(map(len,exclude.values())),'points on courses omitted')
     return crowns,exclude
 

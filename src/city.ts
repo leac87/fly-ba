@@ -5,6 +5,7 @@ import {Batch} from './shapes'
 import {landmarks} from './landmarks'
 import {riverfront} from './port'
 import {natatorio} from './aquatic-centre'
+import {youthPark} from './olympic-park'
 import {roofFaces} from './cutouts'
 import type {Atlas} from './atlas'
 
@@ -43,6 +44,7 @@ export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:At
   const screens=corrientes(group,b,solids)
   landmarks(group,b,solids)
   natatorio(b,solids)
+  youthPark(b,solids)
   const water=data.port?riverfront(group,b,solids,data.port):undefined
   return (time:number)=>{water?.(time);screens(time)}
 }

@@ -354,7 +354,7 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
     const W=tennis?Math.min(5.49,span*.419):span*.478,D=tennis?Math.min(11.89,long*.433):long*.48
     const mark=(u:number,v:number,ww:number,dd:number,r=0)=>line(u,.445,v,ww,.032,dd,paper,r)
     if(!near){
-      const tone=tennis?kind==='padel'?'#4b8696':clay:hoops?'#a96b54':/hockey/.test(kind)?'#457e77':polo?'#70a04b':'#56904d'
+      const tone=tennis?kind==='padel'?'#4b8696':clay:hoops?'#a96b54':/hockey/.test(kind)?code==='S27'?'#1f6497':'#457e77':polo?'#70a04b':'#56904d'
       line(0,.38,0,span-.29,.061,long-.27,tone)
       if(!tennis&&!hoops&&!/hockey/.test(kind)&&long>26){
         const strips=Math.max(6,Math.round(long/6))
