@@ -7,7 +7,7 @@ import type {State} from './flight'
 export function overview(group:T.Group,atlas:Atlas){
   const span=SIZE*8
   const regions=new Set(atlas.tiles.map(([x,z])=>key(Math.floor(x/8),Math.floor(z/8))))
-  const plane=new T.PlaneGeometry(span,span)
+  const plane=new T.PlaneGeometry(span,span,96,96)
   const loader=new T.TextureLoader()
   const records=Array.from(regions,id=>{
     const [i,j]=id.split('_').map(Number)
