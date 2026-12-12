@@ -1,0 +1,85 @@
+import * as T from 'three'
+import {Surfaces} from './city'
+import {Batch,paint,panel} from './shapes'
+import {offices,tower,type StructureKit} from './towers'
+import type {Solid,State} from './flight'
+
+export interface Structure {
+  x:number;z:number;reach?:number
+  draw:(kit:StructureKit,near:boolean)=>void
+}
+function build(spec:Structure,solids:Solid[],near:boolean){
+  const group=new T.Group(),b=new Batch(),tops=new Surfaces()
+  const kit:StructureKit={
+    solids,
+    box:(...args)=>b.box(...args),
+    column:(...args)=>b.column(...args),
+    foliage:(...args)=>b.crown(...args),
+    cap(p,y,tone){
+      const path:T.Vector2[]=[]
+      for(let i=0;i<p.length;i+=2)path.push(new T.Vector2(p[i]/4,p[i+1]/4))
+      tops.polygon(path,y,tone)
+    },
+    logo(text,x,y,z,w,h,a,ink){
+      const tex=paint(768,192,c=>{
+        c.textAlign='center'
+        c.font='900 192px Arial, sans-serif'
+        c.fillStyle=ink
+        c.fillText(text,384,164,741)
+      })
+      panel(group,tex,x,y,z,w,h,a,0,true)
+    }
+  }
+  spec.draw(kit,near)
+  if(tops.indices.length)tops.mount(group)
+  b.mount(group,!near)
+  return group
+}
+function release(group:T.Group){
+  group.removeFromParent()
+  group.traverse(o=>{
+    if(o instanceof T.InstancedMesh)o.dispose()
+    else if(o instanceof T.Mesh){
+      if(o.userData.unique)o.geometry.dispose()
+      o.material.map?.dispose()
+      o.material.dispose()
+    }
+  })
+}
+export function structures(parent:T.Group,solids:Solid[]){
+  const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
+  const entries=list.map(spec=>{
+    const base=build(spec,solids,false)
+    parent.add(base)
+    return {spec,base,close:null as T.Group|null}
+  })
+  let previousX=Infinity,previousZ=Infinity,previousY=Infinity
+  let queue:typeof entries=[]
+  function update(s:State,snap:boolean){
+    let changed=false
+    if(snap||Math.hypot(s.x-previousX,s.z-previousZ,s.y-previousY)>22){
+      previousX=s.x;previousZ=s.z;previousY=s.y
+      queue=[]
+      const range=(entry:typeof entries[number])=>Math.hypot(s.x-entry.spec.x,s.z-entry.spec.z,Math.max(0,s.y-45))-(entry.spec.reach||0)
+      for(const e of entries){
+        const d=range(e)
+        e.base.visible=d<Math.min(6000,1700+s.y*5)
+        if(!e.close&&d<336)queue.push(e)
+        if(e.close&&d>398){
+          release(e.close)
+          e.close=null;changed=true
+        }
+      }
+      queue.sort((a,b)=>range(a)-range(b))
+    }
+    // Limit allocation spikes for clustered skylines like Catalinas Norte.
+    for(let i=0;i<(snap?2:1)&&queue.length;i++){
+      const e=queue.shift()!
+      e.close=build(e.spec,solids,true)
+      parent.add(e.close)
+      changed=true
+    }
+    return changed
+  }
+  return update
+}
