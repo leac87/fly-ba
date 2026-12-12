@@ -17,13 +17,14 @@ export class Surfaces {
     }
     for(const [a,b,d] of faces)this.indices.push(start+a,start+d,start+b)
   }
-  mount(group:T.Group){
+  mount(group:T.Group,material?:T.Material,uv?:number[]){
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(this.vertices,3))
     geo.setAttribute('color',new T.Float32BufferAttribute(this.colors,3))
+    if(uv)geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
     geo.setIndex(this.indices)
     geo.computeVertexNormals()
-    const m=new T.Mesh(geo,new T.MeshLambertMaterial({vertexColors:true}))
+    const m=new T.Mesh(geo,material??new T.MeshLambertMaterial({vertexColors:true}))
     m.receiveShadow=m.castShadow=true
     m.userData.unique=true
     group.add(m)
