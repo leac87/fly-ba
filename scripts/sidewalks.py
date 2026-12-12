@@ -61,16 +61,15 @@ def main():
             if score>=best:continue
             side=(x-a[0])*uz-(z-a[1])*ux
             sign=1 if side>0 else -1
-            choice=(sign*uz,-sign*ux,abs(side),kind)
+            choice=(-sign*uz,sign*ux,abs(side),kind)
             best=score
         return choice
-    exposures=[];edge=[]
+    exposures=[]
     for p in data['places']:
         if len(p)<10:continue
         x,z,a=p[6]/4,p[7]/4,p[8]*.001
         d=p[10]/10 if len(p)>10 and p[10] else min(13,max(6,p[9]*.2125))
         exposures.append(sh.LineString([(x,z),(x+math.sin(a)*d,z+math.cos(a)*d)]))
-        edge.append((x,z))
     sight=sh.STRtree(exposures)
     # Fit furniture against physical walls, using the same polygons the
     # browser draws. Load them one neighbourhood at a time to bound memory.
@@ -105,7 +104,7 @@ def main():
     for x,z,r in rows('schools'):queue(x,z,7,r['calle_nombre'])
     for x,z,r in rows('bikes','longitud','latitud'):queue(x,z,8,'',r['nombre'],r['numero_de_estacion'])
     # Successive Metrobus stop markers can refer to bays of a single platform.
-    islands=[];collected=defaultdict(list)
+    collected=defaultdict(list)
     for x,z,r in rows('metro','X','Y'):
         name=r['NOMBRE PAR'].strip().replace('OBELSCO','OBELISCO')
         if not name:continue
@@ -145,10 +144,10 @@ def main():
             # The normal points from the pavement back toward the street.
             # Some stop pins lie on a bus trajectory instead of on the curb.
             curb=[2.9,4.22,7.72][rtype]
-            suggested=0 if kind==2 else min(0,d-curb-depth*.45)
+            suggested=0 if kind==2 else min(12 if kind<2 else 3.75,max(-9,d-curb-depth*.45))
             best=None;cost=1e5
             for along in ([0,-1,1,-2.25,2.25,-3.5,3.5] if kind!=2 else [0,-2,2]):
-                for off in [0,.77,-.72,1.58,2.39,3.2,4.0]:
+                for off in [0,-.77,-1.58,.77,1.58,2.39,3.2,4.0]:
                     shift=suggested+off
                     penalty=abs(along)*1.1+abs(off)
                     if penalty>=cost:continue
