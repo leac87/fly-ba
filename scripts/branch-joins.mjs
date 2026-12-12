@@ -8,6 +8,7 @@ const root=process.env.FLY_OUTPUT||'public/metro'
 const load=name=>JSON.parse(gunzipSync(readFileSync(root+'/'+name+'.bin')))
 const data=load('index'),groups=new Map()
 const {places,posted,redirects}=data
+const original=data.branchWalls||{},tiles=new Set()
 for(const id of Object.keys(data.branchWalls||{})){
   const wall=data.branchWalls[id]
   places[id].splice(6,4,...wall.slice(0,4))
@@ -20,6 +21,11 @@ data.branchWalls={}
 for(const [i,j] of data.tiles){
   const key=i+'_'+j
   for(const row of load(key)[1]){
+    const before=original[row[6]]
+    if(before){
+      row.splice(0,4,...before.slice(0,4))
+      tiles.add(key)
+    }
     const [,,angle,,,n,id,road,,corner,smp]=row
     if(id<0||!n||corner||!smp||redirects[id]!==undefined)continue
     const [,,kind,name,,source]=places[id]
@@ -47,13 +53,24 @@ for(const [k,rows] of groups){
   const quality=({id})=>posted[id]===0?-1:posted[id]?3:/\d/.test(places[id][4])?2:0
   const [id,...others]=spans.sort((a,b)=>quality(b)-quality(a)||a.id-b.id).map(s=>s.id)
   const p=places[id],u=(lo+hi)/2
-  const rounded=n=>Math.round(n*100)/100
+  tiles.add(k.split('/')[0])
   data.branchWalls[id]=[...p.slice(6,10),...others]
-  p.splice(6,4,rounded(u*dx-face*dz),rounded(u*dz+face*dx),rows[0][2],rounded(hi-lo))
+  p.splice(6,4,Math.round(u*dx-face*dz),Math.round(u*dz+face*dx),rows[0][2],Math.round(hi-lo))
   for(const other of others)redirects[other]=id
   total+=others.length
   console.log(k,id,'<-',others.join(','),p[4],p[9]/4)
 }
 console.log('Consolidated',total,'duplicate listings into',Object.keys(data.branchWalls).length,'frontages')
 for(const id of Object.values(redirects))if(redirects[id]!==undefined)throw Error('Chained alias '+id)
-if(process.argv.includes('--apply'))writeFileSync(root+'/index.bin',gzipSync(JSON.stringify(data),{level:9}))
+if(process.argv.includes('--apply')){
+  const save=(key,tile)=>writeFileSync(root+'/'+key+'.bin',gzipSync(JSON.stringify(tile),{level:9}))
+  // Keep the raw row order (residential hints are positional) and assign
+  // precisely the same centre to the camera, archive and visible wall.
+  for(const key of tiles){
+    const tile=load(key)
+    for(const r of tile[1])if(data.branchWalls[r[6]]||original[r[6]])
+      r.splice(0,4,...places[r[6]].slice(6,10))
+    save(key,tile)
+  }
+  save('index',data)
+}

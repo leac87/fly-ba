@@ -54,11 +54,6 @@ const clearance:Record<number,number>=offsets
 const acrossBoundary:Record<number,number[]>=sharedFronts
 function layoutRows(rows:Front[],atlas:Atlas,cell:string){
   const adjusted=housingRows(rows,atlas,cell).map(r=>{
-    if(atlas.branchWalls?.[r[6]]){
-      const joint=r.slice() as Front
-      joint.splice(0,4,...atlas.places[r[6]].slice(6,10) as number[])
-      return joint
-    }
     const fix=acrossBoundary[r[6]]
     if(!fix)return r
     const entry=r.slice() as Front
