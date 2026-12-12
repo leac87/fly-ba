@@ -32,7 +32,7 @@ export interface Atlas{
 }
 export const key=(i:number,j:number)=>i+'_'+j
 export const sector=(x:number,z:number)=>key(Math.floor(x/SIZE),Math.floor(z/SIZE))
-function decode(encoded:string){
+export function decode(encoded:string){
   const bytes=atob(encoded)
   const result=new Uint8Array(bytes.length)
   for(let i=0;i<bytes.length;i++)result[i]=bytes.charCodeAt(i)
