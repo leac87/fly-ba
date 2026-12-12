@@ -13,7 +13,8 @@ function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
     const rows=Math.ceil((item.rows-1)/step)+1,cols=Math.ceil((item.cols-1)/step)+1
     const vertices=new Float32Array(rows*cols*3)
     const uvs=new Float32Array(rows*cols*2)
-    const index:number[]=[]
+    const index=rows*cols<65536?new Uint16Array(6*(rows-1)*(cols-1)):new Uint32Array(6*(rows-1)*(cols-1))
+    let offset=0
     for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
       const k=j*cols+i,u=i/(cols-1),v=1-j/(rows-1)
       vertices[3*k]=(u-.5)*w
@@ -21,12 +22,15 @@ function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
       const ix=Math.round(u*(item.cols-1)),iy=Math.round((1-v)*(item.rows-1))
       vertices[3*k+2]=depth[iy*item.cols+ix]/100
       uvs[2*k]=u;uvs[2*k+1]=v
-      if(i+1<cols&&j+1<rows)index.push(k,k+cols,k+1,k+1,k+cols,k+cols+1)
+      if(i+1<cols&&j+1<rows){
+        index[offset++]=k;index[offset++]=k+cols;index[offset++]=k+1
+        index[offset++]=k+1;index[offset++]=k+cols;index[offset++]=k+cols+1
+      }
     }
     const geometry=new T.BufferGeometry()
     geometry.setAttribute('position',new T.BufferAttribute(vertices,3))
     geometry.setAttribute('uv',new T.BufferAttribute(uvs,2))
-    geometry.setIndex(index)
+    geometry.setIndex(new T.BufferAttribute(index,1))
     const mesh=new T.Mesh(geometry,material)
     mesh.name=item.id
     mesh.position.set(x,0,z)
