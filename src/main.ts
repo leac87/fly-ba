@@ -1,7 +1,8 @@
 import './style.css'
 import './map.css'
 import {Engine} from './audio'
-import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
+import {pilot} from './runway'
+import {approach,clamp,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
 import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
 import {explorer} from './explorer'
@@ -108,6 +109,7 @@ async function run(){
   function blocked(point:typeof s){return !!(hit(point,solids)||collision(point))}
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
+    s.runway=undefined
     if(scout){
       s.y=Math.max(130,s.y)
       while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
@@ -115,7 +117,7 @@ async function run(){
       toast('Free flight')
     }else{
       const focus=destination&&(phase==='ready'||Math.hypot(destination.x-s.x,destination.z-s.z)<310)?destination:{x:s.x,z:s.z,label:'Here',note:''}
-      Object.assign(s,streetView(focus,data),{y:1.75,speed:0,bank:0})
+      Object.assign(s,streetView(focus,data),{y:'eye' in focus?focus.eye??1.75:1.75,speed:0,bank:0})
       clearStreet(s,focus,blockedView)
       scout=true
       toast('Street level · Drag to look · Q / E for height')
@@ -165,7 +167,7 @@ async function run(){
     last=performance.now()
     autopilot(false)
     change(scout?'playing':'ready')
-    toast(scout?matchMedia('(pointer: coarse)').matches?'Drag to look · Stick to move · + / − for height':'Drag to look · W / S to move · Q / E for height':destination.label)
+    toast(s.runway?'Aeroparque · Start flight to take off':scout?matchMedia('(pointer: coarse)').matches?'Drag to look · Stick to move · + / − for height':'Drag to look · W / S to move · Q / E for height':destination.label)
   })
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
@@ -277,7 +279,12 @@ async function run(){
         }
       }else for(let left=dt;left>0;left-=1/90){
         if(assisted)travel=guide(s,travel,Math.min(left,1/90),input.gas)
-        else fly(s,input,Math.min(left,1/90),returning)
+        else{
+          const event=pilot(s,input,Math.min(left,1/90),returning)
+          if(event==='overrun'||event==='hard'){change('crashed');break}
+          if(event==='landing')toast('Touchdown · W to depart · S to brake')
+          if(event==='free')toast('Free flight')
+        }
         if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
           visited=true
           toast('Salesforce · Juana Manso 999')
