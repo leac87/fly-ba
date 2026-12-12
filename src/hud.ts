@@ -158,14 +158,17 @@ function minimap(s:State){
   const pointer=new Path2D('M0 -35 Q6 -35 6 -14 L32 3 L32 10 L6 4 L5 21 L14 30 L14 34 L0 31 L-14 34 L-14 30 L-5 21 L-6 4 L-32 10 L-32 3 L-6 -14 Q-6 -35 0 -35Z')
   c.stroke(pointer);c.fill(pointer)
 }
+const speed=el('speed'),alt=el('alt'),place=el('place'),remaining=el('remaining')
+function write(node:HTMLElement,text:string){
+  if(node.textContent!==text)node.textContent=text
+}
 export function instruments(s:State){
-  el('speed').textContent=Math.round(s.speed*3.6).toString()
-  el('alt').textContent=s.y<3?s.y.toFixed(2):Math.round(s.y).toString()
+  write(speed,Math.round(s.speed*3.6).toString())
+  write(alt,s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
   const aim=guided?OFFICE:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
-  const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires'
-  el('place').textContent=guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:barrio
-  el('remaining').textContent=!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m'
+  write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
+  write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
   heading(s.yaw-2.86*DEG)
   minimap(s)
 }

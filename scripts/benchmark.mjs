@@ -7,7 +7,7 @@ import {spawn} from 'node:child_process'
 
 const root=process.argv[2]||'.'
 const speed=Number(process.env.SPEED||0)
-if(!Number.isFinite(speed)||speed<0||speed>165)throw Error('SPEED must be in 0..165 metres per second')
+if(!Number.isFinite(speed)||speed!==0&&(speed<15||speed>165))throw Error('SPEED must be 0 or 15..165 metres per second')
 const frames=Number(process.env.FRAMES||940),step=Number(process.env.STEP||(speed?1000/30:100))
 const profile=process.env.PROFILE==='1',uncapped=process.env.UNCAPPED==='1'
 const windowSize=process.env.WINDOW_SIZE||'1280,720'
@@ -45,6 +45,7 @@ const bundle=await build({root,configFile:false,logLevel:'error',publicDir:false
       .replace('render(s,time,dt,mode,','window.bench.tick("flight");render(s,time,dt,mode,')
     }
     if(id.endsWith('/src/world.ts'))return code
+      .replace('const resolution=quality.sample(',process.env.LOCK_RES==='1'?'const resolution=true?1:quality.sample(':'if(id.endsWith('/src/world.ts'))return code')
       .replace('const h=height(s.x,s.z)', 'window.bench.prepare(renderer);const h=height(s.x,s.z)')
       .replace('if(sport(s))','window.bench.tick("stream");if(sport(s))')
       .replace('survey(camera,height(camera.position.x,camera.position.z))','$&;window.bench.tick("scene")')
@@ -147,7 +148,7 @@ function measure({frames,step,profile,warm,shots,speed}){
     end(renderer,s){
       this.tick('render')
       const {calls,triangles}=renderer.info.render
-      Object.assign(row,{calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
+      Object.assign(row,{width:renderer.domElement.width,height:renderer.domElement.height,calls,triangles,shadow:this.shadow,cpu:performance.now()-last,x:s.x,y:s.y,z:s.z})
       if(speed&&n>=0){
         row.speed=s.speed
         if(sent&&s.bank!==priorBank){
@@ -184,6 +185,7 @@ function summarize({info,times,draws,uploads}){
     if(!inputs.length)throw Error('Steering not applied')
     console.log('Unloaded frames beneath / 1.25s ahead',times.filter(t=>t.missing).length,times.filter(t=>t.late).length,'control to draw ms median / max',inputs[Math.floor(inputs.length/2)].toFixed(1),inputs.at(-1).toFixed(1))
   }
+  console.log('Buffer sizes',Array.from(new Set(times.map(t=>t.width+'x'+t.height))))
   console.log('Shadows',times.filter(r=>r.shadow).length,'final x',times.at(-1).x)
   if(process.env.RESULT)writeFileSync(process.env.RESULT,JSON.stringify({info,uncapped,fps,stalls,freezes,excess,rows,times,draws,uploads}))
 }

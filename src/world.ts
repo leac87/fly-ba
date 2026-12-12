@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {FlightResolution} from './flight-resolution'
 import {heritage} from './heritage'
 import {belgrano} from './belgrano'
 import {surveyMeshes,type Relief} from './scans'
@@ -142,8 +143,14 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   scene.matrixAutoUpdate=city.matrixAutoUpdate=false
   setTerrain?.(city)
 
+  const quality=new FlightResolution()
+  let native=1,scale=1
+  function sizeBuffer(){
+    renderer.setDrawingBufferSize(innerWidth,innerHeight,native*scale)
+  }
   function resize(){
-    renderer.setDrawingBufferSize(innerWidth,innerHeight,Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight))))
+    native=Math.min(window.devicePixelRatio,1.8,Math.sqrt(3700000/(innerWidth*innerHeight)))
+    sizeBuffer()
     camera.aspect=innerWidth/innerHeight
     camera.fov=camera.aspect<1?63:54
     camera.updateProjectionMatrix()
@@ -174,6 +181,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const target=document.getElementById('target')!
   let shadowClock=0,refresh=true,closeUp=false
   function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
+    const resolution=quality.sample(performance.now(),!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
+    if(resolution!==scale){scale=resolution;sizeBuffer()}
     const h=height(s.x,s.z)
     if(stream.update(s))refresh=true
     if(sport(s))refresh=true
