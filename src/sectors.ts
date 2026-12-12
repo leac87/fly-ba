@@ -25,12 +25,13 @@ import {upperHouses} from './house-edges'
 import {balconies,roofEquipment} from './upper-floors'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
-import {Roofs} from './roofs'
+import {Roofs,tileTrim} from './roofs'
+import {roofPaint,roofShape} from './roof-profile'
 import {frontageSteps,signPages,type Sign} from './fronts'
 import {complete} from './stream-work'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
-import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
+import {SIZE,decode,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
 import {hit,localHit,type Solid,type State} from './flight'
 
 import {roofs,facades,skyline} from './skyline'
@@ -207,6 +208,8 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const solids:Solid[]=[...motorNetwork(atlas).local.get(cell)?.solids||[]]
   stations(b,atlas,cell,solids)
   const plans=elevations(atlas.walls?.[cell]),homeAt=upperHouses(tile[1],atlas,cell)
+  const survey=atlas.rooftops?.[cell],colors=survey&&decode(survey[0])
+  if(colors&&colors.length!==tile[0].length)throw Error('Roof survey and footprint order disagree at '+cell)
   let index=0
   for(const p of tile[0]){
     if(++index%32===0)yield
@@ -226,15 +229,18 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     // preserves the two roadway openings and pedestrian lodges.
     if(replacedSection(p,x,z,h,atlas))continue
     const historic=x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268
-    const style=historic?0:p[1],roof=historic?'#ac9577':roofs[p[2]],tint=.76+rng()*.29
+    const code=colors?.[index-1]??0,tone=code&31
+    const style=historic?0:p[1],roof=historic?'#ac9577':roofPaint[tone]||roofs[p[2]],tint=.76+rng()*.29
+    const hip=code>=32&&survey&&!historic&&!hall?roofShape(p,survey[1][index-1]):undefined
     outline[1]=style
     const foundation=atlas.elevation?.height(x,z)
-    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation,foundation})
+    solids.push({x,z,w,d,h:measured,rotation:0,outline,elevation,foundation,roof:hip})
     b.foundation=walls.foundation=foundation
     walls.skirt=foundation===undefined?0:foundationDepth(w,d)
     const levels=floors(h,elevation),kind=elevation?.kind??0
     if(hall)pediment(g)
-    else rooftops.add(path,h+(foundation??0),roof,kind,p[2])
+    else if(hip)rooftops.hip(hip,h+(foundation??0),roof)
+    else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2])
     for(let i=0;i<path.length;i++){
       const a=path[i],e=path[(i+1)%path.length],len=a.distanceTo(e)
       if(len<.08)continue
@@ -295,6 +301,10 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   for(const o of solids){
     if(++index%12===0)yield
     const {h,x,z,w,d,outline:p}=o
+    if(o.roof){
+      b.foundation=o.foundation
+      tileTrim(b,o.roof,h)
+    }
     if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
     b.foundation=o.foundation
     const style=p[1],kind=o.elevation?.kind??0,levels=floors(h,o.elevation)
@@ -307,7 +317,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       const angle=Math.atan2(-dz,dx),u=(p[j]+p[i])/4,v=(p[j+1]+p[i+1])/4
       const role=exposure(o.elevation,(j-2)/2)
       if(dressed(u,v,dx,dz,len)||corridor(u,v,angle))continue
-      if(len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
+      if(!o.roof&&len>=4.5)b.box(u,h+.125,v,len+.09,.331,.26,trim,angle)
       if(role===edge.boundary||style===16)continue
       if(role>=edge.street&&kind&&h>=5.16){
         const residential=o.elevation?.homes?.[(j-2)/2]
@@ -330,7 +340,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
         }
       }
     }
-    if(w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
+    if(!o.roof&&w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
   }
   b.foundation=undefined
   for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)

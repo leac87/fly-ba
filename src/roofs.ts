@@ -2,6 +2,8 @@ import * as T from 'three'
 import {Surfaces} from './city'
 import {use} from './elevations'
 import {paint,random} from './shapes'
+import type {Batch} from './shapes'
+import type {RoofShape} from './roof-profile'
 
 // Modulate the nine aerial colour classes. The survey records colour,
 // not roof construction, so infer the texture from colour and land use.
@@ -85,6 +87,26 @@ function roofing(mode:number){
 // the manzana runs diagonally. Three shared materials per loaded sector.
 export class Roofs{
   private groups=[slab,tile,sheet].map(()=>({surface:new Surfaces(),uv:[] as number[]}))
+  hip({points,faces}:RoofShape,height:number,color:string){
+    const {surface,uv}=this.groups[tile],tone=new T.Color(color)
+    // Duplicate vertices at the fold to retain a crisp face normal. Tile
+    // courses run parallel to each eave, even along the returns of an L.
+    for(const face of faces){
+      const [x,,z]=points[face[0]],[u,,v]=points[face[1]]
+      const d=Math.hypot(u-x,v-z),dx=(u-x)/d,dz=(v-z)/d
+      const start=surface.vertices.length/3
+      const ring:T.Vector2[]=[]
+      for(const n of face){
+        const [a,y,b]=points[n]
+        ring.push(new T.Vector2(a,b))
+        surface.vertices.push(a,height+y,b)
+        surface.colors.push(tone.r,tone.g,tone.b)
+        const cross=(a-x)*dz-(b-z)*dx
+        uv.push(((a-x)*dx+(b-z)*dz)/6.4,Math.hypot(cross,y)/6.4)
+      }
+      for(const [a,b,c] of T.ShapeUtils.triangulateShape(ring,[]))surface.indices.push(start+a,start+c,start+b)
+    }
+  }
   add(path:T.Vector2[],height:number,color:string,kind:number,sample:number){
     let span=0,dx=1,dz=0
     for(let i=0,j=path.length-1;i<path.length;j=i++){
@@ -102,5 +124,26 @@ export class Roofs{
     this.groups.forEach(({surface,uv},mode)=>{
       if(surface.indices.length)surface.mount(g,roofing(mode),uv).userData.founded=founded
     })
+  }
+}
+
+// Timber fascia, gutters and ceramic ridge caps. The renderer batches
+// these with the other close details instead of allocating per-house meshes.
+export function tileTrim(b:Batch,{points,faces}:RoofShape,h:number){
+  const cap='#c87852'
+  for(const f of faces){
+    const [x,,z]=points[f[0]],[u,,v]=points[f[1]]
+    const d=Math.hypot(u-x,v-z),yaw=Math.atan2(z-v,u-x)
+    b.box((x+u)/2,h-.032,(z+v)/2,d+.04,.143,.166,'#724434',yaw)
+    if(d>=1.25)b.box((x+u)/2-(v-z)/d*.091,h-.069,(z+v)/2+(u-x)/d*.091,d,.082,.113,'#877e70',yaw)
+    for(let i=0;i<f.length;i++){
+      const j=f[(i+1)%f.length]
+      if(f[i]>j||i===0)continue
+      const [x,y,z]=points[f[i]],[u,t,v]=points[j]
+      const l=Math.hypot(x-u,z-v)
+      if(l<.24)continue
+      b.box((x+u)/2,h+(y+t)/2+.035,(z+v)/2,Math.hypot(l,t-y)+.056,.112,.167,
+        cap,Math.atan2(z-v,u-x),0,Math.atan2(t-y,l))
+    }
   }
 }
