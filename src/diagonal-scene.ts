@@ -89,8 +89,8 @@ function shellTower(b:Batch,solids:Solid[],data:Atlas){
   }
   // Clock housing and recessed spandrels. Project beyond the roof fascia
   // so the face remains legible on approach from the Obelisco.
-  const {box,at}=faces[1][0]
-  for(const {box,oval} of [faces[0][0]]){
+  {
+    const {box,oval}=faces[0][0]
     box(0,8.34,.928,31,.078,.072,iron)
     for(let k=-12;k<=12;k++){
       box(k*1.279,8.138,.93,.044,.479,.044,iron)
@@ -99,6 +99,7 @@ function shellTower(b:Batch,solids:Solid[],data:Atlas){
       for(let d=-2;d<=2;d++)oval(k*1.278+d*.206,8.346,.661,.173,.186+(k+d)%3*.038,.163,d%2?'#698440':'#516835')
     }
   }
+  const {box,at}=faces[1][0]
   const center=at(0,-3.67)
   box(0,37.41,-3.67,8.5,8.39,6.94,lintel)
   box(0,37.51,-.156,6.72,7.86,.33,cream)
