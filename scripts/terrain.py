@@ -65,7 +65,7 @@ def initial_field(points,X,Z):
     # a ridge across a river or the suburb past General Paz.
     t=smooth((dist-138)/340)
     field=field*(1-t)+gaussian_filter(nearest,4)*t
-    return gaussian_filter(field,2.7)
+    return gaussian_filter(field,1.9)
 
 def model():
     f=output/'index.bin'
@@ -107,11 +107,14 @@ def model():
         flat(x,z,a,w,d,23 if stadium else 8,185 if stadium else 106)
     flat(0,0,0,17,32,17,84)
     # Rail station platforms are horizontal in the passenger model.
+    platforms=[]
     for r in atlas['rail']:
         for decks in r['decks'].values():
             for deck in decks:
                 p=deck['path'];a,b,u,v=p[0]*.1,p[1]*.1,p[-3]*.1,p[-2]*.1
-                flat((a+u)/2,(b+v)/2,math.atan2(u-a,v-b),9,math.hypot(a-u,b-v),13,130)
+                deck=((a+u)/2,(b+v)/2,math.atan2(u-a,v-b),9,math.hypot(a-u,b-v))
+                platforms.append(deck)
+                flat(*deck,27,130)
     for poly in water:
         x,z=poly.centroid.coords[0]
         p,q,u,v=poly.bounds
@@ -128,20 +131,21 @@ def model():
     x,z=air['origin'];length=air['length'];a=air['angle']
     # Both the aerodrome and the estuary are level near the runway.
     runway=sh.LineString([(x,z),(x+length*math.cos(a),z-length*math.sin(a))])
-    edge=sh.union_all([basin.buffer(46),runway.buffer(135)])
+    edge=sh.union_all([basin.buffer(31),runway.buffer(135)])
     sh.prepare(edge)
     fixed=sh.intersects_xy(edge,X,Z)
     distance=distance_transform_edt(~fixed)*step
-    ramp=smooth((distance-34)/156)
+    ramp=smooth((distance-18)/101)
     field=bank+(field-bank)*ramp
     # Regularise abrupt survey gaps and constructed terraces. At the edge
     # of the playable buffer continue the nearest known grade gently.
     outer=np.minimum.reduce([X-x0,Z-z0,x0+(nx-1)*step-X,z0+(nz-1)*step-Z])
     field=bank+(field-bank)*smooth((outer-90)/1120)
-    field=gaussian_filter(field,1.54)
+    field=gaussian_filter(field,1.21)
     for i in range(8):
         g=np.hypot(*np.gradient(field,step))
         field+=(gaussian_filter(field,2.04)-field)*smooth((g-.037)/.025)
+    for deck in platforms:flat(*deck,19,64)
     field[fixed | (outer<25)]=bank
     # Store deltas in units of 1/64 m. Most adjacent heights differ by
     # only a few units, even on the steeper streets.
