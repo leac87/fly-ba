@@ -120,7 +120,7 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
 export function atlasPoint(target:Destination,height:number,data:Atlas):Launch{
   const state=initial()
   const scout=height<2
-  if(scout)Object.assign(state,streetView(target,data),{y:1.75,speed:0,bank:0})
+  if(scout)Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
   else{
     let yaw=target.yaw??(Math.atan2(-target.x,target.z)||Math.PI)
     const distance=height>1000?height*.61:height>400?height*1.12:height*2.09
