@@ -1,20 +1,29 @@
 import './style.css'
+import './map.css'
 import {Engine} from './audio'
-import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,corridor,OFFICE} from './flight'
+import {approach,clamp,fly,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
 import {guide,pathLength,cornerPan,panAngle} from './guide'
-import {loadCity} from './city'
-import {el,instruments,prepareMap} from './hud'
+import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
+import {explorer} from './explorer'
+import {explore,streetView} from './navigation'
+import {el,instruments,prepareMap,setCourse} from './hud'
 import {world} from './world'
 
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const data=await loadCity()
+  const [data,far]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky')])
   prepareMap(data)
-  const {solids,render}=world(canvas,data)
+  el('load').lastChild!.textContent='Building your surroundings…'
+  await new Promise(requestAnimationFrame)
+  const {solids,render,warm,collision}=world(canvas,data,far)
+  await warm(initial())
+  let scout=false,destination:Destination|undefined
+  let boundsClock=0
   let assisted=true,travel=0,visited=false
   function autopilot(value:boolean){
     assisted=value
+    setCourse(value,destination)
     el('auto').setAttribute('aria-pressed',String(value))
     const restart=!value&&phase==='playing'
     el('auto').title=value?'Take control (G)':restart?'Restart the guided route (G)':'Follow the route (G)'
@@ -22,7 +31,7 @@ async function run(){
     el('auto').setAttribute('aria-label',restart?'Restart guided route':'Autopilot')
   }
   function toggleGuide(){
-    if(!assisted&&phase==='playing')reset(true)
+    if(!assisted&&(phase==='playing'||destination||scout))reset(phase==='playing')
     autopilot(!assisted)
     toast(assisted?'Guided flight to Salesforce':'Free flight')
   }
@@ -61,11 +70,13 @@ async function run(){
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
       el('resume').focus({preventScroll:true})
     }
-    engine.update(s.speed,phase==='playing')
+    engine.update(s.speed,!scout&&phase==='playing')
     lastHud=-1
   }
   function reset(start:boolean){
     s=initial()
+    scout=false;destination=undefined;document.body.classList.remove('scout')
+    boundsClock=0
     travel=0
     visited=false
     release()
@@ -86,7 +97,25 @@ async function run(){
     if(phase==='crashed') reset(true)
     else change('playing')
   }
+  function toggleScout(){
+    if(scout){
+      s.y=Math.max(130,s.y)
+      s.speed=29;s.pitch=0;scout=false
+      toast('Free flight')
+    }else{
+      const focus=destination&&Math.hypot(destination.x-s.x,destination.z-s.z)<310?destination:{x:s.x,z:s.z,label:'Here',note:''}
+      Object.assign(s,streetView(focus,data),{y:1.75,speed:0,bank:0})
+      scout=true
+      toast('Street level · Drag to look · Q / E for height')
+    }
+    release()
+    look=elevate=0;mode=0;snap=true
+    document.body.classList.toggle('scout',scout)
+    autopilot(false)
+    change('playing')
+  }
   function switchView(){
+    if(scout){toggleScout();return}
     mode=(mode+1)%3
     look=elevate=0
     toast(['Chase camera','Cockpit camera','Wide camera'][mode])
@@ -98,7 +127,7 @@ async function run(){
     const title=engine.enabled?'Sound on':'Sound off'
     el('audio').setAttribute('aria-label',title)
     el('audio').title=title+' (M)'
-    engine.update(s.speed,phase==='playing'||phase==='ready')
+    engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
     toast(title)
   }
   el('start').onclick=launch
@@ -107,12 +136,31 @@ async function run(){
   el('pause').onclick=pause
   el('resume').onclick=launch
   el('reset').onclick=()=>reset(false)
-  const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD']
+  let beforeMap:Phase='ready'
+  const navigator=explorer(data,()=>s,()=>{
+    beforeMap=phase
+    release();engine.update(0,false)
+  },()=>{
+    last=performance.now();change(beforeMap)
+  },async launch=>{
+    await warm(launch.state)
+    s=launch.state;destination=launch.destination;scout=launch.scout
+    while(!scout&&s.y<HEIGHT_LIMIT&&(hit(s,solids)||collision(s)))s.y+=12
+    document.body.classList.toggle('scout',scout)
+    snap=true;returning=false;travel=0;boundsClock=0;visited=true
+    look=elevate=0;mode=s.y>=700?2:0
+    last=performance.now()
+    autopilot(false)
+    change(scout?'playing':'ready')
+    toast(scout?'Drag to look · W / S to move · Q / E for height':destination.label)
+  })
+  const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey)return
+    if(e.ctrlKey||e.metaKey||e.altKey||navigator.dialog.open)return
     const code=e.code
     if(inputs.includes(code)||code==='Space')e.preventDefault()
     if(e.repeat)return
+    if(code==='KeyF'){navigator.show();return}
     if(code==='Escape'||code==='KeyP'){pause();return}
     if(code==='KeyR'){reset(phase!=='ready');return}
     if(code==='Space'){
@@ -121,6 +169,7 @@ async function run(){
       return
     }
     if(phase==='paused'||phase==='crashed')return
+    if(code==='KeyV'){toggleScout();return}
     if(code==='KeyG')toggleGuide()
     if(code==='KeyM')audio()
     if(code==='KeyC')switchView()
@@ -145,7 +194,12 @@ async function run(){
     look=(drag.x-e.clientX)*5/innerWidth
     elevate=clamp((drag.y-e.clientY)*2/innerHeight,-0.91,0.4)
   }
-  canvas.onlostpointercapture=()=>{drag=null}
+  canvas.onlostpointercapture=()=>{
+    if(scout&&drag){
+      s.yaw+=look;s.pitch=clamp(s.pitch+elevate,-1.54,1.41);look=elevate=0
+    }
+    drag=null
+  }
   const stick=el('stick'),handle=stick.firstElementChild as HTMLElement
   function stickInput(e:PointerEvent){
     if(!stick.hasPointerCapture(e.pointerId))return
@@ -168,6 +222,7 @@ async function run(){
   const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
   function frame(now:number){
     requestAnimationFrame(frame)
+    if(navigator.dialog.open){last=now;return}
     if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
     if(!redraw&&phase==='ready'&&!drag&&now-last<30)return
     redraw=false
@@ -185,17 +240,31 @@ async function run(){
         autopilot(false)
         toast('Free flight')
       }
-      for(let left=dt;left>0;left-=1/90){
-        const distance=corridor(s)
-        if(distance>LIMIT&&!returning){returning=true;toast('Returning to the city center')}
-        if(distance<LIMIT-35&&returning){returning=false;toast('You have control')}
+      boundsClock-=dt
+      if(boundsClock<=0){
+        const outside=cityDistance(data,s.x,s.z)
+        if(!scout&&outside>LIMIT&&!returning){returning=true;toast('Turning back toward Buenos Aires')}
+        if(outside<LIMIT-70&&returning){returning=false;toast('You have control')}
+        boundsClock=.45
+      }
+      if(scout){
+        const oldX=s.x,oldZ=s.z
+        const move=down('KeyW')-down('KeyS')+touchY
+        const turn=down('ArrowRight')-down('ArrowLeft')+touchX
+        explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ'),down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
+        if(move||down('KeyA','KeyD')){
+          if((hit(s,solids)||collision(s))&&!hit({...s,x:oldX,z:oldZ},solids)&&!collision({...s,x:oldX,z:oldZ})){
+            s.x=oldX;s.z=oldZ
+          }
+        }
+      }else for(let left=dt;left>0;left-=1/90){
         if(assisted)travel=guide(s,travel,Math.min(left,1/90),input.gas)
         else fly(s,input,Math.min(left,1/90),returning)
         if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
           visited=true
           toast('Salesforce · Juana Manso 999')
         }
-        if(hit(s,solids)){change('crashed');break}
+        if(hit(s,solids)||collision(s)){change('crashed');break}
       }
       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
     }
@@ -208,7 +277,7 @@ async function run(){
     // Glance left at the clock tower as the pilot banks into Diagonal Norte.
     const corner=assisted&&!drag&&mode===0?cornerPan(travel):0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap)
+    render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
     snap=false
   }
   frame(last)
