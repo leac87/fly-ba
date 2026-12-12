@@ -22,10 +22,6 @@ def metric(p):
 def stamp(o,g,r):
     x,z,u,v=g.bounds
     o['suppress'].append([int((x+u)*4),int((z+v)*4),r[0]])
-def path_facing(g,pt):
-    if not g:return 0
-    path=g[sh.STRtree(g).nearest(pt)]
-    return direction(path,pt)
 def direction(path,pt):
     w=path.project(pt)
     at=path.interpolate(w)
@@ -50,16 +46,20 @@ def rows(o,area,walks,roads):
 def parks(s):
     code=s['id']
     area=shape(s['ring'],4)
+    extra=json.load(open(cache/'compound-parks.json'))
+    if code in extra:
+        area=sh.union_all([area]+[shape(p,4) for p in extra[code]])
     near=area.buffer(.7)
     rows0=ways[code]
     o=dict(previous=0,suppress=[],paths=[],plots=[],benches=[],lights=[],bins=[],fountains=[],art=[],play=[],
            fitness=[],tables=[],rails=[],bridges=[],canopies=[],vaults=[],roses=[],water=[],gates=[],hedges=[])
     walks=[];roads=[];ponds=[]
+    buffered=area.buffer(4.7)
     for ref,t,p in rows0:
         if len(p)<4:continue
         g=line(p)
         if g.is_empty or g.length<.47:continue
-        if not area.buffer(4.7).covers(g.centroid) and not (code=='L20' and t.get('bridge')):continue
+        if not buffered.covers(g.centroid) and not (code=='L20' and t.get('bridge')):continue
         k=t.get('highway')
         if t.get('bridge') and k and code in ['L18','L20']:
             o['bridges'].append([ref=='w122871573' or ref=='w463188319',p])
@@ -125,6 +125,8 @@ def parks(s):
             if not area.contains(q.centroid):continue
             if code=='L16':
                 if r[0]!=24 or q.area<4:continue
+                if q.distance(sh.Point(-864,-1893))<1.2:
+                    selected.append((q,r));stamp(o,q,r);continue
                 x,z,a,w,d=rect(q)
                 if q.area<w*d*.58 or w<1.18:continue
                 o['vaults'].append([x,z,a,w,d,0])
@@ -156,6 +158,12 @@ def parks(s):
 
 def main():
     out={s['id']:parks(s) for s in sites[150:] if s['id']=='L08' or s['id']>'L15' and s['id']!='L34'}
+    for i,n in [(3,10),(4,22)]:
+        # Prior custom shells overlap the city survey at both locations.
+        site=sites[149+i]
+        _,volumes=parts(site)
+        o=out[site['id']]=dict(previous=n+former(volumes),suppress=[])
+        for q,r in volumes:stamp(o,q,r)
     spatial=sites[183];_,buildings=parts(spatial)
     previous=[(g,r) for g,r in buildings if r[0]>380]
     out['L34']=dict(previous=former(previous),suppress=[],cables=[p for ref,t,p in ways['L34'] if t.get('barrier')=='cable_barrier'])
