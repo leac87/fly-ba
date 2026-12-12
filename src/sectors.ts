@@ -27,6 +27,7 @@ import {frontGable,studyVolume,studiedSectors} from './home-references'
 import {gardenRows} from './front-garden'
 import {balconies,roofEquipment} from './upper-floors'
 import {cutouts,innerTrim} from './cutouts'
+import {basins,courtPlants,poolSides} from './basins'
 import {boulevardTree,corridor,featureParcel,upperCorridor} from './corridors'
 import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
@@ -354,6 +355,8 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
   const yards=atlas.patios?.[cell]
   if(yards)patios(cell,yards,paving,b,solids,tile[2].concat(tile[4]||[]),(x,z)=>skipBuilding(x,z,atlas))
   parkFurniture(b,atlas.plazas?.[cell],paving)
+  courtPlants(b,atlas.courtFloors?.[cell])
+  poolSides(b,atlas,cell)
   if(paving.indices.length)paving.mount(g)
   Walls.mount(g,!!atlas.elevation,shell.walls)
   yield
@@ -453,6 +456,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
     yield
   }
   parkFurniture(b,atlas.plazas?.[name])
+  poolSides(b,atlas,name,true)
   yield
   b.mount(g,true,true,96)
   return {g,signs}
