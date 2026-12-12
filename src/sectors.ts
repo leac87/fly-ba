@@ -45,6 +45,7 @@ import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,decode,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
 import {hit,localHit,type Solid,type State} from './flight'
 
+import {districts,type ReadAir} from './districts'
 import {roofs,facades,skyline} from './skyline'
 function dispose(g:T.Group){
   g.removeFromParent()
@@ -538,7 +539,7 @@ export function sectorSeed(id:string){
   const [i,j]=id.split('_').map(Number)
   return (i+77)*338+j+89
 }
-export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>){
+export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>,readAir?:ReadAir){
   const roofscape=overview(parent,data,prepare)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const valid=new Set(survey)
@@ -546,6 +547,8 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   for(const [id,part] of edges)if(part.pieces.length||part.items.length)valid.add(id)
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=skyline(parent,data,far)
+  const district=districts(parent,data,survey,backdrop.hide,replacedSection,mobileGraphics,readAir)
+  const covered={has:(id:string)=>loaded.has(id)||district.has(id)}
   let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0,lastYaw=0,lastSpeed=0,airborne=false
   function request(id:string){
     if(!survey.has(id))return Promise.resolve<Tile>([[],[],[]])
@@ -564,6 +567,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     result.g.traverse(node=>{node.updateMatrix();node.matrixAutoUpdate=false})
     parent.add(result.g)
     backdrop.hide(id)
+    district.hideNear(id)
     loading.delete(id)
     changed=true
   }
@@ -646,7 +650,9 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
         if(o.air){dispose(o.air);o.air=undefined;changed=true}
       }
     }
-    backdrop.refresh(s.y,farRange,id=>distance(id,s.x,s.z),loaded)
+    const here=(id:string)=>distance(id,s.x,s.z)
+    district.refresh(s,here,loaded,priority)
+    backdrop.refresh(s.y,farRange,here,covered)
     // Only visit intersecting grid rows. Score each cell once per refresh.
     const radius=Math.max(0,range)+Math.min(530,s.speed*3.2)
     const order:{id:string;score:number}[]=[]
@@ -723,6 +729,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     while(decoration&&performance.now()<deadline){
       if(decoration.job.next().done){decoration=undefined;break}
     }
+    if(!building&&loading.size<2)district.step(deadline,id=>loaded.has(id)||want.includes(id))
     const needsShadow=changed;changed=false
     return needsShadow
   }
