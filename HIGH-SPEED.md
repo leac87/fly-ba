@@ -6,6 +6,24 @@ Hold **Shift + W** in flight for up to **800 km/h** (222.22 m/s). Holding Shift 
 
 Slow down before a tight turn. At lower speeds the plane banks and pitches more quickly, holds steeper angles, and levels out sooner when you let go. These effects taper continuously with airspeed. At 97 km/h, half a second of full left or right input from level flight turns the plane about 27°, up from 11°. At 800 km/h the same input changes heading by about 5°. The runway climb, automatic return and guided route keep their existing steering.
 
+## Top-speed comparison on December 12, 2026
+
+At **800 km/h**, the standard replay averaged **63.45 FPS** in the median run, up from **59.77 FPS** at 594 km/h. The stress replay held near **58 FPS** at both speeds. Every one of the 4,620 frames at the new limit had scenery loaded underneath and at the forward probe, now 278 m ahead. At full boost the shadow map moves about every 209 m, keeping the previous refresh cadence. Collision checks remain about 65 cm apart.
+
+| Median of three runs | Standard 594 km/h | Standard 800 km/h | Stress 594 km/h | Stress 800 km/h |
+| --- | ---: | ---: | ---: | ---: |
+| Distance flown | 5.17 km | 6.96 km | 9.90 km | 13.33 km |
+| FPS | 59.77 | 63.45 | 58.18 | 58.19 |
+| Frames over 50 ms | 3 | 4 | 3 | 5 |
+| Frames over 100 ms | 0 | 0 | 0 | 0 |
+| Total time beyond 50 ms per frame | 63.1 ms | 33.4 ms | 64.7 ms | 88.8 ms |
+| Frame interval, 99th percentile | 28.7 ms | 30.3 ms | 35.6 ms | 40.7 ms |
+| Median steering input to draw | 15.6 ms | 16.8 ms | 15.7 ms | 17.4 ms |
+
+The first stress pair ran slower on both builds. The longest interval at 800 km/h was 382.9 ms, with 7.4 ms in the measured game callback. The other two stress runs at that speed peaked at 74.2 and 79.5 ms. The stress test showed slightly more time lost to long frames and a 1.7 ms increase in median steering latency.
+
+The comparison used headless Chrome on Intel Iris Xe with Direct3D 11, a 1920 × 1080 window drawing area and the game's adaptive resolution. Only the first stress pair switched to 1490 × 838. The builds used the same scenery snapshot, steering pulses and simulation steps, with the order reversed for the second pair. Each flew at its own maximum speed, so the paths and distances differ. The local archive `.geo/handling-timings.zip` contains all 12 runs. The earlier figures below come from separate sessions.
+
 ## Earlier measurements at 594 km/h
 
 The final source ran the 5.17 km route at **29.58 FPS**, starting at 1920 × 1080 and rendering 893 of 940 frames at 1490 × 838. The HUD stayed at full resolution. Every sampled block was loaded beneath the plane and ahead of it. Compared with the previous fixed 1080p run on identical flight positions, the number of frame intervals over 50 ms fell from **203 to 16** (12.7× fewer), and time beyond that threshold fell from **2877.4 to 360.3 ms** (8.0× less). One frame took 160.2 ms. The 99th percentile was 59.6 ms and the slowest measured steering response was 45.7 ms.
