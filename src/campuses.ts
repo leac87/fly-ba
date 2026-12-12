@@ -29,7 +29,7 @@ export function schoolTrim(campus:Campus|undefined,w:number,height:number,glassH
     for(let u=-w/2+.57;u<w/2-.18;u+=.42)block(u,top+.261,.619,.197,.21,.131,'#ddceaf')
   }
   if(pre){
-    for(let i=0;i<16;i++)block((i/16-.46875)*w,glassH+.031,1.517,w/16,.214,.092,['#db634c','#f0b842','#619e86','#558abc'][i%4])
+    for(let i=0;i<16;i++)block((i/16-.46875)*w,glassH-.184,1.188,w/16,.156,.092,['#db634c','#f0b842','#619e86','#558abc'][i%4])
   }else if(w>6){
     for(const side of [-1,1]){
       const u=side*(w/2-col*.51)
