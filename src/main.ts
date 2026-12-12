@@ -3,7 +3,7 @@ import './map.css'
 import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
-import {approach,clamp,hit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
+import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
 import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance} from './atlas'
 import {explorer} from './explorer'
@@ -126,7 +126,8 @@ async function run(){
     if(phase==='crashed') reset(true)
     else change('playing')
   }
-  function blocked(point:typeof s){return !!(hit(point,solids)||collision(point))}
+  const obstacle=localHit(solids)
+  function blocked(point:typeof s){return !!(obstacle(point)||collision(point))}
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
     s.runway=undefined
@@ -297,7 +298,7 @@ async function run(){
         const turn=down('ArrowRight')-down('ArrowLeft')+touchX
         explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ'),down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
         if(move||down('KeyA','KeyD')){
-          if((hit(s,solids)||collision(s))&&!hit({...s,x:oldX,z:oldZ},solids)&&!collision({...s,x:oldX,z:oldZ})){
+          if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
             s.x=oldX;s.z=oldZ
           }
         }
@@ -313,7 +314,7 @@ async function run(){
           visited=true
           toast('Salesforce · Juana Manso 999')
         }
-        if(hit(s,solids)||collision(s)){change('crashed');break}
+        if(blocked(s)){change('crashed');break}
       }
       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
     }

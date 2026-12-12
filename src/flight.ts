@@ -52,6 +52,24 @@ export function hit(s:State, solids:Solid[], ground?:import('./terrain.ts').Grou
   return null
 }
 
+// World obstacles are stationary. Cache the broad phase across the 90 Hz
+// physics steps, including a margin for travel in any direction. Rebuild
+// immediately if a newly detailed landmark adds a collision shape.
+export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLevel){
+  const near:Solid[]=[]
+  let x=Infinity,z=Infinity,count=-1
+  return (s:State)=>{
+    if(count!==solids.length||Math.abs(s.x-x)+Math.abs(s.z-z)>40){
+      x=s.x;z=s.z;count=solids.length
+      near.length=0
+      for(const b of solids){
+        if(Math.abs(x-b.x)+Math.abs(z-b.z)<=b.w+b.d+4+40)near.push(b)
+      }
+    }
+    return hit(s,near,ground)
+  }
+}
+
 export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
   // Coordinated turns with a little rudder assist, especially at low speed.
   const home = Math.atan2(OFFICE.x/2-s.x, s.z-OFFICE.z/2)

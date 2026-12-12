@@ -30,7 +30,7 @@ import {complete} from './stream-work'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
-import {hit,type Solid,type State} from './flight'
+import {hit,localHit,type Solid,type State} from './flight'
 
 import {roofs,facades,skyline} from './skyline'
 function dispose(g:T.Group){
@@ -350,7 +350,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 }
 
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
-type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number}
+type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number;check:ReturnType<typeof localHit>}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>){
   const roofscape=overview(parent,data)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
@@ -374,7 +374,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     const [i,j]=id.split('_').map(Number)
     const seed=(i+77)*338+j+89
     const result=yield* geometrySteps(tile,data,seed,id)
-    loaded.set(id,{...result,tile,seed})
+    loaded.set(id,{...result,tile,seed,check:localHit(result.solids,data.elevation)})
     parent.add(result.g)
     backdrop.hide(id)
     loading.delete(id)
@@ -489,7 +489,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     for(const [name,entry] of loaded){
       if(id!==name&&distance(name,s.x,s.z)>120)continue
-      const crash=hit(s,entry.solids,data.elevation)
+      const crash=entry.check(s)
       if(crash)return crash
     }
     return null
