@@ -129,6 +129,7 @@ export class Walls {
     }
     const mesh=new T.Mesh(geo,mat)
     mesh.castShadow=mesh.receiveShadow=true
+    mesh.userData.unique=true
     group.add(mesh)
   }
 }
