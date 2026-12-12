@@ -1,0 +1,55 @@
+import {sites,grounds,collections} from '../src/sites.ts'
+import {stadium} from '../src/stadium.ts'
+import {writeFileSync} from 'node:fs'
+import {pathToFileURL} from 'node:url'
+import assert from 'node:assert/strict'
+
+// Counts from the dedicated pre-collection models in venues.ts. Field
+// markings and supports are included consistently in both generations.
+function former(i){
+  const pitch=70,terrace=n=>n*6+n/7+1+11
+  if(i===0)return pitch+80*(24+3)+20
+  if(i===1)return pitch+3*terrace(21)+10+1+8
+  if([2,3,4,13].includes(i))return pitch+4*terrace(14)+1+8
+  return i<16?pitch+4*terrace(7)+8:null
+}
+export function stadiumCounts(){
+  return grounds.map(({id},i)=>{
+    let boxes=0,seats=0,panels=0,far=0
+    const kit={solids:[],
+      box(x,y,z,w,h,d,c,...angles){
+        assert.ok(Number.isFinite(x+y+z+w+h+d)&&w>0&&h>0&&d>0&&angles.every(Number.isFinite))
+        boxes++
+      },
+      coarse(){far++},
+      chair(x,y,z,a){
+        assert.ok(Number.isFinite(x+y+z+a)&&y>=0&&y<45)
+        seats++
+      },
+      sign(){panels++}
+    }
+    stadium(i,kit,false)
+    const distant=boxes+far
+    stadium(i,kit,true)
+    const total=boxes+seats+panels
+    const previous=former(i)
+    return {id,previous,total,distant,boxes,seats,panels,solids:kit.solids}
+  })
+}
+export function report(){
+  const metrics=stadiumCounts()
+  const lines=['# Buenos Aires flight collection','',
+    'The four groups reflect a selection for variety, local significance and recognizability. The numbers are map shortcuts. They do not indicate a public ranking. Open Explore and search for an ID or name.','',
+    'The comparison counts individual modeled elements in the dedicated close view, including seats, rails, stairs, framing, signs, pitch lines and lights. It excludes the city underneath and the simplified models that switch off at close range. A component count measures construction complexity. It cannot establish visual accuracy, and modeled seats do not represent capacity. An empty comparison means no prior dedicated model was measured.','']
+  for(const [code,group] of Object.entries(collections)){
+    lines.push('## '+group,'','| ID | Site | Previous | Close view | Ratio |','|---|---|---:|---:|---:|')
+    for(const s of sites.filter(s=>s.id[0]===code)){
+      const row=metrics.find(m=>m.id===s.id)
+      lines.push('| '+s.id+' | '+s.label+' | '+(row?.previous??'')+' | '+(row?.total??'')+' | '+(row?.previous?(row.total/row.previous).toFixed(1)+'×':'')+' |')
+    }
+    lines.push('')
+  }
+  writeFileSync('LANDMARKS.md',lines.join('\n'))
+}
+if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url)report()
+
