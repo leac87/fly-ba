@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {trunkInView} from './navigation'
 import {censusTree} from './botany'
 import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
@@ -339,6 +340,13 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     return front
   }
-  return {warm,update,collision,visibleFront}
+  function obstructed(s:State){
+    for(const [id,{tile}] of loaded){
+      if(distance(id,s.x,s.z)>15)continue
+      if(trunkInView(s,tile[2])||tile[4]&&trunkInView(s,tile[4]))return true
+    }
+    return false
+  }
+  return {warm,update,collision,visibleFront,obstructed}
 }
 
