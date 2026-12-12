@@ -346,6 +346,9 @@ export function floatingMuseum(p:Place){
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  // The municipal frontage point for the school falls on the chapel.
+  if(id===942&&name.includes('DILLON'))return {x:-6918.849,z:897.527,yaw:1.279,
+    label:'Instituto Monseñor Dillon',note:'Almirante F. J. Seguí 863 · Caballito',site:id}
   if(ax===294&&az===40&&name==="McDonald's")return {...corrientesCorner("McDonald’s"),site:id}
   const ship=data.port&&floatingMuseum(p)
   // Retain the directory's street pin while the view faces the hull.
@@ -623,6 +626,9 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^(?:capilla (?:del )?(?:instituto )?(?:monsenor )?dillon|segui 921|almirante f j segui 921)$/.test(q))
+      return [{x:-6932.79,z:851.11,yaw:1.279,label:'Capilla · Instituto Monseñor Dillon',
+        note:'Almirante F. J. Seguí 921 · Caballito',view:[-6947.829,855.622,1.279,.327]} as Destination]
     if(/^y\d\d$/.test(q)){
       const stop=poolViews.find(p=>p.id===q.toUpperCase())
       if(stop)return [stop.item]
