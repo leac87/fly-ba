@@ -93,7 +93,7 @@ test('a gentle approach can land in either direction, brake and go again',()=>{
   assert.equal(outside.runway,undefined)
 })
 test('the actual airport mesh allows departure and yields the runway to the player',async()=>{
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   const previous=globalThis.document
   globalThis.document={createElement:()=>createCanvas(4,4)}
   try{
