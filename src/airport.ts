@@ -1,5 +1,5 @@
 import * as T from 'three'
-import data from './aep.json'
+import data from './aep.json' with {type:'json'}
 import {Batch,bright,random} from './shapes'
 import {vehicleModel} from './streets'
 import {airliner} from './airliners'
