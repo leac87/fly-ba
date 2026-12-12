@@ -52,6 +52,19 @@ export function cityDistance(data:Atlas,x:number,z:number){
   }
   return Math.sqrt(best)*.5
 }
+// Inverse of scripts/geo.py. Street View headings use geographic north.
+export function streetURL(x:number,z:number,yaw:number,pitch:number){
+  const rotation=-2.86*Math.PI/180
+  const cos=Math.cos(rotation),sin=Math.sin(rotation)
+  const lon=-58.38157+(cos*x-sin*z)/91720
+  const lat=-34.603734-(sin*x+cos*z)/110940
+  const args=new URLSearchParams({
+    api:'1',map_action:'pano',viewpoint:lat.toFixed(6)+','+lon.toFixed(6),
+    heading:String((Math.round((yaw+rotation)*180/Math.PI)%360+360)%360),
+    pitch:String(Math.round(pitch*180/Math.PI)),fov:'81'
+  })
+  return 'https://www.google.com/maps/@?'+args
+}
 export function simplify(s:string){
   return s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/\b(avenida|av|calle)\b\.?/g,'').replace(/[^a-z0-9]+/g,' ').trim()
 }
