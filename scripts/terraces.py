@@ -102,13 +102,21 @@ def bake():
         if value in ('yes','sidewalk','street','pavement'):candidates[i]=2
     for i in historic:
         if i in fronts and outdoor.get(i)!='no':candidates[i]=3
+    # Retain illustrative furniture at broad café and ice-cream frontages.
+    # Exclude mapped negatives, other trades and unsupported narrow streets.
+    for i,r in fronts.items():
+        if (r[7] in ('cafe','bar','pub','coffee_shop','ice_cream','ice_cream_shop') and
+            r[12] in ('coffee','gelato') and i not in outdoor and r[6]==.91 and r[4]>5):
+            candidates.setdefault(i,0)
     print('Records by source',collections.Counter(candidates.values()),flush=True)
     result={};recent=collections.defaultdict(list)
     # A saved position is in centimetres relative to the *fitted* wall,
-    # not the business POI. Receipts, coordinates and names are never exported.
+    # not the business POI. Skip shared entrances.
     for i in sorted(candidates,key=lambda h:(key(*P[h][:2]),h)):
         _,sx,sz,a,width,_,h,*_=fronts[i]
-        if h not in (.85,.91) or width<4.5:continue
+        if h not in (.85,.91) or not fronts[i][-1]:continue
+        width,door=fronts[i][-1]
+        if width<3.75:continue
         c,s=math.cos(a),math.sin(a)
         depth=.551 if h==.85 else .56
         x,z=sx-depth*s,sz-depth*c
@@ -122,14 +130,15 @@ def bake():
             # edge of a broad sidewalk, with a clear strip beside it.
             for slot in range(3):
                 u=round(side*(width/2-.94-1.95*slot),2)
-                if u*side<1.77:break
+                if (u-door)*side<1.69:break
                 def shape(v,w,d):
                     return rect(x+u*c+v*s,z-u*s+v*c,a,w,d)
-                for v in [1.16,3.05,3.55,4.05,4.55,5.05]:
+                levels=[1.16,1.45] if not candidates[i] else [3.57,3.17,2.9,1.16,1.45]
+                for v in levels:
                     pad=shape(v,1.85,.97)
                     if not sh.covers(sidewalk,pad):continue
                     if obstacles.query(pad,predicate='intersects').size:continue
-                    aisle=shape(2.31 if v==1.16 else 1.68,1.85,1.21)
+                    aisle=shape(v+1.14 if v<2 else 1.65,1.85,1.22)
                     if not sh.covers(sidewalk,aisle) or obstacles.query(aisle,predicate='intersects').size:continue
                     if any(obj.intersects(pad) for cell in nearby for obj in recent[cell]):continue
                     recent[key(x,z)].append(pad)
@@ -138,7 +147,7 @@ def bake():
         if len(tables)>1:result[i]=tables
     print('Rendered by source',collections.Counter(t[0] for t in result.values()))
     print(len(result),'venues,',sum(len(t)//2 for t in result.values()),'tables,',
-        len({fronts[i][-1] for i in result}),'districts')
+        len({fronts[i][-2] for i in result}),'districts')
     print('Historic', {i:v for i,v in result.items() if fronts[i][6]==.85})
     Path('src/terraces.json').write_text(json.dumps(result,sort_keys=True,separators=(',',':'))+'\n')
 if __name__=='__main__':bake()
