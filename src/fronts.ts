@@ -418,8 +418,8 @@ export function layoutFrontages(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[]
       const card=verified===undefined?undefined:shopCard(kindName,seed)
       const color=themes.find(([re])=>re.test(tag))
       const trade=card&&shopPalette(card)||tradeColors(inventory,Math.round(variant))
-      const ink=brand?.ink||trade?.[1]||color?.[2]||'#fff7dc'
       const base=campus?.[1]?'#173650':campus?.[0]==='infant'?'#277477':school?['#183a52','#305d58','#4b3531','#183e62'][Math.floor(rng()*4)]:brand?.base||trade?.[0]||color?.[1]||tones[Math.floor(rng()*tones.length)]
+      const ink=brand?.ink||trade?.[1]||color?.[2]||(base==='#c3ad87'?'#2c211c':'#fff7dc')
       const wide=!school&&(inventory==='workshop'||inventory==='showroom')
       const glassH=school?Math.max(2.37,Math.min(h-.92,2.64)):Math.min(h-.92,wide?3.02:2.64)
       const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
