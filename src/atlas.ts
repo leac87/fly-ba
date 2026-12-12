@@ -415,6 +415,9 @@ export function medianBay(kind:number,u:number,v:number,angle:number){
   return {x:side*1.65,z:v*.25,a:side*Math.PI*.5}
 }
 export function stopPlacement(kind:number,u:number,v:number,angle:number){
+  // This unnumbered shelter falls on the crossing at Nazca / Morán. The
+  // July 2025 street view shows a signal and open pavement on the corner.
+  if(kind===5&&u===-41795&&v===-6990)return
   const median=medianBay(kind,u,v,angle)
   if(median)return {...median,median:true,compact:false}
   const move=(stopAdjustments as Record<string,number[]>)[kind+'/'+u+'/'+v]

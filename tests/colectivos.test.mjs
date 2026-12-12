@@ -107,7 +107,9 @@ test('busway surfacing and moved boarding furniture use consistent units',()=>{
       shifted++
     }
   }
-  assert.deepEqual([compact,omitted,shifted],[8,80,453])
+  assert.equal(stopPlacement(5,-41795,-6990,-980),undefined)
+  assert.ok(stopPlacement(6,-41862,-6998,2162))
+  assert.deepEqual([compact,omitted,shifted],[8,81,453])
   const fill=load('busways')
   assert.equal(fill.length,4233)
   for(const [layer,x,z,u,v] of fill){
