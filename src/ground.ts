@@ -228,7 +228,7 @@ export function terrain(group:T.Group,data:Atlas){
   // Find actual intersections. Exclude overpasses, bends and name-only
   // changes. One post per street and cross-street pair on this corner.
   const junctions=new Map<string,{id:number;dx:number;dz:number;width:number}[]>()
-  for(const [id,type,,,,,...p] of data.roads){
+  for(const [ri,[id,type,,,,,...p]] of data.roads.entries()){
     if(type>2)continue
     for(const index of [0,p.length-2]){
       const next=index===0?2:index-2
@@ -237,26 +237,33 @@ export function terrain(group:T.Group,data:Atlas){
       if(!d)continue
       const place=u+'/'+v
       if(!junctions.has(place))junctions.set(place,[])
-      junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:type===2?7.1:3.63})
+      const profile=roadProfile(type,data.profiles?.[ri],index===0?0:2*(index-2))
+      junctions.get(place)!.push({id,dx:dx/d,dz:dz/d,width:profile.width/2})
     }
   }
   const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   const posted=new Set<string>()
-  for(const [id,type,low,high,dir,cycle,...p] of data.roads){
+  for(const [ri,[id,type,low,high,dir,cycle,...p]] of data.roads.entries()){
     const n=data.names[id]
     for(let j=2;j<p.length;j+=2){
       const x=p[j-2]/2,z=p[j-1]/2,u=p[j]/2,v=p[j+1]/2
       const length=Math.hypot(u-x,v-z)
       if(length<.5||Math.abs((x+u)/2)<64&&Math.abs((z+v)/2)<1150||n.includes('MUJER')&&x>1260)continue
       const dx=(u-x)/length,dz=(v-z)/length
-      const w=[3.8,7.25,14.2,18.4,7.4][type]
+      const profile=roadProfile(type,data.profiles?.[ri],(j-2)*2)
+      const {width:w,center,surface}=profile
       const s=sheet(x,z)
+      const ax=x-dz*center,az=z+dx*center,bx=u-dz*center,bz=v+dx*center
+      const cross=(a:number,b:number)=>junctions.get(2*a+'/'+2*b)?.find(other=>other.id!==id&&Math.abs(dx*other.dx+dz*other.dz)<.7)?.width||0
       const raised=type===3||type===4
       const h=raised?.72:.129
-      s.strip(x-dx*.85,z-dz*.85,u+dx*.85,v+dz*.85,w,h,type===0?'#c5b4a4':raised?'#646570':'#5c636a')
-      if(type===2||raised)s.strip(x,z,u,v,.16,h+.018,'#e0c582')
-      if(cycle&&type!==0&&!raised)s.strip(x+dz*(w/2-.84),z-dx*(w/2-.84),u+dz*(w/2-.84),v-dx*(w/2-.84),1.48,.164,'#548877')
-      const seg:Segment={x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high,
+      const color=surface===2?'#807973':surface===3?'#93908c':surface===4||type===0?'#b1a08a':raised?'#646570':'#5c636a'
+      const material=surface===2?3:surface===3?4:surface===4?5:type===0?1:0
+      s.strip(ax-dx*.85,az-dz*.85,bx+dx*.85,bz+dz*.85,w+.18,h+type*.001,color,material)
+      if((type===2&&!dir&&w>8)||raised)s.strip(ax,az,bx,bz,.16,h+.018,'#e0c582')
+      if(cycle&&type!==0&&!raised)s.strip(ax+dz*(w/2-.84),az-dx*(w/2-.84),bx+dz*(w/2-.84),bz-dx*(w/2-.84),1.48,.164,'#548877')
+      const seg:Segment={...profile,x,z,dx,dz,length,id,type,dir,cycle,first:j===2,last:j===p.length-2,number:low||high,endNumber:high,
+        crossStart:cross(x,z),crossEnd:cross(u,v),
         lightAtStart:j===2&&signalized.has(2*x+'/'+2*z),lightAtEnd:j===p.length-2&&signalized.has(2*u+'/'+2*v)}
       if(seg.first&&length>14&&type>0&&type<3&&low>0&&!n.startsWith('SIN NOMBRE')){
         const junction=2*x+'/'+2*z
@@ -264,7 +271,7 @@ export function terrain(group:T.Group,data:Atlas){
         if(crossing&&!posted.has(junction+'/'+id)){
           const side=dir===-1?-1:1
           const back=crossing.width+.85,across=side*(w/2+.86)
-          seg.post=[x+dx*back-dz*across,z+dz*back+dx*across]
+          seg.post=[ax+dx*back-dz*across,az+dz*back+dx*across]
           posted.add(junction+'/'+id)
         }
       }
@@ -287,26 +294,33 @@ export function terrain(group:T.Group,data:Atlas){
 }
 
 export function roadDetails(b:Batch,roads:Segment[],key:string){
-  for(const {x,z,dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir} of roads){
+  for(const road of roads){
+    const {dx,dz,length,type,first,last,id,lightAtStart,lightAtEnd,dir,width,lanes,center}=road
+    const x=road.x-dz*center,z=road.z+dx*center
     if(cabildoCrossing(x+dx*length*.5,z+dz*length*.5))continue
     const rng=random(Math.round(x*14+z*9)+id)
     const a=Math.atan2(dx,dz)
     const high=type>=3,y=high?.78:.17
-    const width=[3.8,7.25,14.2,18.4,7.4][type]
     const fits=(d:number)=>sector(x+d*dx,z+d*dz)===key
     if(type>0&&length>20)for(let d=10;d<length-8;d+=8){
       if(!fits(d))continue
-      if(type===2||type===3){
-        for(const off of [-width/4,width/4])b.ground(x+d*dx+dz*off,z+d*dz-dx*off,.11,3.9,'#e2ded3',y,a)
-      }else if(length>50)b.ground(x+dx*d,z+dz*d,.1,3.4,'#dedad2',y,a)
+      if(road.surface===2||road.surface===4||width<6)continue
+      for(let lane=1;lane<lanes;lane++){
+        const off=width*(lane/lanes-.5)
+        if(!dir&&Math.abs(off)<.01&&(type===2||high))continue
+        b.ground(x+d*dx+dz*off,z+d*dz-dx*off,.11,3.9,'#e2ded3',y,a)
+      }
     }
     if(high||type===0||length<22)continue
     for(const end of [0,1]){
       if(end===0&&!first||end===1&&!last)continue
-      const d=end===0?8.4:length-8.4
+      const crossing=end===0?road.crossStart:road.crossEnd
+      if(!crossing&&!((end===0?lightAtStart:lightAtEnd)))continue
+      const setback=Math.min(length*.45,Math.max(5.3,(crossing||4)+2.13))
+      const d=end===0?setback:length-setback
       if(!fits(d))continue
       const u=x+d*dx,v=z+d*dz
-      for(let i=.48;i<width;i+=1.04){
+      for(let i=.48;i<width-.12;i+=1.04){
         const off=i-width*.5
         b.ground(u+dz*off,v-dx*off,.47,3.13,'#f0eee1',.215,a)
       }
@@ -327,7 +341,7 @@ export function roadDetails(b:Batch,roads:Segment[],key:string){
         }
       }
     }
-    if(type===1||type===2)for(const side of [-1,1]){
+    if(!road.measured&&(type===1||type===2))for(const side of [-1,1]){
       const off=side*(width/2+.09),m=length*.5
       if(fits(m)){
         const u=x+dx*m+dz*off,v=z+dz*m-dx*off
@@ -343,8 +357,8 @@ export function roadDetails(b:Batch,roads:Segment[],key:string){
       b.column(px,3.75,pz,.085,7.5,'#63675f')
       b.box(px-dz*side,7.45,pz+dx*side,2.26,.088,.13,'#646960',a)
       b.box(px-2*dz*side,7.42,pz+2*dx*side,.89,.17,.41,'#dedacf',a)
-      if(rng()>.43){
-        const off=side*(width/2-.96)
+      if(rng()>.43&&width>(!dir?9.1:6.1)&&(!road.cycle||side<0)){
+        const off=side*(width/2-1.09)
         const u=x+dx*d+dz*off,v=z+dz*d-dx*off
         const color=['#b94e45','#d6dad8','#22303d','#a4afb5','#576f83','#f1eddb'][Math.floor(rng()*6)]
         b.box(u,.4,v,1.82,.45,3.58,'#252a2e',a)
