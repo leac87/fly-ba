@@ -8,6 +8,8 @@ export class Engine {
   private wind?:GainNode
   private filter?:BiquadFilterNode
   private hornWave?:PeriodicWave
+  private noise?:AudioBuffer
+  private nextImpact=0
   private active=false
   enabled=false
 
@@ -24,6 +26,7 @@ export class Engine {
       this.motor.start()
 
       const buffer=ctx.createBuffer(1,ctx.sampleRate*3,ctx.sampleRate)
+      this.noise=buffer
       const data=buffer.getChannelData(0)
       for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*0.7
       const wind=ctx.createBufferSource()
@@ -64,6 +67,21 @@ export class Engine {
       note.start(t)
       note.stop(t+duration+.07)
     }
+  }
+
+  impact(strength:number,distance:number){
+    const ctx=this.ctx
+    if(!ctx||!this.enabled||!this.active||ctx.currentTime<this.nextImpact)return
+    const t=ctx.currentTime
+    this.nextImpact=t+.15
+    const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),volume=ctx.createGain()
+    noise.buffer=this.noise!
+    filter.frequency.setValueAtTime(5200,t)
+    filter.frequency.exponentialRampToValueAtTime(210,t+.19)
+    volume.gain.setValueAtTime(3.6*strength/(1+distance/24),t)
+    volume.gain.exponentialRampToValueAtTime(.001,t+.39)
+    noise.connect(filter).connect(volume).connect(this.volume!)
+    noise.start(t,Math.random()*2,.4)
   }
 
   update(speed:number,active:boolean){

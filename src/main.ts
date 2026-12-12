@@ -358,8 +358,11 @@ async function run(){
     const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
     const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
     pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    const horn=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
-    if(horn&&phase==='playing')engine.honk(horn)
+    const sounds=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
+    if(phase==='playing'){
+      if(sounds.horn)engine.honk(sounds.horn)
+      if(sounds.impact)engine.impact(sounds.impact.strength,Math.hypot(s.x-sounds.impact.x,s.z-sounds.impact.z))
+    }
     snap=false
   }
   if(entry)await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')

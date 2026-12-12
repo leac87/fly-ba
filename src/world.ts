@@ -23,6 +23,7 @@ import {type Atlas,type Skyline} from './atlas'
 import {plaza} from './plaza'
 import {motorwayTraffic} from './motor-traffic'
 import {LandingTraffic} from './landing-traffic'
+import {trafficEffects} from './traffic-effects'
 import {vehicleModel,streets,traffic} from './streets'
 import {Batch,random} from './shapes'
 import {airplane} from './plane'
@@ -141,6 +142,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const flags=plaza(city,batch), vehicles=traffic(city,roads)
   const flow=motorwayTraffic(city,data,vehicleModel)
   const drivers=new LandingTraffic()
+  const signals=trafficEffects(city,drivers)
   const motion=escalators(city,data)
   const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
   const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air)
@@ -306,6 +308,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const landing=drivers.begin(s,time,scout)
     vehicles(time,s,bus.update(time,s,inView,scout,landing),inView,scout,landing)
     flow(time,s,inView,scout,landing)
+    signals(time,reduced.matches)
     sky.position.set(camera.position.x,0,camera.position.z)
     clouds.visible=s.y<490
     // Beyond this distance exponential fog transmits under 0.04% of
@@ -325,7 +328,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       target.style.left=(marker.x+1)*50+'%'
       target.style.top=(1-marker.y)*50+'%'
     }
-    return drivers.horn()
+    const impact=drivers.impacts.at(-1)
+    return {horn:drivers.horn(),impact:impact?.time===time?impact:undefined}
   }
   return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
 }
