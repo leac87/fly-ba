@@ -82,8 +82,10 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
   const loading=new Set<string>(),failed=new Map<string,number>()
   const ready=new Map<string,AirBlock|Tile>()
   let order:string[]=[],wanted=new Set<string>()
+  let foreground:{has(id:string):boolean}=new Set()
   let task:{id:string;job:ReturnType<typeof airBlock>}|undefined
   function refresh(s:State,distance:(id:string)=>number,near:{has(id:string):boolean},priority:(id:string)=>number){
+    foreground=near
     const radius=update(s.y),scored:{id:string;score:number}[]=[]
     if(radius>0){
       for(let i=Math.floor((s.x-radius)/SIZE);i<=Math.floor((s.x+radius)/SIZE);i++){
@@ -93,7 +95,7 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
           // Fill the view in front of the nose first after a map jump.
           const dx=(i+.5)*SIZE-s.x,dz=(j+.5)*SIZE-s.z
           const forward=dx*Math.sin(s.yaw)-dz*Math.cos(s.yaw)
-          scored.push({id,score:priority(id)-.32*forward})
+          scored.push({id,score:priority(id)-.32*forward+(near.has(id)?radius:0)})
         }
       }
     }
@@ -128,14 +130,15 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
   function mount(id:string,block:AirBlock){
     const m=districtMesh(id,block,mat)
     active.set(id,m)
+    m.visible=!foreground.has(id)
     parent.add(m)
     hide(id)
   }
   function step(deadline:number,busy:(id:string)=>boolean){
     if(task&&busy(task.id))task=undefined
-    // At most two reads, leaving the worker available for collision geometry.
+    // Keep two reads in flight, leaving the worker available for collision geometry.
     for(const id of order){
-      if(loading.size+ready.size>=2)break
+      if(loading.size>=2||loading.size+ready.size>=4)break
       if(active.has(id)||loading.has(id)||ready.has(id)||task?.id===id||busy(id))continue
       if(failed.has(id)&&performance.now()-failed.get(id)!<10000)continue
       void request(id)
@@ -144,7 +147,11 @@ export function districts(parent:T.Group,atlas:Atlas,survey:Set<string>,hide:(id
     if(!task)for(const [id,result] of ready){
       ready.delete(id)
       if(busy(id))continue
-      if(!Array.isArray(result)){mount(id,result);return}
+      if(!Array.isArray(result)){
+        mount(id,result)
+        if(performance.now()>=deadline)return
+        continue
+      }
       task={id,job:airBlock(result,atlas,id,omit)}
       break
     }
