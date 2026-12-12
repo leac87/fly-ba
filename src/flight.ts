@@ -18,7 +18,7 @@ export function initial():State {
 }
 
 export interface Controls { turn:number; lift:number; gas:number }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[] }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; minY?:number }
 export type Crash = 'Street' | 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.
@@ -36,7 +36,7 @@ export function hit(s:State, solids:Solid[]):Crash | null {
   const radius = 3.6 - 1.85 * (s.y / OBELISK)
   if (s.y < OBELISK+0.9 && Math.max(Math.abs(s.x), Math.abs(s.z)) < radius + 1.6) return 'Obelisco'
   for (const b of solids) {
-    if (s.y > b.h+0.9) continue
+    if (s.y > b.h+0.9 || b.minY!==undefined&&s.y<b.minY-0.9) continue
     const dx=s.x-b.x, dz=s.z-b.z
     if (Math.abs(dx)+Math.abs(dz) > b.w+b.d+4) continue
     if(b.outline){
