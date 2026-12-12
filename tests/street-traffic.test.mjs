@@ -133,6 +133,7 @@ test('nearby sidewalks and fixtures survive both switches between low and fast f
   const unpack=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')))
   const atlas=unpack('index')
   atlas.tiles=[[5,0]]
+  atlas.groves=undefined
   const city=new Group(),s={...initial(),x:2020,z:70,y:10}
   const roads=index([segment(1990,70,160)])
   const tile=[[],[],[],[[19900,745,21500,745,21500,775,19900,775]]]
