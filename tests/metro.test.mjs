@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync,existsSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {directory,cityDistance,districtAt,atSite,sector,SIZE} from '../src/atlas.ts'
+import {directory,cityDistance,districtAt,atSite,sector,SIZE,streetURL} from '../src/atlas.ts'
 import {atlasPoint,explore,clearStreet} from '../src/navigation.ts'
 
 const source=new URL('../public/metro/',import.meta.url)
@@ -120,6 +120,28 @@ test('street entrances avoid neighbouring structures across a narrow street',()=
   assert.ok(!blocked(state))
   assert.ok(state.x>target.x+2)
   assert.ok(Math.abs(state.yaw+1.579)<.002)
+})
+test('schools on a shared campus remain individually findable',()=>{
+  const school=areas.search('COLEGIO Nº 02 DOMINGO FAUSTINO SARMIENTO DE 01')[0]
+  assert.match(school.label,/Domingo Faustino Sarmiento/i)
+  assert.equal(school.note,'Libertad 1257')
+})
+test('panorama links use geographic north and the game coordinate frame',()=>{
+  const view=new URL(streetURL(-6651,-4964,-2.07,.02))
+  assert.equal(view.searchParams.get('viewpoint'),'-34.562036,-58.456694')
+  assert.equal(view.searchParams.get('heading'),'239')
+  assert.equal(view.searchParams.get('map_action'),'pano')
+})
+test('five colour laser surveys supply independent relief meshes',()=>{
+  const records=unpack('heritage')
+  assert.equal(records.length,5)
+  for(const {id,x,z,rows,cols,depth,map} of records){
+    assert.ok(districtAt(data,x,z),id)
+    assert.equal(depth.length,rows*cols)
+    assert.ok(depth.every(v=>Number.isFinite(v)&&Math.abs(v)<2400))
+    assert.ok(new Set(depth).size>70)
+    assert.equal(Buffer.from(map,'base64').toString('ascii',8,12),'WEBP')
+  }
 })
 test('search handles accents, addresses and venues in distant districts',()=>{
   for(const [q,name] of [['nunez','Núñez'],['av. corrientes 992','Corrientes'],['estadio monumental','Estadio Monumental'],['bombonera','La Bombonera']]){
