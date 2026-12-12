@@ -65,7 +65,12 @@ function paint(region){
       if(holes)courts.set(row,holes)
       else if(code>=32)profiles.set(row,roofShape(row,shapes[n]))
     }
-    for(const row of leaves)trees.push(row)
+    const banks=atlas.treeBanks?.[k]
+    for(const row of leaves){
+      const bank=banks?.find(p=>p[0]===row[0]&&p[1]===row[1])
+      if(!bank)trees.push(row)
+      else if(bank.length===4)trees.push([bank[2],bank[3],row[2],row[3]])
+    }
     for(const row of supplement)trees.push(row)
   }
   function path(row,dx=0,dz=0){

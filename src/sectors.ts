@@ -111,6 +111,7 @@ function railTrees(atlas:Atlas,cell:string){
   return cells.get(cell)||[]
 }
 export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
+  const banks=atlas.treeBanks?.[cell]
   // The street-tree projection happens after the pavement fit. A census
   // point a few metres away can otherwise land inside the vendor's counter.
   const stalls=(atlas.civic[cell]||[]).flatMap(([kind,u,v,t])=>kind===3||kind===4?
@@ -137,6 +138,8 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     const id=u+'/'+v
     if(seen.has(id))continue
     seen.add(id)
+    const bank=banks?.find(p=>p[0]===u&&p[1]===v)
+    if(bank&&bank.length<4)continue
     let x=u/2,z=v/2
     // Some census points represent an entire address. Project street trees
     // back to the pavement, leaving a clear line of sight to entrance signs.
@@ -197,8 +200,9 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     }
     // Revert to the surveyed point if fitting a tree to a frontage put it
     // through a sign. Suppress a trunk only when both positions collide.
+    if(bank){x=bank[2]*.5;z=bank[3]*.5}
     if(nearPost(x,z,.52)){
-      if(nearPost(u/2,v/2,.52)||stalls.length)continue
+      if(bank||nearPost(u/2,v/2,.52)||stalls.length)continue
       x=u/2;z=v/2
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue

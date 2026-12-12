@@ -50,6 +50,8 @@ export interface Atlas{
   courtRows?:Record<string,[number[],number[]]>
   courtFloors?:Record<string,number[][]>
   basins?:Record<number,import('./basins').Basin>
+  islands?:Record<number,number[][]>
+  treeBanks?:Record<string,number[][]>
   walls?:Record<string,string>
   rooftops?:import('./roof-profile').RoofAtlas
   patios?:import('./patio-data').PatioAtlas

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type {Atlas} from './atlas'
 import {refineGrade} from './grade'
+import {cutouts,roofFaces} from './cutouts'
 import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
 import {parkedCar} from './parked'
@@ -106,7 +107,7 @@ class Sheet{
     this.finish.push(this.pattern)
     this.colors.push(this.tint.r,this.tint.g,this.tint.b)
   }
-  polygon(coords:number[],height:number,color:string,scale=.5,finish?:number){
+  polygon(coords:number[],height:number,color:string,scale=.5,finish?:number,islands?:number[][]){
     if(coords.length<6)return
     const pts:T.Vector2[]=[]
     this.pattern=finish??(height===.102?1:2)
@@ -124,7 +125,9 @@ class Sheet{
       pts.push(new T.Vector2(x,z))
       this.vertex(x,z,height)
     }
-    for(const [a,b,c] of T.ShapeUtils.triangulateShape(pts,[]))this.faces.push(start+a,start+c,start+b)
+    const holes=islands?cutouts(islands,.25):[]
+    for(const ring of holes)for(const p of ring)this.vertex(p.x,p.y,height)
+    for(const [a,b,c] of roofFaces(pts,holes))this.faces.push(start+a,start+c,start+b)
   }
   strip(x:number,z:number,u:number,v:number,w:number,height:number,color:string,finish?:number){
     const len=Math.hypot(u-x,v-z)
@@ -335,6 +338,19 @@ export function terrain(group:T.Group,data:Atlas){
     const x=p[0]/2,z=p[1]/2
     if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
     const s=sheet(x,z)
+    const islands=data.islands?.[idx]
+    if(islands){
+      s.polygon(p,.337,'#4e8997',.5,2,islands)
+      for(const island of islands){
+        s.polygon(island,.211,'#78974d',.25,2)
+        for(let i=0,j=island.length-2;i<island.length;j=i,i+=2){
+          const a=island[j]*.25,b=island[j+1]*.25,c=island[i]*.25,d=island[i+1]*.25
+          s.strip(a,b,c,d,.83,.346,'#658263',2)
+          s.strip(a,b,c,d,.43,.361,'#939363',2)
+        }
+      }
+      continue
+    }
     const plan=data.basins?.[idx]
     if(plan){
       const [height,u,v,...ring]=plan
