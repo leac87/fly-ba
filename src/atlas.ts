@@ -1,3 +1,4 @@
+import squares from './plaza-views.json' with {type:'json'}
 import {rides} from './roundabouts.ts'
 import stopAdjustments from './bay-offsets.json' with {type:'json'}
 import curbs from './colectivo-views.json' with {type:'json'}
@@ -95,7 +96,7 @@ export function title(str:string){
   str=str.replace(/^AV\.(?=\S)/,'AV. ')
   return str===str.toLocaleUpperCase('es')?str.toLocaleLowerCase('es').replace(/(^|[\s-])\p{L}/gu,s=>s.toLocaleUpperCase('es')).replace(/ (De|Del|La|Los|En|Y) /g,s=>s.toLowerCase()):str
 }
-export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
+export interface Destination{x:number;z:number;label:string;note:string;yaw?:number;site?:number;road?:number;entrance?:number;eye?:number;airport?:boolean;park?:boolean;bus?:import('./bus-service').BusView;view?:[number,number,number,number]}
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -271,6 +272,38 @@ export function stationStops(data:Atlas){
   }
   return [...best.values()].map(p=>p.item)
 }
+type Grounds=[string,string,[string,number,number,number,number,number,number][]]
+const activities:Record<string,string>={
+  'Ajedrez':'chess tablero','Básquet':'basket basketbol basquetbol baloncesto basketball cancha',
+  'Fútbol':'futbolito football soccer cancha','Ping pong':'tenis de mesa','Vóley':'voleyball voleibol volleyball',
+  'Hamacas':'hamaca juegos columpios','Tobogán':'tobogan juegos','Trepador':'juegos',
+  'Subibaja':'juegos','Calesita de patio':'juegos','Gimnasio':'ejercicio fitness','Fuente':'fuentes'
+}
+export const parkViews=(squares as Grounds[]).map(([label,barrio,features],i)=>{
+  const id='V'+String(i+1).padStart(3,'0')
+  const alias=simplify(label+' '+barrio)
+  const options=features.map(([kind,x,z,u,v,yaw,pitch],idx)=>{
+    const item:Destination={label,x,z,note:kind+' · '+barrio,yaw,view:[u,v,yaw,pitch],park:true}
+    return {id:idx?id+'-'+(idx+1):id,item,kind,keywords:simplify(kind+' '+(activities[kind]||''))}
+  })
+  return {id,name:simplify(label),alias,options}
+})
+function parkMatches(q:string,results:[number,Destination][]){
+  if(q.length<4)return
+  const words=q.split(' ').filter(w=>!['de','del','el','la','los','las'].includes(w))
+  if(!words.length)return
+  for(const {id,name,alias,options} of parkViews){
+    if(id.toLowerCase()===q){results.push([-15,options[0].item]);continue}
+    const filter=words.filter(w=>!alias.includes(w))
+    if(!filter.length){
+      // A barrio alone shouldn't fill the results with individual benches.
+      if(words.some(w=>name.includes(w)))results.push([name===q?-6:name.startsWith(q)?-2.1:.47,options[0].item])
+    }else{
+      const pick=options.find(o=>filter.every(w=>o.keywords.split(' ').includes(w)))
+      if(pick)results.push([words.length>filter.length?-6:2.6,pick.item])
+    }
+  }
+}
 export function directory(data:Atlas,doors:Doors={}){
   const trainStations=railStops(data.rail||[]).map(p=>p.item)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
@@ -311,6 +344,7 @@ export function directory(data:Atlas,doors:Doors={}){
         results.push([looking?-10:terms.includes(q)&&simplify(item.label).endsWith(q)?-.2:3.9,item])
     }
     if(looking&&results.length&&tokens.every(w=>!w))return results.map(([,p])=>p)
+    parkMatches(q,results)
     const line=q.match(/^(colectivos?|bus|bondi|linea)(?=\s|\d)\s*(\d{1,3})?\s*(.*)$/)
     if(line&&data.buses&&(line[2]||line[1]!=='linea'&&q.includes(' '))){
       const matches=busViews.filter(v=>(!line[2]||+line[2]===v.line)&&(!line[3]||v.barrio.includes(line[3])||v.end.includes(line[3])))
