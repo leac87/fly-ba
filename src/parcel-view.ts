@@ -1,4 +1,4 @@
-import type {Front} from './atlas.ts'
+import {floatingMuseum,type Atlas,type Front} from './atlas.ts'
 
 export function archiveKey(f:Front){
   if(!f[10])return ''
@@ -8,11 +8,14 @@ export function archiveKey(f:Front){
 
 // Favor the selected entrance while its plate is in the middle of the
 // view. After turning away, choose the visible wall under the sight line.
-export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number){
+export function parcelPicker(s:{x:number;z:number;yaw:number},focus?:number,data?:Atlas){
   let front:Front|undefined,best=Infinity
   const ax=Math.sin(s.yaw),az=-Math.cos(s.yaw)
   function consider(rows:Front[]){
     for(const f of rows){
+      // Both floating museum records were snapped to unrelated land
+      // parcels by the original address lookup. Never return these walls.
+      if(f[6]>=0&&data?.port&&data.places[f[6]]&&floatingMuseum(data.places[f[6]]))continue
       const chosen=f[6]===focus
       if(!f[10]&&!chosen)continue
       const x=f[0]/4-s.x,z=f[1]/4-s.z
