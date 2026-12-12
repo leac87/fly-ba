@@ -279,6 +279,7 @@ export function traffic(group:T.Group,streets:Map<string,Segment[]>){
           a=bend+(v.side>0?pi:0)
         }
         if(s.y<5&&Math.abs(x-s.x)+Math.abs(z-s.z)<3.2)continue
+        if(s.y<4&&buses[0]?.priority===-1&&buses[0].open&&Math.hypot(x-s.x,z-s.z)<10.5)continue
         // Give the approaching colectivo and its passenger door priority.
         if(buses.some(p=>{
           const u=x-p.x,w=z-p.z
