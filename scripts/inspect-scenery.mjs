@@ -222,7 +222,7 @@ function streetScene(x,z,height){
     if(highFlight&&loaded.has(id)&&loaded.get(id).trim!==(height<460&&d<230))loaded.delete(id)
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
-      const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id)
+      const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id,streets.get(id)||[])
       if(!highFlight||height<460&&d<230)geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trim:height<460&&d<230,trees:[...tile[2],...tile[4]||[]]})
     }
