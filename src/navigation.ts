@@ -7,6 +7,9 @@ export interface Launch {state:State;scout:boolean;destination:Destination}
 // the closest public street, avoiding a start inside a closed building.
 export function streetView(target:Destination,data:Atlas){
   const site=target.site===undefined?undefined:data.places[target.site]
+  if(Math.hypot(target.x+12308,target.z+499.75)<1.6){
+    return {x:-12308+6.49*.83038+10.2*.55719,z:-499.75-6.49*.55719+10.2*.83038,yaw:-.591,pitch:.159}
+  }
   if(target.view){
     const [x,z,yaw,pitch]=target.view
     return {x,z,yaw,pitch}
