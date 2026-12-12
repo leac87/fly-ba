@@ -69,9 +69,20 @@ for(const [i,j] of data.tiles){
     if(id===867){
       // The lettering is part of the physical school model. Keep its
       // directory launch and the view from Cochabamba synchronized.
-      const view=closeViews.find(p=>p.id==='D10')?.item.view
-      if(board||!view||!data.places[id][3].includes('PROVIDENCIA'))throw Error('Check the Cochabamba entrance')
-      output[id]=view
+      const gate=closeViews.find(p=>p.id==='D10')?.item
+      if(board||!gate?.view||!data.places[id][3].includes('PROVIDENCIA'))throw Error('Check the Cochabamba entrance')
+      // Keep the parcel key and width but locate the public door, rather
+      // than the midpoint of the 47 m frontage shared with the chapel.
+      const x=gate.x*4,z=gate.z*4,place=data.places[id]
+      if(r[0]!==x||r[1]!==z||r[5]!==1414||place[6]!==x||place[7]!==z){
+        if(!process.argv.includes('--apply'))throw Error('Outdated Cochabamba gate')
+        const original=unpack(key),row=original[1].find(f=>f[6]===id)
+        row[0]=place[6]=x
+        row[1]=place[7]=z
+        row[5]=1414
+        writeFileSync(base+'/'+key+'.bin',gzipSync(JSON.stringify(original),{level:9}))
+      }
+      output[id]=gate.view
       n++
       continue
     }
