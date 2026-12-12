@@ -311,8 +311,6 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
   // A painted crossing can project past the modeled curb onto the stairs.
   b.cuts=stairCuts(atlas)
   roadDetails(b,roads,name,atlas.buses,occupied)
-  b.mount(g)
-  b.cuts=undefined
   parkFurniture(b,atlas.plazas?.[name])
   b.mount(g)
   return g
