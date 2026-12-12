@@ -14,7 +14,7 @@ assert.ok(html.endsWith('</body></html>'))
 assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href="\/assets\//i)
 const payloads=new Map()
 const data=JSON.parse(gunzipSync(readFileSync('public/metro/index.bin')))
-for(const name of ['index','sky','doors','heritage','surface-cck','surface-legislatura','motor','fringe','colectivos',...data.tiles.map(t=>t[0]+'_'+t[1])]){
+for(const name of ['index','sky','doors','heritage','surface-cck','surface-legislatura','motor','fringe','colectivos','busways',...data.tiles.map(t=>t[0]+'_'+t[1])]){
   payloads.set('metro-'+name,'public/metro/'+name+'.bin')
 }
 for(const f of readdirSync('public/metro/overview').filter(n=>n.endsWith('.webp'))){
