@@ -174,7 +174,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
 export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:string,seed:number){
   const g=new T.Group(),b=new Batch()
   const rng=random(seed)
-  const dressed=dressedEdges(atlas,tile[1])
+  const dressed=dressedEdges(atlas,name)
   for(const o of solids){
     const {h,x,z,w,d,outline:p}=o
     if(!p||rocaHall(x,z,h)||avenueFront(x,z)||schoolFront(x,z)||h<3.9||w*d<34||x> -1110&&x< -1003&&z>565&&z<684||x> -192&&x< -73&&z> -331&&z< -268)continue
