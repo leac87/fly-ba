@@ -140,10 +140,10 @@ def main():
         dx,dz=max([(bx-ax,bz-az) for (ax,az),(bx,bz) in zip(corners,corners[1:])],key=lambda t:math.hypot(*t))
         r['grounds'].append([name,round(pitch.centroid.x/2),round(pitch.centroid.y/2),round(math.atan2(dx,dz),4),round(poly.area/4)])
     directory=cache/'survey'
-    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b','.t','.front')).union(campus))
+    tiles=sorted(set(tuple(bring(path)) for path in directory.iterdir() if path.suffix in ('.b2','.t','.front')).union(campus))
     for count,(i,j) in enumerate(tiles):
         buildings=[];far={};structures=collections.defaultdict(list)
-        for smp,height,p in read(i,j,'b'):
+        for smp,height,p in read(i,j,'b2'):
             structures[smp].append((height,p))
             x0,x1,z0,z1=min(p[::2]),max(p[::2]),min(p[1::2]),max(p[1::2])
             x,z=(x0+x1)/8,(z0+z1)/8
@@ -164,7 +164,7 @@ def main():
                 far[cell]=(height,round(x),round(z),max(6,min(58,round((x1-x0)/4))),max(6,min(58,round((z1-z0)/4))),style,roof)
         # Adjacent parcels occasionally cross a sector edge.
         for u,v in ((i-1,j),(i+1,j),(i,j-1),(i,j+1)):
-            for smp,h,p in read(u,v,'b'):
+            for smp,h,p in read(u,v,'b2'):
                 structures[smp].append((h,p))
         fronts=seat(read(i,j,'front'),structures,r['places'])
         fronts.extend(campus[i,j])
