@@ -173,7 +173,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
       x=u/2;z=v/2
     }
     if(transit(x,z,Math.min(1.52,.89+h*.071)))continue
-    trees.push([x*2,z*2,h,type])
+    trees.push([x*2,z*2,h,type,nearPost(x,z,1.96)?1:0])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
   tile[2]=trees
@@ -260,7 +260,7 @@ export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
   parkFurniture(b,atlas.plazas?.[cell],paving)
   if(paving.indices.length)paving.mount(g)
   walls.mount(g,!!atlas.elevation)
-  for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,false)
+  for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,false,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,false)
   b.mount(g)
   return {g,solids}
@@ -310,7 +310,7 @@ export function details(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],nam
     if(w*d>68&&h>=4.2)roofEquipment(b,p,h,x,z,kind,rng)
   }
   b.foundation=undefined
-  for(const [u,v,h,type] of tile[2])censusTree(b,u,v,h,type,true)
+  for(const [u,v,h,type,trim] of tile[2])censusTree(b,u,v,h,type,true,!!trim)
   for(const [u,v,h,type] of tile[4]||[])censusTree(b,u,v,h,type,true)
   raisedSidewalks(g,tile[3]||[],motorNetwork(atlas).excavate,atlas.elevation)
   stations(b,atlas,name)

@@ -11,13 +11,13 @@ const blade=new T.OctahedronGeometry(1)
 const cluster=new T.IcosahedronGeometry(1,0)
 const twoSided=new T.MeshLambertMaterial({side:T.DoubleSide})
 const radians=2*Math.PI
-export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:boolean){
+export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:boolean,pruned=false){
   const x=u*.5,z=v*.5
   // 9 de Julio has separately modeled medians and planted beds.
   if(Math.abs(x)<74&&Math.abs(z)<1170)return
   const height=h*.88+.88
   const rng=random((Math.round(u*53)*131071)^Math.round(v*67))
-  const r=Math.min(6.34,Math.max(.83,height*(kind===2?.386:.314)))*(.83+rng()*.32)
+  const radius=Math.min(6.34,Math.max(.83,height*(kind===2?.386:.314)))*(.83+rng()*.32)
   const trunk=Math.max(.091,Math.min(.459,.029*height))
   const start=radians*rng(),baseColor=new T.Color(greens[kind]).multiplyScalar(.728+rng()*.451)
   const jacaranda=kind===1&&rng()<.93
@@ -43,7 +43,11 @@ export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:b
     }
     return
   }
-  const cy=height-r*.7,mid=height*.39,top=height*.7
+  // Keep the surveyed tree height and trunk. Over sign boards only,
+  // shorten low boughs and lift their attachment point under the canopy.
+  const trim=pruned&&height>4.34
+  const r=trim?Math.min(radius,Math.max(.85,(height-3.48)/1.69)):radius
+  const cy=height-r*.7,mid=trim?Math.max(height*.39,3.49):height*.39,top=Math.max(height*.7,mid+.3)
   if(!near){
     b.add(stem,x,top/2,z,trunk,top,trunk,bark[kind],start,0,0,twoSided)
     b.crown(x,cy,z,r,.951*r,.948*r,jacaranda?pink:baseColor,start)
@@ -51,7 +55,8 @@ export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:b
   }
   for(let j=0;j<4;j++){
     const a=start+j*1.571+rng()*.557,d=r*(.466+rng()*.373)
-    const rise=cy-mid+(rng()-.68)*r*.691,theta=Math.atan2(d,rise)
+    const base=cy-mid+(rng()-.68)*r*.691
+    const rise=trim?Math.max(3.52+.702*r-mid,base):base,theta=Math.atan2(d,rise)
     const sx=d*Math.sin(a),sz=d*Math.cos(a)
     b.add(stem,x+.5*sx,mid+rise*.5,z+.5*sz,trunk*.65,Math.hypot(d,rise),trunk*.65,bark[kind],a,theta)
     const hue=new T.Color(jacaranda&&j!==1?pink:baseColor).multiplyScalar(.692+rng()*.416)
