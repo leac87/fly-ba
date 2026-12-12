@@ -39,7 +39,7 @@ export function boedoClear(x:number,z:number){
 // above the signs even when lettering and the patio chairs are unloaded.
 export function boedoShell(b:Batch,solids:Solid[],data:Atlas){
   for(const shop of boedoRow){
-    const {box,foundation}=frame(b,shop,data)
+    const {box,post,foundation}=frame(b,shop,data)
     const {w,id}=shop
     function obstruction(u:number,v:number,w:number,d:number,minY:number,h:number){
       const {x,z}=boedoOrigin(shop,u,v)
@@ -67,7 +67,24 @@ export function boedoShell(b:Batch,solids:Solid[],data:Atlas){
       box(0,3.13,.49,7.62,.117,.382,iron)
       box(0,6.702,.48,7.66,.135,.81,stone)
       obstruction(0,-.32,w,1.66,5.48,8)
-      obstruction(-.13,4.03,7.95,3.85,2.37,3.12)
+      // The canopy runs parallel to the kerb. Keep a walking lane between
+      // the café doors and the tables, open at both ends.
+      const center=.28
+      box(center,2.786,3.675,7.912,.093,2.453,coffee,.126)
+      box(center,2.59,4.88,7.96,.253,.084,black)
+      box(center,2.563,5.425,7.866,.069,1.048,'#a19b8b',.073)
+      for(const u of [-3.62,.28,4.175]){
+        for(const v of [2.57,5.93])post(u,v<3?1.661:1.382,v,.05,v<3?2.911:2.335,iron)
+        box(u,2.782,3.682,.057,.117,2.52,black,.165)
+        box(u,2.486,5.417,.066,.081,1.128,iron,.073)
+      }
+      for(const y of [.395,1.144,2.433])box(center,y,5.934,7.86,.06,.066,iron)
+      for(let i=0;i<11;i++){
+        const u=-3.611+i*.778
+        box(u,.777,5.924,.047,.739,.042,iron)
+        if(i<10)box(u+.39,.765,5.929,.743,.639,.067,'#423b38')
+      }
+      obstruction(center,4.2,7.95,3.52,2.37,3.12)
     }else if(id===20540){
       box(0,4.433,.068,w,8.79,.304,'#dddcd6')
       box(0,5.663,.246,5.51,2.367,.065,iron)
@@ -184,24 +201,7 @@ export function boedoShops(b:Batch,signs:Sign[],displays:Displays,data:Atlas){
       window(3.816,1.512,.441,.864,2.448,'entry')
       sign(3.799,2.955,.465,1.109,.584,'Versalles','#eee6dc','hall')
       sign(-3.559,1.764,.491,.343,.196,'819',black)
-      // The canopy runs parallel to the kerb. Keep a walking lane between
-      // the café doors and the tables, open at both ends.
-      const center=.28
-      box(center,2.786,3.675,7.912,.093,2.453,coffee,.126)
-      box(center,2.59,4.88,7.96,.253,.084,black)
-      box(center,2.563,5.425,7.866,.069,1.048,'#a19b8b',.073)
-      for(const u of [-3.62,.28,4.175]){
-        for(const v of [2.57,5.93])post(u,v<3?1.661:1.382,v,.05,v<3?2.911:2.335,iron)
-        box(u,2.782,3.682,.057,.117,2.52,black,.165)
-        box(u,2.486,5.417,.066,.081,1.128,iron,.073)
-      }
       for(const u of [-2.24,2.74])sign(u,2.585,4.931,1.014,.198,'Martínez',black,'awning')
-      for(const y of [.395,1.144,2.433])box(center,y,5.934,7.86,.06,.066,iron)
-      for(let i=0;i<11;i++){
-        const u=-3.611+i*.778
-        box(u,.777,5.924,.047,.739,.042,iron)
-        if(i<10)box(u+.39,.765,5.929,.743,.639,.067,'#423b38')
-      }
       sign(.21,.779,5.977,1.65,.364,'Martínez',black,'awning')
       for(const u of [-2.661,-.89,.93,2.821]){
         const v=4.18
