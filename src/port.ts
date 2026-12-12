@@ -2,6 +2,7 @@ import * as T from 'three'
 import {Batch} from './shapes.ts'
 import type {Solid} from './flight'
 import {estuary,type Port} from './estuary.ts'
+import {terminals} from './quayside.ts'
 import {freight} from './cargo.ts'
 import {ships} from './port-ships.ts'
 import {cranes} from './port-cranes.ts'
@@ -12,6 +13,7 @@ export function riverfront(group:T.Group,b:Batch,solids:Solid[],port:Port){
   const furniture=new Batch()
   ships(furniture,solids,port)
   cranes(furniture,solids,port)
+  terminals(group)
   freight(group,solids,port)
   for(const mole of [false,true])for(const [id,width,...pts] of mole?port.moles:port.piers){
     for(let j=2;j<pts.length;j+=2){
