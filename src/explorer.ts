@@ -155,8 +155,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     takeoff.hidden=!item.airport
     el('chosen').textContent=item.label
     const barrio=districtAt(data,item.x,item.z)?.[0]
+    const includeBarrio=barrio&&barrio!==item.label&&!item.note.split(' · ').includes(barrio)
     el('chosenInfo').textContent=item.park||/^(?:C\d\d|E\d{5}) ·/.test(item.note)?item.note:item.bus?item.note+' · Select Street view to see the bus':
-      [barrio&&barrio!==item.label?barrio:'',item.note].filter(Boolean).join('  ·  ')
+      [includeBarrio?barrio:'',item.note].filter(Boolean).join('  ·  ')
     if(move){
       x=item.x;z=item.z;zoom=item.note==='Barrio'?.105:item.bus?.205:item.lookout?.startsWith('G')?.94:.52
       if(innerWidth<720)search.blur()
@@ -233,7 +234,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       const label=document.createElement('span'),sub=document.createElement('small')
       label.textContent=p.label
       sub.textContent=p.note==='Barrio'?'Barrio':districtAt(data,p.x,p.z)?.[0]||p.note
-      if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
+      if(p.lookout||p.bus||p.airport||p.park||p.note==='Surveyed parcel'||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
       else if(p.schoolTour||p.shopTour)sub.textContent+=' · P'+p.site
       else if(query&&p.site!==undefined){
@@ -242,7 +243,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
-      if(tour&&p.site===choice.site||(corners||details)&&p.lookout===choice.lookout||
+      if(tour&&p.site===choice.site||p.lookout&&p.lookout===choice.lookout||
         rooftops&&p.lookout?.slice(0,3)===choice.lookout?.slice(0,3))button.classList.add('current')
       button.onclick=()=>{select(p);for(const b of results.querySelectorAll('button'))b.classList.toggle('current',b===button)}
       results.append(button)
