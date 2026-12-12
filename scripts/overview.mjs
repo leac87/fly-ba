@@ -72,6 +72,7 @@ function paint(region){
       else if(bank.length===4)trees.push([bank[2],bank[3],row[2],row[3]])
     }
     for(const row of supplement)trees.push(row)
+    for(const row of atlas.islandTrees?.[k]||[])trees.push(row)
   }
   function path(row,dx=0,dz=0){
     c.beginPath()

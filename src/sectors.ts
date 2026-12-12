@@ -221,6 +221,8 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     trees.push([x*2,z*2,h,type,trim?1:0])
   }
   if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
+  const islands=atlas.islandTrees?.[cell]
+  if(islands)trees.push(...islands)
   tile[2]=trees
 }
 type Panel=[number,number,number,number,number,number,number,number|undefined]

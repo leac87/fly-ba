@@ -2,9 +2,9 @@
 just off the bank to dry land. Do not project distant address centroids.
 """
 import argparse
-import collections
+import collections,math,random
 import osmium
-from geo import cache, output, gzip, json, packed, sh, project
+from geo import cache, output, gzip, json, packed, sh, project, key
 from lightwells import polygon, interior
 
 def source():
@@ -94,6 +94,49 @@ def banks(atlas,groups):
     print(counts)
     return moves
 
+def planting(atlas,groups):
+    from court_gardens import colour
+    from shapely.affinity import scale
+    from functools import lru_cache
+    paths=[]
+    for kind,*p in atlas['ways']:
+        if kind in ('path','bridge','pedestrian') and len(p)>3:
+            paths.append(sh.LineString([(x*.5,z*.5) for x,z in zip(p[::2],p[1::2])]))
+    walk=sh.STRtree(paths)
+    @lru_cache(12)
+    def existing(i,j):
+        p=output/f'{i}_{j}.bin'
+        if not p.exists():return []
+        data=json.load(gzip.open(p))
+        return [sh.Point(x*.5,z*.5) for k in (2,4) if k<len(data) for x,z,*_ in data[k]]
+    trees=collections.defaultdict(list)
+    for i,rows in groups.items():
+        for ring in rows:
+            rng=random.Random(ring[0]*37+ring[1])
+            p=scale(polygon(ring),xfact=.25,yfact=.25,origin=(0,0))
+            x,z,u,v=p.bounds
+            a,b=key(x-5,z-5)
+            c,d=key(u+5,v+5)
+            near=sh.STRtree([t for m in range(a,c+1) for n in range(b,d+1) for t in existing(m,n)])
+            if len(near.query(p,predicate='intersects'))>p.area/43:continue
+            g=p.buffer(-1.47)
+            chosen=[]
+            for m in range(round(x),round(u),3):
+                for n in range(round(z),round(v),3):
+                    q=sh.Point(m+rng.choice([0,.5,-.5]),n+rng.choice([0,.5,-.5]))
+                    if not g.contains(q) or any(q.distance(pt)<5.15 for pt in chosen):continue
+                    if len(near.query(q,predicate='dwithin',distance=5.25)):continue
+                    if len(walk.query(q,predicate='dwithin',distance=2.2)):continue
+                    r,h,b=colour(q.x,q.y)
+                    # Aerial canopy is an estimate, separate from measured trees.
+                    forest=i==2164 or i==2163 and p.area<1500
+                    if not (h>r+2 and h>b+5 and 31<h<143 or forest and h>30 and h>b+3 and h>=r-7):continue
+                    chosen.append(q)
+                    cell='%d_%d'%key(q.x,q.y)
+                    trees[cell].append([round(q.x*2),round(q.y*2),rng.randint(6,12) if forest else rng.randint(4,8),0])
+    print(sum(map(len,trees.values())),'estimated island crowns')
+    return trees
+
 if __name__=='__main__':
     ap=argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--apply',action='store_true')
@@ -102,5 +145,5 @@ if __name__=='__main__':
     groups=islands(atlas)
     print(len(groups),'lakes',sum(map(len,groups.values())),'islands',
           sum(polygon(p).area for rows in groups.values() for p in rows)/16,'m²')
-    atlas.update(islands=groups,treeBanks=banks(atlas,groups))
+    atlas.update(islands=groups,treeBanks=banks(atlas,groups),islandTrees=planting(atlas,groups))
     if args.apply:packed(output/'index.bin',atlas)

@@ -15,6 +15,13 @@ import {Batch,random,paint} from './shapes'
 
 const pi=Math.PI
 const pavement:Record<number,Record<number,number[]>>=paths
+// Closed centre lines, unlike the survey's other athletics surfaces.
+// The Rosedal and Plaza Irlanda paths must leave their gardens visible.
+const circuits:Record<number,[number,string,number]>={
+  990:[3.31,'#ce885d',1],862:[2.63,'#ad9f88',1],
+  1474:[7.32,'#b97259',6],13:[6.26,'#a09f97',1],
+  1852:[2.45,'#b67558',2],1957:[2.37,'#b87a5b',2]
+}
 export type Segment=Profile & {crossStart:number;crossEnd:number;x:number;z:number;dx:number;dz:number;length:number;id:number;type:number;dir:number;cycle:number;first:boolean;last:boolean;number:number;endNumber:number;lightAtStart:boolean;lightAtEnd:boolean}
 
 // Use the dominant edge of each block to orient the paving joints.
@@ -338,6 +345,22 @@ export function terrain(group:T.Group,data:Atlas){
     const x=p[0]/2,z=p[1]/2
     if(kind==='stadium'||kind==='water'&&x>1320&&x<1620&&z>-440&&z<2300)continue
     const s=sheet(x,z)
+    if(kind==='track'&&circuits[idx]){
+      const [width,col,lanes]=circuits[idx]
+      for(let i=0,j=p.length-2;i<p.length;j=i,i+=2){
+        const a=p[j]/2,b=p[j+1]/2,c=p[i]/2,d=p[i+1]/2
+        const len=Math.hypot(c-a,d-b)
+        if(len<.15)continue
+        const dx=(c-a)/len,dz=(d-b)/len
+        const pad=Math.min(.15*len,width*.161)
+        s.strip(a-dx*pad,b-dz*pad,c+dx*pad,d+dz*pad,width,.252,col)
+        for(let line=1;line<lanes;line++){
+          const off=(line/lanes-.5)*width
+          s.strip(a-dz*off,b+dx*off,c-dz*off,d+dx*off,.086,.265,'#e7dece')
+        }
+      }
+      continue
+    }
     const islands=data.islands?.[idx]
     if(islands){
       s.polygon(p,.337,'#4e8997',.5,2,islands)
