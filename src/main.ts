@@ -15,13 +15,14 @@ import type {Relief} from './scans'
 const canvas=el('game') as HTMLCanvasElement
 type Phase='ready'|'playing'|'paused'|'crashed'
 async function run(){
-  const [data,far,reliefs,motor,fringe]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe')])
+  const [data,far,reliefs,motor,fringe,buses]=await Promise.all([unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),unpack<Atlas['buses']>('colectivos')])
+  data.buses=buses
   data.motor=motor
   data.fringe=fringe
   prepareMap(data)
   el('load').lastChild!.textContent='Building your surroundings…'
   await new Promise(requestAnimationFrame)
-  const {solids,render,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
+  const {solids,render,busFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
   const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
   await warm(initial())
   let scout=false,destination:Destination|undefined
@@ -84,6 +85,7 @@ async function run(){
   }
   function reset(start:boolean){
     s=initial()
+    busFocus(undefined,time)
     scout=false;destination=undefined;document.body.classList.remove('scout')
     boundsClock=0
     travel=0
@@ -158,6 +160,7 @@ async function run(){
     last=performance.now();change(beforeMap)
   },async launch=>{
     await warm(launch.state)
+    busFocus(launch.destination.bus,time)
     s=launch.state;destination=launch.destination;scout=launch.scout
     if(scout)clearStreet(s,destination,blockedView)
     else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
