@@ -137,7 +137,15 @@ const viewpoints:[number,number,number,number,number,string][]=[
   [1220,-2100,-2.635,-0.599,970,"Retiro y el puerto"],
   [-7000,1700,-1.57,-0.934,1400,"Flores al oeste"],
   [-12700,-700,1.36,-0.741,2150,"Desde Villa Devoto"],
-  [-5720,7650,0.384,-0.597,3100,"Sur de Buenos Aires"]
+  [-5720,7650,0.384,-0.597,3100,"Sur de Buenos Aires"],
+  [1512,-2164,.86,-.286,106,"Puerto Nuevo · Dársena B"],
+  [1459,184,0,-.122,35,"Dique 4 · Amarras"],
+  [1377.6,154,.681,.257,1.75,"Corbeta Uruguay · Dique 4"],
+  [1491,237,.748,.238,1.75,"Grúas de Puerto Madero"],
+  [1402.9,606,2.568,.258,1.75,"Fragata Presidente Sarmiento · Dique 3"],
+  [1514,794,-.14,-.22,57,"Puente de la Mujer · Dique 3"],
+  [1614,1122,-.84,-.51,114,"Dique 2 · Azucena Villaflor"],
+  [2240,3700,.462,-.446,138,"La Boca · Desembocadura del Riachuelo"]
 ]
 export const lookouts=viewpoints.map(([x,z,yaw,pitch,eye,label],i)=>{
   const id='V'+String(i+1).padStart(2,'0')
@@ -447,6 +455,10 @@ export function directory(data:Atlas,doors:Doors={}){
       const exact=programmes.filter(p=>p.kind===kind&&p.number===+number[2]&&(!number[3]||p.district===+number[3]))
       if(exact.length)return exact.map(p=>({...atSite(data,p.site),label:p.type+' Nº '+p.number+(p.name?' · '+title(p.name):'')}))
     }
+    if(/^(?:puerto y rio|paseo del puerto|miradores del puerto|costa portena|waterfront)$/.test(q))
+      return lookouts.slice(24,32).map(p=>p.item)
+    if(/^(?:corbeta(?: ara)? uruguay|fragata(?: ara)?(?: presidente)? sarmiento)$/.test(q))
+      return [lookouts[q.startsWith('corbeta')?26:28].item]
     const view=q.match(/^v(\d\d?)$/)
     if(view&&lookouts[Number(view[1])-1])return [lookouts[Number(view[1])-1].item]
     if(/^(?:miradores|lookouts|vistas|viewpoints|panoramas)( |$)/.test(q)){
