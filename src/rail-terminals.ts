@@ -116,14 +116,24 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
   }
   if(roca){
     // Three projecting pavilions and the paired steep roofs on Av. Brasil.
-    box(0,7.424,-3.113,120.55,14.69,5.948,base)
+    // The retail record is attached to the original concourse line. Keep
+    // the lower arcade recessed so those shop doors remain visible.
+    box(0,9.848,-3.113,120.55,9.843,5.948,base)
+    box(0,2.456,-4.814,120.55,4.912,1.668,shade)
+    for(let j=-14;j<=14;j++)opening(4.096*j,.356,-3.829,3.116,3.252,trim,.929,true)
+    for(const k of [-1,1]){
+      box(11.554*k,18.051,-3.019,8.202,9.159,3.446,base)
+      for(const j of [9.651,13.352])opening(j*k,15.481,-1.041,2.193,4.161,trim,1.075)
+      band(11.663*k,22.407,-1.132,8.464)
+      balustrade(11.663*k,22.814,-1.246,8.321)
+    }
     for(const k of [-1,1]){
       const u=22.539*k
-      box(u,10.632,-3.296,15.22,21.229,7.232,base)
+      box(u,13.089,-3.296,15.22,16.316,7.232,base)
       box(u,20.763,-7.077,13.561,4.293,12.331,trim)
-      box(43.167*k,8.773,-4.829,25.55,17.479,8.66,base)
+      box(43.167*k,11.211,-4.829,25.55,12.59,8.66,base)
       for(const j of [-1,0,1]){
-        opening(u+3.804*j,.427,.56,2.93,4.152,trim,1.458,true)
+        if(k>0)opening(u+3.804*j,.427,.56,2.93,4.152,trim,1.458,true)
         opening(u+3.804*j,7.33,.511,2.376,6.737,trim,1.142)
         opening(u+3.804*j,17.577,.547,2.056,2.062,trim,.66)
         f(u+3.804*j,16.707,.844,1.988,.611,.351,pale)
@@ -139,12 +149,13 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
       mansard(u,22.577,-13.49,12.887,14.572,8.07)
       for(let j=0;j<6;j++){
         const t=k*(32.459+j*4.12)
-        opening(t,7.172,-.335,2.393,4.588,trim,1.193)
-        opening(t,13.326,-.341,1.913,2.769,trim)
+        opening(t,7.172,.017,2.393,4.588,trim,1.193)
+        opening(t,13.326,.021,1.913,2.769,trim)
         f(t-1.814*k,11.959,-.158,.487,10.212,.495,trim)
-        if(j>3)opening(t,.45,-.265,2.668,4.334,trim,1.21,true)
+        if(j>=4||j===0&&k<0)opening(t,.45,.122,2.668,4.334,trim,1.21,true)
+        if(j===1||j===4)shaft(t,.312,.363,.293,5.857,trim)
       }
-      for(const y of [6.416,12.858,17.194])band(k*43.145,y,-.14,25.679)
+      for(const y of [6.416,12.858,17.194])band(k*43.145,y,.08,25.679)
       balustrade(43.134*k,17.466,-.241,25.34)
       mansard(k*50.052,17.75,-12.841,11.594,15.36,4.44)
       for(const j of [9.611,13.14]){
@@ -172,7 +183,7 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
     for(const j of [-1,1])box(j*4.187,22.354,2.091,9.039,.295,.433,pale,0,0,-j*.301)
     dial(0,22.13,2.416,1.285)
     lantern(0,-11.581,22.11,6.772,12.984)
-    solid(0,-2.472,119.875,4.428,15.02)
+    solid(0,-2.472,119.875,4.428,15.02,4.91)
     solid(0,-.514,15.8,3.816,22.58)
   }else{
     // Broad Mitre front with a low stone arcade, clerestory, inscription
@@ -190,6 +201,10 @@ export function terminalFront(stop:ReturnType<typeof railStops>[number],g:T.Grou
           f(U+1.728*k,22.835,-.231,.79,.381,.78,cream)
         }
       }
+      box(k*46.67,26.79,-16.327,12.221,4.534,16.611,base)
+      for(let j=-1;j<=1;j++)opening(k*46.67+j*3.414,25.19,-7.919,2.011,2.535,pale,.806)
+      band(k*46.67,29.128,-7.917,12.711)
+      balustrade(k*46.67,29.534,-8.085,12.36)
       for(const y of [7.281,12.577,22.999,24.469])band(u,y,-.302,45.28)
       balustrade(u,24.783,-.418,44.964)
       for(let j=0;j<7;j++){
