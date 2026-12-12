@@ -7,6 +7,8 @@ https://data.buenosaires.gob.ar/dataset/barrios
 https://data.buenosaires.gob.ar/dataset/calles
 https://data.buenosaires.gob.ar/dataset/veredas
 https://data.buenosaires.gob.ar/dataset/tejido-urbano
+Parcel identifiers in the municipal Listado de Inmuebles Catalogados inform the choice of historic ornament. Building finishes, balcony details, roof textures and equipment are illustrations.
+https://buenosaires.gob.ar/sites/default/files/2026-10/2_Anexo%20I_Listado%20de%20Inmuebles%20Catalogados.pdf
 https://data.buenosaires.gob.ar/dataset/edificios-publicos-3d
 Selected exterior relief meshes and material colour values are derived from GCBA laser scans.
 The optional USIG photograph viewer retrieves images from the city service on request. Its dated photographs are credited in the viewer.
