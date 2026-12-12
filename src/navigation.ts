@@ -17,7 +17,7 @@ export function streetView(target:Destination,data:Atlas){
   }
   if(site&&site.length>=10){
     const a=site[8]*.001
-    const d=Math.min(13,Math.max(6,site[9]/4*.85))
+    const d=site[10]?site[10]/10:Math.min(13,Math.max(6,site[9]/4*.85))
     return {x:site[6]/4+Math.sin(a)*d,z:site[7]/4+Math.cos(a)*d,yaw:-a,pitch:Math.atan2(1.08,d)}
   }
   let best=Infinity
