@@ -220,7 +220,7 @@ export function roofSeat(p:number[],x:number,z:number){
 }
 // Passing no batch skips the fixtures but keeps the sector's random
 // sequence stable for all subsequent buildings.
-export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number){
+export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz:number,kind:number,rng:()=>number,aerial=false){
   if(rng()>(kind===use.house?.46:kind===use.industry?.86:.679))return
   const {x,z,r,a}=roofSeat(p,cx,cz)
   if(r<1.52)return
@@ -230,6 +230,12 @@ export function roofEquipment(b:Batch|undefined,p:number[],h:number,cx:number,cz
   }
   const w=Math.min(5.78,r*1.294),d=w*.726
   const base=kind===use.house?.408:Math.min(1.427,w*.335)
+  if(aerial){
+    box(0,base*.5,0,w,base,d,'#c3b39f')
+    box(0,base+.051,0,w+.11,.112,d+.104,'#dad0be')
+    if(w>2.21&&rng()<.71)box(-w*.19,base+.59,0,1.28,1.18,1.28,'#867972')
+    return
+  }
   b?.ground(x,z,w+.21,d+.18,'#776c61',h+.024,a)
   if((kind===use.industry||kind===use.office)&&w>3.18){
     // Rooftop mechanical units on a dark service pad.

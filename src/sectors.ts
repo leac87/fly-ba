@@ -30,7 +30,7 @@ import {Roofs,tileTrim} from './roofs'
 import {roofPaint,roofShape} from './roof-profile'
 import {patios} from './patios'
 import {frontageSteps,signPages,type Sign} from './fronts'
-import {complete} from './stream-work'
+import {aerialView,complete,flightPriority} from './stream-work'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
 import {SIZE,decode,unpack,key,type Tile,type Atlas,type Skyline,sector,type Front} from './atlas'
@@ -384,8 +384,38 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   return {g,signs}
 }
 
+// From above the roofline preserve parapets, rooftop equipment, and
+// balcony silhouettes. Leave shop canvases, railings, window interiors,
+// branches and parked-car trim to the independently streamed close model.
+function* flightDetails(solids:Solid[],seed:number){
+  const b=new Batch(),g=new T.Group(),rng=random(seed)
+  let n=0
+  for(const o of solids){
+    if(++n%24===0)yield
+    const {outline:p,h,x,z,w,d,elevation}=o
+    if(!p||h<3.9||w*d<34||o.roof)continue
+    b.foundation=o.foundation
+    const kind=elevation?.kind??0
+    if(w*d>68)roofEquipment(b,p,h,x,z,kind,rng,true)
+    for(let i=2;i<p.length;i+=2){
+      const j=i+2<p.length?i+2:2
+      const dx=(p[j]-p[i])*.5,dz=(p[j+1]-p[i+1])*.5
+      if(dx*dx+dz*dz<22)continue
+      const length=Math.hypot(dx,dz),a=Math.atan2(-dz,dx)
+      const u=(p[i]+p[j])*.25,v=(p[i+1]+p[j+1])*.25
+      b.box(u,h+.125,v,length+.09,.331,.26,'#dfd7c7',a)
+      if(h<10||kind!==use.apartments||exposure(elevation,(i-2)/2)<edge.street)continue
+      const levels=floors(h,elevation)
+      for(let k=2;k<levels;k++)b.box(u,h*k/levels,v,length,.26,1.37,'#d9cfbd',a)
+    }
+  }
+  yield
+  b.mount(g,false,true)
+  return g
+}
+
 type Trim={g:T.Group;labels:T.Group;signs:Sign[];full:boolean}
-type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;seed:number;check:ReturnType<typeof localHit>}
+type Loaded=ReturnType<typeof geometry>&{tile:Tile;trim?:Trim;air?:T.Group;seed:number;check:ReturnType<typeof localHit>}
 export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void){
   const roofscape=overview(parent,data,prepare)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
@@ -394,7 +424,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   for(const [id,part] of edges)if(part.pieces.length||part.items.length)valid.add(id)
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
   const backdrop=skyline(parent,data,far)
-  let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0
+  let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0,lastYaw=0,lastSpeed=0,airborne=false
   function request(id:string){
     if(!survey.has(id))return Promise.resolve<Tile>([[],[],[]])
     let task=loading.get(id)
@@ -413,6 +443,13 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     parent.add(result.g)
     backdrop.hide(id)
     loading.delete(id)
+    changed=true
+  }
+  function* furnish(obj:Loaded){
+    const air=yield* flightDetails(obj.solids,obj.seed)
+    if(obj.trim){dispose(obj.trim.g);obj.trim=undefined}
+    obj.g.add(air)
+    obj.air=air
     changed=true
   }
   // A 1 m sign is only a few pixels tall from the plane. Upload a smaller
@@ -435,6 +472,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     if(obj.trim)dispose(obj.trim.labels)
     else{
+      if(obj.air){dispose(obj.air);obj.air=undefined}
       obj.g.add(detail.g)
       changed=true
     }
@@ -453,34 +491,55 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
   }
   // Builders stay detached until complete. Abandon unfinished work if a
   // map jump, reset or climb takes the pilot out of range.
-  let active:{id:string;detail:boolean;job:Generator<void,void>}|undefined
+  type Task={id:string;job:Generator<void,void>}
+  let building:Task|undefined,decoration:Task|undefined
   function cancel(){
-    active?.job.return()
-    active=undefined
+    building?.job.return()
+    decoration?.job.return()
+    building=decoration=undefined
   }
   const work=new Map<string,Tile>()
   let want:string[]=[]
   const failed=new Map<string,number>()
   function refresh(s:State,preload=false){
-    lastX=s.x;lastZ=s.z;lastHeight=s.y
+    lastX=s.x;lastZ=s.z;lastHeight=s.y;lastYaw=s.yaw;lastSpeed=s.speed
+    if(airborne!==aerialView(s,airborne)){
+      airborne=!airborne
+      decoration?.job.return();decoration=undefined
+    }
     roofscape(s,preload)
     const range=s.y>845?-200:s.y>550?410:665
+    const priority=flightPriority(s,distance)
     const farRange=2600+Math.min(10000,s.y*5.1)
     // Do not render streets and background blocks hidden in distant fog.
     for(const {x,z,g} of chunks)g.visible=Math.hypot(x-s.x,z-s.z)<farRange+1160
     for(const [id,o] of loaded){
       const d=distance(id,s.x,s.z)
-      if(d>range+160){
+      if(d>range+160&&priority(id)>range+160){
         dispose(o.g);loaded.delete(id);changed=true
-      }else if((d>324||s.y>540)&&o.trim){
-        dispose(o.trim.g);o.trim=undefined;changed=true
+      }else if(d>345||s.y>540){
+        if(o.trim){dispose(o.trim.g);o.trim=undefined;changed=true}
+        if(o.air){dispose(o.air);o.air=undefined;changed=true}
       }
     }
     backdrop.refresh(s.y,farRange,id=>distance(id,s.x,s.z),loaded)
-    want=Array.from(valid).filter(id=>distance(id,s.x,s.z)<range)
-      .sort((a,b)=>distance(a,s.x,s.z)-distance(b,s.x,s.z))
+    // Only visit intersecting grid rows. Score each cell once per refresh.
+    const radius=Math.max(0,range)+Math.min(530,s.speed*3.2)
+    const order:{id:string;score:number}[]=[]
+    for(let i=Math.floor((s.x-radius)/SIZE);i<=Math.floor((s.x+radius)/SIZE);i++){
+      for(let j=Math.floor((s.z-radius)/SIZE);j<=Math.floor((s.z+radius)/SIZE);j++){
+        const id=key(i,j)
+        if(!valid.has(id))continue
+        const score=priority(id)
+        if(score<range)order.push({id,score})
+      }
+    }
+    want=order.sort((a,b)=>a.score-b.score).map(entry=>entry.id)
     for(const id of work.keys())if(!want.includes(id))work.delete(id)
-    if(active&&(!want.includes(active.id)||active.detail&&(s.y>540||distance(active.id,s.x,s.z)>324)))cancel()
+    if(building&&!want.includes(building.id)){building.job.return();building=undefined}
+    if(decoration&&(!want.includes(decoration.id)||s.y>540||distance(decoration.id,s.x,s.z)>345)){
+      decoration.job.return();decoration=undefined
+    }
     dirty=false
   }
   let firstLoad=true
@@ -495,29 +554,35 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     nearby.forEach((id,i)=>{
       if(tiles[i]){complete(build(id,tiles[i]!));work.delete(id)}
       const obj=loaded.get(id)!,full=s.y<28
-      if(distance(id,s.x,s.z)<139&&s.y<540&&(!obj.trim||full&&!obj.trim.full))complete(trim(id,obj,full))
+      if(distance(id,s.x,s.z)<139&&s.y<540){
+        if(airborne){if(!obj.air)complete(furnish(obj))}
+        else if(!obj.trim||full&&!obj.trim.full)complete(trim(id,obj,full))
+      }
     })
     dirty=true
   }
   function update(s:State){
-    if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>44||Math.abs(s.y-lastHeight)>64)refresh(s)
-    const deadline=performance.now()+2
+    if(dirty||Math.hypot(s.x-lastX,s.z-lastZ)>38||Math.abs(s.y-lastHeight)>48||
+        Math.abs(s.speed-lastSpeed)>18||s.speed>42&&Math.abs(s.yaw-lastYaw)>.3||airborne!==aerialView(s,airborne))refresh(s)
+    const deadline=performance.now()+(airborne?1.65:2)
     for(const id of want){
       const obj=loaded.get(id)
       if(obj){
-        if(!active&&s.y<460){
+        if(!decoration&&s.y<460){
           const d=distance(id,s.x,s.z),full=s.y<28&&d<128
           // Use separate thresholds so hovering near a boundary doesn't
           // continually upload and evict street-resolution pages.
           const release=obj.trim?.full&&(s.y>60||d>215)
-          if(!obj.trim&&d<252||full&&!obj.trim?.full||release)active={id,detail:true,job:trim(id,obj,full)}
+          if(airborne){
+            if(!obj.air&&d<315)decoration={id,job:furnish(obj)}
+          }else if(!obj.trim&&d<252||full&&!obj.trim?.full||release)decoration={id,job:trim(id,obj,full)}
         }
         continue
       }
-      if(active?.id===id)continue
+      if(building?.id===id)continue
       const tile=work.get(id)
       if(tile){
-        if(!active){active={id,detail:false,job:build(id,tile)};work.delete(id)}
+        if(!building){building={id,job:build(id,tile)};work.delete(id)}
       }else if(loading.size<4&&!loading.has(id)&&(!failed.has(id)||performance.now()-failed.get(id)!>8000)){
         request(id).then(tile=>{
           loading.delete(id)
@@ -525,10 +590,14 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
         }).catch(error=>{loading.delete(id);failed.set(id,performance.now());console.error(error)})
       }
     }
-    if(active){
-      do{
-        if(active.job.next().done){active=undefined;break}
-      }while(performance.now()<deadline)
+    // A long-running storefront job must never prevent a new block from
+    // gaining its collision geometry. Resume decoration with spare time.
+    while(building){
+      if(building.job.next().done){building=undefined;break}
+      if(performance.now()>=deadline)break
+    }
+    while(decoration&&performance.now()<deadline){
+      if(decoration.job.next().done){decoration=undefined;break}
     }
     const needsShadow=changed;changed=false
     return needsShadow
