@@ -50,6 +50,7 @@ const {terrain}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
+const {ElevationGrid}=await moduleFor('terrain')
 await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
@@ -81,7 +82,6 @@ async function drawSurvey(item){
   mesh.geometry.dispose()
 }
 const atlas=unpack('index')
-const {ElevationGrid}=await moduleFor('terrain')
 if(!process.env.FLAT_CITY)atlas.elevation=new ElevationGrid(unpack('terrain'))
 const heightAt=(x,z)=>atlas.elevation?.height(x,z)??0
 atlas.motor=unpack('motor')
