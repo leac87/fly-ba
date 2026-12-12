@@ -319,6 +319,8 @@ export function directory(data:Atlas,doors:Doors={}){
   })
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.
+  const historicNames=new Map<string,number>()
+  for(const [id,bar] of notable)if(sites[id])historicNames.set(simplify(bar[2]),id)
   const districts=data.districts.map(d=>({d,name:simplify(d[0])})).sort((a,b)=>b.name.length-a.name.length)
   const names=data.names.map(simplify)
   const special:Destination[]=[
@@ -339,8 +341,13 @@ export function directory(data:Atlas,doors:Doors={}){
       if(p&&activeListing(p))return [atSite(data,id)]
     }
     const results:[number,Destination][]=[]
-    if(/\bnotables?\b/.test(q)){
-      const parts=q.replace(/\b(?:bares|bar|cafes?|notables?|de)\b/g,' ').trim().split(/ +/)
+    // Keep names like Ocho Esquinas intact when interpreting "esquina"
+    // as a cross-street separator. The 9 de Julio transit stop stays first.
+    const original=simplify(text)
+    const cafe=historicNames.get(original)
+    if(cafe!==undefined&&original!=='9 de julio')results.push([-6.8,atSite(data,cafe)])
+    if(/\bnotables?\b/.test(original)){
+      const parts=original.replace(/\b(?:bares|bar|cafes?|notables?|de)\b/g,' ').trim().split(/ +/)
       const matches:Destination[]=[]
       for(const [id] of notable){
         if(!sites[id])continue
