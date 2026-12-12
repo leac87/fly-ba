@@ -260,7 +260,7 @@ The Subte audit samples 45 points per stairwell in the triangulated road, sidewa
 
 ## Street details
 
-The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,087 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
+The parked cars use three silhouettes with separate paint, glass, lights, wheels and trim. Static lamp posts and parked cars try nearby spaces on the same curb if the first position crowds a street camera, café, driveway or sidewalk table. Garage layouts favor the side with fewer projected street-tree obstructions. The curb audit checks 39,074 retained cars and 91,854 lamp posts against the camera approaches and the driveway openings modeled in the same sector. Its approximate camera clearances exclude passing traffic, other street objects and user-chosen views.
 
 
 [Open the 20-location preview](Street-views.png) or [inspect the generated sign counts by barrio](STOREFRONTS.md). In Explore, search a preview code such as **P1991** for the Obelisco corner, **P613** for Escuela Martín Fierro, **P2244** for El Jevi or **P1826** for a YPF station. Choose Street to start at eye level. Codes belong to this atlas release and may change on a full data rebuild.
