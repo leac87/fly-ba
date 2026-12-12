@@ -35,6 +35,7 @@ const {belgrano}=await moduleFor('belgrano')
 const {motorwayTraffic}=await moduleFor('motor-traffic')
 const {vehicleModel,streets:median}=await moduleFor('streets')
 const {heritage}=await moduleFor('heritage')
+const {airport}=await moduleFor('airport')
 const {terrain}=await moduleFor('ground')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
@@ -57,6 +58,7 @@ for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.
 }
 if(!selected.length)throw Error('Pass site IDs or category letters.')
 const B=new Batch(),common=new T.Group(),solids=[]
+const airfield=airport(common,solids)
 const update=structures(common,solids),sport=stadiums(common,solids)
 plaza(common,B)
 landmarksAndScreens(common,B,solids)
@@ -220,6 +222,7 @@ for(const [n,{item,id}] of selected.entries()){
   else while(hit(state,solids)||hit(state,walls))state.y+=12
   for(let i=0;i<85;i++)update(state,i===0)
   sport(state)
+  airfield(Number(process.env.TRAFFIC||0),state)
   flow?.(Number(process.env.TRAFFIC),state)
   cam.rotation.set(level<2||item.pose?state.pitch:-.474,-state.yaw,0,'YXZ')
   cam.position.set(state.x,state.y,state.z)
