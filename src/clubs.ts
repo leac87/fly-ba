@@ -28,6 +28,12 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
     kit.cap(p,H,steel)
     kit.solids.push({x:cx,z:cz,rotation:a,w:Math.hypot(w,d),d:Math.hypot(w,d),h:H+rise,outline:[H*2,0,...p.map(v=>v/2)]})
   }
+  let mainEdge=0
+  if(movistar){
+    // The curved arena frontage was split into short segments by the survey.
+    // Allow a single wordmark at the centre of each long exposed side.
+    for(let i=0,j=p.length-2;i<p.length;j=i,i+=2)mainEdge=Math.max(mainEdge,Math.hypot(p[i]-p[j],p[i+1]-p[j+1])/4)
+  }
   // Folded metal shell across the full span of the hall.
   const steps=luna?32:20
   const span=w*(movistar?.85:.88)
@@ -63,7 +69,7 @@ function arena(kit:StructureKit,site:typeof sports[number],near:boolean){
       b(0,fascia,.68,len+.23,.55,1.91,trim)
       b(0,H-.42,.12,len+.12,.77,.61,trim)
       b(0,H*.63,.117,len,.51,.26,accent)
-      if(len>Math.min(25,w*.64)){
+      if(len>Math.min(25,w*.64)&&(!movistar||len>mainEdge*.77)){
         const width=Math.min(luna?21:25,len*.73)
         b(0,fascia+1.31,.51,width+.61,2.71,.63,accent)
         kit.logo(name,x+.91*s,fascia+1.31,z+.91*c,width,2.3,r,paper)
@@ -148,6 +154,12 @@ function racing(kit:StructureKit,site:typeof sports[number],near:boolean){
       b(0,h*.48,d*.48,w,h*.94,.65,horse?'#cab495':cement)
       if(horse||polo){
         b(0,h,0,w+.65,.63,d+.76,paper,0,.087)
+        b(0,h-.646,-d*.497,w+.94,.73,.48,horse?'#477b64':'#35607c')
+        for(let j=0;j<w;j+=4.32){
+          const u=j-w/2+.84
+          b(u,h-.382,0,.118,.472,d+.38,steel,0,.087)
+          if(j%17.28<.1)b(u,h-1.91,d*.254,.156,4.06,d*.017,steel,0,-.852)
+        }
         for(let j=0;j<=w;j+=9)b(j-w/2,h*.51,d*.438,.63,h,.78,steel)
       }
       for(let k=0;k<rows;k++)b(0,1+k*rise,(k/rows-.5)*d,w,Math.max(1.17,rise+.2),d/rows+.09,horse?'#dbd1b8':cement)
@@ -249,17 +261,27 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
     if(!near){
       const tone=tennis?kind==='padel'?'#4b8696':clay:hoops?'#a96b54':/hockey/.test(kind)?'#457e77':polo?'#70a04b':'#56904d'
       line(0,.38,0,span-.29,.061,long-.27,tone)
+      if(!tennis&&!hoops&&!/hockey/.test(kind)&&long>26){
+        const strips=Math.max(6,Math.round(long/6))
+        for(let k=0;k<strips;k+=2)line(0,.417,((k+.5)/strips-.5)*(long-.29),span-.31,.01,(long-.29)/strips,polo?'#739f53':'#5c9654')
+      }
       for(const e of [-1,1]){
         mark(e*W,0,.145,D*2);mark(0,e*D,W*2,.145)
       }
       if(!tennis&&!polo)mark(0,0,2*W,.14)
-      if(tennis)line(0,.94,0,W*2+.54,1.06,.062,'#253e43')
+      if(tennis)line(0,1.472,0,W*2+.54,.077,.062,'#edefdc')
       if(!polo&&W>18){
         for(const e of [-1,1])mark(0,e*D*.66,W*1.1,.178)
       }
     }else if(tennis){
       mark(0,0,.086,D*1.08)
-      line(0,1.49,0,W*2+.62,.064,.086,paper)
+      // Cord net with a centre strap and a shallow dip under its own weight.
+      for(let j=-22;j<=22;j++){
+        const u=(W+.26)*j/22
+        line(u,.929,0,.018,1.018,.021,ink)
+      }
+      for(let j=0;j<9;j++)line(0,.492+.11*j,0,W*2+.51,.016,.017,ink)
+      line(0,.936,0,.065,1.039,.046,paper)
       for(const e of [-1,1]){
         mark(e*W*.75,0,.089,2*D);mark(0,e*D*.54,W*1.5,.097)
         line(e*(W+.32),1.01,0,.093,1.26,.112,steel)
@@ -276,8 +298,22 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
         if(hoops){
           line(0,2.01,e*D,.17,3.64,.159,steel)
           line(0,3.87,e*(D-.52),1.88,1.16,.134,paper)
-          line(0,3.45,e*(D-.91),.5,.097,.46,'#d1552e')
-          mark(0,e*D*.61,W*.77,.13)
+          for(let j=0;j<12;j++){
+            const angle=j*pi/6
+            line(Math.sin(angle)*.232,3.45,e*(D-.91)+Math.cos(angle)*.232,.129,.043,.047,'#d1552e',angle)
+            line(.188*Math.sin(angle),3.304,e*(D-.91)+.188*Math.cos(angle),.016,.301,.017,paper,angle,.237)
+          }
+          line(0,3.32,e*(D-.34),.138,.156,.786,steel)
+          for(const s of [-1,1]){
+            line(s*.316,3.761,e*(D-.598),.055,.448,.042,ink)
+            line(0,3.761+.217*s,e*(D-.598),.636,.047,.042,ink)
+            mark(s*W*.326,e*D*.805,.118,D*.39)
+          }
+          mark(0,e*D*.61,W*.66,.13)
+          for(let i=0;i<22;i++){
+            const theta=(i+.5)*pi/22,rad=Math.min(W*.86,D*.434)
+            mark(Math.cos(theta)*rad,e*(D-.94-rad*Math.sin(theta)),rad*pi/22+.008,.084,e*(pi/2-theta))
+          }
         }else{
           const goal=Math.min(W*.36,polo?3.66:rugby?2.8:W<15?1.46:3.66)
           const post=polo?4.1:rugby?8.64:W<15?2:2.45
@@ -286,7 +322,20 @@ function court(kit:StructureKit,near:boolean,record:Ground,code:string){
             if(!polo&&W>18)mark(k*W*.55,e*D*.83,.126,D*.34)
           }
           if(!polo)line(0,.4+(rugby?3:post),e*D,goal*2,.13,.14,paper)
-          else for(let j=-5;j<=5;j++)mark(j*W*.175,e*D*.56,3.052,.168)
+          if(!polo&&!rugby){
+            const depth=Math.min(1.39,D*.093)
+            for(const k of [-1,1]){
+              line(k*goal,.481,e*(D+depth*.5),.092,.078,depth,steel)
+              line(k*goal,.441+post*.47,e*(D+depth*.672),.064,Math.hypot(post,depth*.651),.068,steel,0,-e*Math.atan2(depth*.651,post))
+              line(k*goal,.373+post,e*(D+.145*depth),.075,.074,.35*depth,steel)
+            }
+            const n=Math.ceil(goal*9.2)
+            for(let k=0;k<=n;k++){
+              const u=(2*k/n-1)*goal
+              line(u,.429+post*.49,e*(D+depth*.67),.022,Math.hypot(post,depth*.674),.021,paper,0,-e*Math.atan2(depth*.674,post))
+            }
+            for(let j=0;j<=10;j++)line(0,.436+post*j*.096,e*(D+depth*(1-.064*j)),goal*2,.023,.023,paper)
+          }else if(polo)for(let j=-5;j<=5;j++)mark(j*W*.175,e*D*.56,3.052,.168)
         }
       }
     }
