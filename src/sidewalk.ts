@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {puesto} from './puestos'
+import type {Displays} from './displays'
 import {Batch,random} from './shapes'
 import {title,stopPlacement,type Civic} from './atlas'
 import {label,fill} from './signage'
@@ -55,7 +57,7 @@ export function printTransit(c:CanvasRenderingContext2D,s:Sign,w:number){
   }
 }
 
-export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
+export function sidewalk(b:Batch,signs:Sign[],items:Civic[],displays:Displays){
   for(const [kind,x4,z4,theta,name,more] of items){
     const bay=stopPlacement(kind,x4,z4,theta)
     if(!bay)continue
@@ -176,36 +178,7 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
         b.oval(x+d*.261*dx-.112*dz,h+.547,z+d*.261*dz+.112*dx,.088,.088,.031,'#efa62b',a)
       }
     }else if(kind===3||kind===4){
-      const flowers=kind===3
-      const w=flowers?3.43:3.82,v=flowers?-.2:0
-      const tint=flowers?'#305c49':'#30534a'
-      box(0,1.35,v,w,2.28,1.24,tint)
-      box(0,2.555,0,w+.22,.18,1.87,'#273c36')
-      box(0,2.46,.897,w+.2,.13,.21,'#52745c')
-      box(0,1.57,v+.63,w-.26,1.52,.064,'#192728')
-      if(flowers){
-        const petals=['#fbf6ce','#b64549','#df9777','#eeb84e','#b07083','#d6d3ee']
-        for(let j=-4;j<=4;j++){
-          const h=.86+.36*rng()
-          const u=j*.355
-          box(u,.56,.663,.312,.69,.36,steel)
-          box(u,.942,.667,.235,.37,.23,'#537c46')
-          const tint=petals[Math.floor(rng()*petals.length)]
-          for(let k=0;k<3;k++){
-            const p=u+(k-1)*.125
-            b.crown(x+p*dx-.65*dz,h+.235+.11*rng(),z+p*dz+.65*dx,.132,.132,.133,tint)
-          }
-        }
-      }else{
-        const stock=['#9e4746','#e1b45c','#9aafc1','#205581','#efd597','#8e6877']
-        for(let j=-5;j<=5;j++)for(let k=0;k<3;k++){
-          if(Math.abs(j)<2&&k===1)continue
-          box(j*.303,1.09+k*.455,.687,.286,.404,.043,'#d6ceb9')
-          box(j*.303,1.162+k*.455,.722,.242,.185,.032,stock[Math.floor(rng()*stock.length)])
-        }
-        box(0,.896,.733,w,.098,.37,steel)
-      }
-      for(const side of [-1,1])box(w*.48*side,1.36,.71,.067,2.33,.091,silver)
+      puesto(b,displays,x,z,a,kind===3,rng)
     }else if(kind===8){
       box(0,.261,0,7.12,.127,1.69,steel)
       box(-3.21,1.26,0,.64,2.06,.21,'#e38a3b')
@@ -226,4 +199,3 @@ export function sidewalk(b:Batch,signs:Sign[],items:Civic[]){
     }
   }
 }
-
