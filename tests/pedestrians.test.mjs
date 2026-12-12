@@ -4,7 +4,7 @@ import {Group,Matrix4,PerspectiveCamera} from 'three'
 import {createServer} from 'vite'
 
 test('crowds keep their street positions and shed close details at flight height',async()=>{
-  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
+  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
   try{
     const {crowd}=await server.ssrLoadModule('/src/pedestrians.ts')
     const street=new Group(),people=crowd()
