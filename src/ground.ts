@@ -90,7 +90,10 @@ export function terrain(group:T.Group,data:Atlas){
       else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
     }
   }
-  for(const p of data.blocks)sheet(p[0]/2,p[1]/2).polygon(p,.102,'#c7bca9')
+  for(const p of data.blocks){
+    if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
+    sheet(p[0]/2,p[1]/2).polygon(p,.102,'#b3aa9b')
+  }
   for(const p of data.parks){
     const x=p[0]/2,z=p[1]/2
     if(Math.abs(x)<65&&Math.abs(z)<1170)continue
