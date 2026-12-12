@@ -8,6 +8,7 @@ import type {State} from './flight'
 import {SIZE,key} from './atlas'
 import { Batch, random } from './shapes'
 import { BLOCK } from './flight'
+import {mujerAxis} from './puente'
 const pi=Math.PI
 const stripe='#f3efdb', charcoal='#4e5860', cream='#e2d6bc'
 const arc=(z:number)=>(Math.cos(pi*Math.min(1,Math.max(0,Math.abs(z)-38)/96))+1)/2
