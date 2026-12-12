@@ -16,6 +16,7 @@ import {avenueFront} from './avenues'
 import {schoolFront} from './devoto'
 import {rocaHall,pediment,dressedEdges} from './school-volumes'
 import {foundationDepth} from './terrain'
+import {subteClearance} from './subte'
 import {Walls} from './facades'
 import {bays,elevations,exposure,finish,floors,edge,use} from './elevations'
 import {quayDetails} from './estuary'
@@ -103,6 +104,7 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
     [{x:u/4,z:v/4,c:Math.cos(t*.001),s:Math.sin(t*.001),w:kind===3?1.72:1.92}]:[])
   const seen=new Set<string>()
   const frontage=tile[1]
+  const transit=subteClearance(atlas)
   const trees:number[][]=[]
   for(const tree of tile[2]){
     const [u,v,h,type]=tree
@@ -162,8 +164,10 @@ export function separateTrees(tile:Tile,atlas:Atlas,cell:string){
         x=tx;z=tz
       }
     }
+    if(transit(x,z,Math.min(.49,.18+h*.025)))continue
     trees.push([x*2,z*2,h,type])
   }
+  if(tile[4])tile[4]=tile[4].filter(([u,v])=>!transit(u/2,v/2,.76))
   tile[2]=trees
 }
 export function geometry(tile:Tile,atlas:Atlas,seed:number,cell:string){
