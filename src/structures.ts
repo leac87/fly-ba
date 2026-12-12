@@ -14,6 +14,7 @@ import {icons,icon} from './monuments'
 import {greenPlaces,garden,vaultGroups,crypts} from './gardens'
 import {ironwork,portales} from './ironwork'
 import {architecture,classic} from './architecture'
+import {marketVaults} from './market-vaults'
 import {sports,club} from './clubs'
 import {offices,tower,type StructureKit} from './towers'
 import type {Solid,State} from './flight'
@@ -22,6 +23,7 @@ import type {Excavation} from './excavation'
 export interface Structure {
   x:number;z:number;reach?:number;closeOnly?:boolean
   draw:(kit:StructureKit,near:boolean)=>void
+  finish?:(group:T.Group,near:boolean)=>void
 }
 function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
   const group=new T.Group(),b=new Batch(),tops=new Surfaces()
@@ -70,6 +72,7 @@ function build(spec:Structure,solids:Solid[],near:boolean,cuts?:Excavation){
     }
   }
   spec.draw(kit,near)
+  spec.finish?.(group,near)
   if(cuts&&tops.indices.length){
     const s={points:tops.vertices,colors:tops.colors,faces:tops.indices,
       uv:Array(tops.vertices.length/3*2).fill(0),finish:Array(tops.vertices.length/3).fill(0)}
@@ -103,7 +106,8 @@ export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:
   greenPlaces.forEach(({x,z,reach},i)=>list.push({x,z,reach,draw:(kit,near)=>garden(i,kit,near)}))
   for(const {x,z,items} of vaultGroups)list.push({x,z,reach:-227,closeOnly:true,draw:kit=>crypts(kit,items,true)})
   portales.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>ironwork(i,kit,near)}))
-  architecture.forEach(({x,z},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near)}))
+  architecture.forEach(({x,z,id},i)=>list.push({x,z,draw:(kit,near)=>classic(i,kit,near),
+    finish:id==='A41'?(group,near)=>{if(!near)marketVaults(group)}:undefined}))
   sports.forEach(({x,z,id},i)=>list.push({x,z,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
   const entries=list.map(spec=>{

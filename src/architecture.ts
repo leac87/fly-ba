@@ -1,6 +1,7 @@
 import volumes from './classics.json' with {type:'json'}
 import {sites} from './sites.ts'
 import {face} from './masonry.ts'
+import {abasto} from './abasto.ts'
 import {lawSteps,murals} from './civic-detail.ts'
 import type {StructureKit} from './towers.ts'
 const pi=Math.PI,stone='#dcc9af',ivory='#efe3cb',cream='#e3d6bd',lead='#617574',bronze='#54857e',red='#b2553a',dark='#2f4149',paint='#fff1d6',cement='#a5a19a',ochre='#d8ac69',brick='#9c503a'
@@ -709,38 +710,7 @@ function shopping(kit:StructureKit,id:string,near:boolean){
       }
     }
   }
-  if(id==='A41'){
-    const {block:b,arch,opening}=face(kit,-2697.3,-112.406,.004)
-    for(let i=-2;i<=2;i++){
-      const u=i*19.54,R=i?8.94:10.14
-      if(!near){
-        b(u,11.67,-3.46,19.55,23.43,8.24,'#d7b78b')
-        b(u,14.27,.999,R*1.73,18.37,.511,'#48565c')
-        b(u,2.519,1.03,19.56,5.038,.54,'#ac8d6b')
-        for(let k=0;k<25;k++){
-          const a=pi*(k+.5)/25
-          b(u+R*Math.cos(a),23.37+R*Math.sin(a),-17.86,pi*R/25+.14,.75,39.26,stone,0,0,a-pi/2)
-          b(u+R*.914*Math.cos(a),23.33+R*.465*Math.sin(a),1.07,R*2.89/25,R*.94*Math.sin(a)+.01,.44,'#4d6368')
-        }
-      }else{
-        for(let k=0;k<3;k++)arch(u,23.32,1.843-.19*k,R-.512*k,.549,k===1?ochre:cream,31)
-        for(let k=-8;k<=8;k++){
-          const height=18.29+Math.sqrt(Math.max(0,(R-1.2)**2-(k*.903)**2))
-          b(u+k*.903,5.03+height/2,1.479,.151,height,.376,cement)
-        }
-        for(let k=0;k<=9;k++)b(u,5.08+2*k,1.439,R*1.741,.149,.41,ochre)
-        for(let k=-2;k<=2;k++)opening(u+k*3.19,.27,1.111,2.7,4.21,cream,0,true)
-        for(const e of [-1,1])b(u+e*9.132,13.238,1.45,1.433,26.47,1.141,ochre)
-      }
-    }
-    if(near){
-      b(0,6.64,1.93,21.16,3.89,.51,'#405564')
-      b(0,4.77,3.1,22,.256,4.46,stone)
-      for(let i=-4;i<=4;i++)b(i*2.44,4.178,3.62,.804,.049,.268,ivory)
-      kit.logo('ABASTO',-2697.3,6.939,-110.119,15.31,2.83,.004,paint)
-      kit.logo('BUENOS AIRES',-2697.3,5.534,-110.134,8.2,.604,.004,paint)
-    }
-  }
+  if(id==='A41')abasto(kit,near)
 }
 
 function historicRoof(kit:StructureKit,site:Profile,near:boolean){
