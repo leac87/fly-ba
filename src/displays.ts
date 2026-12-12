@@ -1,16 +1,17 @@
 import * as T from 'three'
 import {paint,random} from './shapes'
 import {fill} from './signage'
+import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 
-export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'
-const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics']
-const rows=types.length*2/8
+export type Finish='books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|WindowStyle
+const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes]
+const rows=Math.ceil(types.length*2/8)
 let material:T.MeshLambertMaterial|undefined
 function displays(){
-  const size=384
+  const size=320
   const tex=paint(size*8,size*rows,c=>{
     for(let i=0;i<types.length*2;i++){
-      const kind=types[i%types.length],rng=random(3339+i*1739)
+      const kind=types[i%types.length],rng=random(3339+(i%types.length+(i>=types.length?20:0))*1739)
       const box=(x:number,y:number,w:number,h:number,color:string)=>fill(c,color,x,y,w,h)
       const oval=(x:number,y:number,w:number,h:number,tint:string,rot=0)=>{
         c.beginPath();c.ellipse(x,y,w,h,rot,0,Math.PI*2);c.fillStyle=tint;c.fill()
@@ -63,6 +64,7 @@ function displays(){
           box(j*95-3,38,9,224,wood)
           box(j*95+6,38,3,224,'#130f1366')
         }
+        if(i%types.length>=20)specialWindow(c,kind as WindowStyle,rng,i>=types.length)
         if(market||cafe){
           const rows=cafe?3:kind==='grocer'?4:5
           for(let row=0;row<rows;row++){
