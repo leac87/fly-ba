@@ -40,6 +40,25 @@ The tower collection uses individual footprints, heights and façade designs. So
 | Estación Belgrano C | The elevated Mitre line |
 | Caballito | The surrounding city grid at 3 km |
 
+## Highways and river crossings
+
+[Preview the new viewpoints](Highway-views.png). Press **F**, select **All**, search by code or road name and choose **Street** to see an approach. For these twelve viewpoints the camera height follows the road or lookout. The three flight levels still use altitude above the city plane.
+
+| Search | Approach | Search | Approach |
+| --- | --- | --- | --- |
+| H01 | Puente Alsina from Nueva Pompeya | H07 | Lugones toward Ciudad Universitaria |
+| H02 | Puente Nicolás Avellaneda from La Boca | H08 | General Paz at Acceso Norte |
+| H03 | 25 de Mayo toward Constitución | H09 | Dellepiane at the terminal exit |
+| H04 | Open trench of Paseo del Bajo | H10 | Perito Moreno toward Villa Luro |
+| H05 | Frondizi toward La Boca | H11 | Cantilo toward Parque Norte |
+| H06 | Illia at the Retiro exit | H12 | Buenos Aires–La Plata toward Puerto Madero |
+
+The [city’s account of Puente Alsina](https://turismo.buenosaires.gob.ar/es/article/arquitectura-colonial) and the [heritage designation](https://www.boletinoficial.buenosaires.gob.ar/normativaba/norma/164301) informed the twin neocolonial entrances. The [1940 road bridge](https://fi.uba.ar/institucional/secretarias/secretaria-de-relaciones-institucionales/museo-de-ciencia-y-tecnica/hitos-y-personalidades/puente-nicolas-avellaneda) beside the [1914 transporter](https://buenosaires.gob.ar/gcaba_historico/noticias/historias-de-mi-comuna-puente-nicolas-avellaneda) has its own towers, trusses and footways. The modeled lift span stays down.
+
+The road layer contains 1,475 sections including 735 ramps, for about 259 km of carriageways counting opposing directions and approaches across the boundary. A slope-constrained fit estimates the heights from mapped alignments and layer order. The tests measure 245 highway crossings and 584 selected crossings with the local street grid. Eleven street decks span open cuts. The [Paseo del Bajo](https://buenosaires.gob.ar/gcaba_historico/noticias/cuenta-regresiva-para-la-inauguracion-del-paseo-del-bajo) has open and covered stretches with truck traffic. The 78 signs use mapped exit destinations. The [toll gantries](https://pagos.ausa.com.ar/Autopistas.html), traffic mix, lanes, supports, clearances, tunnel transitions, sign layouts and bridge details are approximations. The game does not model all connections to local streets.
+
+The backdrop extends approximately 1.46 km past the municipal boundary. It uses 4,622 mapped and 21,642 imagery-derived building outlines converted to oriented boxes, plus 7,015 street and rail traces. Only 1,715 building heights have height or storey information. Some large residential outlines receive illustrative roof divisions. The 23,411 trees in this outer band are illustrative. Coverage varies and the outer band does not add searchable addresses or storefronts.
+
 ## Controls
 
 | Key | Flying | Street and free camera |
@@ -81,7 +100,7 @@ The game mixes public surveys from different years, including [urban building he
 
 The city’s street and park tree records supply 402,162 points. Gaps in parks and large institutional grounds are supplemented by 15,841 possible crowns in 596 sectors from the [2017 aerial survey](https://data.buenosaires.gob.ar/dataset/tiles-fotografia-aerea). This estimate uses vegetation colour, texture, partial shade and a clearance test against mapped features. It can mistake shrubs for trees, and plantings may have changed since the survey. Estimated crowns use a generic canopy and have no species assignment.
 
-Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustrated. Many are procedurally reconstructed, and store names may be out of date. Most small details load near the aircraft. At altitude a baked roof layer and simplified towers take over. The city has a level ground plane and simplified railways and bridges. This is a game and has no navigation or real-world flight guidance capability.
+Wall finishes, lettering, shops, trees, parked vehicles and traffic are illustrated. Many are procedurally reconstructed, and store names may be out of date. Most small details load near the aircraft. At altitude a baked roof layer and simplified towers take over. The underlying city plane is flat. Railways, ramps, bridges and road cuts have modeled elevations. This is a game and has no navigation or real-world flight guidance capability.
 
 The optional [USIG historical viewer](https://servicios.usig.buenosaires.gob.ar/usig-js/3.1/ejemplos/FotosParcela.html) requests a public parcel code only when opened. It shows the date and provider when a photograph exists. A corner parcel can have images of a different side. The external [Street View comparison](https://developers.google.com/maps/documentation/urls/get-started) opens the nearest available panorama with the camera location and direction when selected. The game contains no Google Maps tiles, private credentials or Street View images.
 
@@ -102,7 +121,7 @@ pnpm preview
 
 The build creates a regular web app in `dist` and the self-contained `dist/Fly-BA.html`. It checks module syntax and compares each embedded payload against its source. The tests exercise flight, the route, collisions, all four launch heights in each barrio, street and school searches, scan meshes and the entire sector set. The separate sightline audit tests building occlusion for named entrances, with the limitations listed in the coverage report.
 
-For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. It uses the scene meshes and a software rasterizer. The output omits flight camera motion, distant backdrop, animated traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
+For an offline geometry check, run `node --expose-gc scripts/inspect-scenery.mjs A41 B01 S02 L22`. Use collection letters to inspect all sites in those groups. A P prefix identifies a directory pin, as in `P1991`. Set the environment variable `ALT` to `135` to check from above. Use `VERIFY_VIEWS=1` to fail the check on a frame with over 40% very close pixels, or `SAMPLES=2` for a smoother contact sheet. It writes sheets to `.geo/views` and logs any safety adjustment and the fraction of pixels closer than 2.4 m. Use `H` to inspect the road approaches and set `TRAFFIC=11.2` for a snapshot of motorway traffic at 11.2 seconds. It uses the scene meshes and a software rasterizer. The output omits flight camera motion, distant city backdrop, local traffic, shadows and specialized shaders. Check the live game for final appearance and performance.
 
 ## Street details
 
@@ -116,7 +135,7 @@ The [cadastral parcels](https://data.buenosaires.gob.ar/dataset/parcelas) and th
 
 ## Rebuilding the survey
 
-This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, osmium and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
+This step is optional and requires several GB of temporary storage and public downloads. Use Python 3.12 with NumPy, SciPy, Pillow with WebP, Shapely 2.1 or newer, pyshp, osmium, OSQP 1.x and DuckDB with httpfs installed. The laser survey reader uses a libarchive-compatible tar with ZIP and RAR support. The original downloads and derived intermediate files stay in `.geo`. Preserve that directory for repeatable builds because data snapshots change. In particular, Overture publishes time-limited release paths and BBBike rotates its extract. Always recheck translations against shared parcel corners before substituting a new cadastral release.
 
 Run the following from the project root with the dev server stopped. To stage a survey before updating the public files, the Python compiler and the Node overview, sightline and metro test scripts accept a FLY_OUTPUT directory. The geometry and placement repair steps operate on generated data. Review their counts and update the data tests after a deliberate change of survey vintage.
 
@@ -150,6 +169,8 @@ python scripts/gardenways.py
 python scripts/gardens.py
 python scripts/approaches.py
 python scripts/canopy.py --apply
+python scripts/motorways.py --extract
+python scripts/fringe.py --extract
 python scripts/forecourts.py
 node --experimental-strip-types scripts/join-fronts.mjs
 node --experimental-strip-types scripts/check-views.mjs --trim
@@ -169,6 +190,8 @@ All BIN files contain gzip-compressed UTF-8 JSON. The origin is the Obelisco at 
 
 - `index.bin` contains names, category labels, places, district polygons, blocks, parks, roads, water, railways, sports grounds and the sector manifest. It also stores civic furniture by sector, traffic junctions and sampled rail alignments and stops. Road and district outlines use half-metres. Profiles store right and left curb offsets in decimetres, surface codes and lane counts per section. Zero denotes missing data. Place rows start with X, Z, category, name, address, source, followed when available by the frontage position and outward angle. Source codes 1 to 4 denote the school registry, OSM, Overture and GCBA parks.
 - `i_j.bin` covers a sector with 384 m sides. The first four arrays store buildings, frontages, recorded trees and sidewalk polygons. Sidewalks use decimetres. A fifth optional array stores the estimated canopy. Building rows store height, wall style, roof style and exterior polygon. Frontage rows store X, Z, outward angle, width, use category, door, place ID, road ID, wall height, corner flag and parcel code. The optional final integer stores residential use in bit 0, multifamily use in bit 1, private garage count in bits 2–4 and the number of floors above bit 4. These lengths use quarter-metres and the angle uses milliradians. Tree rows contain half-metre coordinates, height in metres and a canopy category. Duplicate tree positions are coalesced at runtime.
+- `motor.bin` contains named road links with OSM way ID, name index, lane count, centimetre width, flags and speed followed by decimetre X and Z and centimetre Y triplets. It also holds quarter-metre shore polygons, crossing samples, replaced road and bridge indices, and pier, sign and gantry positions in decimetres along a link. See `src/motor.ts` for the flags.
+- `fringe.bin` has regional land-use rings, street polylines, crowns and building rectangles. Horizontal units are half-metres, road widths are decimetres and building heights are quarter-metres. Angles use milliradians. Building source 1 indicates OpenStreetMap. Source 0 indicates [Microsoft building footprints](https://github.com/microsoft/GlobalMLBuildingFootprints).
 - `doors.bin` maps street IDs to sorted tuples of number, quarter-metre X and Z, angle in milliradians and quarter-metre width.
 - `sky.bin` and `overview/*.webp` provide alternate representations for distant sectors. `heritage.bin` stores eight relief meshes with centimetre depths and WebP surface color.
 - `src/catalog.json` stores the selected sites, quarter-metre outlines and oriented playing surfaces. `src/classics.json` stores exposed walls and roof heights for the historic collection. `src/envelopes.json` stores the tower outlines by roof height, `src/grounds.json` stores sports facilities and tracks, `src/gardens.json` stores outdoor scenery and mapped paths, and `src/approaches.json` stores recommended approach angles and street views. They compile into the game code.
