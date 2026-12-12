@@ -156,24 +156,24 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     function routeButton(name:string,detail:string){
-        const route=document.createElement('button')
-        route.className='schoolRoute'
-        const label=document.createElement('span'),sub=document.createElement('small')
-        label.textContent=name+' ›'
-        sub.textContent=detail
-        route.append(label,sub)
-        route.onclick=()=>{
-          search.value=name
-          listResults();fit()
-          results.querySelector<HTMLButtonElement>('button')?.click()
-        }
-        results.append(route)
+      const route=document.createElement('button')
+      route.className='schoolRoute'
+      const label=document.createElement('span'),sub=document.createElement('small')
+      label.textContent=name+' ›'
+      sub.textContent=detail
+      route.append(label,sub)
+      route.onclick=()=>{
+        search.value=name
+        listResults();fit()
+        results.querySelector<HTMLButtonElement>('button')?.click()
+      }
+      results.append(route)
     }
     items.forEach((p,i)=>{
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
         routeButton('Escuelas por barrio','Explore 48 schools at street level')
       if(!category&&!query&&i===5&&data.retailStart!==undefined)
-        routeButton('Vidrieras','24 shop windows · Try “Vidrieras Flores”')
+        routeButton('Vidrieras','48 barrios · Try “Vidrieras Flores”')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length-bars.length)heading('Bares notables')
       if(!category&&!query&&i===suggested.length-rides.length-parks.length)heading('Calesitas de Buenos Aires')
       if(!category&&!query&&i===suggested.length-rides.length)heading('Colectivos at street level')
