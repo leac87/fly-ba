@@ -1,9 +1,10 @@
-import {title,type Atlas,type Front} from './atlas'
+import type {State} from './flight'
+import {title,streetURL,type Atlas,type Front} from './atlas'
 import {el} from './hud'
 
 interface Photo {fecha:string;proveedor:string}
 const service='https://fotos.usig.buenosaires.gob.ar'
-export function historyViewer(data:Atlas,pause:()=>void){
+export function historyViewer(data:Atlas,pause:()=>void,current:()=>State){
   const dialog=el('archive') as HTMLDialogElement
   const image=el('oldPhoto') as HTMLImageElement,status=el('photoStatus')
   const past=el('past'),prev=el('earlier'),next=el('later')
@@ -16,6 +17,7 @@ export function historyViewer(data:Atlas,pause:()=>void){
     if(f){
       street=title(data.names[f[7]])+(f[5]?' '+f[5]:'')
       if(f[10]==='2-033-005')street='Bolívar 263'
+      if(f[10]==='2-035-001')street='Cabildo · Bolívar 65'
       el('parcelName').textContent=street+' · Archive'
     }
   }
@@ -32,6 +34,9 @@ export function historyViewer(data:Atlas,pause:()=>void){
   async function show(){
     if(!front||dialog.open)return
     pause()
+    const {x,z,yaw,pitch}=current()
+    const comparison=el('comparison') as HTMLAnchorElement
+    comparison.href=streetURL(x,z,yaw,pitch)
     const [section,block,lot]=front[10].split('-')
     parcel=section.padStart(3,'0')+'-'+block+'-'+lot
     el('pastTitle').textContent=street
