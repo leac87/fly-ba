@@ -1,5 +1,5 @@
 import {BoxGeometry} from 'three'
-import {bright,type Batch} from './shapes'
+import {bright,type Batch} from './shapes.ts'
 import type {Solid} from './flight'
 
 // Parque Olímpico de la Juventud. The two mapped pools postdate the
