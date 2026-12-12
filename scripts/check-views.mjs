@@ -56,7 +56,7 @@ for(const [i,j] of data.tiles){
       }
       return limit
     }
-    if(fix){
+    if(fix&&(!process.argv.includes('--extended')||clear(site[6],site[7],site[8],4)<2)){
       let ideal=Math.min(13,Math.max(6,site[9]/4*.85))
       let best=clear(site[6],site[7],site[8],ideal)
       if(best<3.4){
@@ -68,13 +68,13 @@ for(const [i,j] of data.tiles){
           if(len<10||p[0]<9)continue
           const angle=Math.round(Math.atan2(-dz,dx)*1000)
           const aligned=Math.cos((angle-site[8])*.001)
-          if(aligned<.52)continue
+          if(aligned<(process.argv.includes('--extended')?.16:.52))continue
           const width=Math.min(site[9],Math.floor(len)),gap=width/2
           const t=Math.max(gap,Math.min(len-gap,((site[6]-p[j])*dx+(site[7]-p[j+1])*dz)/len))
           const a=Math.round(p[j]+t*dx/len),b=Math.round(p[j+1]+t*dz/len)
           const offset=Math.hypot(a-site[6],b-site[7])/4
           const penalty=offset+(1-aligned)*9+(site[9]-width)*.075
-          if(offset>12||penalty>=cost)continue
+          if(offset>12&&(!process.argv.includes('--extended')||offset>22)||penalty>=cost)continue
           const dist=Math.min(13,Math.max(6,width/4*.85))
           const sight=clear(a,b,angle,dist)
           if(sight<3.5||penalty+(dist-sight)*.26>=cost)continue
@@ -84,19 +84,22 @@ for(const [i,j] of data.tiles){
         if(position){
           site.splice(6,4,...position.slice(0,4))
           relocated.add(id)
+          if(process.argv.includes('--extended'))site[11]=1
           best=position[4];ideal=position[5]
         }
       }
       if(best<ideal&&best>=2){site[10]=Math.round(best*10);shortened++}
     }
-    const {x,z}=streetView(atSite(data,id),data)
+    const updated=atSite(data,id)
+    const {x,z}=streetView(updated,data)
     n++
     if(blocked(x,z))inside++
     for(let t=1;t>=.05;t-=.037){
-      const sx=u+t*(x-u),sz=v+t*(z-v)
-      if(Math.hypot(sx-u,sz-v)<.63)continue
+      const sx=updated.x+t*(x-updated.x),sz=updated.z+t*(z-updated.z)
+      if(Math.hypot(sx-updated.x,sz-updated.z)<.63)continue
       if(blocked(sx,sz)){
         hidden++
+        if(process.argv.includes('--list'))console.log('blocked',id,site[5],site[3].slice(0,29),site[6]/4,site[7]/4)
         if(data.places[id][5]===1){
           badSchools++
           if(badSchools<6)console.log(id,dest.label.slice(0,58),Math.hypot(sx-u,sz-v).toFixed(2))
