@@ -1,4 +1,4 @@
-import {cruiseLimit,DEG,OFFICE,type State} from './flight'
+import {cruiseLimit,DEG,PROVIDENCIA,type State} from './flight'
 import {mobileGraphics} from './flight-resolution'
 import {route,location} from './guide'
 import {districtAt,type Atlas,type Destination} from './atlas'
@@ -128,7 +128,7 @@ function minimap(s:State){
     c.strokeStyle=gold;c.lineWidth=3/scale;c.lineJoin='round'
     c.setLineDash([8/scale,6/scale]);c.beginPath()
     for(const p of route)c.lineTo(p.x,p.z)
-    c.lineTo(OFFICE.x,OFFICE.z)
+    c.lineTo(PROVIDENCIA.x,PROVIDENCIA.z)
     c.stroke()
   }
   c.restore()
@@ -141,7 +141,7 @@ function minimap(s:State){
     c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
     c.fillRect(mx-8,my+10,16,3)
   }
-  const target=guided?OFFICE:goal
+  const target=guided?PROVIDENCIA:goal
   if(target){
     const remaining=Math.hypot(target.x-s.x,target.z-s.z)
     const destination=Math.atan2(target.x-s.x,s.z-target.z)-s.yaw
@@ -168,7 +168,7 @@ export function instruments(s:State){
   write(speed,Math.round(s.speed*3.6).toString())
   speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
   write(alt,s.y>0&&s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
-  const aim=guided?OFFICE:goal||s
+  const aim=guided?PROVIDENCIA:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
   write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')

@@ -5,6 +5,7 @@ export const DEG = Math.PI / 180
 export const BLOCK = 124
 export const LIMIT = 790
 export const OFFICE={x:1641,z:644}
+export const PROVIDENCIA={x:-520.5,z:2228.25}
 export const HEIGHT_LIMIT = 3500
 export const OBELISK = 67.5
 export const clamp = (v:number, min:number, max:number) => Math.max(min, Math.min(v, max))

@@ -5,7 +5,7 @@ import {touchControls} from './touch'
 import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
-import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
+import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,PROVIDENCIA} from './flight'
 import {guide,pathLength,cornerPan,panAngle} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
 import {explorer} from './explorer'
@@ -86,7 +86,7 @@ async function run(){
   function toggleGuide(){
     if(!assisted&&(phase==='playing'||destination||scout))reset(phase==='playing')
     autopilot(!assisted)
-    toast(assisted?'Guided flight to Salesforce':'Free flight')
+    toast(assisted?'Guided flight to Colegio La Providencia':'Free flight')
   }
   el('auto').onclick=toggleGuide
   const engine=new Engine()
@@ -118,7 +118,7 @@ async function run(){
     if(dialog){
       release()
       el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
-      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Colegio La Providencia · Steer to take control':'Free flight over Buenos Aires'
       el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
       el('guideAgain').hidden=assisted
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
@@ -334,9 +334,9 @@ async function run(){
           if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
           if(event==='free')toast('Free flight')
         }
-        if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
+        if(!visited&&Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)<46){
           visited=true
-          toast('Salesforce · Juana Manso 999')
+          toast('Colegio La Providencia · Cochabamba 1414')
         }
         if(blocked(s)){change('crashed');break}
       }

@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { fly,hit,initial,LIMIT,OFFICE,HEIGHT_LIMIT,boostLimit } from '../src/flight.ts'
+import { fly,hit,initial,LIMIT,OFFICE,PROVIDENCIA,HEIGHT_LIMIT,boostLimit } from '../src/flight.ts'
 import { guide,pathLength,cornerPan,panAngle } from '../src/guide.ts'
 
 import {ElevationGrid} from '../src/terrain.ts'
@@ -19,7 +19,7 @@ const solids=buildings.map(outline=>{
   const x=Math.min(...xs)+w/2,z=Math.min(...zs)+d/2
   return {x,z,w,d,h:outline[0]/2,rotation:0,outline,foundation:terrain.height(x,z)}
 })
-test('the guided flyover clears the surveyed buildings and arrives at Juana Manso',()=>{
+test('the guided flight clears the surveyed buildings and arrives at Colegio La Providencia',()=>{
   const state=initial()
   let progress=0,closest=Infinity
   while(progress<pathLength+710){
@@ -27,10 +27,10 @@ test('the guided flyover clears the surveyed buildings and arrives at Juana Mans
     if(Math.floor(progress)%20===0)assert.ok(cityDistance(data,state.x,state.z)<LIMIT)
     assert.equal(hit(state,solids),null,'Obstacle near '+Math.round(state.x)+', '+Math.round(state.z))
     assert.equal(hit(state,solids,terrain),null,'Leveled roof near '+Math.round(state.x)+', '+Math.round(state.z))
-    closest=Math.min(closest,Math.hypot(state.x-OFFICE.x,state.z-OFFICE.z))
+    closest=Math.min(closest,Math.hypot(state.x-PROVIDENCIA.x,state.z-PROVIDENCIA.z))
   }
   assert.ok(closest<1)
-  assert.ok(Math.abs(Math.hypot(state.x-OFFICE.x,state.z-OFFICE.z)-110)<.1)
+  assert.ok(Math.abs(Math.hypot(state.x-PROVIDENCIA.x,state.z-PROVIDENCIA.z)-90)<.1)
 })
 test('the guided approach frames Corrientes 992 and clears the clock turret',()=>{
   const s=initial()

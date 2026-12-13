@@ -1,22 +1,21 @@
 import {CatmullRomCurve3,Vector3} from 'three'
-import {airspeed,angleDelta,clamp,initial,OFFICE,type State} from './flight.ts'
+import {airspeed,angleDelta,clamp,initial,PROVIDENCIA,type State} from './flight.ts'
 
 const launch=initial()
 const path=new CatmullRomCurve3([
   [launch.x,launch.y,launch.z],[17,38,-121],[19,34,-66],[25,32,-19],[29,34,7],
-  [42,42,37],[76,57,67],[182,84,117],[419,107,251],[674,101,439],
-  [815,85,545],[935,81,553],[1035,78,550],[1190,74,530],
-  [1342,69,511],[1481,61,547],[1570,57,596],[1641,57,644],
-  [1698,64,663],[1745,72,630],[1719,83,558],[1641,89,534],
+  [25,42,65],[10,61,240],[-12,76,510],[-34,84,810],[-57,84,1120],
+  [-81,75,1430],[-105,72,1700],[-127,68,1920],[-178,66,2035],
+  [-270,62,2110],[-375,59,2170],[-466,56,2211],[PROVIDENCIA.x,54,PROVIDENCIA.z],
 ].map(point=>new Vector3(...point)))
 path.arcLengthDivisions=1600
 export const pathLength=path.getLength()
-const radius=110
+const radius=90
 const at=(d:number)=>{
   if(d<0)return new Vector3(launch.x,launch.y,launch.z+d)
   if(d<=pathLength)return path.getPointAt(d/pathLength)
   const a=(d-pathLength)/radius
-  return new Vector3(OFFICE.x-radius*Math.sin(a),89,OFFICE.z-radius*Math.cos(a))
+  return new Vector3(PROVIDENCIA.x-radius*Math.sin(a),54,PROVIDENCIA.z-radius*Math.cos(a))
 }
 const course=(d:number)=>at(d+7).sub(at(d-7)).normalize()
 const bearing=(v:Vector3)=>Math.atan2(v.x,-v.z)
@@ -41,6 +40,7 @@ export function cornerPan(travel:number){
 }
 export const panAngle=1.19
 export function location(s:State) {
+  if(Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)<110)return 'Constitución'
   if(s.x>1500&&Math.abs(s.z-644)<120&&Math.hypot(s.x-1641,s.z-644)<120)return 'Puerto Madero'
   if(s.x>=175&&s.x<1080&&Math.abs(s.z-s.x*.63)>200)return s.z<490?'San Nicolás':'Monserrat'
   if(s.x>1320&&Math.abs(s.z-546)>140)return 'Puerto Madero'
