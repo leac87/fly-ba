@@ -40,8 +40,7 @@ export class Surfaces {
     return m
   }
 }
-export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:Atlas){
-  const screens=corrientes(group,b,solids)
+export function landmarksAndScreens(group:T.Group,b:Batch,solids:Solid[],data:Atlas,screens=corrientes(group,b,solids)){
   landmarks(group,b,solids)
   natatorio(b,solids)
   youthPark(b,solids)

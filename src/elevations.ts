@@ -1,4 +1,4 @@
-import {decode} from './atlas.ts'
+import {decode} from './survey.ts'
 
 // One parcel-use code per section. Edge values follow the actual clockwise
 // ring, beginning with the edge from its first vertex to the second.

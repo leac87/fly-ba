@@ -7,16 +7,15 @@ import {Engine} from './audio'
 import {pilot} from './runway'
 import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,PROVIDENCIA} from './flight'
 import {guide,pathLength} from './guide'
-import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
-import {explorer} from './explorer'
-import {detailLink} from './close-views'
-import {historyViewer} from './memory'
-import {clearStreet,explore,streetView} from './navigation'
-import {el,instruments,prepareMap,setCourse} from './hud'
-import {world} from './world'
+import type {Atlas,Skyline,Destination} from './atlas'
+import {unpack,cityDistance} from './survey'
+import type {LaunchPack} from './launch'
+import {complete} from './stream-work'
+import {el,instruments,mapSteps,setCourse} from './hud'
+import {flightRenderer,world} from './world'
 import type {Relief} from './scans'
 
-const canvas=el('game') as HTMLCanvasElement
+const canvas=el('game') as HTMLCanvasElement&{neighborhood?:Promise<LaunchPack|undefined>}
 const coarse=matchMedia('(pointer: coarse)')
 const touchUI=()=>document.documentElement.classList.contains('touch')
 function selectTouch(active:boolean){
@@ -30,14 +29,14 @@ window.addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch')selectTouch(true)
 },true)
 type Phase='ready'|'playing'|'paused'|'crashed'
-async function run(){
-  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights,corners,rooftops,patios]=await Promise.all([
+async function loadCity(startBuses?:(routes:NonNullable<Atlas['buses']>)=>void){
+  const [data,far,reliefs,motor,fringe,buses,busways,plazas,walls,horizon,heights,corners,rooftops,patios,modules]=await Promise.all([
     unpack<Atlas>('index'),unpack<Skyline>('sky'),unpack<Relief[]>('heritage'),
     unpack<import('./motor').MotorData>('motor'),unpack<Atlas['fringe']>('fringe'),
-    unpack<import('./bus-service').Service[]>('colectivos'),unpack<number[][]>('busways'),
+    unpack<import('./bus-service').Service[]>('colectivos','high').then(routes=>{startBuses?.(routes);return routes}),unpack<number[][]>('busways'),
     unpack<Atlas['plazas']>('plazas'),unpack<Atlas['walls']>('walls'),unpack<Atlas['horizon']>('horizon'),
     unpack<TerrainData>('terrain'),unpack<Atlas['corners']>('corners'),unpack<Atlas['rooftops']>('rooftops'),
-    unpack<Atlas['patios']>('patios')
+    unpack<Atlas['patios']>('patios'),import('./citywide')
   ])
   data.corners=corners
   data.elevation=new ElevationGrid(heights)
@@ -50,21 +49,24 @@ async function run(){
   data.buses=buses
   data.motor=motor
   data.fringe=fringe
-  el('load').lastChild!.textContent='Building Buenos Aires…'
-  await new Promise(requestAnimationFrame)
-  prepareMap(data)
-  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed}=world(canvas,data,far,reliefs)
-  // The terrain, skyline and navigational map are now built. Release the
-  // input polygons, while keeping the live road and address indexes.
-  far.length=0
-  data.horizon=undefined
-  data.busways=undefined
-  for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
-  if(fringe){fringe.paths.length=0;fringe.areas.length=0}
-  const history=historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
-  const entry=detailLink(location.hash)??siteLink(data,location.hash)
-  el('load').lastChild!.textContent='Preparing scenery…'
-  if(!entry)await warm(initial())
+  return {data,far,reliefs,modules}
+}
+
+async function run(){
+  const embedded=!location.hash&&document.getElementById('metro-obelisco')
+  const first=embedded?unpack<LaunchPack>('obelisco'):canvas.neighborhood
+  const renderer=flightRenderer(canvas)
+  const pack=await first
+  delete canvas.neighborhood
+  const city=pack?undefined:await loadCity()
+  let data=pack?pack.atlas:city!.data
+  if(pack)data.elevation=new ElevationGrid(pack.heights)
+  if(pack)complete(mapSteps(data))
+  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed,expand,finishSigns,startBuses,ready}=world(renderer,data,pack)
+  type City=Awaited<ReturnType<typeof loadCity>>
+  let tools:City['modules']|undefined
+  let history:ReturnType<City['modules']['historyViewer']>|undefined
+  let navigator:ReturnType<City['modules']['explorer']>|undefined
   let scout=false,destination:Destination|undefined
   let arrival:{x:number;z:number;yaw:number;site:number}|undefined
   function rememberDoor(target:Destination){
@@ -96,12 +98,20 @@ async function run(){
   const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
   const touch=controls.input
   const held=new Set<string>()
-  let timer=0
+  let timer=0,waiting=false,requestedCity=false,failed=false
+  const unavailable='City download failed. Reload to try again.'
+  function waitingForCity(feature:string){
+    requestedCity=true
+    toast(failed?unavailable:feature+' is loading…')
+  }
   function toast(msg:string){
     el('toast').textContent=msg
     el('toast').classList.toggle('visible',!!msg)
     clearTimeout(timer)
-    timer=window.setTimeout(()=>el('toast').classList.remove('visible'),2000)
+    if(msg)timer=window.setTimeout(()=>{
+      if(waiting)el('toast').textContent=failed?unavailable:'Loading the next blocks…'
+      else el('toast').classList.remove('visible')
+    },2000)
   }
   function release(){
     held.clear()
@@ -160,6 +170,8 @@ async function run(){
   function blocked(point:typeof s){return !!(obstacle(point,scout)||collision(point,scout))}
   function blockedView(point:typeof s){return blocked(point)||obstructed(point)}
   function toggleScout(){
+    if(!tools){waitingForCity('Street view');return}
+    const {streetView,clearStreet}=tools
     s.runway=undefined
     s.entrance=undefined
     if(scout){
@@ -207,33 +219,60 @@ async function run(){
   el('reset').onclick=()=>reset(false)
   el('guideAgain').onclick=()=>{autopilot(true);reset(true)}
   let beforeMap:Phase='ready'
-  const navigator=explorer(data,()=>s,()=>{
-    beforeMap=phase
-    release();engine.update(0,false)
-  },()=>{
-    last=performance.now();change(beforeMap)
-  },async launch=>{
-    await warm(launch.state)
-    busFocus(launch.destination.bus,time)
-    trainFocus(launch.destination.train,time)
-    s=launch.state;destination=launch.destination;scout=launch.scout
-    if(scout){clearStreet(s,destination,blockedView);rememberDoor(destination)}
-    else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
-    document.body.classList.toggle('scout',scout)
-    snap=true;returning=false;travel=0;boundsClock=0;visited=true
-    look=elevate=0;mode=s.y>=700?2:0
-    last=performance.now()
-    autopilot(false)
-    change(scout||s.entrance?'playing':'ready')
-    toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
-  })
+  function showMap(){
+    if(navigator)navigator.show()
+    else waitingForCity('City map')
+  }
+  el('openMap').onclick=showMap
+  const radar=document.querySelector<HTMLElement>('.radar')!
+  radar.onclick=showMap
+  radar.onkeydown=e=>{if(e.key==='Enter')showMap()}
+  async function connect({data:atlas,far,reliefs,modules}:City){
+    await expand(modules.buildCity,atlas,far,reliefs,()=>s)
+    data=atlas
+    tools=modules
+    far.length=0
+    data.horizon=undefined
+    data.busways=undefined
+    for(const layer of [data.blocks,data.parks,data.ways,data.areas,data.profiles])layer.length=0
+    if(data.fringe){data.fringe.paths.length=0;data.fringe.areas.length=0}
+    history=tools.historyViewer(data,()=>{release();engine.update(0,false)},()=>s)
+    navigator=tools.explorer(data,()=>s,()=>{
+      beforeMap=phase
+      release();engine.update(0,false)
+    },()=>{
+      last=performance.now();change(beforeMap)
+    },async launch=>{
+      await warm(launch.state)
+      busFocus(launch.destination.bus,time)
+      trainFocus(launch.destination.train,time)
+      s=launch.state;destination=launch.destination;scout=launch.scout
+      if(scout){modules.clearStreet(s,destination,blockedView);rememberDoor(destination)}
+      else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
+      document.body.classList.toggle('scout',scout)
+      snap=true;returning=false;travel=0;boundsClock=0;visited=true
+      look=elevate=0;mode=s.y>=700?2:0
+      last=performance.now()
+      autopilot(false)
+      change(scout||s.entrance?'playing':'ready')
+      toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
+    })
+    const entry=modules.detailLink(location.hash)??modules.siteLink(data,location.hash)
+    if(city){
+      if(!entry)await warm(initial())
+      else await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')
+    }
+    redraw=true
+    if(requestedCity&&!waiting)toast('City map and street view ready')
+    performance.mark('city-ready')
+  }
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||navigator.dialog.open||history.dialog.open)return
+    if(e.ctrlKey||e.metaKey||e.altKey||navigator?.dialog.open||history?.dialog.open)return
     const code=e.code
     if(inputs.includes(code)||code==='Space')e.preventDefault()
     if(e.repeat)return
-    if(code==='KeyF'){e.preventDefault();navigator.show();return}
+    if(code==='KeyF'){e.preventDefault();showMap();return}
     if(code==='Escape'||code==='KeyP'){pause();return}
     if(code==='KeyR'){reset(phase!=='ready');return}
     if(code==='Space'){
@@ -243,7 +282,7 @@ async function run(){
     }
     if(phase==='paused'||phase==='crashed')return
     if(code==='KeyV'){toggleScout();return}
-    if(scout&&code==='KeyH'){history.show();return}
+    if(scout&&code==='KeyH'){history?.show();return}
     if(code==='KeyG')toggleGuide()
     if(code==='KeyM')audio()
     if(code==='KeyC')switchView()
@@ -253,9 +292,9 @@ async function run(){
     }
   })
   window.addEventListener('keyup',e=>held.delete(e.code))
-  window.addEventListener('blur',()=>{release();if(phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()})
+  window.addEventListener('blur',()=>{release();if(phase==='playing'&&!history?.dialog.open&&!navigator?.dialog.open)pause()})
   document.addEventListener('visibilitychange',()=>{
-    if(document.hidden&&phase==='playing'&&!history.dialog.open&&!navigator.dialog.open)pause()
+    if(document.hidden&&phase==='playing'&&!history?.dialog.open&&!navigator?.dialog.open)pause()
     if(document.hidden)engine.update(s.speed,false)
     last=performance.now()
   })
@@ -276,13 +315,14 @@ async function run(){
     }
     drag=null
   }
+  let moving=false
   let redraw=true
   window.addEventListener('resize',()=>{redraw=true;controls.release();drag=null})
   window.addEventListener('pagehide',()=>{release();engine.update(s.speed,false)})
   const down=(...codes:string[])=>Number(codes.some(k=>held.has(k)))
   function frame(now:number){
     requestAnimationFrame(frame)
-    if(navigator.dialog.open||history.dialog.open){last=now;return}
+    if(navigator?.dialog.open||history?.dialog.open){last=now;return}
     if(!redraw&&(phase==='paused'||phase==='crashed')&&lastHud>=0){last=now;return}
     // A second window on the launch screen can otherwise compete for the
     // same GPU throughout a flight. Finish warming, then rest until focus.
@@ -295,7 +335,13 @@ async function run(){
     last=now
     if(phase==='ready'||phase==='playing')time+=dt
     if(!drag){look=approach(look,0,6,dt);elevate=approach(elevate,0,6,dt)}
-    if(phase==='playing'){
+    const hold=phase==='playing'&&!ready(s)
+    if(hold!==waiting){
+      waiting=hold
+      toast(hold?(failed?unavailable:'Loading the next blocks…'):'')
+      lastHud=-1
+    }
+    if(phase==='playing'&&!hold){
       const input={
         turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touch.turn,-1,1),
         lift:clamp(down('ArrowUp')-down('ArrowDown')+touch.lift,-1,1),
@@ -317,7 +363,7 @@ async function run(){
         const oldX=s.x,oldZ=s.z
         const move=down('KeyW')-down('KeyS')+touch.lift
         const turn=down('ArrowRight')-down('ArrowLeft')+touch.turn
-        explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
+        tools!.explore(s,dt,turn,move,down('KeyD')-down('KeyA'),down('KeyE')-down('KeyQ')+touch.gas,down('ArrowUp')-down('ArrowDown'),!!down('ShiftLeft','ShiftRight'))
         if(s.x!==oldX||s.z!==oldZ){
           if(blocked(s)&&!blocked({...s,x:oldX,z:oldZ})){
             s.x=oldX;s.z=oldZ;s.speed=0
@@ -346,22 +392,36 @@ async function run(){
       instruments(s)
       if(arrival&&(!scout||Math.hypot(s.x-arrival.x,s.z-arrival.z)>1.4||Math.cos(s.yaw-arrival.yaw)<.993))
         arrival=undefined
-      history.track(scout&&s.y<24?visibleFront(s,arrival?.site):undefined)
-      engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
+      history?.track(scout&&s.y<24?visibleFront(s,arrival?.site):undefined)
+      engine.update(s.speed,!scout&&!hold&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }
     const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
     orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
     const sounds=render(s,time,dt,mode,look-orbit*1.54,elevate-orbit*.31,snap,scout,assisted)
     if(phase==='playing'){
+      if(!moving&&s.time>0){performance.mark('flight-moving');moving=true}
       if(sounds.horn)engine.honk(sounds.horn)
       if(sounds.impact)engine.impact(sounds.impact.strength,Math.hypot(s.x-sounds.impact.x,s.z-sounds.impact.z))
     }
     snap=false
   }
-  if(entry)await navigator.openDetail(entry,new URLSearchParams(location.search).get('mode')==='fly'?'fly':'view')
+  if(city)await connect(city)
+  last=performance.now()
   frame(last)
   el('load').remove()
+  performance.mark('first-flight-frame')
+  if(!city){
+    // Present the flight before requesting the citywide archives.
+    await new Promise<void>(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done())))
+    try{
+      await Promise.all([loadCity(startBuses).then(connect),finishSigns()])
+    }catch(error){
+      failed=true
+      console.error(error)
+      toast(unavailable)
+    }
+  }
 }
 run().catch(err=>{
   console.error(err)

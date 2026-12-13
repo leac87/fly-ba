@@ -55,7 +55,30 @@ const stages={
   ]
 }
 export function startupStages(code,id,inject){
-  const list=stages[id.split('/').at(-1)]
+  // Historical captures still use a single scene builder. In the streamed
+  // version the local renderer and the city builder have distinct probes.
+  const file=id.split('/').at(-1)
+  let list=stages[file]
+  if(file==='main.ts'&&code.includes('if(city)await connect(city)')){
+    list=[...list.slice(0,2),['if(pack)complete(mapSteps(data))','Decode setup and frame yield'],
+      ['const {solids,render,busFocus','Renderer setup'],...list.slice(4,-1),
+      ['if(city)await connect(city)','Warmup complete',true]]
+  }
+  if(file==='world.ts'&&code.includes('export function flightRenderer')){
+    list=[['const plane=airplane()','WebGL and atmosphere'],['const screens=corrientes','Aircraft and terrain shader'],
+      ['const finishStreets=avenue','Corrientes'],['const flags=plaza','Street props'],
+      ['setTerrain(city)','Plaza, traffic and batches'],['const quality=new FlightResolution()','Terrain binding and bounds'],
+      ['const programs=renderer.compileAsync','City terrain binding'],...list.slice(-2)]
+  }
+  if(file==='citywide.ts'){
+    const world=stages['world.ts']
+    list=[['yield* indexSites(data)','Navigation map'],['prepareVenues(data)','Place index'],
+      ['const roads=yield* terrainSteps','Venue and survey setup'],...world.slice(2,5),
+      ['const buildings=yield* structureSteps','Venues and stadiums'],...world.slice(6,8),['const survey=yield* surveyMeshes','Belgrano'],
+      ['const flow=motorwayTraffic','Survey meshes'],['const railwayTraffic=yield* railwaySteps','Motorways and escalators'],
+      ['const backdrop=yield* skylineSteps','Railways'],['const stream=sectors','Skyline'],
+      ['batch.mount(city,true,true,288,1500)','Sector manager']]
+  }
   if(!list||!id.includes('/src/'))return code
   for(const [anchor,name,after] of list){
     const stamp='window.B.tick('+JSON.stringify(name)+');'

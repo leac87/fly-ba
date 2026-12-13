@@ -89,11 +89,16 @@ export class Batch {
     const shapes=this.packs.get(shape)!
     if(!shapes.has(mat)) shapes.set(mat,{matrices:[],colors:[],casting})
     const pack=shapes.get(mat)!
-    temp.position.set(x,y,z)
-    temp.rotation.set(rx,ry,rz,'YXZ')
-    temp.scale.set(w,h,d)
-    temp.updateMatrix()
-    pack.matrices.push(...temp.matrix.elements)
+    if(!rx&&!rz){
+      const s=Math.sin(ry),c=Math.cos(ry)
+      pack.matrices.push(c*w,0,-s*w,0,0,h,0,0,s*d,0,c*d,0,x,y,z,1)
+    }else{
+      temp.position.set(x,y,z)
+      temp.rotation.set(rx,ry,rz,'YXZ')
+      temp.scale.set(w,h,d)
+      temp.updateMatrix()
+      pack.matrices.push(...temp.matrix.elements)
+    }
     const c=tint(color)
     pack.colors.push(c.r,c.g,c.b)
   }

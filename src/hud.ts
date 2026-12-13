@@ -1,7 +1,8 @@
 import {cruiseLimit,DEG,PROVIDENCIA,type State} from './flight'
 import {mobileGraphics} from './flight-resolution'
 import {route,location} from './guide'
-import {districtAt,type Atlas,type Destination} from './atlas'
+import type {Atlas,Destination} from './atlas'
+import {districtAt} from './survey'
 export const el=(id:string)=>document.getElementById(id)!
 const tape=(el('tape') as HTMLCanvasElement).getContext('2d')!
 const map=(el('map') as HTMLCanvasElement).getContext('2d')!
@@ -32,7 +33,8 @@ function heading(yaw:number){
   c.fillStyle='white';c.font='800 14px "DM Sans Variable", sans-serif'
   c.fillText(String(Math.round(degrees)%360).padStart(3,'0')+'°',200,54)
 }
-export const chart=document.createElement('canvas')
+export let chart:HTMLCanvasElement
+let originX=0,originZ=0
 const chartScale=mobileGraphics?.5:1
 export const mapScale=.19*chartScale,mapX=14900,mapZ=9650
 let atlas:Atlas,goal:Destination|undefined
@@ -42,12 +44,16 @@ export function setCourse(follow:boolean,destination?:Destination){
   el('routeName').hidden=!guided
   el('remaining').hidden=!guided&&!goal
 }
-export function prepareMap(data:Atlas){
-  atlas=data
-  chart.width=3940*chartScale;chart.height=4050*chartScale
-  const c=chart.getContext('2d')!
+export function* mapSteps(data:Atlas){
+  const next=document.createElement('canvas')
+  // The radar at launch only needs the area around the Obelisco.
+  const local=!data.tiles
+  const x0=local?1600:mapX,z0=local?1600:mapZ
+  next.width=local?Math.ceil(2*x0*mapScale):3940*chartScale
+  next.height=local?Math.ceil(2*z0*mapScale):4050*chartScale
+  const c=next.getContext('2d')!
   c.scale(mapScale,mapScale)
-  c.translate(mapX,mapZ)
+  c.translate(x0,z0)
   c.fillStyle='#182e40';c.fillRect(-mapX,-mapZ,22000,22800)
   function polygon(p:(string|number)[],start=0){
     c.beginPath()
@@ -57,12 +63,17 @@ export function prepareMap(data:Atlas){
   c.fillStyle='#374e5f'
   for(const p of data.districts)polygon(p,3)
   c.fillStyle='#233d50'
+  let drawn=0
   for(const p of data.blocks){
+    if(++drawn%500===0)yield
     if(Math.abs(p[1]/2)<1170&&p.every((x,i)=>i%2||Math.abs(x)<126))continue
     polygon(p)
   }
   c.fillStyle='#436e61'
-  for(const p of data.parks)polygon(p)
+  for(const p of data.parks){
+    if(++drawn%500===0)yield
+    polygon(p)
+  }
   c.fillStyle='#225974'
   for(const [i,[k,,, ...p]] of data.areas.entries())if(k==='water'&&!data.port?.areas.includes(i))polygon(p)
   if(data.port){
@@ -79,6 +90,7 @@ export function prepareMap(data:Atlas){
   }
   const replaced=new Set(data.motor?.skip)
   for(const [row,[,kind,,,,,...p]] of data.roads.entries()){
+    if(row%500===0)yield
     if(replaced.has(row))continue
     c.strokeStyle=kind>=3?'#abb3ab':kind===2?'#8499a4':'#536778'
     c.lineWidth=kind>=3?19:kind===2?13:6
@@ -103,6 +115,9 @@ export function prepareMap(data:Atlas){
     c.save();c.translate(x,z);c.rotate(-0.044);c.fillRect(-80,-d/2,160,d);c.restore()
   }
   c.fillStyle='#619273';c.fillRect(-19,-121,38,242)
+  originX=x0;originZ=z0
+  chart=next
+  atlas=data
 }
 const pointer=new Path2D('M0 -35 Q6 -35 6 -14 L32 3 L32 10 L6 4 L5 21 L14 30 L14 34 L0 31 L-14 34 L-14 30 L-5 21 L-6 4 L-32 10 L-32 3 L-6 -14 Q-6 -35 0 -35Z')
 function minimap(s:State){
@@ -123,7 +138,7 @@ function minimap(s:State){
   c.rotate(-s.yaw)
   c.scale(scale,scale)
   c.translate(-s.x,-s.z)
-  c.drawImage(chart,-mapX,-mapZ,chart.width/mapScale,chart.height/mapScale)
+  c.drawImage(chart,-originX,-originZ,chart.width/mapScale,chart.height/mapScale)
   if(guided){
     c.strokeStyle=gold;c.lineWidth=3/scale;c.lineJoin='round'
     c.setLineDash([8/scale,6/scale]);c.beginPath()

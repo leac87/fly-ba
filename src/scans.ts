@@ -40,7 +40,7 @@ export function relief(item:Relief,material:T.MeshBasicMaterial,step:number){
     return mesh
 }
 
-export function surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRenderer){
+export function* surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRenderer){
   const uploads:Promise<void>[]=[]
   const loader=new T.TextureLoader()
   const updates:((position:T.Vector3,direction:T.Vector3)=>void)[]=[]
@@ -60,6 +60,7 @@ export function surveyMeshes(group:T.Group,records:Relief[],renderer:T.WebGLRend
     const lod=new T.LOD()
     lod.position.set(item.x,item.h/2,item.z)
     for(const [stride,range] of [[1,0],[3,154],[7,460]]){
+      yield
       const mesh=relief(item,material,stride)
       mesh.position.sub(lod.position)
       lod.addLevel(mesh,range,.1)

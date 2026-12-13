@@ -1,7 +1,8 @@
 import * as T from 'three'
-import {decode,key,SIZE,type Atlas,type Skyline} from './atlas.ts'
+import type {Atlas,Skyline} from './atlas.ts'
+import {decode,key,SIZE} from './survey.ts'
 import {airportSky} from './aep-frame.ts'
-import {replacedSkyline} from './towers.ts'
+import {complete} from './stream-work.ts'
 import {cutouts,roofFaces} from './cutouts.ts'
 
 export const roofs=['#bab1a3','#b36548','#88a8b6','#84945c','#e0dcd0','#9e9083','#cba888','#cfc4b2','#bbae9e']
@@ -91,11 +92,15 @@ export function extrusion(data:string,courts?:Record<number,number[][]>,low?:num
   return {g,high,peaks,tall,mid,all:idx.length}
 }
 
-export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
+export function skyline(group:T.Group,atlas:Atlas,far:Skyline,replacedSkyline?:(x:number,z:number)=>boolean){
+  return complete(skylineSteps(group,atlas,far,replacedSkyline))
+}
+export function* skylineSteps(group:T.Group,atlas:Atlas,far:Skyline,replacedSkyline?:(x:number,z:number)=>boolean){
   const boxes=new Map<string,T.InstancedMesh>(),towers=new Map<string,T.Mesh>()
   const cube=new T.BoxGeometry(),transform=new T.Matrix4(),scale=new T.Vector3()
   const low=skylineMaterial(false),tall=skylineMaterial(true)
   for(const [i,j,layer] of far){
+    yield
     const cell=key(i,j),source=atlas.horizon?.[cell]
     const fit=source&&decode(source[0])
     const courts=source&&atlas.courtRows?.[cell]
@@ -108,7 +113,7 @@ export function skyline(group:T.Group,atlas:Atlas,far:Skyline){
       const angle=fit?fit[k++]*Math.PI/510:0
       const w=fit?fit[k++]/2:layer[n+3],d=fit?fit[k++]/2:layer[n+4]
       if(courts&&courts[0][replaced]===n){replaced++;continue}
-      if(!w||!d||replacedSkyline(x,z)||airportSky(x,z))continue
+      if(!w||!d||replacedSkyline?.(x,z)||airportSky(x,z))continue
       if(h>=28)high++
       if(h>=13)mid++
       transform.makeRotationY(angle).scale(scale.set(w,h,d)).setPosition(x,h/2,z)

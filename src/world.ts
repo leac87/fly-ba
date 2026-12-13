@@ -2,31 +2,20 @@ import * as T from 'three'
 import {installBoxTest} from './batch-visibility'
 import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
 import {entranceChase,FlightView} from './flight-view'
-import {heritage} from './heritage'
-import {belgrano} from './belgrano'
-import {surveyMeshes,type Relief} from './scans'
-import {landmarksAndScreens} from './city'
-import {escalators} from './subte-scene'
-import {stairCuts} from './subte'
-import {railways} from './railways'
-import {colectivos} from './colectivos'
-import {calesitas} from './calesitas'
-import {fountains} from './spray'
-import {airport} from './airport'
 import {topography} from './topography'
-import {terrain} from './ground'
-import {structures} from './structures'
-import {stadiums} from './arena'
-import {venues,prepareVenues} from './venues'
-import {sectors} from './sectors'
-import {blockReader} from './blocks'
-import {type Atlas,type Skyline} from './atlas'
+import type {buildCity,City} from './citywide'
+import {colectivos} from './colectivos'
+import {corrientes} from './corrientes'
+import {stairCuts} from './subte'
+import {avenue,traffic} from './streets'
+import {Batch,random} from './shapes'
+import {neighborhood,type LaunchPack} from './launch'
+import {assemble,complete} from './stream-work'
+import type {Relief} from './scans'
+import type {Atlas,Skyline} from './atlas'
 import {plaza} from './plaza'
-import {motorwayTraffic} from './motor-traffic'
 import {LandingTraffic} from './landing-traffic'
 import {trafficEffects} from './traffic-effects'
-import {vehicleModel,streets,traffic} from './streets'
-import {Batch,random} from './shapes'
 import {airplane} from './plane'
 import {PROVIDENCIA,approach,initial,type State,type Solid} from './flight'
 
@@ -107,8 +96,22 @@ function atmosphere(scene:T.Scene){
   return {sky,sun,clouds}
 }
 
-export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Relief[]){
+function textures(group:T.Object3D,view?:T.Frustum){
+  const maps=new Set<T.Texture>()
+  group.traverseVisible(node=>{
+    if(!(node instanceof T.Mesh)||!node.material.map?.isCanvasTexture||maps.has(node.material.map))return
+    if(view&&node.frustumCulled){
+      node.updateWorldMatrix(true,false)
+      if(!view.intersectsObject(node))return
+    }
+    maps.add(node.material.map)
+  })
+  return maps
+}
+
+export function flightRenderer(canvas:HTMLCanvasElement){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+  renderer.debug.checkShaderErrors=import.meta.env.DEV
   renderer.shadowMap.enabled=true
   renderer.shadowMap.type=T.PCFSoftShadowMap
   // Reuse the shadow map until the surrounding sectors change.
@@ -117,42 +120,53 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const camera=new T.PerspectiveCamera(54,1,0.54,28000)
   const scene=new T.Scene(),city=new T.Group()
   const {sky,sun,clouds}=atmosphere(scene)
-  const elevation=data.elevation
-  const setTerrain=elevation&&topography(elevation)
-  const height=(x:number,z:number)=>elevation?.height(x,z)??0
-  const fog=scene.fog as T.FogExp2
-  prepareVenues(data)
-  const solids:Solid[]=[]
-  const batch=new Batch()
-  batch.cuts=stairCuts(data)
-  const readBlock=blockReader(data)
-  const roads=terrain(city,data)
-  const pavement=city.children.filter(child=>child.userData.pavement) as T.Mesh[]
-  const airfield=airport(city,solids)
-  const water=fountains(city)
-  const carousels=calesitas(city,solids)
-  const bus=colectivos(city,data.buses!)
-  const animateCity=landmarksAndScreens(city,batch,solids,data)
-  venues(city,batch,data,solids)
-  const sport=stadiums(city,solids)
-  const buildings=structures(city,solids,batch.cuts,data.areas,data.elevation)
-  heritage(city,batch,solids)
-  belgrano(city,solids,batch)
-  const survey=surveyMeshes(city,reliefs,renderer)
-  streets(city,batch)
-  const flags=plaza(city,batch), vehicles=traffic(city,roads)
-  const flow=motorwayTraffic(city,data,vehicleModel)
-  const drivers=new LandingTraffic()
-  const signals=trafficEffects(city,drivers)
-  const motion=escalators(city,data)
-  const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
-  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air)
-  batch.mount(city,true,true,288,1500)
   const plane=airplane()
   city.add(plane.shadow)
   scene.add(city,plane.pivot)
   scene.matrixAutoUpdate=city.matrixAutoUpdate=false
-  setTerrain?.(city)
+  renderer.compile(plane.pivot,camera,scene)
+  renderer.getContext().flush()
+  for(const map of textures(plane.pivot))renderer.initTexture(map)
+  return {renderer,canvas,camera,scene,city,sky,sun,clouds,plane}
+}
+
+export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack?:LaunchPack){
+  const {renderer,canvas,camera,scene,city,sky,sun,clouds,plane}=viewport
+  let elevation=data.elevation!
+  const setTerrain=topography(elevation)
+  const height=(x:number,z:number)=>elevation.height(x,z)
+  const fog=scene.fog as T.FogExp2
+  const solids:Solid[]=[]
+  const batch=new Batch()
+  batch.cuts=stairCuts(data)
+  const signs=new T.Group()
+  const screens=corrientes(city,batch,solids,pack?signs:city)
+  const finishStreets=avenue(batch)
+  const flags=plaza(city,batch)
+  const drivers=new LandingTraffic()
+  const signals=trafficEffects(city,drivers)
+  const roads=new Map<string,import('./ground').Segment[]>()
+  const vehicles=traffic(city,roads)
+  let bus:ReturnType<typeof colectivos>|undefined
+  function startBuses(routes:NonNullable<Atlas['buses']>){
+    bus??=colectivos(city,routes)
+  }
+  if(!pack)startBuses(data.buses!)
+  let full:City
+  batch.mount(city,true,true,288,1500)
+  setTerrain(city)
+  if(pack){
+    renderer.compile(scene,camera)
+    renderer.getContext().flush()
+    for(const map of textures(city))renderer.initTexture(map)
+  }
+  let local=pack&&neighborhood(pack)
+  if(local){
+    city.add(local.group)
+    for(const [id,segments] of local.roads)roads.set(id,segments)
+    renderer.compile(local.group,camera,scene)
+    for(const program of renderer.info.programs??[])program.getUniforms()
+  }
 
   const quality=new FlightResolution()
   let native=1,scale=1
@@ -176,15 +190,51 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   }
   resize()
   window.addEventListener('resize',resize)
-  // Compile the other bearings and the cockpit while the first survey
-  // tiles load. Otherwise a turn can block on a new shader mid-flight.
-  const programs=renderer.compileAsync(scene,camera).then(()=>{
-    // Three defers uniform lookups and shader diagnostics until the first
-    // draw. Resolve these while loading so turns don't force a GPU sync.
-    for(const program of renderer.info.programs??[])program.getUniforms()
-  })
-  async function warm(s:State){
-    await Promise.all([programs,survey.ready,stream.warm(s)])
+  async function finishSigns(){
+    const blocks=local?.extend()
+    for(const map of textures(signs)){
+      renderer.initTexture(map)
+      await new Promise<void>(done=>setTimeout(done,0))
+    }
+    city.add(signs)
+    await blocks
+    renderer.shadowMap.needsUpdate=true
+  }
+  async function expand(build:typeof buildCity,atlas:Atlas,far:Skyline,reliefs:Relief[],current:()=>State){
+    const job=build(renderer,atlas,far,reliefs,finishStreets)
+    const next=local?await assemble(job):complete(job)
+    if(local)await assemble(setTerrain.steps(next.city))
+    else setTerrain(next.city)
+    const programs=renderer.compileAsync(next.city,camera,scene)
+    const from=current()
+    const x=from.x,z=from.z
+    if(local)await next.stream.warm(from,true)
+    await Promise.all([programs,next.survey.ready])
+    if(local){
+      await assemble((function*(){
+        // Compile doesn't transfer canvas textures. Stage the visible ones
+        // on the same GPU while the player still sees the opening blocks.
+        for(const map of textures(next.city,view)){
+          renderer.initTexture(map)
+          yield
+        }
+        for(const program of renderer.info.programs??[]){
+          program.getUniforms()
+          yield
+        }
+      })())
+      const now=current()
+      if(Math.hypot(x-now.x,z-now.z)>180)await next.stream.warm(now,true)
+      setTerrain.replace(atlas.elevation!)
+      elevation=atlas.elevation!
+      local.dispose()
+      local=undefined
+    }
+    roads.clear()
+    for(const [key,segments] of next.roads)roads.set(key,segments)
+    scene.add(next.city)
+    full=next
+    renderer.shadowMap.needsUpdate=true
   }
   const chaseView=new FlightView(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let yaw=initial().yaw,pitch=0,roll=0,rooftop=0
@@ -200,7 +250,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     return view.intersectsSphere(bound)
   }
   const target=document.getElementById('target')!
-  let shadowClock=0,refresh=true,closeUp=false,highSun=false,firstDraw=true
+  let shadowClock=0,refresh=true,closeUp=false,highSun=false,firstDraw=!pack
   function primeViews(s:State){
     // Shader compilation alone does not upload unseen geometry or textures.
     // Draw the other bearings once, behind the loading screen, into a small
@@ -221,10 +271,13 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const resolution=quality.sample(performance.now(),mobileGraphics?s.time>0:!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
     if(resolution!==scale){scale=resolution;setViewport()}
     const h=height(s.x,s.z)
-    if(stream.update(s))refresh=true
-    if(sport(s))refresh=true
-    if(carousels(time,s))refresh=true
-    if(buildings(s,snap))refresh=true
+    if(full){
+      const {stream,sport,carousels,buildings}=full
+      if(stream.update(s))refresh=true
+      if(sport(s))refresh=true
+      if(carousels(time,s))refresh=true
+      if(buildings(s,snap))refresh=true
+    }
     const detail=(scout||!!s.entrance)&&s.y<54
     const high=s.y>(highSun?285:335)
     if(closeUp!==detail||highSun!==high){
@@ -251,12 +304,13 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
       refresh=false;shadowClock=time
     }
     fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
-    animateCity(time)
-    airfield(time,s,scout)
-    water(time,s)
+    screens(time)
     flags(time)
-    railwayTraffic(time,s)
-    motion(time,s)
+    full?.animateCity(time)
+    full?.airfield(time,s,scout)
+    full?.water(time,s)
+    full?.railwayTraffic(time,s)
+    full?.motion(time,s)
     const touch=document.documentElement.classList.contains('touch')
     const narrow=touch?1-T.MathUtils.smoothstep(camera.aspect,.45,1):0
     chaseView.update(s,dt,snap,reduced.matches,touch)
@@ -319,20 +373,23 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     camera.updateMatrixWorld()
     view.setFromProjectionMatrix(projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
     const landing=drivers.begin(s,time,scout)
-    vehicles(time,s,bus.update(time,s,inView,scout,landing),inView,scout,landing)
-    flow(time,s,inView,scout,landing)
+    vehicles(time,s,bus?.update(time,s,inView,scout,landing)??[],inView,scout,landing)
+    full?.flow(time,s,inView,scout,landing)
     signals(time,reduced.matches)
     sky.position.set(camera.position.x,0,camera.position.z)
     clouds.visible=s.y<490
     // Beyond this distance exponential fog transmits under 0.04% of
     // the surface. Keep the continuous backing sheet out to the horizon.
     const fogLimit=2.8/fog.density
-    for(const mesh of pavement){
+    for(const mesh of full?.pavement??[]){
       const sphere=mesh.geometry.boundingSphere!
       const visible=fogLimit+sphere.radius+27
       mesh.visible=camera.position.distanceToSquared(sphere.center)<visible*visible
     }
-    survey(camera,height(camera.position.x,camera.position.z))
+    if(full){
+      const {survey}=full
+      survey(camera,height(camera.position.x,camera.position.z))
+    }
     if(firstDraw){firstDraw=false;primeViews(s)}
     renderer.render(scene,camera)
     marker.set(PROVIDENCIA.x,36+height(PROVIDENCIA.x,PROVIDENCIA.z),PROVIDENCIA.z).project(camera)
@@ -344,6 +401,14 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     const impact=drivers.impacts.at(-1)
     return {horn:drivers.horn(),impact:impact?.time===time?impact:undefined}
   }
-  return {solids,render,busFocus:bus.focus,trainFocus:railwayTraffic.focus,warm,collision:stream.collision,visibleFront:stream.visibleFront,obstructed:stream.obstructed}
+  return {solids,render,expand,finishSigns,startBuses,
+    ready:(s:State)=>!local||local.ready(s),
+    warm:(s:State)=>full.stream.warm(s),
+    busFocus:(target:import('./bus-service').BusView|undefined,time:number)=>bus?.focus(target,time),
+    trainFocus:(target:[number,number]|undefined,time:number)=>full?.railwayTraffic.focus(target,time),
+    collision:(s:State,walking:boolean)=>local?local.collision(s,walking):full.obstacle(s,walking)||full.stream.collision(s,walking),
+    visibleFront:(s:State,site?:number)=>full.stream.visibleFront(s,site),
+    obstructed:(s:State)=>full.stream.obstructed(s)
+  }
 }
 

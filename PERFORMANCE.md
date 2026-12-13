@@ -1,5 +1,26 @@
 # Guided flight performance
 
+## Cold start at the Obelisco
+
+On the local production build, all six cold starts reached a moving flight within three seconds. The previous build was measured once per profile. Opening resources fell from 24,406,812 to 691,060 bytes. Concurrent scenery work and system load can affect these comparisons.
+
+| Profile | Previous flight | Start available, median | Moving flight, three runs |
+| --- | ---: | ---: | ---: |
+| Mobile emulation | 37.582 s | 2.226 s | 2.380, 2.374, 2.353 s |
+| Desktop | 11.769 s | 0.999 s | 1.269, 1.373, 1.296 s |
+
+In a separate follow-through run, Explore opened after the city was ready at 49.47 s on mobile and 9.68 s on desktop. The longest gaps between animation frames were 732 ms and 899 ms respectively. The portable desktop build started flying in 1.52 s. A direct visit to `#MB01` opened the authored Metrobús view, outside the three-second budget. Physical phone measurements and a complete low-flight and street-level inspection of the transition in both directions remain outstanding.
+
+The opening budget is three seconds from navigation to a moving aircraft after pressing Start. Run `pnpm build`, then `pnpm benchmark:startup`. To repeat the comparison, run `node scripts/startup.mjs mobile desktop mobile desktop mobile desktop`. Each run opens a fresh Chromium profile on loopback, waits for the flight to render and the start button to be tappable, sends a touch or mouse press, then checks that the simulation advanced and rendered. The test fails above 3,000 ms or 900 kB of opening resources. The byte count sums encoded resource bodies completed before the button was available and excludes the HTML document.
+
+The mobile profile uses a 390 × 844 touch viewport at DPR 3, 4× CPU throttling, 10 Mbps and 80 ms latency. Desktop uses 1280 × 720 at DPR 1, native CPU speed, 50 Mbps and 25 ms. Both use the host GPU. Local emulation does not cover phone GPUs, real network variation or production cache behavior.
+
+The Vite build derives `metro/obelisco.bin` from the existing `public/metro` index, terrain, rooftop, skyline and four adjacent 384 m tiles. The terrain crop preserves the survey samples. The opening pass shares the authored avenue, plaza, Metrobús platforms and aircraft with the full scene. It draws nearby building shells and tall silhouettes first, then fills in the remaining blocks, bus traffic and small signs. The temporary pavement material, distant silhouettes and simplified façades are flight approximations. The first frame has no new surveyed features.
+
+The larger city downloads after the first flight frame. The game keeps the same simulation, controls, camera and renderer. Explore and street view become available once the city and nearby scenery are ready. Fast travel can reach the edge of the temporary coverage first. In that case the game holds position with a loading message until the route is covered. Hash links open the full scene directly so a street or station visit starts with its intended detail.
+
+Set `FOLLOW=1` to continue through the handoff, record frame gaps over 100 ms and check that Explore opens. Set `SHOTS=1` to write views under `.geo`, `HASH=#MB01` to check a direct station visit, or `PORTABLE=1` to test the local HTML edition. The guided flight benchmarks below measure the full scene and use a separate harness.
+
 ## Check after the Abasto and garden updates
 
 On December 12, 2026 at 13:02 in Buenos Aires, the guided flight reached the first turn at Salesforce. It averaged **30.83 FPS** over 940 frames at 1104 × 585 on the local Intel Iris Xe. Of those frames, 49 took longer than 50 ms. The slowest took 93.7 ms. Shorter tests also caught occasional longer stalls.

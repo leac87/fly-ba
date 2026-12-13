@@ -67,12 +67,14 @@ const bundle=await build({root:work,configFile:false,publicDir:false,logLevel:'e
     if(series==='passes'){
       if(id.endsWith('/src/main.ts')){
         for(const [needle,phase] of [['async function run(){','Module ready'],['data.corners=corners','Archives decoded'],
-          ['prepareMap(data)','Map start'],['const {solids,render,busFocus','Scene start'],['far.length=0','Scene built'],
+          [code.includes('if(pack)complete(mapSteps(data))')?'if(pack)complete(mapSteps(data))':'prepareMap(data)','Map start'],['const {solids,render,busFocus','Scene start'],['far.length=0','Scene built'],
           ['if(!entry)await warm(initial())','Warm start']]){
           const tick='window.B.tick('+JSON.stringify(phase)+');'
           code=inject(code,needle,needle.endsWith('{')?needle+tick:tick+needle)
         }
-        code=inject(code,'let scout=false,','window.B.tick("Warm complete");let scout=false,')
+        const connect='if(city)await connect(city)'
+        code=code.includes(connect)?inject(code,connect,connect+';window.B.tick("Warm complete");'):
+          inject(code,'let scout=false,','window.B.tick("Warm complete");let scout=false,')
       }
       if(id.endsWith('/src/world.ts')){
         code=inject(code,'if(firstDraw){firstDraw=false;primeViews(s)}','if(firstDraw){firstDraw=false;window.B.tick("Prime start");primeViews(s);window.B.tick("Prime complete")}')

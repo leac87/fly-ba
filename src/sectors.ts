@@ -18,7 +18,7 @@ import {parkFurniture,plazaBorders} from './park-furniture'
 import {censusTree} from './botany'
 import {providenciaTrees} from './providencia'
 import {inPark,treeProfiles,treeFamily,fittedTrunks} from './tree-forms'
-import {replacedVolume} from './towers'
+import {replacedVolume,replacedSkyline} from './towers'
 import {grounds} from './sites'
 import {inGround} from './stadium'
 import {Batch,random} from './shapes'
@@ -50,7 +50,7 @@ import {Roofs,tileTrim} from './roofs'
 import {roofPaint,roofShape} from './roof-profile'
 import {patios} from './patios'
 import {flightGardens,frontageSteps,signPages,type Sign} from './fronts'
-import {aerialView,complete,flightPriority} from './stream-work'
+import {aerialView,assemble,complete,flightPriority} from './stream-work'
 import {mobileGraphics} from './flight-resolution'
 import {hasCustomFront} from './corrientes'
 import {roadDetails,raisedSidewalks,type Segment} from './ground'
@@ -58,7 +58,7 @@ import {SIZE,decode,unpack,key,type Tile,type Atlas,type Skyline,sector,type Fro
 import {hit,localHit,type Solid,type State} from './flight'
 
 import {districts,type ReadAir} from './districts'
-import {roofs,facades,skyline} from './skyline'
+import {roofs,facades,skylineSteps,type skyline} from './skyline'
 function dispose(g:T.Group){
   g.removeFromParent()
   g.traverse(o=>{
@@ -639,14 +639,14 @@ export function sectorSeed(id:string){
   const [i,j]=id.split('_').map(Number)
   return (i+77)*338+j+89
 }
-export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>,readAir?:ReadAir){
+export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>,readAir?:ReadAir,background?:ReturnType<typeof skyline>){
   const roofscape=overview(parent,data,prepare)
   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
   const valid=new Set(survey)
   const {local:edges,chunks}=motorNetwork(data)
   for(const [id,part] of edges)if(part.pieces.length||part.items.length)valid.add(id)
   const loaded=new Map<string,Loaded>(),loading=new Map<string,Promise<Tile>>()
-  const backdrop=skyline(parent,data,far)
+  const backdrop=background??complete(skylineSteps(parent,data,far,replacedSkyline))
   const district=districts(parent,data,survey,backdrop.hide,replacedSection,mobileGraphics,readAir)
   const covered={has:(id:string)=>loaded.has(id)||district.has(id)}
   let dirty=true,changed=true,lastX=Infinity,lastZ=Infinity,lastHeight=0,lastYaw=0,lastSpeed=0,airborne=false
@@ -788,14 +788,22 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     dirty=false
   }
   let firstLoad=true
-  async function warm(s:State){
+  async function warm(s:State,progressive=false){
     cancel()
     refresh(s,firstLoad)
     // Load the initial shadow casters before the first draw. Otherwise the
     // first shadow refresh uploads a whole ring of building buffers at once.
-    const nearby=firstLoad?want.slice():want.filter(id=>distance(id,s.x,s.z)<275)
+    const nearby=firstLoad&&!progressive?want.slice():want.filter(id=>distance(id,s.x,s.z)<275)
     firstLoad=false
     const tiles=await Promise.all(nearby.map(id=>loaded.has(id)?null:work.get(id)??request(id)))
+    if(progressive){
+      for(const [i,id] of nearby.entries()){
+        const tile=tiles[i]
+        if(tile){await assemble(build(id,tile));work.delete(id)}
+      }
+      dirty=true
+      return
+    }
     nearby.forEach((id,i)=>{
       if(tiles[i]){complete(build(id,tiles[i]!));work.delete(id)}
       const obj=loaded.get(id)!,full=s.y<28

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {metroClearance} from './metrobus.ts'
-import {decode,SIZE,type Atlas,type Tile} from './atlas.ts'
+import type {Atlas,Tile} from './atlas.ts'
+import {decode,SIZE} from './survey.ts'
 import {facades,roofs} from './skyline.ts'
 import {cutouts,roofFaces} from './cutouts.ts'
 import {roofPaint,roofShape} from './roof-profile.ts'

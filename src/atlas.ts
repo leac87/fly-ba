@@ -22,7 +22,9 @@ import {railStops,type Railway} from './track.ts'
 
 // Positions in the world are metres from the Obelisco. Survey polygons use
 // half metres, detailed rooflines and shop fronts use quarter metres.
-export const SIZE=384
+import {complete} from './stream-work.ts'
+import {key,districtAt,contains} from './survey.ts'
+export {SIZE,key,sector,decode,unpack,districtAt,contains,cityDistance} from './survey.ts'
 export type Place=[number,number,string,string,string,number,...number[]]
 export type District=[string,number,number,...number[]]
 export type Way=[string,...number[]]
@@ -89,45 +91,6 @@ export interface Atlas{
   names:string[];kinds:string[];places:Place[];districts:District[]
   roads:number[][];blocks:number[][];parks:number[][];tiles:number[][]
   ways:Way[];areas:Area[];grounds:[string,number,number,number,number][]
-}
-export const key=(i:number,j:number)=>i+'_'+j
-export const sector=(x:number,z:number)=>key(Math.floor(x/SIZE),Math.floor(z/SIZE))
-export function decode(encoded:string){
-  const bytes=atob(encoded)
-  const result=new Uint8Array(bytes.length)
-  for(let i=0;i<bytes.length;i++)result[i]=bytes.charCodeAt(i)
-  return result
-}
-export async function unpack<T>(file:string):Promise<T>{
-  const element=typeof document==='undefined'?null:document.getElementById('metro-'+file)
-  const stream=element
-    ?new Blob([decode(element.textContent!)]).stream()
-    :await fetch('/metro/'+file+'.bin').then(res=>{if(!res.ok||!res.body||res.headers.get('content-type')?.includes('text/html'))throw Error('Missing scenery file '+file);return res.body})
-  return new Response(stream.pipeThrough(new DecompressionStream('gzip'))).json()
-}
-export function contains(p:(number|string)[],start:number,x:number,z:number){
-  let odd=false
-  x*=2;z*=2
-  for(let i=start,j=p.length-2;i<p.length;j=i,i+=2){
-    const ax=+p[i],az=+p[i+1],bx=+p[j],bz=+p[j+1]
-    if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)odd=!odd
-  }
-  return odd
-}
-export function districtAt(data:Atlas,x:number,z:number){
-  return data.districts.find(p=>contains(p,3,x,z))
-}
-export function cityDistance(data:Atlas,x:number,z:number){
-  if(districtAt(data,x,z))return 0
-  let best=Infinity
-  for(const p of data.districts){
-    for(let i=3,j=p.length-2;i<p.length;j=i,i+=2){
-      const a=p[i] as number,b=p[i+1] as number,dx=(p[j] as number)-a,dz=(p[j+1] as number)-b
-      const t=Math.min(1,Math.max(0,((2*x-a)*dx+(2*z-b)*dz)/(dx*dx+dz*dz||1)))
-      best=Math.min(best,(2*x-a-dx*t)**2+(2*z-b-dz*t)**2)
-    }
-  }
-  return Math.sqrt(best)*.5
 }
 // Inverse of scripts/geo.py. Street View headings use geographic north.
 export function streetURL(x:number,z:number,yaw:number,pitch:number){
@@ -650,6 +613,30 @@ const windowStops=[
   17814,46978,47218,46987,47163,46269,47061,47188,47212,46286,46173,46667,
   46256,46179,46558,46404,46243,46523,46235,46167,46408,46284,20410,46270
 ]
+// Spread accent folding and address lookups over several frames in flight.
+const siteIndex=new WeakMap<Atlas,string[]>()
+export function* indexSites(data:Atlas){
+  const cached=siteIndex.get(data)
+  if(cached)return cached
+  function terms(p:Place,i:number){
+    if(!activeListing(p))return ''
+    if(i===25363&&p[4]==='Cochabamba 1414')return ''
+    const school=data.schools?.[i]
+    const side=dockRestaurant(p)
+    const key=side?"McDonald's McDonalds Puerto Madero "+side:
+      unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
+    const bar=notable.get(i)
+    const aka=data.branchWalls?.[i]?.slice(4).map(id=>data.places[id][3]).join(' ')
+    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:'')+(aka?' '+aka:''))
+  }
+  const sites:string[]=[]
+  for(const [i,p] of data.places.entries()){
+    if(i%384===0)yield
+    sites.push(terms(p,i))
+  }
+  siteIndex.set(data,sites)
+  return sites
+}
 export function directory(data:Atlas,doors:Doors={}){
   let windows:{item:Destination;terms:string;barrio:string}[]|undefined
   function shopWalk(term:string,query:string):Destination[]{
@@ -676,17 +663,7 @@ export function directory(data:Atlas,doors:Doors={}){
   const trainStations=railStops(data.rail||[]).map((p,i)=>({...p.item,trainCode:'T'+String(i+1).padStart(2,'0')}))
   const subway=entrances(data)
   const stations=[...stationStops(data),...trainStations].map(item=>({item,text:simplify(item.label+' '+item.note)}))
-  const sites=data.places.map((p,i)=>{
-    if(!activeListing(p))return ''
-    if(i===25363&&p[4]==='Cochabamba 1414')return ''
-    const school=data.schools?.[i]
-    const side=dockRestaurant(p)
-    const key=side?"McDonald's McDonalds Puerto Madero "+side:
-      unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
-    const bar=notable.get(i)
-    const aka=data.branchWalls?.[i]?.slice(4).map(id=>data.places[id][3]).join(' ')
-    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:'')+(aka?' '+aka:''))
-  })
+  const sites=complete(indexSites(data))
   // Searching "Havanna Caballito" should find shops in the barrio even
   // when its name is missing from the source address.
   const historicNames=new Map<string,number>()

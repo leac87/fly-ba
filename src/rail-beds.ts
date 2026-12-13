@@ -127,13 +127,15 @@ function crossings(data:Trackside,chunk:(x:number,z:number)=>Zone,roads:(x:numbe
   }
 }
 
-export function railBeds(data:Trackside,streets:Segment[],chunk:(x:number,z:number)=>Zone){
+export function* railBeds(data:Trackside,streets:Segment[],chunk:(x:number,z:number)=>Zone){
   const mats=new Map<number,T.Material>()
   const sheets=new Map<Zone,Map<number,{pos:number[];uv:number[];idx:number[]}>>()
   // Group the crossing streets by cell to avoid planting columns in lanes.
   const bins=new Map<number,Segment[]>()
   const hash=(u:number,v:number)=>u*2000+v
+  let built=0
   for(const road of streets){
+    if(++built%1400===0)yield
     const {x,z,dx,dz,length}=road
     const u=x+dx*length,v=z+dz*length
     for(let i=Math.floor((Math.min(x,u)-20)/100);i<=Math.floor((Math.max(x,u)+20)/100);i++){
@@ -154,6 +156,7 @@ export function railBeds(data:Trackside,streets:Segment[],chunk:(x:number,z:numb
   if(streets.length)crossings(data,chunk,(x,z)=>bins.get(hash(Math.floor(x/100),Math.floor(z/100)))||[])
   const electric=new Set(data.wire)
   for(const path of data.tracks){
+    yield
     const overhead=electric.has(path[0])
     let pole=-20
     const gauge=path[1],half=(gauge+69)/2000
@@ -207,6 +210,7 @@ export function railBeds(data:Trackside,streets:Segment[],chunk:(x:number,z:numb
     }
   }
   for(const [cell,group] of sheets)for(const [gauge,{pos,uv,idx}] of group){
+    yield
     const geo=new T.BufferGeometry()
     geo.setAttribute('position',new T.Float32BufferAttribute(pos,3))
     geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))

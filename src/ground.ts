@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {complete} from './stream-work'
 import {julioAsphalt,julioPavement} from './nueve'
 import {diagonalCrossing} from './diagonal'
 import type {Atlas} from './atlas'
@@ -9,7 +10,7 @@ import {motorNetwork,viaducts} from './viaducts'
 import type {Excavation} from './excavation'
 import {parkedCar} from './parked'
 import {trafficLane} from './bus-service'
-import {sector} from './atlas'
+import {sector} from './survey'
 import {roadProfile,type Profile} from './roadProfile'
 import {joinedProfiles,junctionTrim,type Arm} from './road-joins'
 import paths from './path-curbs.json'
@@ -306,7 +307,10 @@ export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation
   }
 }
 
-export function terrain(group:T.Group,data:Atlas){
+export function terrain(group:T.Group,data:Atlas,local=false){
+  return complete(terrainSteps(group,data,local))
+}
+export function* terrainSteps(group:T.Group,data:Atlas,local=false){
   const sheets=new Map<number,Sheet>()
   const streets=new Map<string,Segment[]>()
   const sheet=(x:number,z:number)=>{
@@ -315,7 +319,9 @@ export function terrain(group:T.Group,data:Atlas){
     return sheets.get(id)!
   }
   const motor=motorNetwork(data)
-  viaducts(group,data)
+  yield
+  if(!local)viaducts(group,data)
+  yield
   // Local tiles allow the open cuts to continue through the backing surface
   // while keeping the covered portions of the tunnels intact.
   const base=new Sheet()
@@ -330,11 +336,14 @@ export function terrain(group:T.Group,data:Atlas){
     part.polygon([x,z,x+w,z,x+w,z+d,x,z+d],-.45,'#687176',1,0)
   }
   const minX=-16128,maxX=4992,minZ=-10368,maxZ=12672
-  floor(-36000,-31000,62000,31000+minZ)
-  floor(-36000,maxZ,62000,31000-maxZ)
-  floor(-36000,minZ,36000+minX,maxZ-minZ)
-  floor(maxX,minZ,26000-maxX,maxZ-minZ)
-  for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
+  if(local)floor(-2304,-2304,4608,4608)
+  else{
+    floor(-36000,-31000,62000,31000+minZ)
+    floor(-36000,maxZ,62000,31000-maxZ)
+    floor(-36000,minZ,36000+minX,maxZ-minZ)
+    floor(maxX,minZ,26000-maxX,maxZ-minZ)
+    for(let x=minX;x<maxX;x+=384)for(let z=minZ;z<maxZ;z+=384)floor(x,z,384,384)
+  }
   // Include the 9 de Julio backing on the same cut pass as the sidewalks.
   for(let x=-90;x<66;x+=12)for(let z=-1212;z<1779;z+=12)
     sheet(x,z).strip(x+6,z,x+6,Math.min(1779,z+12),12,-.03,'#59636b')
@@ -354,6 +363,7 @@ export function terrain(group:T.Group,data:Atlas){
       batch.strip(x,z,u,v,width/10,rail?.091:.064,rail?'#857864':'#626668')
     }
   }
+  yield
   const port=data.port,submerged=new Set(port?.ways),basins=new Set(port?.areas)
   if(port)eachBank(port,(x,z,u,v,kind)=>{
     const strip=sheet(x,z)
@@ -419,7 +429,9 @@ export function terrain(group:T.Group,data:Atlas){
       strip.strip(x,z,u,v,river?.97:1.135,.388,river?'#8a9280':'#ada698')
     }
   }
+  let n=0
   for(const p of data.blocks){
+    if(++n%400===0)yield
     if(julioPavement(p[0]/2,p[1]/2,3)&&p.every((x,i)=>i%2||Math.abs(x)<172))continue
     sheet(p[0]/2,p[1]/2).polygon(p,.102,'#b3aa9b')
   }
@@ -427,6 +439,7 @@ export function terrain(group:T.Group,data:Atlas){
     sheet(p[0]/2,p[1]/2).polygon(p,.107+kind*.003,['#a19983','#8d9f5e','#80945d','#9c8c73'][kind])
   }
   for(const p of data.parks){
+    if(++n%400===0)yield
     const x=p[0]/2,z=p[1]/2
     if(julioPavement(x,z))continue
     sheet(x,z).polygon(p,.185,'#89a958',.5,13)
@@ -438,6 +451,7 @@ export function terrain(group:T.Group,data:Atlas){
   }
   const terraces=new Sheet()
   for(const [idx,[kind,sport,,...p]] of data.areas.entries()){
+    if(++n%100===0)yield
     if(basins.has(idx))continue
     if(data.fields&&(data.fields.events[idx]||(idx===1431||idx===1432)&&sport==='field_hockey'&&p.length===8))continue
     const x=p[0]/2,z=p[1]/2
@@ -491,9 +505,11 @@ export function terrain(group:T.Group,data:Atlas){
   turf.strip(-3994,-5916,-1861,-4318,192,.112,'#8d9d57')
   // Find actual intersections. Exclude overpasses, bends and name-only
   // changes.
+  yield
   const profiles=joinedProfiles(data.roads,data.profiles||[])
   const junctions=new Map<string,Arm[]>()
   for(const [ri,[id,type,,,,,...p]] of data.roads.entries()){
+    if(ri%1000===0)yield
     if(type>2||motor.skip.has(ri))continue
     for(const index of [0,p.length-2]){
       const next=index===0?2:index-2
@@ -511,6 +527,7 @@ export function terrain(group:T.Group,data:Atlas){
   if(data.fields)playfields(data.fields,data.areas,spans,sheet)
   const signalized=new Set(data.signals.map(([x,z])=>x+'/'+z))
   for(const [ri,[id,type,low,high,dir,cycle,...p]] of data.roads.entries()){
+    if(ri%400===0)yield
     if(motor.skip.has(ri))continue
     const n=data.names[id]
     for(let j=2;j<p.length;j+=2){
@@ -568,7 +585,8 @@ export function terrain(group:T.Group,data:Atlas){
     }
   }
   spans.mount(group,true,true,960,320)
-  const mat=pavementMaterial??=paving()
+  yield
+  const mat=local?new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}):pavementMaterial??=paving()
   if(terraces.points.length){
     // topography patches the street material in place. The elevated
     // water already includes the same flat foundation as its host.
@@ -581,6 +599,7 @@ export function terrain(group:T.Group,data:Atlas){
   }
   const foundations=new Set([base,...backing.values()])
   for(const surface of [...foundations,...sheets.values()]){
+    yield
     const floor=foundations.has(surface)
     motor.excavate.apply(surface)
     if(data.elevation)refineGrade(surface,data.elevation,floor)

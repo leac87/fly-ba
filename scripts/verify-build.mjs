@@ -13,6 +13,7 @@ assert.equal(result.status,0,result.stderr)
 assert.ok(html.endsWith('</body></html>'))
 assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href="\/assets\//i)
 const payloads=new Map()
+payloads.set('metro-obelisco','dist/metro/obelisco.bin')
 const data=JSON.parse(gunzipSync(readFileSync('public/metro/index.bin')))
 for(const name of ['index','sky','doors','heritage','surface-cck','surface-legislatura','surface-casa','surface-congreso','surface-colon','motor','fringe','colectivos','busways','plazas','walls','rooftops','patios','horizon','terrain','corners',...data.tiles.map(t=>t[0]+'_'+t[1])]){
   payloads.set('metro-'+name,'public/metro/'+name+'.bin')

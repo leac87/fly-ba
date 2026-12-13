@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {sector,type Atlas} from './atlas'
+import type {Atlas} from './atlas'
+import {sector} from './survey'
 import {Batch} from './shapes'
 import type {Solid} from './flight'
 import type {Sign} from './fronts'

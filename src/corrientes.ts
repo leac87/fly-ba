@@ -9,7 +9,7 @@ export function hasCustomFront(x:number,z:number){
     (x<-68&&x>-88&&z>11&&z<73)
 }
 
-export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
+export function corrientes(group:T.Group,b:Batch,solids:Solid[],fine=group){
   const rng=random(447)
   const cylinder=new T.CylinderGeometry(1,1,1,40)
   function mass(x:number,z:number,w:number,d:number,h:number,color:string,rotation=0){
@@ -23,7 +23,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
         b.box(x+dx*u-dz*v,h,z+dz*u+dx*v,w,height,depth,color,angle,rx)
       },
       poster(map:T.Texture,u:number,y:number,v:number,w:number,h:number,lit=true){
-        return panel(group,map,x+dx*u-dz*v,y,z+dz*u+dx*v,w,h,angle,0,lit)
+        return panel(h<5?fine:group,map,x+dx*u-dz*v,y,z+dz*u+dx*v,w,h,angle,0,lit)
       }
     }
   }
@@ -296,7 +296,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[]){
   function ribbon(y:number,h:number,r:number,tex:T.Texture){
     const geo=new T.CylinderGeometry(r,r,h,36,1,true,pi,pi/2)
     const band=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex}))
-    band.position.set(74,y,14);group.add(band)
+    band.position.set(74,y,14);fine.add(band)
     for(const s of [-1,1])b.add(cylinder,74,y+s*h/2,14,r+.04,.14,r+.04,charcoal)
   }
   // Two distinct screens visible from the intersection. Keep the lower

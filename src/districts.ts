@@ -1,5 +1,6 @@
 import * as T from 'three'
-import {SIZE,key,unpack,type Atlas,type Tile} from './atlas.ts'
+import type {Atlas,Tile} from './atlas.ts'
+import {SIZE,key,unpack} from './survey.ts'
 import {airBlock,type AirBlock,type OmitVolume} from './air-block.ts'
 import type {State} from './flight.ts'
 

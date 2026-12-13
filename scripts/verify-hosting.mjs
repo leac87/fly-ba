@@ -27,7 +27,7 @@ function walk(relative = '') {
   }
 }
 walk()
-const required = ['index.html','wing.svg','attribution.txt','third-party.txt','Apache-2.0.txt','CDLA-Permissive-2.0.txt','ODbL-1.0.txt']
+const required = ['index.html','preflight.js','wing.svg','attribution.txt','third-party.txt','Apache-2.0.txt','CDLA-Permissive-2.0.txt','ODbL-1.0.txt']
 for (const name of required) assert(files.has(name), 'Missing ' + name)
 const html = read('index.html').toString()
 assert(/<title>Fly BA/.test(html) && html.includes('</html>'))
@@ -38,7 +38,7 @@ for (const [,url] of html.matchAll(/<(?:script|link|img)\b[^>]*\b(?:src|href)="(
 const layers = 'index sky doors heritage surface-cck surface-legislatura surface-casa surface-congreso surface-colon motor fringe colectivos busways plazas walls rooftops patios horizon terrain corners'.split(' ')
 const atlas = JSON.parse(gunzipSync(read('metro/index.bin')))
 assert(atlas.tiles.length >= 1413, 'City index is incomplete')
-const archives = new Set([...layers,...atlas.tiles.map(([i,j]) => i + '_' + j)].map(name => 'metro/'+name+'.bin'))
+const archives = new Set(['obelisco',...layers,...atlas.tiles.map(([i,j]) => i + '_' + j)].map(name => 'metro/'+name+'.bin'))
 for (const name of archives) {
   assert(/^metro\/(?:[a-z-]+|-?\d+_-?\d+)\.bin$/.test(name) && files.has(name),'Missing or invalid archive ' + name)
   JSON.parse(gunzipSync(read(name)))

@@ -1,5 +1,5 @@
 import type {Segment} from './ground'
-import {SIZE,key,sector} from './atlas'
+import {SIZE,key,sector} from './survey'
 import {metroClearance} from './metrobus'
 import {travelOffset} from './roadProfile'
 import {cabildoCrossing} from './belgrano'

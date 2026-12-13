@@ -17,6 +17,12 @@ const pi=Math.PI
 const charcoal='#4e5860',cream='#e2d6bc'
 
 export function streets(group:T.Group,b:Batch){
+  avenue(b)(group,b)
+}
+
+// Keep the seed sequence for quay pedestrians and side-street furniture
+// while letting the first flight start with the avenue and its platforms.
+export function avenue(b:Batch){
   const rng=random(767)
   const pick=<V>(list:V[])=>list[Math.floor(rng()*list.length)]
   // These features stay visible even when the street-detail tiles unload.
@@ -40,74 +46,77 @@ export function streets(group:T.Group,b:Batch){
   }
   boulevard(b,tree,rng)
   julioFlight(b)
-  expressLane(b)
-  // Quay furniture follows the two shorelines of Dique 3. Leave room
-  // beside the approaches and the gangway of the Fragata Sarmiento.
-  const quay=(side:number,z:number)=>side<0?1396.72+(z-425)*.04332:1557.01+(z-425)*.04417
-  const approach=(x:number,z:number,r:number)=>
-    Math.abs(z-mujerAxis.z+(x-mujerAxis.x)*Math.tan(mujerAxis.a))<3.57+r||
-    x<1430&&Math.abs(z-675)<1.64+r
-  const dress=random(1811)
-  const walkers:[number,number][]=[]
-  const people=crowd()
-  function space(x:number,z:number,gap:number){
-    if(walkers.some(([u,v])=>(x-u)**2+(z-v)**2<gap*gap))return false
-    walkers.push([x,z])
-    return true
-  }
-  for(let i=0;i<480;i++){
-    const z=310+rng()*609,side=rng()>.5?1:-1,offset=3.22+rng()*4.58
-    const x=quay(side,z)+side*offset
-    const color=pick(['#4e6688','#d5ccae','#ed8d56','#e7c3a2','#22465e','#9d5744'])
-    if(approach(x,z,.58))continue
-    const size=.88+dress()*.18,forward=dress()<.5?1:-1
-    const skin=['#a66c4d','#e7ad86','#d79977','#ad765a'][i%4]
-    const hair=['#39302a','#5c3b2b','#3c3331','#b28c60','#392c23'][i%5]
-    if(space(x,z,1.03))
-      people.add(x,z,.236,(forward>0?0:pi)+Math.sin(i*58)*.32,size,i+107,color,skin,hair,i%6!==0)
-  }
-  walkers.length=0
-  for(let j=0;j<36;j++){
-    const z=288+j*18
-    for(const side of [-1,1]){
-      const x=quay(side,z)+side*1.41
-      if(!approach(x,z,.68)){
-        b.column(x,2.931,z,.084,5.38,charcoal)
-        b.column(x,.638,z,.148,.791,charcoal)
-        b.box(x,5.684,z,.684,.189,.647,cream)
-        b.box(x,5.831,z,.779,.128,.735,charcoal)
-      }
-      const u=quay(side,z+10)+side*1.74
-      if(!approach(u,z+10,1.53)){
-        for(const k of [-1,1]){
-          b.box(u,.458,z+10+k*.874,.563,.456,.092,charcoal,.044)
-          b.box(u+side*.297,1.007,z+10+k*.874,.082,.826,.083,charcoal,.044)
-        }
-        for(let k=-1;k<=1;k++){
-          b.box(u+k*.195,.704,z+10,.171,.076,2.41,'#976849',.044)
-          b.box(u+side*.261,1.127+k*.164,z+10,.073,.131,2.41,'#8b5d3d',.044)
-        }
-      }
-      if((z<535||z>569)&&side<0)tree(x-1.6,z+6,1.93+rng()*1.08)
-      if(side>0&&z>580&&z<716)tree(x+12,z+5,2.72+rng()*1.08)
+  return (group:T.Group,rest:Batch)=>{
+    b=rest
+    expressLane(b)
+    // Quay furniture follows the two shorelines of Dique 3. Leave room
+    // beside the approaches and the gangway of the Fragata Sarmiento.
+    const quay=(side:number,z:number)=>side<0?1396.72+(z-425)*.04332:1557.01+(z-425)*.04417
+    const approach=(x:number,z:number,r:number)=>
+      Math.abs(z-mujerAxis.z+(x-mujerAxis.x)*Math.tan(mujerAxis.a))<3.57+r||
+      x<1430&&Math.abs(z-675)<1.64+r
+    const dress=random(1811)
+    const walkers:[number,number][]=[]
+    const people=crowd()
+    function space(x:number,z:number,gap:number){
+      if(walkers.some(([u,v])=>(x-u)**2+(z-v)**2<gap*gap))return false
+      walkers.push([x,z])
+      return true
     }
+    for(let i=0;i<480;i++){
+      const z=310+rng()*609,side=rng()>.5?1:-1,offset=3.22+rng()*4.58
+      const x=quay(side,z)+side*offset
+      const color=pick(['#4e6688','#d5ccae','#ed8d56','#e7c3a2','#22465e','#9d5744'])
+      if(approach(x,z,.58))continue
+      const size=.88+dress()*.18,forward=dress()<.5?1:-1
+      const skin=['#a66c4d','#e7ad86','#d79977','#ad765a'][i%4]
+      const hair=['#39302a','#5c3b2b','#3c3331','#b28c60','#392c23'][i%5]
+      if(space(x,z,1.03))
+        people.add(x,z,.236,(forward>0?0:pi)+Math.sin(i*58)*.32,size,i+107,color,skin,hair,i%6!==0)
+    }
+    walkers.length=0
+    for(let j=0;j<36;j++){
+      const z=288+j*18
+      for(const side of [-1,1]){
+        const x=quay(side,z)+side*1.41
+        if(!approach(x,z,.68)){
+          b.column(x,2.931,z,.084,5.38,charcoal)
+          b.column(x,.638,z,.148,.791,charcoal)
+          b.box(x,5.684,z,.684,.189,.647,cream)
+          b.box(x,5.831,z,.779,.128,.735,charcoal)
+        }
+        const u=quay(side,z+10)+side*1.74
+        if(!approach(u,z+10,1.53)){
+          for(const k of [-1,1]){
+            b.box(u,.458,z+10+k*.874,.563,.456,.092,charcoal,.044)
+            b.box(u+side*.297,1.007,z+10+k*.874,.082,.826,.083,charcoal,.044)
+          }
+          for(let k=-1;k<=1;k++){
+            b.box(u+k*.195,.704,z+10,.171,.076,2.41,'#976849',.044)
+            b.box(u+side*.261,1.127+k*.164,z+10,.073,.131,2.41,'#8b5d3d',.044)
+          }
+        }
+        if((z<535||z>569)&&side<0)tree(x-1.6,z+6,1.93+rng()*1.08)
+        if(side>0&&z>580&&z<716)tree(x+12,z+5,2.72+rng()*1.08)
+      }
+    }
+    // Small groups waiting at the crossings and walking along the shop windows.
+    for(let i=0;i<155;i++) {
+      const side=rng()>.5?1:-1
+      let x=(side>0?65.5:-68)+rng()*1.9-.95
+      const z=i<82?(rng()-.5)*382:i%2?-19-rng()*36:8+rng()*18
+      if(z>-15&&z<7)continue
+      const size=.862+rng()*.195
+      const coat=pick(['#c8b49c','#293747','#d58447','#508b96','#efebde','#903e3a','#6a7b6c','#506374'])
+      const skin=pick(['#a67152','#d29a70','#bc7953','#edc098']),hair=pick(['#46312b','#242328','#85604c','#ad9480'])
+      if(b.cuts?.overlaps(x,z,.52,1.85))x=side>0?66.66+(x-65.5)*.15:-68.32
+      if(b.cuts?.overlaps(x,z,.35,1.55)||!space(x,z,1.02))continue
+      const waiting=Math.abs(z)<24&&i%4===0
+      const a=(waiting?-side*pi*.5:i%2?pi:0)+.341*Math.sin(i*44.3)
+      people.add(x,z,side>0&&Math.abs(z)<49?.27:.225,a,size,67+i,coat,skin,hair,!waiting)
+    }
+    people.mount(group)
   }
-  // Small groups waiting at the crossings and walking along the shop windows.
-  for(let i=0;i<155;i++) {
-    const side=rng()>.5?1:-1
-    let x=(side>0?65.5:-68)+rng()*1.9-.95
-    const z=i<82?(rng()-.5)*382:i%2?-19-rng()*36:8+rng()*18
-    if(z>-15&&z<7)continue
-    const size=.862+rng()*.195
-    const coat=pick(['#c8b49c','#293747','#d58447','#508b96','#efebde','#903e3a','#6a7b6c','#506374'])
-    const skin=pick(['#a67152','#d29a70','#bc7953','#edc098']),hair=pick(['#46312b','#242328','#85604c','#ad9480'])
-    if(b.cuts?.overlaps(x,z,.52,1.85))x=side>0?66.66+(x-65.5)*.15:-68.32
-    if(b.cuts?.overlaps(x,z,.35,1.55)||!space(x,z,1.02))continue
-    const waiting=Math.abs(z)<24&&i%4===0
-    const a=(waiting?-side*pi*.5:i%2?pi:0)+.341*Math.sin(i*44.3)
-    people.add(x,z,side>0&&Math.abs(z)<49?.27:.225,a,size,67+i,coat,skin,hair,!waiting)
-  }
-  people.mount(group)
 }
 
 // Merge each vehicle model once so wheels and trim cost no extra work per frame.

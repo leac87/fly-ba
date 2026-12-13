@@ -195,7 +195,8 @@ const background=new T.Group()
 let backdrop
 if(highFlight){
   atlas.horizon=unpack('horizon')
-  backdrop=skyline(background,atlas,unpack('sky'))
+  const {replacedSkyline}=await moduleFor('towers')
+  backdrop=skyline(background,atlas,unpack('sky'),replacedSkyline)
   const plane=new T.PlaneGeometry(3072,3072,96,96)
   const wide=new T.PlaneGeometry(6144,6144,96,96)
   const regions=new Set(atlas.tiles.map(([x,z])=>Math.floor(x/8)+'_'+Math.floor(z/8)))

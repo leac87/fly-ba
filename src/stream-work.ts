@@ -24,3 +24,17 @@ export function aerialView(s:State,active:boolean,mobile=false){
   return mobile&&s.speed>=15&&s.y>(active?16:24)||
     s.speed>(active?64:74)||s.speed>(active?37:46)&&s.y>(active?27:35)||s.y>(active?104:122)
 }
+
+// Leave a rendering opportunity between slices, even when idle callbacks
+// are unavailable. Timers keep the build moving in a background tab.
+export async function assemble<T>(work:Generator<unknown,T>){
+  let deadline=performance.now()+6
+  for(;;){
+    const step=work.next()
+    if(step.done)return step.value
+    if(performance.now()>=deadline){
+      await new Promise<void>(done=>setTimeout(done,0))
+      deadline=performance.now()+6
+    }
+  }
+}

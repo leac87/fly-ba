@@ -7,7 +7,7 @@ import {scenarios} from './scenarios.mjs'
 
 test('each startup stage attaches exactly once to the game and targets a real guided launch',()=>{
   const labels=new Set()
-  for(const name of ['main','world','sectors','ground','heritage','displays']){
+  for(const name of ['main','world','citywide','sectors','ground','heritage','displays']){
     const id='/src/'+name+'.ts'
     const code=readFileSync('.'+id,'utf8').replaceAll('\r\n','\n')
     const result=startupStages(code,id,(s,k,r)=>{

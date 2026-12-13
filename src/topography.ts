@@ -6,14 +6,20 @@ import type {ElevationGrid} from './terrain.ts'
 // when their batches, origins and units differ. Half floats are exact for
 // the 1/64 m survey values up to 32 m, and allow hardware bilinear filtering.
 export function topography(grid:ElevationGrid){
-  const {nx,nz,step,x0,z0,units}=grid
-  const lut=Uint16Array.from({length:2049},(_,i)=>T.DataUtils.toHalfFloat(i/64))
-  const pixels=new Uint16Array(units.length)
-  for(let i=0;i<units.length;i++)pixels[i]=lut[units[i]]
-  const field=new T.DataTexture(pixels,nx,nz,T.RedFormat,T.HalfFloatType)
-  field.minFilter=field.magFilter=T.LinearFilter
-  field.needsUpdate=true
-  const bounds=new T.Vector4(x0-step*.5,z0-step*.5,1/(step*nx),1/(step*nz))
+  const field=new T.DataTexture()
+  const bounds=new T.Vector4()
+  function replace({nx,nz,step,x0,z0,units}:ElevationGrid){
+    const lut=Uint16Array.from({length:2049},(_,i)=>T.DataUtils.toHalfFloat(i/64))
+    const pixels=new Uint16Array(units.length)
+    for(let i=0;i<units.length;i++)pixels[i]=lut[units[i]]
+    field.dispose()
+    field.image={data:pixels,width:nx,height:nz}
+    field.format=T.RedFormat;field.type=T.HalfFloatType
+    field.minFilter=field.magFilter=T.LinearFilter
+    field.needsUpdate=true
+    bounds.set(x0-step*.5,z0-step*.5,1/(step*nx),1/(step*nz))
+  }
+  replace(grid)
   const project=T.ShaderChunk.project_vertex.replace('mvPosition = modelViewMatrix * mvPosition;',`
     vec2 baUV = ((modelMatrix * mvPosition).xz - baGrid.xy) * baGrid.zw;
     float baElevation = texture2D(baField,baUV).r;
@@ -86,5 +92,12 @@ export function topography(grid:ElevationGrid){
     mount(node)
     node.addEventListener('childadded',added)
   }
-  return (city:T.Object3D)=>city.traverse(watch)
+  function* steps(city:T.Object3D){
+    watch(city)
+    for(const child of city.children){
+      child.traverse(watch)
+      yield
+    }
+  }
+  return Object.assign((city:T.Object3D)=>city.traverse(watch),{replace,steps})
 }

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {complete} from './stream-work'
 import {Batch} from './shapes'
 import {railBeds} from './rail-beds'
 import {stationScenes} from './rail-stations'
@@ -121,6 +122,9 @@ function carriages(r:Railway,cab:boolean){
 }
 
 export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>,solids:Solid[]){
+  return complete(railwaySteps(city,routes,data,streets,solids))
+}
+export function* railwaySteps(city:T.Group,routes:Railway[],data:Trackside|undefined,streets:Map<string,Segment[]>,solids:Solid[]){
   const groups=new Map<string,{x:number;z:number;g:T.Group;b:Batch}>()
   function chunk(x:number,z:number){
     const u=Math.floor(x/960),v=Math.floor(z/960),k=u+'/'+v
@@ -130,11 +134,11 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     }
     return groups.get(k)!
   }
-  if(data)railBeds(data,[...new Set([...streets.values()].flat())],chunk)
+  if(data)yield* railBeds(data,[...new Set([...streets.values()].flat())],chunk)
   const stations=stationScenes(city,routes,solids)
   const shade=new T.MeshLambertMaterial({vertexColors:true})
   const coaches=new Map<string,T.BufferGeometry>()
-  const services=routes.map((r,index)=>{
+  function serviceMeshes(r:Railway,index:number){
     const p=r.path
     // Two Mitre branches share the trunk through Belgrano R.
     const start=r.relation===2790166?9348:0
@@ -152,9 +156,16 @@ export function railways(city:T.Group,routes:Railway[],data:Trackside|undefined,
     const cycle=trainCycle(r)
     const count=Math.max(1,Math.ceil(p.at(-4)!/2960))
     return {train,front,cycle,count,index,r,start}
-  })
-
-  for(const {g,b} of groups.values())b.mount(g)
+  }
+  const services:ReturnType<typeof serviceMeshes>[]=[]
+  for(const [i,route] of routes.entries()){
+    yield
+    services.push(serviceMeshes(route,i))
+  }
+  for(const {g,b} of groups.values()){
+    yield
+    b.mount(g)
+  }
   const matrix=new T.Matrix4(),rotation=new T.Euler(0,0,0,'YXZ')
   let service:number|undefined,offset=0
   function focus(target:[number,number]|undefined,time:number){

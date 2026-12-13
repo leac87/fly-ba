@@ -1,4 +1,4 @@
-import {aerialView} from './stream-work'
+import {aerialView,complete} from './stream-work'
 import {mobileGraphics} from './flight-resolution'
 import * as T from 'three'
 import {riverside} from './dock-offices'
@@ -107,6 +107,9 @@ function release(group:T.Group){
   })
 }
 export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:Area[]=[],grade?:ElevationGrid){
+  return complete(structureSteps(parent,solids,cuts,areas,grade))
+}
+export function* structureSteps(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:Area[]=[],grade?:ElevationGrid){
   const list:Structure[]=offices.map(({x,z},i)=>({x,z,draw:(kit,near)=>tower(i,kit,near)}))
   list.push({x:1492.35,z:-477.48,draw:riverside})
   list.push(...boulevard,...parkScenes,...lakeScenes(areas))
@@ -122,11 +125,13 @@ export function structures(parent:T.Group,solids:Solid[],cuts?:Excavation,areas:
     finish:id==='A41'?(group,near)=>near?marketArt(group):marketVaults(group):undefined}))
   sports.forEach(({x,z,id},i)=>list.push({x,z,grade,reach:id==='S26'?1210:id==='S25'||id==='S33'?630:115,draw:(kit,near)=>club(i,kit,near)}))
   list.push({x:1068,z:42,draw:postal},{x:639,z:678,draw:legislature},{x:1359,z:493,draw:dockside})
-  const entries=list.map(spec=>{
+  const entries:{spec:Structure,base:T.Group,close:T.Group|null}[]=[]
+  for(const spec of list){
     const base=spec.closeOnly?new T.Group():build(spec,solids,false,cuts)
     parent.add(base)
-    return {spec,base,close:null as T.Group|null}
-  })
+    entries.push({spec,base,close:null})
+    yield
+  }
   let previousX=Infinity,previousZ=Infinity,previousY=Infinity
   let airborne=false
   let queue:typeof entries=[]
