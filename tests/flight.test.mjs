@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { fly,hit,initial,LIMIT,OFFICE,PROVIDENCIA,HEIGHT_LIMIT,boostLimit } from '../src/flight.ts'
-import { guide,pathLength,cornerPan,panAngle } from '../src/guide.ts'
+import { guide,pathLength } from '../src/guide.ts'
 
 import {ElevationGrid} from '../src/terrain.ts'
 import {cityDistance} from '../src/atlas.ts'
@@ -32,22 +32,15 @@ test('the guided flight clears the surveyed buildings and arrives at Colegio La 
   assert.ok(closest<1)
   assert.ok(Math.abs(Math.hypot(state.x-PROVIDENCIA.x,state.z-PROVIDENCIA.z)-90)<.1)
 })
-test('the guided approach frames Corrientes 992 and clears the clock turret',()=>{
+test('the guided route leaves the Obelisco southbound toward Constitución',()=>{
   const s=initial()
-  const turret={x:74,z:14,w:10,d:10,h:40,rotation:0}
   assert.ok(s.z<-55 && Math.cos(s.yaw)<0)
-  assert.equal(cornerPan(0),0)
   let progress=0
   while(progress<300){
     progress=guide(s,progress,1/60,0)
-    assert.equal(hit(s,[turret]),null)
-    if(progress>=120 && progress<=200){
-      const bearing=Math.atan2(turret.x-s.x,s.z-turret.z)
-      const camera=s.yaw-panAngle*cornerPan(progress)
-      assert.ok(Math.abs(bearing-camera)<.28)
-    }
   }
-  assert.equal(cornerPan(progress),0)
+  assert.ok(s.z>50)
+  assert.ok(Math.cos(s.yaw)<0)
 })
 const neutral={turn:0,gas:0,lift:0}
 function run(state,input,seconds,returning=false){

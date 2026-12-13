@@ -6,7 +6,7 @@ import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
 import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,PROVIDENCIA} from './flight'
-import {guide,pathLength,cornerPan,panAngle} from './guide'
+import {guide,pathLength} from './guide'
 import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
 import {explorer} from './explorer'
 import {detailLink} from './close-views'
@@ -92,7 +92,7 @@ async function run(){
   const engine=new Engine()
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
-  let look=0,elevate=0,pan=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
+  let look=0,elevate=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
   const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
   const touch=controls.input
   const held=new Set<string>()
@@ -352,12 +352,7 @@ async function run(){
     }
     const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
     orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
-    // Glance left at the clock tower as the pilot banks into Diagonal Norte.
-    // A short glance keeps the avenue ahead in view on tall screens.
-    const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
-    const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
-    pan=snap||mode!==0?0:approach(pan,corner,9,dt)
-    const sounds=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
+    const sounds=render(s,time,dt,mode,look-orbit*1.54,elevate-orbit*.31,snap,scout,assisted)
     if(phase==='playing'){
       if(sounds.horn)engine.honk(sounds.horn)
       if(sounds.impact)engine.impact(sounds.impact.strength,Math.hypot(s.x-sounds.impact.x,s.z-sounds.impact.z))

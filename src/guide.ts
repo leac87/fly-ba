@@ -33,12 +33,6 @@ export function guide(s:State,travel:number,dt:number,gas:number,boost=false){
   s.time+=dt
   return travel
 }
-// Ease into the view across Corrientes and release the camera on Diagonal Norte.
-export function cornerPan(travel:number){
-  const ease=(v:number)=>v*v*(3-2*v)
-  return ease(clamp((travel-69)/111,0,1))*ease(clamp((269-travel)/79,0,1))
-}
-export const panAngle=1.19
 export function location(s:State) {
   if(Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)<110)return 'Constitución'
   if(s.x>1500&&Math.abs(s.z-644)<120&&Math.hypot(s.x-1641,s.z-644)<120)return 'Puerto Madero'
