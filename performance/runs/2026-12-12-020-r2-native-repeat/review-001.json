@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:54:44-03:00",
+  "status": "experimental",
+  "tests": "277 game tests on checkpoint 013.",
+  "visual": "Identical native source to 015. The 27 flights had no visibility events.",
+  "notes": "Closing unchanged control for 019. Startup was 0.38 s quicker on this control. Eight of nine slow intervals coincided with shadow updates.",
+  "viewId": 15,
+  "comparedTo": 19
+}

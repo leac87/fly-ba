@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:00:30-03:00",
+  "status": "experimental",
+  "tests": "277 tests and TypeScript passed on the workspace snapshot.",
+  "visual": "Manual HUD, native streets, lane continuity, northern and southern approaches, aerial view and MB03 checked. No marker exceptions.",
+  "notes": "Visual companion to #013. Weather, aircraft and interface edits were already present at the later checkpoint. Compare #005 to see the earlier snapshot.",
+  "viewId": 15,
+  "comparedTo": 5
+}

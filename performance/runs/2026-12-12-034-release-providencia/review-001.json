@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:29-03:00",
+  "status": "rejected",
+  "tests": "275 game tests, TypeScript and the hosting checks passed on this source.",
+  "visual": "Flight opened with the updated route. A focus event triggered the protocol exclusion.",
+  "notes": "Blur at 4.649 s before first draw. Kept the full recording and repeated with identical sorted asset, source and public data fingerprints.",
+  "viewId": 32,
+  "comparedTo": 29
+}

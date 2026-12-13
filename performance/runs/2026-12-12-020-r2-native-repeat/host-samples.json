@@ -1,0 +1,24 @@
+{
+  "counter": "Windows GPU Engine Utilization Percentage",
+  "scope": "Sums for 3D engines above 0.5 percent per process group. Includes other activity in the same process. Totals can span several engines.",
+  "samples": [
+    {
+      "time": "2026-12-12T21:40:52.7026187-03:00",
+      "ChatGPT": 92.6,
+      "dwm": 6.5,
+      "other": 0.0
+    },
+    {
+      "time": "2026-12-12T21:40:54.7160516-03:00",
+      "ChatGPT": 92.3,
+      "dwm": 7.3,
+      "other": 0.0
+    },
+    {
+      "time": "2026-12-12T21:40:56.7286311-03:00",
+      "ChatGPT": 92.3,
+      "dwm": 7.3,
+      "other": 0.0
+    }
+  ]
+}

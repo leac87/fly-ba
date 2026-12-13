@@ -1,0 +1,184 @@
+{
+  "folder": "performance/runs/2026-12-12-013-manual-checkpoint",
+  "id": 13,
+  "date": "2026-12-12T20:51:31-03:00",
+  "series": "matrix",
+  "mode": "Auto",
+  "method": "BA1",
+  "description": "Workspace snapshot with optional guide marker guard",
+  "commit": "4a4c443d88e2df93742359447a82755e281ccd42",
+  "tree": "bf4f4d1190d2b760571d60bdc3b52f87bcb9db789972c0874af0d1e1efe1f9d5",
+  "city": "c7987c122f94a31c8392b1960361592eaa195a972d272b61f4044167cd0e4faf",
+  "node": "v26.15.0",
+  "status": "experimental",
+  "tests": null,
+  "visual": null,
+  "bundle": "ba176277da9069563d0c9cb7eee91a08e763074d4b44c070ff7c5d7066680682",
+  "queue": [
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    }
+  ],
+  "fixed": false,
+  "columns": [
+    "interval",
+    "flight",
+    "viewport",
+    "stream",
+    "scene",
+    "render",
+    "calls",
+    "triangles",
+    "scale",
+    "z",
+    "alt",
+    "mps",
+    "hidden",
+    "width",
+    "height",
+    "geometries",
+    "textures",
+    "programs",
+    "heapMiB",
+    "shadow",
+    "gpu",
+    "callbackLag",
+    "uploadMs",
+    "uploads",
+    "compileMs",
+    "x",
+    "inputMs"
+  ]
+}

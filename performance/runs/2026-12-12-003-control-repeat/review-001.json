@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:31:19-03:00",
+  "status": "accepted",
+  "tests": "All 270 game tests and TypeScript passed on the frozen control.",
+  "visual": "Verified native HUD, Obelisco, lanes, station canopy and trees in the internal browser. Six reference views in #005.",
+  "notes": "Accepted as a measurement reference only. No optimization. Pass rates ranged from 23.39 to 43.03 FPS and loss from 25.59 to 130.22 ms/s. Shared GPU use and memory pressure limit causal comparisons.",
+  "viewId": 5,
+  "comparedTo": 0
+}

@@ -1,0 +1,185 @@
+{
+  "folder": "performance/runs/2026-12-12-029-shadow-index",
+  "id": 29,
+  "date": "2026-12-12T22:45:58-03:00",
+  "series": "matrix",
+  "mode": "Fixed",
+  "method": "BA1",
+  "description": "Shared position indices in opaque shadow draws",
+  "commit": "4a4c443d88e2df93742359447a82755e281ccd42",
+  "tree": "14281d82819cf838d0d9b7cae0fd40faed61a26d58c5ae7e5d3295d2e1f55921",
+  "city": "c7987c122f94a31c8392b1960361592eaa195a972d272b61f4044167cd0e4faf",
+  "manifest": "472cd42d4d1f556902fbb7a8838e441aadd846f79ad2bcc3203061bf9e0fb7e2",
+  "node": "v26.15.0",
+  "status": "experimental",
+  "tests": null,
+  "visual": null,
+  "bundle": "401261e264fe65272d00cd1880a92af68e88c6ef31731a9af819a5a8a54c7f11",
+  "queue": [
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000
+    },
+    {
+      "alt": 150,
+      "speed": 198,
+      "ms": 8000
+    },
+    {
+      "alt": 1000,
+      "speed": 800,
+      "ms": 8000
+    },
+    {
+      "alt": 39,
+      "speed": 800,
+      "ms": 8000
+    }
+  ],
+  "fixed": true,
+  "columns": [
+    "interval",
+    "flight",
+    "viewport",
+    "stream",
+    "scene",
+    "render",
+    "calls",
+    "triangles",
+    "scale",
+    "z",
+    "alt",
+    "mps",
+    "hidden",
+    "width",
+    "height",
+    "geometries",
+    "textures",
+    "programs",
+    "heapMiB",
+    "shadow",
+    "gpu",
+    "callbackLag",
+    "uploadMs",
+    "uploads",
+    "compileMs",
+    "x",
+    "inputMs"
+  ]
+}

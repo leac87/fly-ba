@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:59:59-03:00",
+  "status": "experimental",
+  "tests": "270 frozen game tests and TypeScript passed.",
+  "visual": "Matched #005 visuals. No hidden frames or crashes.",
+  "notes": "Same game source and city as #003 and #008. Under later load the unchanged build reached 80.23 FPS, with 9 of 10 slow frames coinciding with a shadow refresh. Do not attribute the change across sessions to the renderer experiments.",
+  "viewId": 5,
+  "comparedTo": 13
+}

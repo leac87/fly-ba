@@ -1,0 +1,13 @@
+# Immutable browser output, measured snapshots and derived files keep exact bytes.
+runs/** -text
+runs/**/host-samples.json whitespace=cr-at-eol
+runs/**/source.patch -diff
+*.patch -text -whitespace
+dashboard.html -text -diff linguist-generated=true
+history.json -text linguist-generated=true
+experiments.json -text linguist-generated=true
+candidates/*.ts text eol=lf
+candidates/*.mjs text eol=lf
+scripts/*.mjs text eol=lf
+scripts/*.js text eol=lf
+scripts/*.html text eol=lf

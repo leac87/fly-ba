@@ -1,0 +1,297 @@
+diff --git a/src/shapes.ts b/src/shapes.ts
+index f72dcd8..608cf99 100644
+--- a/src/shapes.ts
++++ b/src/shapes.ts
+@@ -1,4 +1,6 @@
+ import * as T from 'three'
++import {indexShadowPositions} from './shadow-index.ts'
++import {staticBatches} from './batch-visibility.ts'
+ import {mobileGraphics} from './flight-resolution.ts'
+ import type {Excavation} from './excavation'
+ 
+@@ -30,6 +32,7 @@ const canopy=mobileGraphics?new T.IcosahedronGeometry(1,0):new T.DodecahedronGeo
+ const ball=new T.IcosahedronGeometry(1,mobileGraphics?0:1)
+ const cylinder=new T.CylinderGeometry(1,1,1,mobileGraphics?8:12)
+ const cone=new T.CylinderGeometry(0.04,1,1,mobileGraphics?8:12)
++for(const g of [cube,canopy,cylinder,cone])indexShadowPositions(g)
+ const flat=new T.PlaneGeometry(1,1)
+ export const stone=new T.MeshLambertMaterial()
+ export const bright=new T.MeshBasicMaterial()
+@@ -159,6 +162,7 @@ export class Batch {
+       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
+       if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
+       mesh.instanceMatrix.array.set(matrices)
++      if(mesh.count>=128)staticBatches.add(mesh)
+       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
+       mesh.castShadow=shadow&&casting
+       mesh.receiveShadow=receive
+@@ -182,6 +186,7 @@ function mountCells(parent:T.Object3D,geom:T.BufferGeometry,mat:T.Material,pack:
+   }
+   for(const cell of cells.values()){
+     const mesh=new T.InstancedMesh(geom,mat,cell.length)
++    if(mesh.count>=128)staticBatches.add(mesh)
+     mesh.matrixAutoUpdate=false
+     const a=mesh.instanceMatrix.array,rgb=new Float32Array(cell.length*3)
+     for(let j=0;j<cell.length;j++){
+diff --git a/src/world.ts b/src/world.ts
+index d31ce8a..5055d48 100644
+--- a/src/world.ts
++++ b/src/world.ts
+@@ -1,4 +1,5 @@
+ import * as T from 'three'
++import {installBoxTest} from './batch-visibility'
+ import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
+ import {entranceChase,FlightView} from './flight-view'
+ import {heritage} from './heritage'
+@@ -27,7 +28,7 @@ import {trafficEffects} from './traffic-effects'
+ import {vehicleModel,streets,traffic} from './streets'
+ import {Batch,random} from './shapes'
+ import {airplane} from './plane'
+-import {OFFICE,approach,initial,type State,type Solid} from './flight'
++import {PROVIDENCIA,approach,initial,type State,type Solid} from './flight'
+ 
+ // Keep the original metres per shadow texel over the nearby blocks.
+ const flightShadow={left:-710,right:710,top:530,bottom:-530}
+@@ -190,6 +191,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+   const displacement=new T.Vector3()
+   const marker=new T.Vector3()
+   const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
++  installBoxTest(renderer,camera,view,sun)
+   // Fleet meshes move every frame and have no automatic frustum culling.
+   // Test each pose before writing the shared instance buffers.
+   function inView(x:number,y:number,z:number,r:number){
+@@ -333,8 +335,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+     survey(camera,height(camera.position.x,camera.position.z))
+     if(firstDraw){firstDraw=false;primeViews(s)}
+     renderer.render(scene,camera)
+-    marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
+-    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
++    marker.set(PROVIDENCIA.x,36+height(PROVIDENCIA.x,PROVIDENCIA.z),PROVIDENCIA.z).project(camera)
++    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)>530
+     if(!target.hidden){
+       target.style.left=(marker.x+1)*50+'%'
+       target.style.top=(1-marker.y)*50+'%'
+diff --git a/src/batch-visibility.ts b/src/batch-visibility.ts
+new file mode 100644
+index 0000000..0471729
+--- /dev/null
++++ b/src/batch-visibility.ts
+@@ -0,0 +1,58 @@
++import * as T from 'three'
++import {shadowIndices} from './shadow-index.ts'
++
++// These batches are immutable after construction. The city graph owns them,
++// so retiring a streamed sector must not leave it in a renderer-side list.
++export const staticBatches=new WeakSet<T.InstancedMesh>()
++
++// Three has already rejected objects by sphere. A long thin batch can still
++// have a very loose sphere. Test the tighter box just before draw submission.
++// The sun and the main camera have separate frusta. Never change scene
++// visibility, draw ranges or instance counts shared between the two passes.
++export function installBoxTest(renderer:T.WebGLRenderer,camera:T.Camera,
++    view:T.Frustum,sun:T.DirectionalLight){
++  const box=new T.Box3()
++  const draw=renderer.renderBufferDirect
++  renderer.renderBufferDirect=function(cam,scene,g,mat,obj,group){
++    const planes=cam===camera?view:cam===sun.shadow.camera?sun.shadow.getFrustum():null
++    if(planes&&obj.frustumCulled){
++      const mesh=obj as T.InstancedMesh
++      let bounds:T.Box3|null=null
++      let lower=0,raise=0
++      if(mesh.isInstancedMesh){
++        if(mesh.count>=128&&staticBatches.has(mesh)&&mesh.instanceMatrix.version===0){
++          if(!mesh.boundingBox)mesh.computeBoundingBox()
++          bounds=mesh.boundingBox
++          if(!obj.userData.founded)raise=32
++        }
++      }else if(obj.userData.pavement||g.attributes.airSpan){
++        if(!g.boundingBox)g.computeBoundingBox()
++        bounds=g.boundingBox
++        // districtMaterial lowers roofs and trees by at most 127/2 + .36 m.
++        if(g.attributes.airSpan)lower=64
++        else raise=32
++      }
++      if(bounds&&!bounds.isEmpty()){
++        box.copy(bounds).applyMatrix4(obj.matrixWorld)
++        box.min.y-=lower
++        box.max.y+=raise
++        // Include a small margin for float transforms near the clipping plane.
++        box.expandByScalar(.125)
++        if(!planes.intersectsBox(box))return
++      }
++    }
++    if(cam===sun.shadow.camera){
++      const depth=mat as T.MeshDepthMaterial
++      const index=shadowIndices.get(g)
++      if(index&&depth.isMeshDepthMaterial&&!depth.map&&!depth.alphaMap&&!depth.displacementMap&&!depth.wireframe){
++        // WebGLRenderer binds the element array during this synchronous call.
++        // Keep the original index for lit passes, picking and later users.
++        const saved=g.index
++        g.index=index
++        try{return draw.call(this,cam,scene,g,mat,obj,group)}
++        finally{g.index=saved}
++      }
++    }
++    draw.call(this,cam,scene,g,mat,obj,group)
++  }
++}
+diff --git a/src/shadow-index.ts b/src/shadow-index.ts
+new file mode 100644
+index 0000000..2dd6b47
+--- /dev/null
++++ b/src/shadow-index.ts
+@@ -0,0 +1,22 @@
++import * as T from 'three'
++
++// Only the immutable primitive templates in shapes.ts opt in. A flat-shaded
++// box has 24 vertices because the normals and UVs split at the edges. The
++// opaque depth shader only needs its eight positions, even on sloped terrain.
++// Reuse existing position slots and preserve every triangle in source order.
++export const shadowIndices=new WeakMap<T.BufferGeometry,T.BufferAttribute>()
++export function indexShadowPositions(g:T.BufferGeometry){
++  const p=g.getAttribute('position'),index=g.index
++  const slots=new Map<string,number>()
++  const count=index?.count??p.count
++  const indices=new Uint16Array(count)
++  if(p.count>65535)return
++  for(let i=0;i<count;i++){
++    const j=index?index.getX(i):i
++    const key=p.getX(j)+','+p.getY(j)+','+p.getZ(j)
++    const slot=slots.get(key)
++    if(slot===undefined)slots.set(key,j)
++    indices[i]=slot??j
++  }
++  if(slots.size<p.count)shadowIndices.set(g,new T.BufferAttribute(indices,1))
++}
+diff --git a/tests/batch-visibility.test.mjs b/tests/batch-visibility.test.mjs
+new file mode 100644
+index 0000000..b3598b6
+--- /dev/null
++++ b/tests/batch-visibility.test.mjs
+@@ -0,0 +1,75 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import * as T from 'three'
++import {installBoxTest,staticBatches} from '../src/batch-visibility.ts'
++import {Batch} from '../src/shapes.ts'
++
++function setup(){
++  const camera=new T.PerspectiveCamera(60,1,.1,200)
++  const sun=new T.DirectionalLight()
++  const light=sun.shadow.camera
++  const frustum=new T.Frustum().setFromProjectionMatrix(camera.projectionMatrix)
++  sun.shadow.getFrustum().copy(new T.Frustum().setFromProjectionMatrix(
++    new T.Matrix4().makeOrthographic(25,75,30,-30,.1,200)))
++  let calls=0
++  const renderer={renderBufferDirect(){calls++}}
++  installBoxTest(renderer,camera,frustum,sun)
++  return {camera,light,draw(mesh,cam=camera){
++    const was=calls
++    mesh.updateMatrixWorld()
++    renderer.renderBufferDirect(cam,null,mesh.geometry,mesh.material,mesh,null)
++    return calls>was
++  }}
++}
++function batch(){
++  const group=new T.Group(),b=new Batch()
++  for(let i=0;i<128;i++)b.box(50,0,-10+i*.005,1,1,1,'#ffdcee')
++  b.mount(group)
++  return group.children[0]
++}
++test('off-camera scenery still casts into the shadow frustum and stays in prime views',()=>{
++  const {draw,light}=setup(),mesh=batch()
++  assert.ok(staticBatches.has(mesh))
++  assert.equal(draw(mesh),false)
++  assert.equal(draw(mesh,light),true)
++  assert.equal(draw(mesh,new T.PerspectiveCamera()),true)
++  assert.equal(mesh.count,128)
++  assert.equal(mesh.visible,true)
++  mesh.position.x=-50
++  assert.equal(draw(mesh),true)
++  assert.equal(draw(mesh,light),false)
++})
++test('never suppress a single visible instance in a large batch',()=>{
++  const {draw}=setup(),mesh=batch()
++  mesh.setMatrixAt(127,new T.Matrix4().makeTranslation(0,0,-6))
++  assert.equal(draw(mesh),true)
++  const other=batch()
++  assert.equal(draw(other),false)
++  other.setMatrixAt(0,new T.Matrix4().makeTranslation(0,0,-4))
++  other.instanceMatrix.needsUpdate=true
++  assert.equal(draw(other),true)
++})
++test('terrain, moving fleets, disabled culling and district shader displacement stay conservative',()=>{
++  const {draw}=setup(),mesh=batch()
++  mesh.position.set(-50,-32,0)
++  assert.equal(draw(mesh),true)
++  mesh.userData.founded=true
++  assert.equal(draw(mesh),false)
++  mesh.frustumCulled=false
++  assert.equal(draw(mesh),true)
++  const fleet=batch()
++  staticBatches.delete(fleet)
++  assert.equal(draw(fleet),true)
++  const district=new T.Mesh(new T.BoxGeometry())
++  district.geometry.setAttribute('airSpan',new T.Uint8BufferAttribute([255],1))
++  district.position.set(0,64,-5)
++  assert.equal(draw(district),true)
++  district.position.y=80
++  assert.equal(draw(district),false)
++  const road=new T.Mesh(new T.BoxGeometry())
++  road.userData.pavement=true
++  road.position.set(0,-32,-8)
++  assert.equal(draw(road),true)
++  road.position.x=50
++  assert.equal(draw(road),false)
++})
+diff --git a/tests/shadow-index.test.mjs b/tests/shadow-index.test.mjs
+new file mode 100644
+index 0000000..8ba184d
+--- /dev/null
++++ b/tests/shadow-index.test.mjs
+@@ -0,0 +1,45 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import * as T from 'three'
++import {installBoxTest} from '../src/batch-visibility.ts'
++import {indexShadowPositions,shadowIndices} from '../src/shadow-index.ts'
++import {Batch} from '../src/shapes.ts'
++
++test('depth indexing preserves every position and winding in the mobile and desktop primitives',()=>{
++  for(const g of [new T.BoxGeometry(),new T.IcosahedronGeometry(1,0),new T.DodecahedronGeometry(1,0),
++    ...[8,12].flatMap(n=>[new T.CylinderGeometry(1,1,1,n),new T.CylinderGeometry(.04,1,1,n)])]){
++    const p=g.attributes.position
++    indexShadowPositions(g)
++    const ix=shadowIndices.get(g)
++    assert.equal(ix.count,g.index?.count??p.count)
++    assert.ok(new Set(ix.array).size<p.count)
++    if(g.isBufferGeometry&&g.type==='BoxGeometry')assert.equal(new Set(ix.array).size,8)
++    for(let i=0;i<ix.count;i++){
++      const j=g.index?g.index.getX(i):i,k=ix.getX(i)
++      for(const axis of ['getX','getY','getZ'])assert.ok(p[axis](j)===p[axis](k))
++    }
++  }
++})
++test('opaque shadow calls use the compact index and immediately restore shared state, including on throw',()=>{
++  const sun=new T.DirectionalLight(),main=new T.PerspectiveCamera(),batch=new Batch(),group=new T.Group()
++  batch.box(0,0,-5,1,1,1,0xffffff)
++  batch.mount(group)
++  const mesh=group.children[0],g=mesh.geometry,original=g.index
++  const depth=new T.MeshDepthMaterial()
++  let seen,fail=false
++  const r={renderBufferDirect(camera,scene,geometry){seen=geometry.index;if(fail)throw Error('draw')}}
++  installBoxTest(r,main,new T.Frustum(),sun)
++  const draw=(cam,mat)=>r.renderBufferDirect(cam,null,g,mat,mesh,null)
++  draw(sun.shadow.camera,depth)
++  assert.notEqual(seen,original)
++  assert.equal(seen,shadowIndices.get(g))
++  assert.equal(g.index,original)
++  for(const [cam,mat] of [[main,depth],[sun.shadow.camera,mesh.material],
++    ...['map','displacementMap','alphaMap'].map(k=>[sun.shadow.camera,new T.MeshDepthMaterial({[k]:new T.Texture()})])]){
++    draw(cam,mat)
++    assert.equal(seen,original)
++  }
++  fail=true
++  assert.throws(()=>draw(sun.shadow.camera,depth),/draw/)
++  assert.equal(g.index,original)
++})

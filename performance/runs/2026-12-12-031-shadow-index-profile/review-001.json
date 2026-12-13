@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:18-03:00",
+  "status": "experimental",
+  "tests": "Same tested source as 029. GPU timer tests passed.",
+  "visual": "Six diagnostic poses on the same native source as the 032 views.",
+  "notes": "17 measured shadow refreshes averaged 8.55 ms on the GPU. The separate 026 profile averaged 10.38 ms. Scene creation remained the longest startup stage.",
+  "viewId": 32,
+  "comparedTo": 26
+}

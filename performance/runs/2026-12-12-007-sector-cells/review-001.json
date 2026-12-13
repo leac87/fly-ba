@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:40:35-03:00",
+  "status": "rejected",
+  "tests": "271 tests passed including instance and seam invariants. TypeScript passed.",
+  "visual": "Six native captures in #009. Northbound Ministry and station approach retained the portrait, markings, traffic and tree cover.",
+  "notes": "Smaller cells reduced triangles in 26 of 27 matched flights against #008 but increased calls by 8.3% and lowered aggregate FPS by 11.4%. The apparent delay win versus #003 was reproduced by the unchanged control. Changes retained only for replay.",
+  "viewId": 9,
+  "comparedTo": 3
+}

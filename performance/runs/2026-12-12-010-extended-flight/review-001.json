@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:44:45-03:00",
+  "status": "experimental",
+  "tests": "270 game tests and TypeScript passed.",
+  "visual": "Verified the guided launch, platform walk and 800 km/h HUD in Codex. Route plates and passengers appeared late after a direct jump to Yrigoyen.",
+  "notes": "Single independent runs. Zero near-tile misses on the guided, walking, dense, speed and sustained legs. All 109 misses during rapid climb and descent occurred above 803 m. No crashes.",
+  "viewId": 5,
+  "comparedTo": 8
+}

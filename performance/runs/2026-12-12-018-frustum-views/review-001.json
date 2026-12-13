@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:54:41-03:00",
+  "status": "experimental",
+  "tests": "Same code and 280 tests as 017.",
+  "visual": "Six pairs inspected against 015. Both Ministry portraits, station shelters, avenue, aerial coverage, platform signs and shadows remained visible.",
+  "notes": "Separate visual readbacks. Positions and traffic vary with frame timing. Excluded from BA1.",
+  "viewId": 18,
+  "comparedTo": 15
+}

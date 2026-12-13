@@ -1,0 +1,58 @@
+[
+  {
+    "manifest": "afb1b4d19357074ff10f4454933979de647bd58c95b8ca70d42647ea22dea3bc",
+    "found": [
+      {
+        "digest": "78da57881f010e46a5d0d76c11e230f9f2ba4e47208beecf5be852307e1d80e5",
+        "order": [
+          "/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2",
+          "/assets/barlow-latin-700-italic-B8gcIuZB.woff2",
+          "/assets/barlow-latin-900-italic-DUZKuE6m.woff2",
+          "/assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2",
+          "/assets/barlow-latin-700-italic-CoA48WsG.woff",
+          "/assets/barlow-latin-900-italic-DxbKGwGQ.woff"
+        ]
+      },
+      {
+        "digest": "ca2c93165c3903798ba4592024d36b1870cc771781d638688dc08b714471e6b4",
+        "order": [
+          "/assets/barlow-latin-900-italic-DUZKuE6m.woff2",
+          "/assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2",
+          "/assets/barlow-latin-700-italic-B8gcIuZB.woff2",
+          "/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2",
+          "/assets/barlow-latin-900-italic-DxbKGwGQ.woff",
+          "/assets/barlow-latin-700-italic-CoA48WsG.woff"
+        ]
+      }
+    ],
+    "unmatched": []
+  },
+  {
+    "manifest": "794e9e0638fdea7c3364dc847109844a2ac36a921c9736a71bcbee613944b3fb",
+    "found": [
+      {
+        "digest": "c5df283c77d9988fddae0408a542b1638078e4a0ba018f046ba302c9383a577f",
+        "order": [
+          "/assets/barlow-latin-700-italic-B8gcIuZB.woff2",
+          "/assets/barlow-latin-900-italic-DUZKuE6m.woff2",
+          "/assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2",
+          "/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2",
+          "/assets/barlow-latin-700-italic-CoA48WsG.woff",
+          "/assets/barlow-latin-900-italic-DxbKGwGQ.woff"
+        ]
+      },
+      {
+        "digest": "c7980e8ebc35c42b329c4e95496baee74fcc1b1fd2ede33f204342e3d0781a09",
+        "order": [
+          "/assets/barlow-latin-900-italic-DUZKuE6m.woff2",
+          "/assets/dm-sans-latin-ext-wght-normal-BOFOeGcA.woff2",
+          "/assets/barlow-latin-700-italic-B8gcIuZB.woff2",
+          "/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2",
+          "/assets/barlow-latin-900-italic-DxbKGwGQ.woff",
+          "/assets/barlow-latin-700-italic-CoA48WsG.woff"
+        ]
+      }
+    ],
+    "unmatched": []
+  }
+]

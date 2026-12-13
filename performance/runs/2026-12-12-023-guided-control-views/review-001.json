@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:57:26-03:00",
+  "status": "experimental",
+  "tests": "270 tests on the original production revision.",
+  "visual": "Six native production reference views for 024.",
+  "notes": "Separate image readbacks. Excluded from the timed comparison.",
+  "viewId": 23,
+  "comparedTo": 21
+}

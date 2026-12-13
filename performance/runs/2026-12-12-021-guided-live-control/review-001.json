@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:57:19-03:00",
+  "status": "accepted",
+  "tests": "270 tests and TypeScript passed. Rebuild matched the previous live game asset.",
+  "visual": "Six reference views in 023. Live game included Autopilot and Explore.",
+  "notes": "Production control at 4a4c443. Separate from the manual development checkpoint. All nine slow frames coincided with a shadow refresh.",
+  "viewId": 23,
+  "comparedTo": 19
+}

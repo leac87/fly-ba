@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:25-03:00",
+  "status": "experimental",
+  "tests": "273 game tests and TypeScript on the unchanged 022 release.",
+  "visual": "Same game, data and sorted bundle as control 027. Refer to 024.",
+  "notes": "Closing control for 029. Mean within-condition deviation 7.45 FPS. All 27 flights valid at 1280 × 720. Ten of 15 slow frames coincided with shadow refreshes.",
+  "viewId": 24,
+  "comparedTo": 29
+}

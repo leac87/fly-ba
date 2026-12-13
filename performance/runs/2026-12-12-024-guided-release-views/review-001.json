@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:57:29-03:00",
+  "status": "experimental",
+  "tests": "273 tests on the candidate production revision.",
+  "visual": "Compared all six locations to 023. No obvious visual regression. Positions and traffic may differ.",
+  "notes": "The matrix in 022 uses this same game source without screenshot readbacks.",
+  "viewId": 24,
+  "comparedTo": 23
+}

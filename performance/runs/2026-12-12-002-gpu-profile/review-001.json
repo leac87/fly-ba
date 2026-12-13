@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-12T20:27:10-03:00",
+  "status": "experimental",
+  "tests": "270 game tests and type check passed on frozen control.",
+  "visual": "High-altitude chase view and native HUD inspected in the internal browser.",
+  "notes": "222 valid GPU samples averaged 36.27 ms. No disjoint results. Shadow refreshes raised mean render submission from 8.31 to 45.07 ms, but only 8 of 277 slow intervals refreshed shadows. Buffer and texture submission peaks reached 117.4 and 75 ms including warmups. No measured shader compile or link CPU delay. GPU time can include shared-device contention."
+}

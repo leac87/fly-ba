@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:34:41-03:00",
+  "status": "accepted",
+  "tests": "277 game tests and TypeScript passed on identical checkpoint 013.",
+  "visual": "Six native views in 015. All 27 flights at 1280 × 720, no visibility events.",
+  "notes": "Fresh Round 2 control. Same game and data fingerprints as 013. Pass FPS 76.69, 78.62, 69.32. Nine of 13 slow intervals coincided with a shadow update.",
+  "viewId": 15,
+  "comparedTo": 13
+}

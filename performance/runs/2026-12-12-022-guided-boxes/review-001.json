@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:57:23-03:00",
+  "status": "accepted",
+  "tests": "273 tests, TypeScript, production build and 1,522 hosting files verified.",
+  "visual": "Matched 023 with 024 at six locations. No obvious loss of signs, shelters, shadows, buildings or street continuity. Autopilot preserved.",
+  "notes": "Published source. Fewer calls and triangles in 27/27 matches. FPS rose in 22/27, but the exact gain is uncertain. Nine frames over 50 ms on each build. First draw took 1.38 s longer in this pair.",
+  "viewId": 24,
+  "comparedTo": 21
+}

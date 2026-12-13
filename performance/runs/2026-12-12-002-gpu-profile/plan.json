@@ -1,0 +1,85 @@
+{
+  "folder": "performance/runs/2026-12-12-002-gpu-profile",
+  "id": 2,
+  "date": "2026-12-12T20:17:32-03:00",
+  "series": "profile",
+  "mode": "Fixed",
+  "method": "profile-1",
+  "description": "GPU timers and draw census",
+  "commit": "393327b974285a740405166987995b6d72703b0b",
+  "tree": "8a18edfe9de5e7a665992b53e6641d1ecd24596435bd7ecb7f99741b95c62b40",
+  "city": "c7987c122f94a31c8392b1960361592eaa195a972d272b61f4044167cd0e4faf",
+  "node": "v26.15.0",
+  "status": "experimental",
+  "tests": null,
+  "visual": null,
+  "bundle": "e77877051b8f9660d79735ccc1bb3cf2544699616a27a157ab89663a3bf9feaf",
+  "queue": [
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000,
+      "label": "Obelisco south"
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000,
+      "label": "City from 1,000 m"
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000,
+      "label": "Maximum speed"
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000,
+      "label": "Low cruise"
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000,
+      "label": "City from 1,000 m"
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000,
+      "label": "Obelisco south"
+    }
+  ],
+  "fixed": true,
+  "columns": [
+    "interval",
+    "flight",
+    "viewport",
+    "stream",
+    "scene",
+    "render",
+    "calls",
+    "triangles",
+    "scale",
+    "z",
+    "alt",
+    "mps",
+    "hidden",
+    "width",
+    "height",
+    "geometries",
+    "textures",
+    "programs",
+    "heapMiB",
+    "shadow",
+    "gpu",
+    "callbackLag",
+    "uploadMs",
+    "uploads",
+    "compileMs",
+    "x",
+    "inputMs"
+  ]
+}

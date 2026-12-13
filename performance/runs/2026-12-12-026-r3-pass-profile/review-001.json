@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T22:52:42-03:00",
+  "status": "experimental",
+  "tests": "Same release source as 022. Separate query tests passed.",
+  "visual": "Standard native scenes including MB03. No visual readbacks in this profile.",
+  "notes": "17 shadow GPU samples at 10.38 ms mean. 21.16 ms mean CPU time in the refresh call including waits. One outstanding query. No disjoint reset. Outside BA1.",
+  "viewId": 24,
+  "comparedTo": 22
+}

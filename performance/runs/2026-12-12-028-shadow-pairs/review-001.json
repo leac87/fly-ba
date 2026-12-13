@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T22:52:48-03:00",
+  "status": "experimental",
+  "tests": "275 game tests and TypeScript passed. Same-scene order, counts and missing samples covered by profiler tests.",
+  "visual": "All six shadow maps were identical across 150,994,944 bytes. Includes one 4096 × 4096 map.",
+  "notes": "60 complete pairs. Median GPU saving 2.39 ms. 48 wins. Effect depended on draw order. Reversed order profiled separately. Diagnostic intervals include extra renders and readbacks.",
+  "viewId": 24,
+  "comparedTo": 27
+}

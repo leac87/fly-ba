@@ -1,0 +1,20 @@
+{
+  "status": "rejected",
+  "recorded": "2026-12-12T20:51:56-03:00",
+  "notes": "The manual HUD had no target element. The renderer attempted to set hidden on null after drawing. Repeated exceptions prevented a complete flight. Stopped and preserved the attempt without inferring metrics.",
+  "errors": [
+    "Cannot set properties of null (setting hidden)"
+  ],
+  "tests": "277 tests and TypeScript passed, but the browser launch failed.",
+  "visual": "Codex displayed the city loading error at 39 m and 36 km/h. Observed 1280 × 720 viewport and buffer.",
+  "browser": "Codex internal browser",
+  "size": [
+    1280,
+    720
+  ],
+  "buffer": [
+    1280,
+    720
+  ],
+  "capturedFlights": 0
+}

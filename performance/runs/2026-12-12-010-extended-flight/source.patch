@@ -1,0 +1,145 @@
+diff --git a/src/flight-view.ts b/src/flight-view.ts
+index bb60429..074ac90 100644
+--- a/src/flight-view.ts
++++ b/src/flight-view.ts
+@@ -2,7 +2,7 @@ import {approach,boostLimit,clamp,type State} from './flight.ts'
+ 
+ // The opposite frontage on Cochabamba is only 17 m away. Keep the
+ // camera over the street and the plane in the lower part of the frame.
+-export const entranceChase={distance:7.8,rise:3.7,tilt:-.31}
++export const entranceChase={distance:8.95,rise:3.45,tilt:-.35}
+ 
+ // Keep the plane in frame. Look a few degrees into the turn as the
+ // aircraft banks, then let the horizon settle as it rolls out.
+diff --git a/src/flight.ts b/src/flight.ts
+index 2a7b05b..d79d2a8 100644
+--- a/src/flight.ts
++++ b/src/flight.ts
+@@ -11,11 +11,12 @@ export const clamp = (v:number, min:number, max:number) => Math.max(min, Math.mi
+ export const approach = (a:number, b:number, rate:number, dt:number) => a + (b-a)*(1-Math.exp(-rate*dt))
+ export const angleDelta = (a:number, b:number) => Math.atan2(Math.sin(b-a), Math.cos(b-a))
+ 
++interface Entrance {x:number;z:number;glide:number}
+ export interface State {
+   x:number; y:number; z:number; yaw:number; pitch:number; bank:number; speed:number; time:number
+   runway?:'roll'|'taxi'|'climb'
+   // A short chase camera follows the plane until it clears the street.
+-  entrance?:{x:number;z:number;glide?:number}
++  entrance?:Entrance
+ }
+ 
+ export function initial():State {
+@@ -90,27 +91,28 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
+ 
+ // Hold a level approach, then brake uniformly for the last second.
+ // Position is measured back from the stop so it never drifts into the gate.
+-function approachEntrance(s:State,dt:number){
+-  const {x,z,glide}=s.entrance!
++function approachEntrance(s:State,{x,z,glide}:Entrance,dt:number){
+   s.time+=dt
+-  const left=Math.max(0,2.5-s.time)
+-  s.speed=glide!*Math.min(1,left)
++  const left=Math.max(0,1.65-s.time)
++  s.speed=glide*Math.min(1,left)
+   const distance=left>1?s.speed*(left-.5):s.speed*left*.5
+   s.x=x-Math.sin(s.yaw)*distance
+   s.z=z+Math.cos(s.yaw)*distance
+ }
+ 
+-export function startEntrance(s:State,x:number,z:number,yaw:number,kmh:number){
+-  Object.assign(s,{y:.65,yaw,pitch:0,bank:0,time:0,entrance:{x,z,glide:kmh/3.6}})
+-  approachEntrance(s,0)
++export function entranceFlight(x:number,z:number,yaw:number,kmh:number):State{
++  const entrance={x,z,glide:kmh/3.6}
++  const state={...initial(),y:.36,yaw,bank:0,entrance}
++  approachEntrance(state,entrance,0)
++  return state
+ }
+ 
+ export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
+   if(s.entrance){
+     const entry=s.entrance
+     if(entry.glide){
+-      if(!returning&&!input.turn&&!input.lift&&!input.gas&&!input.boost)return approachEntrance(s,dt)
+-      entry.glide=undefined
++      if(!returning&&!input.turn&&!input.lift&&!input.gas&&!input.boost)return approachEntrance(s,entry,dt)
++      entry.glide=0
+     }
+     if(s.y>16||Math.hypot(s.x-entry.x,s.z-entry.z)>30)s.entrance=undefined
+   }
+diff --git a/src/main.ts b/src/main.ts
+index d68c4ea..f60188b 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -225,7 +225,9 @@ async function run(){
+     last=performance.now()
+     autopilot(false)
+     change(scout||s.entrance?'playing':'ready')
+-    toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
++    // The HUD already names the school. Keep the sign clear on short screens.
++    if(s.entrance)toast('')
++    else toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
+   })
+   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
+   window.addEventListener('keydown',e=>{
+diff --git a/src/navigation.ts b/src/navigation.ts
+index d035c76..1b94b5e 100644
+--- a/src/navigation.ts
++++ b/src/navigation.ts
+@@ -1,6 +1,6 @@
+ import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
+ import approaches from './garden-approaches.json' with {type:'json'}
+-import {initial,clamp,HEIGHT_LIMIT,startEntrance,type State} from './flight.ts'
++import {initial,clamp,HEIGHT_LIMIT,entranceFlight,type State} from './flight.ts'
+ import {boedoView} from './boedo.ts'
+ import {trunkRadius,treeFamily} from './tree-forms.ts'
+ 
+@@ -186,14 +186,14 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
+ }
+ 
+ export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas,aspect=1):Launch{
+-  const state=initial()
+   if(height==='entrance'&&target.arrivalKmh){
+     // Follow the same bearing as Open view. The aircraft stops a little
+     // ahead of that camera, leaving room for the propeller and the tail.
+     const {x,z,yaw}=streetView(target,data)
+-    startEntrance(state,x+3.4*Math.sin(yaw),z-3.4*Math.cos(yaw),yaw,target.arrivalKmh)
++    const state=entranceFlight(x+3.4*Math.sin(yaw),z-3.4*Math.cos(yaw),yaw,target.arrivalKmh)
+     return {state,scout:false,destination:target}
+   }
++  const state=initial()
+   const scout=height==='entrance'||height<2
+   if(scout){
+     Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
+diff --git a/tests/close-views.test.mjs b/tests/close-views.test.mjs
+index 3d1d844..4ba9b63 100644
+--- a/tests/close-views.test.mjs
++++ b/tests/close-views.test.mjs
+@@ -80,7 +80,7 @@ test('La Providencia searches and both directory records lead to the signed Coch
+ 
+ test('Fly here keeps the plane below the school sign and Open view stays on foot',()=>{
+   const k=geometry(),boards=new Map(),trees=providenciaTrees(),gate=detailView('D10')
+-  k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,z,w,a})}
++  k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,y,z,w,h,a})}
+   providencia(k,false)
+   providencia(k,true)
+   assert.equal(boards.get(schoolLevels).name,'JARDIN • PRIMARIO • SECUNDARIO')
+@@ -111,10 +111,17 @@ test('Fly here keeps the plane below the school sign and Open view stays on foot
+       camera.update(s,1/fps,!i,false)
+       assert.equal(camera.close,1)
+       const eye={...s,x:s.x-Math.sin(s.yaw)*entranceChase.distance,z:s.z+Math.cos(s.yaw)*entranceChase.distance}
+-      assert.ok(eye.z>2211.7,'the camera stays on the street side of the opposite frontage')
++      assert.ok(eye.z>2212.4,'the camera clears the balconies opposite the school')
+       assert.equal(hit(s,k.solids),null)
+       assert.ok(!trunkInView(s,trees))
+       inFrame(eye,nameplate,aspect,camera.fov(aspect<1,0,false))
++      // Allow for the gear and the canopy above the wing root. Even the
++      // bottom of the nameplate must project higher than the canopy roof.
++      const board=boards.get(nameplate)
++      const reach=(board.x-eye.x)*Math.sin(s.yaw)-(board.z-eye.z)*Math.cos(s.yaw)
++      const {distance,rise}=entranceChase
++      const bottom=(s.y+1.4+rise-board.y+board.h/2)/reach
++      assert.ok(bottom<(rise-1.55)/(distance+1.3))
+       pilot(s,idle,1/fps,false)
+     }
+     const distance=Math.hypot(s.x-gate.x,s.z-gate.z)

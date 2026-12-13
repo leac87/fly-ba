@@ -1,0 +1,7 @@
+{
+  "date": "2026-12-12T20:18:03-03:00",
+  "status": "rejected",
+  "tests": "270 of 270 tests passed. TypeScript passed.",
+  "visual": "Timing only. No screenshots.",
+  "notes": "First window contains 5.48 s after a long warmup stall. The historical validator requires at least six seconds. A system sample showed simultaneous 3D activity of 44% in ChatGPT and 53% in another process. Memory availability changed from about 413 MiB to 5 GiB. No samples removed."
+}

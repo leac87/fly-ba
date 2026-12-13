@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:40:36-03:00",
+  "status": "experimental",
+  "tests": "271 candidate tests and TypeScript passed.",
+  "visual": "Both approaches, altitude, Yrigoyen and boulevard views captured. Live Ministry northbound and MB04 overhead checked.",
+  "notes": "Visual checks only for #007. No readback frames included in timing comparisons.",
+  "viewId": 9,
+  "comparedTo": 5
+}

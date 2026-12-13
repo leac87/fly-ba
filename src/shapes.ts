@@ -1,4 +1,6 @@
 import * as T from 'three'
+import {indexShadowPositions} from './shadow-index.ts'
+import {staticBatches} from './batch-visibility.ts'
 import {mobileGraphics} from './flight-resolution.ts'
 import type {Excavation} from './excavation'
 
@@ -30,6 +32,7 @@ const canopy=mobileGraphics?new T.IcosahedronGeometry(1,0):new T.DodecahedronGeo
 const ball=new T.IcosahedronGeometry(1,mobileGraphics?0:1)
 const cylinder=new T.CylinderGeometry(1,1,1,mobileGraphics?8:12)
 const cone=new T.CylinderGeometry(0.04,1,1,mobileGraphics?8:12)
+for(const g of [cube,canopy,cylinder,cone])indexShadowPositions(g)
 const flat=new T.PlaneGeometry(1,1)
 export const stone=new T.MeshLambertMaterial()
 export const bright=new T.MeshBasicMaterial()
@@ -159,6 +162,7 @@ export class Batch {
       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
       if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
       mesh.instanceMatrix.array.set(matrices)
+      if(mesh.count>=128)staticBatches.add(mesh)
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
       mesh.castShadow=shadow&&casting
       mesh.receiveShadow=receive
@@ -182,6 +186,7 @@ function mountCells(parent:T.Object3D,geom:T.BufferGeometry,mat:T.Material,pack:
   }
   for(const cell of cells.values()){
     const mesh=new T.InstancedMesh(geom,mat,cell.length)
+    if(mesh.count>=128)staticBatches.add(mesh)
     mesh.matrixAutoUpdate=false
     const a=mesh.instanceMatrix.array,rgb=new Float32Array(cell.length*3)
     for(let j=0;j<cell.length;j++){

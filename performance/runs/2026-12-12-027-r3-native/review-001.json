@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T22:52:45-03:00",
+  "status": "accepted",
+  "tests": "273 tests and TypeScript passed on the verified release. Identical sorted bundle and city hashes to 022.",
+  "visual": "See the six views in 024. All measured frames at native resolution.",
+  "notes": "Valid Round 3 control. Pass rates were 26.26, 49.47 and 59.45 FPS with no code change. Treat whole-flight effects cautiously. Only 15 of 542 slow intervals had shadow updates.",
+  "viewId": 24,
+  "comparedTo": 22
+}

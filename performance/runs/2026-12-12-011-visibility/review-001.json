@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:46:55-03:00",
+  "status": "experimental",
+  "tests": "270 game tests and TypeScript passed on native source.",
+  "visual": "Five main camera passes queried in the internal browser. No drawing or shadow policy changes.",
+  "notes": "All 2,133 queries resolved. At 39 m, 99 tested draws submitted 763,808 triangles with no surviving samples. The corresponding figure at Yrigoyen was 1,138,974. Query runs add overhead. Counts do not predict time savings.",
+  "viewId": 5,
+  "comparedTo": 8
+}

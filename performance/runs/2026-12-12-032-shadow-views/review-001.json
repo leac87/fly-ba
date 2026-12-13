@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:22-03:00",
+  "status": "experimental",
+  "tests": "Same 275-test source as 029.",
+  "visual": "Compared all six locations with 024 in the internal browser. No obvious change to building identity, station signs, platform shadows, overhead crossings or vegetation.",
+  "notes": "Image readback session, excluded from BA1. Minor movement and traffic differences across sessions.",
+  "viewId": 32,
+  "comparedTo": 24
+}

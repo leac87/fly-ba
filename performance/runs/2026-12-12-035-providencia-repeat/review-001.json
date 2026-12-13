@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:37-03:00",
+  "status": "accepted",
+  "tests": "275 tests, TypeScript, portable verification and 1,522 hosting files passed. Clean reconstruction reproduced the instrumented bundle.",
+  "visual": "Native scenery comparison in 032. Verified launch and Autopilot in the uninstrumented production preview.",
+  "notes": "Integrated release. Both draw orders support a shadow GPU saving. Overall FPS is inconclusive. Four intervals exceeded 100 ms without a shadow refresh. See 033 for the closing control and 028 and 030 for paired GPU trials.",
+  "viewId": 32,
+  "comparedTo": 33
+}

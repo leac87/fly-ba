@@ -1,0 +1,2994 @@
+diff --git a/index.html b/index.html
+index 62b3c4e..98f9870 100644
+--- a/index.html
++++ b/index.html
+@@ -7,14 +7,14 @@
+   <title>Fly BA — Ciudad de Buenos Aires</title>
+   <link rel="icon" href="/wing.svg" type="image/svg+xml" />
+ </head>
+-<body data-state="ready" class="guided">
++<body data-state="ready">
+   <canvas id="game" aria-label="Explore Buenos Aires in 3D"></canvas>
+   <div class="wash"></div>
+   <main id="hud">
+     <header>
+       <div class="brand">
+         <div class="logo"><img src="/wing.svg" alt="" />FLY<span>BA</span></div>
+-        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg><span id="place">Obelisco</span> <span id="routeName"><span class="destination">→</span> Salesforce</span></div>
++        <div class="location"><svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.75"/></svg><span id="place">Obelisco</span></div>
+       </div>
+       <div class="heading"><canvas id="tape" width="800" height="120" aria-label="Compass"></canvas></div>
+       <div class="actions">
+@@ -29,10 +29,8 @@
+         </button>
+       </div>
+       <button id="openMap" title="Explore Buenos Aires (F)" aria-label="Explore Buenos Aires"><svg viewBox="0 0 24 24"><path d="m2 5 7-3 6 3 7-3v17l-7 3-6-3-7 3Zm7-3v17m6-14v17"/></svg>Explore<kbd>F</kbd></button>
+-      <button id="auto" aria-pressed="true" aria-label="Autopilot" title="Follow the route from Obelisco (G)">Autopilot<span></span></button>
+     </header>
+     <button id="past" hidden aria-label="Historic façade photos" title="Historic façade photos (H)"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.4"/><path d="m4 17 5-4 3 3 4-5 5 6"/></svg><span id="parcelName"></span></button>
+-    <div id="target" hidden>Salesforce</div>
+     <div id="toast" role="status"></div>
+     <div class="radar" role="button" tabindex="0" aria-label="Open city map"><div id="remaining"></div><canvas id="map" width="400" height="400" aria-label="Local street map"></canvas></div>
+     <div class="instruments">
+@@ -82,7 +80,6 @@
+         <div>Speed up / brake (2–800 km/h)<span>W &nbsp; / &nbsp; S</span></div>
+         <div>Faster acceleration<span>Shift + W</span></div>
+         <div>Camera / look around<span>C &nbsp; / &nbsp; drag</span></div>
+-        <div>Guided flight<span>G</span></div>
+         <div>Sound / pause<span>M &nbsp; / &nbsp; Esc</span></div>
+       </div>
+       <div class="touchGuide flying">
+@@ -96,7 +93,6 @@
+       </div>
+       <button class="primary" id="resume">Resume flight</button>
+       <button id="pauseMap">Open city map</button>
+-      <button id="guideAgain" hidden>Restart guided flight</button>
+       <button id="reset">Reset flight</button>
+       <footer>Map data adapted from <a href="https://data.buenosaires.gob.ar/dataset/tejido-urbano" target="_blank" rel="noopener">GCBA · Buenos Aires Data</a><br><a href="https://creativecommons.org/licenses/by/2.5/ar/" target="_blank" rel="noopener">CC BY 2.5 AR</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a><br>Places from <a href="https://overturemaps.org/attribution/" target="_blank" rel="noopener">Overture Maps Foundation</a></footer>
+     </section>
+diff --git a/src/atlas.ts b/src/atlas.ts
+index 9ad0fff..b265487 100644
+--- a/src/atlas.ts
++++ b/src/atlas.ts
+@@ -1,3 +1,4 @@
++import {frontageLink,frontageSearch} from './barrio.ts'
+ import {metroStops} from './metrobus-views.ts'
+ import {metroView,platforms,boarding} from './metrobus.ts'
+ import {streetCorners,atCorner} from './corners.ts'
+@@ -415,6 +416,7 @@ export function listedSite(data:Atlas,number:number){
+   if(p&&activeListing(p))return atSite(data,id)
+ }
+ export function siteLink(data:Atlas,hash:string){
++  if(/^#f\d\dl?$/i.test(hash))return frontageLink(data,hash.slice(1))
+   if(/^#mb\d\d$/i.test(hash))return metroViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
+   if(/^#ar\d\d$/i.test(hash))return groveViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
+   const pin=hash.match(/^#p(\d{1,5})$/i)
+@@ -752,6 +754,8 @@ export function directory(data:Atlas,doors:Doors={}){
+   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
+     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
+     if(!q)return special
++    const facades=frontageSearch(data,q,simplify)
++    if(facades)return facades
+     if(/^mb\d\d$/.test(q))return metroViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
+     if(/^(?:metrobus|metrobus 9 de julio)$/.test(q)||q==='9 de julio'&&/^\s*(?:avenida|av\.?)[ ]/i.test(text))
+       return metroViews.filter(p=>q==='metrobus'||p.id<='MB08').map(p=>p.item)
+diff --git a/src/curb-views.ts b/src/curb-views.ts
+index fc82891..95acea6 100644
+--- a/src/curb-views.ts
++++ b/src/curb-views.ts
+@@ -1,3 +1,4 @@
++import {frontageStudies} from './barrio.ts'
+ import {streetCorners,signCamera} from './corners.ts'
+ import {subteClearance} from './subte.ts'
+ import {atSite,roofViews,type Atlas} from './atlas.ts'
+@@ -24,6 +25,11 @@ export function curbViews(data:Atlas):Occupied{
+     grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.min(8.5,Math.hypot(door.x-x,door.z-z))})
+   }
+   const {nearPost,all}=streetCorners(data)
++  for(const p of frontageStudies){
++    const [x,z,yaw]=p.view,key=hash(Math.floor(x/12),Math.floor(z/12))
++    if(!grid.has(key))grid.set(key,[])
++    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.hypot(x-p.x,z-p.z),house:true})
++  }
+   for(const view of roofViews){
+     if(!view.street)continue
+     const [x,z,yaw]=view.item.view!
+diff --git a/src/displays.ts b/src/displays.ts
+index 4710407..2259f03 100644
+--- a/src/displays.ts
++++ b/src/displays.ts
+@@ -1,4 +1,5 @@
+ import type {Boutique} from './boutiques'
++import {paintRoom,shopRooms,type ShopRoom} from './barrio-rooms'
+ import {rooms,diningRoom,type Room} from './dining'
+ import {homePlates,homePlate,homeGlass,type HomePlate} from './home-art'
+ import {stallPanels,stallPanel,type StallPanel} from './press-rack'
+@@ -14,7 +15,7 @@ import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
+ import {prints,drawPrint,type Print} from './counter-art'
+ import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
+ 
+-export type Finish=Boutique|'books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
++export type Finish=ShopRoom|Boutique|'books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
+ const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
+ // Keep both axes under 4096 px while sharing one atlas across sectors.
+ const cols=14,rows=Math.ceil(types.length*2/cols)
+@@ -345,7 +346,8 @@ function displays(){
+ }
+ let printMaterial:T.MeshLambertMaterial|undefined
+ let fixedPrintMaterial:T.MeshLambertMaterial|undefined
+-const across=5,down=Math.ceil((prints.length+schoolPrints.length)/across)
++const roomStart=prints.length+schoolPrints.length
++const across=5,down=Math.ceil((roomStart+shopRooms.length)/across)
+ function counterWindows(){
+   if(printAtlas)return glassMaterial(printAtlas)
+   const width=256
+@@ -365,6 +367,14 @@ function counterWindows(){
+       schoolPrint(c,kind)
+       c.restore()
+     }
++    for(const [n,kind] of shopRooms.entries()){
++      const i=n+roomStart
++      c.save()
++      c.translate(i%across*width,Math.floor(i/across)*width)
++      c.beginPath();c.rect(0,0,width,width);c.clip()
++      paintRoom(c,kind,random(881+n*457))
++      c.restore()
++    }
+   })
+   printAtlas=map
+   return glassMaterial(map)
+@@ -411,18 +421,19 @@ export class Displays{
+     if(kind==='fragrance')return this.print(x,y,z,a,w,h,alt?'fragrance-B':'fragrance-A')
+     if(kind==='granja')return this.print(x,y,z,a,w,h,alt?'granja-B':'granja-A')
+     if(kind==='empanadas')return this.print(x,y,z,a,w,h,alt?'empanadas-B':'empanadas-A')
++    if(kind.startsWith('salon-'))return this.print(x,y,z,a,w,h,kind as ShopRoom)
+     const i=types.indexOf(kind)+(alt?types.length:0)
+     const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
+     const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
+     this.plane(x,y,z,a,w,h,u,v,.984/cols,.984/rows,glass)
+   }
+-  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print|SchoolPrint){
++  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print|SchoolPrint|ShopRoom){
+     if(w<=.08||h<=.08)return
+     const posters=this.posters??=new Displays(),k=prints.indexOf(kind as Print)
+-    const i=k>=0?k:prints.length+schoolPrints.indexOf(kind as SchoolPrint)
++    const i=k>=0?k:kind.startsWith('salon-')?roomStart+shopRooms.indexOf(kind as ShopRoom):prints.length+schoolPrints.indexOf(kind as SchoolPrint)
+     posters.ground=this.ground
+     posters.foundation=this.foundation
+-    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,Number(k>=0))
++    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,Number(k>=0||i>=roomStart))
+   }
+   private plane(x:number,y:number,z:number,a:number,w:number,h:number,u:number,v:number,du:number,dv:number,glass:number){
+     const base=this.pos.length/3
+diff --git a/src/explorer.ts b/src/explorer.ts
+index f09b6da..0f0b99b 100644
+--- a/src/explorer.ts
++++ b/src/explorer.ts
+@@ -160,6 +160,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
+       alternate=list.search(street?item.lookout.slice(0,-1):item.lookout+'P')[0]
+       stairs.textContent=street?'Above the block':'Street view'
+     }
++    if(item.lookout&&/^F\d\dL?$/.test(item.lookout)){
++      const shop=item.lookout.endsWith('L')
++      alternate=list.search(shop?item.lookout.slice(0,-1):item.lookout+'L')[0]
++      stairs.textContent=shop?'Barrio home':'Barrio shop'
++    }
+     if(item.lookout?.startsWith('U')){
+       const down=(item.view?.[3]??0)<-.1
+       const other=list.search(item.lookout+(down?'':'S'))[0]
+@@ -185,7 +190,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
+     const query=search.value.trim()
+     const matches=matchSites(catalog,query,category)
+     const found:Destination[]=!category&&query?list.search(query):[]
+-    const items:Destination[]=category?matches:found[0]?.cornerTour||found[0]?.lookout?.startsWith('MB')?found:query?
++    const facades=found[0]?.lookout?.startsWith('F')
++    const items:Destination[]=category?matches:facades||found[0]?.cornerTour||found[0]?.lookout?.startsWith('MB')?found:query?
+       [...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...found]:[...suggested,...views,...list.barrios]
+     const trainsOnly=!category&&items.length===40&&items.every(p=>p.train)
+     if(trainsOnly)items.push(...terminalViews.map(p=>p.item))
+@@ -200,7 +206,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
+     const details=!category&&items.length===closeViews.length&&items[0]?.lookout==='D01'
+     const rooftops=items[0]?.lookout?.startsWith('J')
+     const group=walk&&/^marquesinas/i.test(walk)?'Marquesinas':walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
+-    heading(details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
++    heading(facades?'Fachadas · '+items.length+' at street level':details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+     if(category&&!items.length)heading('Select All to search the whole city')
+     const seen:Destination[]=[]
+     function routeButton(name:string,detail:string){
+@@ -219,6 +225,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
+     }
+     items.forEach((p,i)=>{
+       if(!category&&!query&&i===0)routeButton(detailRoute,'D01–'+closeViews.at(-1)!.id+' · Buildings, streets and parks')
++      if(!category&&!query&&i===0){
++        routeButton('Fachadas','48 homes · Try “Fachadas Almagro” for both stops')
++        routeButton('Fachadas locales','48 storefronts · PIN-PUN, Falena, La Mezzetta and more')
++      }
+       if(details&&p.lookout==='D33')heading('Vistas elevadas')
+       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
+       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
+@@ -393,9 +403,10 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
+     const rooftop=choice.lookout?.startsWith('J')
+     const metro=choice.lookout?.startsWith('MB')
+     const grove=choice.lookout?.startsWith('AR')
+-    category='';search.value=metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
++    const facade=choice.lookout?.match(/^F\d\d(L?)$/)
++    category='';search.value=facade?(facade[1]?'Fachadas locales':'Fachadas'):metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+     listResults()
+-    if(metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
++    if(facade||metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+     doors??=unpack<Doors>('doors').then(rows=>{
+       list.loadDoors(rows)
+       if(dialog.open&&/\d/.test(search.value))listResults()
+diff --git a/src/flight-view.ts b/src/flight-view.ts
+index bb60429..074ac90 100644
+--- a/src/flight-view.ts
++++ b/src/flight-view.ts
+@@ -2,7 +2,7 @@ import {approach,boostLimit,clamp,type State} from './flight.ts'
+ 
+ // The opposite frontage on Cochabamba is only 17 m away. Keep the
+ // camera over the street and the plane in the lower part of the frame.
+-export const entranceChase={distance:7.8,rise:3.7,tilt:-.31}
++export const entranceChase={distance:8.95,rise:3.45,tilt:-.35}
+ 
+ // Keep the plane in frame. Look a few degrees into the turn as the
+ // aircraft banks, then let the horizon settle as it rolls out.
+diff --git a/src/flight.ts b/src/flight.ts
+index 2a7b05b..d79d2a8 100644
+--- a/src/flight.ts
++++ b/src/flight.ts
+@@ -11,11 +11,12 @@ export const clamp = (v:number, min:number, max:number) => Math.max(min, Math.mi
+ export const approach = (a:number, b:number, rate:number, dt:number) => a + (b-a)*(1-Math.exp(-rate*dt))
+ export const angleDelta = (a:number, b:number) => Math.atan2(Math.sin(b-a), Math.cos(b-a))
+ 
++interface Entrance {x:number;z:number;glide:number}
+ export interface State {
+   x:number; y:number; z:number; yaw:number; pitch:number; bank:number; speed:number; time:number
+   runway?:'roll'|'taxi'|'climb'
+   // A short chase camera follows the plane until it clears the street.
+-  entrance?:{x:number;z:number;glide?:number}
++  entrance?:Entrance
+ }
+ 
+ export function initial():State {
+@@ -90,27 +91,28 @@ export function localHit(solids:Solid[],ground?:import('./terrain.ts').GroundLev
+ 
+ // Hold a level approach, then brake uniformly for the last second.
+ // Position is measured back from the stop so it never drifts into the gate.
+-function approachEntrance(s:State,dt:number){
+-  const {x,z,glide}=s.entrance!
++function approachEntrance(s:State,{x,z,glide}:Entrance,dt:number){
+   s.time+=dt
+-  const left=Math.max(0,2.5-s.time)
+-  s.speed=glide!*Math.min(1,left)
++  const left=Math.max(0,1.65-s.time)
++  s.speed=glide*Math.min(1,left)
+   const distance=left>1?s.speed*(left-.5):s.speed*left*.5
+   s.x=x-Math.sin(s.yaw)*distance
+   s.z=z+Math.cos(s.yaw)*distance
+ }
+ 
+-export function startEntrance(s:State,x:number,z:number,yaw:number,kmh:number){
+-  Object.assign(s,{y:.65,yaw,pitch:0,bank:0,time:0,entrance:{x,z,glide:kmh/3.6}})
+-  approachEntrance(s,0)
++export function entranceFlight(x:number,z:number,yaw:number,kmh:number):State{
++  const entrance={x,z,glide:kmh/3.6}
++  const state={...initial(),y:.36,yaw,bank:0,entrance}
++  approachEntrance(state,entrance,0)
++  return state
+ }
+ 
+ export function fly(s:State, input:Controls, dt:number, returning:boolean, ground?:import('./terrain.ts').GroundLevel) {
+   if(s.entrance){
+     const entry=s.entrance
+     if(entry.glide){
+-      if(!returning&&!input.turn&&!input.lift&&!input.gas&&!input.boost)return approachEntrance(s,dt)
+-      entry.glide=undefined
++      if(!returning&&!input.turn&&!input.lift&&!input.gas&&!input.boost)return approachEntrance(s,entry,dt)
++      entry.glide=0
+     }
+     if(s.y>16||Math.hypot(s.x-entry.x,s.z-entry.z)>30)s.entrance=undefined
+   }
+diff --git a/src/fronts.ts b/src/fronts.ts
+index 3ce8edc..04ba917 100644
+--- a/src/fronts.ts
++++ b/src/fronts.ts
+@@ -1,3 +1,9 @@
++import {frontageStudy} from './barrio'
++import {houseElevation} from './barrio-homes'
++import {merchantLettering,shopElevation} from './barrio-shops'
++import {doorNumerals,shopLettering} from './barrio-lettering'
++import {shopInterior} from './barrio-rooms'
++import {bookCorner,shopDetail,type Detail,type ShopTools} from './barrio-details'
+ import {featureParcel,lobby} from './corridors'
+ import {saltaLot} from './salta'
+ import {cornerFurniture,drawPlate,type PlateFace} from './corner-scene'
+@@ -119,7 +125,7 @@ const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d
+ const dark='#3a4248'
+ const slate='#334555'
+ const bronze='#4b4540'
+-export type Sign={boedo?:string;foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
++export type Sign={detail?:Detail;boedo?:string;foundation?:number;card?:ShopCard;surveyBay?:number;letter?:Letter;shopBay?:[number,number];cafe?:Bar;exit?:number;trade?:Finish;site?:number;brand?:string;blade?:string;icon?:'subte'|'direction'|'lift'|'station'|'bus'|'metro'|'school';x:number;y:number;z:number;a:number;width:number;h:number;name:string;theme:string;ink:string;subtitle?:string;school?:boolean;street?:PlateFace}
+ export function panels(parent:T.Group,list:Sign[],ground?:Atlas['elevation']){
+   complete(signPages(parent,list,ground))
+ }
+@@ -170,7 +176,9 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
+         c.fillStyle=shade;c.fillRect(0,0,world,64)
+         c.fillStyle=s.ink;c.textAlign='center';c.textBaseline='middle'
+         const center=world/2
+-        if(s.boedo)boedoPrint(c,world,s.boedo)
++        if(s.shopBay&&s.site!==undefined&&merchantLettering(c,world,s.site,s.h)){c.restore();return}
++        if(s.detail)shopDetail(c,world,s.detail)
++        else if(s.boedo)boedoPrint(c,world,s.boedo)
+         else if(s.letter==='anniversary'){
+           c.strokeStyle='#948b76';c.lineWidth=.41;c.strokeRect(4,3,world-8,58)
+           c.font='bold 6px Georgia';c.fillText(s.subtitle||'',center,13,world-16)
+@@ -266,10 +274,12 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
+             c.fillText(s.name,center,34,world-38)
+           }
+         }else if(s.h<.3){
+-          c.strokeStyle='#c2c7bf';c.lineWidth=1.5;c.strokeRect(5,6,world-10,52)
+-          c.font='bold 41px Arial'
+-          c.fillText(s.name,center,34,world-14)
+-        }else{
++          if(!doorNumerals(c,world,s)){
++            c.strokeStyle='#c2c7bf';c.lineWidth=1.5;c.strokeRect(5,6,world-10,52)
++            c.font='bold 41px Arial'
++            c.fillText(s.name,center,34,world-14)
++          }
++        }else if(!shopLettering(c,world,s)){
+           const m=/mcdonald/i.test(s.name)
+           if(m)arches(c,39,32,45)
+           const dining=/pizza|café|cafe|bar |parrilla|panadería|heladería/i.test(s.name)
+@@ -430,6 +440,35 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
+       displays.add(x+u*dx-v*dz,y,z+u*dz+v*dx,a,width,height,finish,alt)
+     }
+     const study=byParcel.get(smp)
++    const streetStudy=frontageStudy(site,smp,road,x,z)
++    function shopTools():ShopTools{
++      return {box:block,panel:face,sign,
++        oval:(u,y,v,r,t,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,r,t,d,tint,a),
++        print:(u,y,v,width,h,detail,side=0)=>signs.push({foundation,x:x+u*dx-v*dz,y,z:z+u*dz+v*dx,
++          a:a+side*Math.PI/2,width,h,theme:'#241d1b',ink:'#ede2c9',name:'',detail})}
++    }
++    if(smp==='33-062-028'&&road===296&&site<0&&(theta===335||theta===1174)){
++      bookCorner(shopTools(),w,theta===335)
++      continue
++    }
++    if(streetStudy&&site===15145){
++      // Exposed upper room on the inside edge of Falena’s terrace.
++      const angle=Math.atan2(27,16),c=Math.cos(angle),s=Math.sin(angle)
++      const xx=-23977/4,zz=-9879/4,span=Math.hypot(27,16)/4
++      for(let j=0;j<3;j++){
++        const u=span*(j+.5)/3
++        displays.add(xx+u*c+.06*s,4.138,zz-u*s+.06*c,angle,span/3,2.695,'brick',true)
++        if(j===1)continue
++        b.box(xx+u*c+.09*s,4.352,zz-u*s+.09*c,1.316,1.741,.169,'#382f29',angle)
++        displays.add(xx+u*c+.191*s,4.352,zz-u*s+.191*c,angle,1.127,1.612,'vidrio')
++      }
++      b.box(xx+span*c*.5,5.487,zz-span*s*.5,span,.157,.526,'#615753',angle)
++    }
++    if(streetStudy&&site<0){
++      houseElevation(streetStudy,w,door,access,{box:block,panel:face,sign,
++        oval:(u,y,v,r,t,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,r,t,d,tint,a)})
++      continue
++    }
+     if(study&&(kind===1&&site<0||study.id===10)&&studiedHouse(study,theta,w,door,block,face,sign,access,x,z,dx,dz,
+       (u,y,v,r,t,d,tint)=>b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,r,t,d,tint,a)))continue
+     if(featureParcel(smp)){
+@@ -562,6 +601,15 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
+       // The raised pavement takes 24 cm from the opening. At the lowest
+       // one-storey premises let the sign box rise above the roof parapet.
+       const glassH=counter?Math.max(2.359,nominal):nominal
++      const posted=verified!==undefined?(verified&65535)>>>1:atlas.posted?.[site]??door
++      if(streetStudy&&name){
++        const offset=shopElevation(streetStudy,w,glassH,posted,name,shopTools())
++        if(offset!==undefined){
++          const label=signs[signs.length-1]
++          label.shopBay=[w,offset];label.trade=inventory
++          continue
++        }
++      }
+       const count=Math.max(1,Math.ceil(w/(wide?4.74:2.72))),bay=w/count
+       const middle=Math.floor(count/2)
+       const doorIndex=site===1898?count-1:site===2746?Math.min(1,count-1):
+@@ -589,6 +637,7 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
+           }else{
+             const entry=k===doorIndex
+             let display=glazing(inventory,entry,count)
++            if(display==='entry'&&!brand)display=shopInterior(inventory,tag)
+             if(display==='deli'&&(local||/fiambr|queser|charcut|delicatessen|cheese/.test(tag)))display='fiambres'
+             if(display==='clothes'){
+               const styles:Finish[]=['dress','tailor','denim','rail']
+@@ -648,7 +697,6 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
+         for(let j=0;j<3;j++)block(0,sy+.173+j*.098,.511,w,.026,.052,'#5a5651')
+         block(0,sy-.392,.33,w,.168,.217,base)
+       }
+-      const posted=verified!==undefined?(verified&65535)>>>1:atlas.posted?.[site]??door
+       if(posted>0&&w>3.4)sign(w/2-.325,1.91,school?.703:.531,.463,.24,String(posted),'#223343','#faf6eb')
+       if(name){
+         const label=school?name.toLocaleUpperCase('es'):name
+diff --git a/src/hud.ts b/src/hud.ts
+index 59db4d4..5f202fe 100644
+--- a/src/hud.ts
++++ b/src/hud.ts
+@@ -1,6 +1,5 @@
+-import {cruiseLimit,DEG,OFFICE,type State} from './flight'
++import {cruiseLimit,DEG,type State} from './flight'
+ import {mobileGraphics} from './flight-resolution'
+-import {route,location} from './guide'
+ import {districtAt,type Atlas,type Destination} from './atlas'
+ export const el=(id:string)=>document.getElementById(id)!
+ const tape=(el('tape') as HTMLCanvasElement).getContext('2d')!
+@@ -36,11 +35,9 @@ export const chart=document.createElement('canvas')
+ const chartScale=mobileGraphics?.5:1
+ export const mapScale=.19*chartScale,mapX=14900,mapZ=9650
+ let atlas:Atlas,goal:Destination|undefined
+-let guided=true
+-export function setCourse(follow:boolean,destination?:Destination){
+-  guided=follow;goal=destination
+-  el('routeName').hidden=!guided
+-  el('remaining').hidden=!guided&&!goal
++export function setDestination(destination?:Destination){
++  goal=destination
++  el('remaining').hidden=!goal
+ }
+ export function prepareMap(data:Atlas){
+   atlas=data
+@@ -124,13 +121,6 @@ function minimap(s:State){
+   c.scale(scale,scale)
+   c.translate(-s.x,-s.z)
+   c.drawImage(chart,-mapX,-mapZ,chart.width/mapScale,chart.height/mapScale)
+-  if(guided){
+-    c.strokeStyle=gold;c.lineWidth=3/scale;c.lineJoin='round'
+-    c.setLineDash([8/scale,6/scale]);c.beginPath()
+-    for(const p of route)c.lineTo(p.x,p.z)
+-    c.lineTo(OFFICE.x,OFFICE.z)
+-    c.stroke()
+-  }
+   c.restore()
+   const distance=Math.hypot(s.x,s.z)*scale
+   if(distance<=176){
+@@ -141,14 +131,13 @@ function minimap(s:State){
+     c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
+     c.fillRect(mx-8,my+10,16,3)
+   }
+-  const target=guided?OFFICE:goal
++  const target=goal
+   if(target){
+     const remaining=Math.hypot(target.x-s.x,target.z-s.z)
+     const destination=Math.atan2(target.x-s.x,s.z-target.z)-s.yaw
+     const mx=Math.sin(destination)*Math.min(156,remaining*scale),my=-Math.cos(destination)*Math.min(156,remaining*scale)
+-    circle(mx,my,guided?17:10,guided?'#167ab0':gold,'white',4)
+-    if(guided){c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)}
+-    else if(remaining*scale>165){
++    circle(mx,my,10,gold,'white',4)
++    if(remaining*scale>165){
+       c.save();c.translate(mx,my);c.rotate(destination)
+       c.fillStyle=gold;c.beginPath();c.moveTo(-8,-10);c.lineTo(0,-22);c.lineTo(8,-10);c.fill();c.restore()
+     }
+@@ -168,10 +157,10 @@ export function instruments(s:State){
+   write(speed,Math.round(s.speed*3.6).toString())
+   speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
+   write(alt,s.y>0&&s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
+-  const aim=guided?OFFICE:goal||s
++  const aim=goal||s
+   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
+-  write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
+-  write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
++  write(place,goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
++  write(remaining,!goal?'Free flight':distance<45||goal.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
+   const touch=document.documentElement.classList.contains('touch')
+   if(!touch)heading(s.yaw-2.86*DEG)
+   if(!touch||document.body.dataset.state==='playing')minimap(s)
+diff --git a/src/main.ts b/src/main.ts
+index d68c4ea..ba3f406 100644
+--- a/src/main.ts
++++ b/src/main.ts
+@@ -5,14 +5,13 @@ import {touchControls} from './touch'
+ import {ElevationGrid,type TerrainData} from './terrain'
+ import {Engine} from './audio'
+ import {pilot} from './runway'
+-import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,OFFICE} from './flight'
+-import {guide,pathLength,cornerPan,panAngle} from './guide'
++import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT} from './flight'
+ import {unpack,type Atlas,type Skyline,type Destination,cityDistance,siteLink} from './atlas'
+ import {explorer} from './explorer'
+ import {detailLink} from './close-views'
+ import {historyViewer} from './memory'
+ import {clearStreet,explore,streetView} from './navigation'
+-import {el,instruments,prepareMap,setCourse} from './hud'
++import {el,instruments,prepareMap,setDestination} from './hud'
+ import {world} from './world'
+ import type {Relief} from './scans'
+ 
+@@ -71,28 +70,10 @@ async function run(){
+     arrival=target.site===undefined?undefined:{x:s.x,z:s.z,yaw:s.yaw,site:target.site}
+   }
+   let boundsClock=0
+-  let assisted=true,travel=0,visited=false
+-  function autopilot(value:boolean){
+-    assisted=value
+-    document.body.classList.toggle('guided',value)
+-    document.body.classList.toggle('customStart',!!destination)
+-    setCourse(value,destination)
+-    el('auto').setAttribute('aria-pressed',String(value))
+-    const restart=!value&&phase==='playing'
+-    el('auto').title=value?'Take control (G)':restart?'Restart the guided route (G)':'Follow the route (G)'
+-    el('auto').firstChild!.textContent=restart?'Restart route':'Autopilot'
+-    el('auto').setAttribute('aria-label',restart?'Restart guided route':'Autopilot')
+-  }
+-  function toggleGuide(){
+-    if(!assisted&&(phase==='playing'||destination||scout))reset(phase==='playing')
+-    autopilot(!assisted)
+-    toast(assisted?'Guided flight to Salesforce':'Free flight')
+-  }
+-  el('auto').onclick=toggleGuide
+   const engine=new Engine()
+   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
+   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
+-  let look=0,elevate=0,pan=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
++  let look=0,elevate=0,drag:{x:number;y:number;id:number}|null=null
+   const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
+   const touch=controls.input
+   const held=new Set<string>()
+@@ -110,7 +91,7 @@ async function run(){
+   }
+   function change(next:Phase){
+     phase=next
+-    autopilot(assisted)
++    setDestination(destination)
+     document.body.dataset.state=phase
+     const dialog=next==='paused'||next==='crashed'
+     el('shade').hidden=!dialog
+@@ -118,9 +99,8 @@ async function run(){
+     if(dialog){
+       release()
+       el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
+-      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Salesforce · Steer to take control':'Free flight over Buenos Aires'
++      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:'Free flight over Buenos Aires'
+       el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
+-      el('guideAgain').hidden=assisted
+       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
+       el('resume').focus({preventScroll:true})
+     }
+@@ -136,8 +116,7 @@ async function run(){
+     trainFocus(undefined,time)
+     scout=false;destination=undefined;document.body.classList.remove('scout')
+     boundsClock=0
+-    travel=0
+-    visited=false
++    setDestination(undefined)
+     release()
+     returning=false
+     look=elevate=0
+@@ -180,7 +159,7 @@ async function run(){
+     release()
+     look=elevate=0;mode=0;snap=true
+     document.body.classList.toggle('scout',scout)
+-    autopilot(false)
++    setDestination(destination)
+     change('playing')
+   }
+   function switchView(){
+@@ -205,7 +184,6 @@ async function run(){
+   el('pause').onclick=pause
+   el('resume').onclick=launch
+   el('reset').onclick=()=>reset(false)
+-  el('guideAgain').onclick=()=>{autopilot(true);reset(true)}
+   let beforeMap:Phase='ready'
+   const navigator=explorer(data,()=>s,()=>{
+     beforeMap=phase
+@@ -220,12 +198,14 @@ async function run(){
+     if(scout){clearStreet(s,destination,blockedView);rememberDoor(destination)}
+     else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
+     document.body.classList.toggle('scout',scout)
+-    snap=true;returning=false;travel=0;boundsClock=0;visited=true
++    snap=true;returning=false;boundsClock=0
+     look=elevate=0;mode=s.y>=700?2:0
+     last=performance.now()
+-    autopilot(false)
++    setDestination(destination)
+     change(scout||s.entrance?'playing':'ready')
+-    toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
++    // The HUD already names the school. Keep the sign clear on short screens.
++    if(s.entrance)toast('')
++    else toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
+   })
+   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
+   window.addEventListener('keydown',e=>{
+@@ -244,7 +224,6 @@ async function run(){
+     if(phase==='paused'||phase==='crashed')return
+     if(code==='KeyV'){toggleScout();return}
+     if(scout&&code==='KeyH'){history.show();return}
+-    if(code==='KeyG')toggleGuide()
+     if(code==='KeyM')audio()
+     if(code==='KeyC')switchView()
+     if(inputs.includes(code)){
+@@ -302,10 +281,6 @@ async function run(){
+         gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
+         boost:touch.boost||!!down('ShiftLeft','ShiftRight')
+       }
+-      if(assisted&&(input.turn||input.lift)){
+-        autopilot(false)
+-        if(!touchUI())toast('Free flight')
+-      }
+       boundsClock-=dt
+       if(boundsClock<=0){
+         const outside=cityDistance(data,s.x,s.z)
+@@ -327,17 +302,10 @@ async function run(){
+         // Bound travel per collision check even at full boost.
+         const step=Math.min(left,1/90,.65/Math.max(s.speed,1))
+         left-=step
+-        if(assisted)travel=guide(s,travel,step,input.gas,input.boost)
+-        else{
+-          const event=pilot(s,input,step,returning,data.elevation)
+-          if(event==='overrun'||event==='hard'){change('crashed');break}
+-          if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
+-          if(event==='free')toast('Free flight')
+-        }
+-        if(!visited&&Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)<46){
+-          visited=true
+-          toast('Salesforce · Juana Manso 999')
+-        }
++        const event=pilot(s,input,step,returning,data.elevation)
++        if(event==='overrun'||event==='hard'){change('crashed');break}
++        if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
++        if(event==='free')toast('Free flight')
+         if(blocked(s)){change('crashed');break}
+       }
+       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
+@@ -350,14 +318,7 @@ async function run(){
+       engine.update(s.speed,!scout&&(phase==='playing'||phase==='ready'))
+       lastHud=now
+     }
+-    const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
+-    orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
+-    // Glance left at the clock tower as the pilot banks into Diagonal Norte.
+-    // A short glance keeps the avenue ahead in view on tall screens.
+-    const glance=touchUI()?clamp(innerWidth/innerHeight*.8,.32,1):1
+-    const corner=assisted&&!drag&&mode===0?cornerPan(travel)*glance:0
+-    pan=snap||mode!==0?0:approach(pan,corner,9,dt)
+-    const sounds=render(s,time,dt,mode,look-orbit*1.54-pan*panAngle,elevate-orbit*.31-pan*(.245+s.pitch*.76),snap,scout,assisted)
++    const sounds=render(s,time,dt,mode,look,elevate,snap,scout,false)
+     if(phase==='playing'){
+       if(sounds.horn)engine.honk(sounds.horn)
+       if(sounds.impact)engine.impact(sounds.impact.strength,Math.hypot(s.x-sounds.impact.x,s.z-sounds.impact.z))
+diff --git a/src/navigation.ts b/src/navigation.ts
+index d035c76..1b94b5e 100644
+--- a/src/navigation.ts
++++ b/src/navigation.ts
+@@ -1,6 +1,6 @@
+ import {cityDistance,contains,type Atlas,type Destination} from './atlas.ts'
+ import approaches from './garden-approaches.json' with {type:'json'}
+-import {initial,clamp,HEIGHT_LIMIT,startEntrance,type State} from './flight.ts'
++import {initial,clamp,HEIGHT_LIMIT,entranceFlight,type State} from './flight.ts'
+ import {boedoView} from './boedo.ts'
+ import {trunkRadius,treeFamily} from './tree-forms.ts'
+ 
+@@ -186,14 +186,14 @@ export function clearStreet(s:State,target:Destination,blocked:(point:State)=>bo
+ }
+ 
+ export function atlasPoint(target:Destination,height:number|'entrance',data:Atlas,aspect=1):Launch{
+-  const state=initial()
+   if(height==='entrance'&&target.arrivalKmh){
+     // Follow the same bearing as Open view. The aircraft stops a little
+     // ahead of that camera, leaving room for the propeller and the tail.
+     const {x,z,yaw}=streetView(target,data)
+-    startEntrance(state,x+3.4*Math.sin(yaw),z-3.4*Math.cos(yaw),yaw,target.arrivalKmh)
++    const state=entranceFlight(x+3.4*Math.sin(yaw),z-3.4*Math.cos(yaw),yaw,target.arrivalKmh)
+     return {state,scout:false,destination:target}
+   }
++  const state=initial()
+   const scout=height==='entrance'||height<2
+   if(scout){
+     Object.assign(state,streetView(target,data),{y:target.eye??1.75,speed:0,bank:0})
+diff --git a/src/overview.ts b/src/overview.ts
+index 7f16634..a16b80c 100644
+--- a/src/overview.ts
++++ b/src/overview.ts
+@@ -6,7 +6,7 @@ import province from './province-pages.json'
+ 
+ // The city roof survey sits beneath the detailed blocks. At twice the span
+ // per page, the regional backdrop picks up beyond the modelled outskirts.
+-export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void){
++export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void,aerialTint=new T.Color()){
+   const span=SIZE*8
+   const regions=new Set(atlas.tiles.map(([x,z])=>key(Math.floor(x/8),Math.floor(z/8))))
+   const steps=mobileGraphics?48:96
+@@ -40,6 +40,8 @@ export function overview(group:T.Group,atlas:Atlas,prepare:(map:T.Texture)=>void
+     map.colorSpace=T.SRGBColorSpace
+     map.anisotropy=2
+     const mat=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false})
++    // These unlit tiles share the sky's tint, including tiles streamed mid-climb.
++    mat.color=aerialTint
+     mat.onBeforeCompile=shader=>{
+       shader.vertexShader='varying vec3 roofDistance;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+         '#include <begin_vertex>\nroofDistance=(modelMatrix*vec4(position,1.)).xyz-cameraPosition;')
+diff --git a/src/plane.ts b/src/plane.ts
+index 82a47ef..3ed2163 100644
+--- a/src/plane.ts
++++ b/src/plane.ts
+@@ -6,7 +6,7 @@ import {onRunway} from './aep-frame'
+ const pi=Math.PI
+ const yellow='#ffb414',sun='#ffca21',black='#202533',blue='#394964',cream='#fff4d6'
+ 
+-export function airplane(){
++export function airplane(aerialTint=new T.Color()){
+   const pivot=new T.Group(), model=new T.Group(), cockpit=new T.Group(), prop=new T.Group()
+   pivot.add(model,cockpit,prop)
+   const skins=new Map<string,T.Material>()
+@@ -64,14 +64,16 @@ export function airplane(){
+     for(let j=0;j<4;j++) ellipsoid(s*0.67,0.23,-2.39+j*0.164,0.023,0.13,0.05,black)
+   }
+   const glass=new T.ShaderMaterial({
++    uniforms:{aerialTint:{value:aerialTint}},
+     vertexShader:`varying vec3 n; varying vec3 v;
+     void main(){ vec4 p=modelViewMatrix*vec4(position,1.); v=normalize(-p.xyz); n=normalMatrix*normal; gl_Position=projectionMatrix*p; }`,
+     fragmentShader:`varying vec3 n; varying vec3 v;
++    uniform vec3 aerialTint;
+     void main(){ vec3 nn=normalize(n); vec3 r=reflect(-normalize(v),nn);
+       vec3 col=mix(vec3(0.009,0.023,0.044),vec3(0.09,0.28,0.43),smoothstep(-0.1,1.,r.y));
+       col+=smoothstep(0.81,1.,r.y)*0.17 + pow(1.-abs(dot(nn,normalize(v))),3.)*0.26;
+       col+=vec3(0.65,0.81,0.92)*pow(max(0.,dot(r,normalize(vec3(-0.6,0.75,0.6)))),16.);
+-      gl_FragColor=vec4(col,1.);
++      gl_FragColor=vec4(col*aerialTint,1.);
+       #include <colorspace_fragment>
+     }`,
+     side:T.DoubleSide
+diff --git a/src/sectors.ts b/src/sectors.ts
+index 49a816a..0a10a8e 100644
+--- a/src/sectors.ts
++++ b/src/sectors.ts
+@@ -1,3 +1,4 @@
++import {studiedEdge} from './barrio'
+ import {metroPlatforms} from './metrobus-scene'
+ import {metroLanes} from './metrobus-lanes'
+ import {metroClearance} from './metrobus'
+@@ -452,6 +453,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
+   const g=new T.Group(),b=new Batch()
+   const rng=random(seed)
+   const dressed=dressedEdges(atlas,name)
++  const individual=studiedEdge(name)
+   const study=studiedSectors.get(name)
+   let index=0
+   for(const o of solids){
+@@ -477,6 +479,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
+       const role=exposure(o.elevation,(j-2)/2)
+       if(name===boedoCell&&boedoEdge(u,v))continue
+       if(name===diagonalCell&&diagonalWall(u,v))continue
++      if(individual?.(u,v,dx,dz,len))continue
+       if(name==='-6_-3'&&p[2]*2===-8221&&p[3]*2===-4300&&j<=6){
+         charcasFloors(b,u,v,angle,len,h,j===2)
+         continue
+@@ -609,8 +612,8 @@ export function sectorSeed(id:string){
+   const [i,j]=id.split('_').map(Number)
+   return (i+77)*338+j+89
+ }
+-export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>,readAir?:ReadAir){
+-  const roofscape=overview(parent,data,prepare)
++export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string,Segment[]>,prepare:(map:T.Texture)=>void,read:(id:string)=>Promise<Tile>=unpack<Tile>,readAir?:ReadAir,aerialTint?:T.Color){
++  const roofscape=overview(parent,data,prepare,aerialTint)
+   const survey=new Set(data.tiles.map(([i,j])=>key(i,j)))
+   const valid=new Set(survey)
+   const {local:edges,chunks}=motorNetwork(data)
+diff --git a/src/style.css b/src/style.css
+index 83f20a3..5ed3c1e 100644
+--- a/src/style.css
++++ b/src/style.css
+@@ -52,7 +52,7 @@ kbd:last-of-type{margin-right:4px}
+ #toast{top:17%;background:#0b2238ce;padding:9px 17px;border-radius:26px;font-size:14px;font-weight:700;opacity:0;transition:opacity .25s;white-space:nowrap}
+ #toast.visible{opacity:1}
+ #shade,#load{background:#09203161;backdrop-filter:blur(7px);display:flex;align-items:center;justify-content:center}
+-#shade[hidden],#touch,.touchGuide,#startHint,#guideAgain{display:none}
++#shade[hidden],#touch,.touchGuide,#startHint{display:none}
+ #shade section{text-align:center;background:#11283aef;border:var(--line);border-radius:26px;padding:28px 38px 22px;width:min(90%,395px);max-height:94%;overflow:auto;box-shadow:0 16px 120px #05142552}
+ h1{font:italic 900 36px/1.1 Barlow,sans-serif;letter-spacing:-.8px;margin:6px auto 10px}
+ #message,.touchGuide{font-size:14px;color:#cbdae4;font-weight:500}
+@@ -117,20 +117,10 @@ button:active{transform:scale(.95)}
+   .guide div{padding:4px 0}
+ }
+ 
+-.destination{color:var(--gold);font-size:17px}
+ #remaining{position:absolute;top:-29px;left:50%;transform:translateX(-50%);white-space:nowrap;background:var(--glass);padding:5px 11px;border-radius:18px;font-weight:750;font-size:12px}
+-#auto{position:absolute;right:0;top:58px;border-radius:30px;padding:7px 12px;font-size:13px;gap:9px;background:rgba(14,40,62,.7);border:var(--line);font-weight:700}
+-#auto span{width:29px;height:16px;border-radius:20px;background:#8c9ba3;padding:3px}
+-#auto span:before{content:"";width:10px;height:10px;display:block;background:#fff;border-radius:50%;transition:transform .2s}
+-#auto[aria-pressed=true] span{background:var(--gold)}
+-#auto[aria-pressed=true] span:before{transform:translateX(13px);background:#12263b}
+-#target{position:absolute;background:#102c42ed;border-radius:20px;text-align:center;font-weight:800;letter-spacing:.1px;font-size:14px;padding:7px 15px;border:1px solid #fff9;transform:translate(-50%,-205%)}
+-#target:after{content:"";position:absolute;top:100%;left:50%;width:2px;height:33px;background:#fff}
+-#target:before{content:"";position:absolute;top:calc(100% + 28px);left:calc(50% - 6px);width:10px;height:10px;border-radius:50%;background:var(--gold);border:2px solid #fff}
+ footer{font-size:11px;color:#bacbda;line-height:1.6;margin-top:10px}
+ footer a{color:inherit}
+ @media(max-width:940px),(max-height:570px){
+- #auto{top:49px;font-size:11px;padding:6px 9px}
+  #remaining{font-size:11px;padding:4px 8px;top:-24px}
+ }
+ @media(max-width:690px){.location{font-size:11px}.heading{top:87px}}
+@@ -151,5 +141,4 @@ footer a{color:inherit}
+ }
+ @media(max-width:440px){
+   .location{max-width:195px;gap:3px}
+-  #auto{top:47px}
+ }
+diff --git a/src/touch.css b/src/touch.css
+index 2916530..26f0b2f 100644
+--- a/src/touch.css
++++ b/src/touch.css
+@@ -31,21 +31,12 @@ html.touch{
+ .touch .actions button{width:44px}
+ .touch #openMap{right:calc(var(--right) + 50px);left:auto;border-radius:24px;font-size:14px;padding:0 14px}
+ .touch [data-state=ready] :is(.radar,.instruments,#camera,#pause){display:none}
+-.touch #auto{
+-  position:static;grid-column:2;grid-row:1;min-height:48px;font-size:14px;
+-  padding:0 14px;background:var(--panel)
+-}
+-.touch #auto span{width:34px;height:20px}
+-.touch #auto span:before{width:14px;height:14px}
+-.touch #auto[aria-pressed=true] span:before{transform:translateX(14px)}
+-.touch #start{grid-column:1;grid-row:1;height:52px;font-size:17px;padding:0 22px}
+-.touch .customStart #auto{display:none}
+-.touch .customStart #start{grid-column:1/-1;justify-self:center}
++.touch #start{grid-column:1/-1;grid-row:1;height:52px;font-size:17px;padding:0 22px;justify-self:center}
+ .touch [data-state=ready] #startHint{
+   display:block;grid-column:1 / -1;grid-row:2;text-align:center;
+   font-size:14px;font-weight:700;text-shadow:0 1px 4px #07192d,0 0 12px #07192d
+ }
+-.touch body:not([data-state=ready]) :is(.logo,#openMap,#auto){display:none}
++.touch body:not([data-state=ready]) :is(.logo,#openMap){display:none}
+ .touch body:not([data-state=ready]) .brand{
+   top:calc(var(--top) + var(--dial) / 2 - 20px);left:calc(var(--left) + var(--dial) + 9px)
+ }
+@@ -53,13 +44,12 @@ html.touch{
+ .touch body:not([data-state=ready]) #place{
+   max-width:min(35vw,100vw - var(--left) - var(--right) - var(--dial) - 166px)
+ }
+-.touch body:not([data-state=ready]) :is(.location svg,#routeName){display:none}
++.touch body:not([data-state=ready]) .location svg{display:none}
+ .touch .radar{left:var(--left);top:var(--top);bottom:auto;width:var(--dial);-webkit-tap-highlight-color:transparent}
+ .touch #remaining{
+   top:50%;left:calc(100% + 9px);transform:none;background:none;padding:1px 0;
+   font-size:12px;font-weight:700;text-shadow:0 1px 3px #07192d,0 0 7px #07192d
+ }
+-.touch .guided #remaining:before{content:'Guided · ';color:#ffdb68}
+ .touch #remaining[hidden]{display:block;color:#ffdb68}
+ .touch .scout #remaining[hidden]{display:none}
+ .touch #toast{
+@@ -67,7 +57,6 @@ html.touch{
+   white-space:normal;text-align:center;font-size:13px;padding:8px 14px
+ }
+ .touch [data-state=ready] #toast{top:calc(var(--top) + 73px)}
+-.touch #target{font-size:12px;padding:5px 10px}
+ .touch .instruments{
+   bottom:var(--bottom);left:50%;right:auto;transform:translateX(-50%);
+   border-radius:24px;padding:7px 0;backdrop-filter:none
+@@ -119,8 +108,7 @@ html.touch{
+ .touch .scout:has(#past:not([hidden])) #toast{display:none}
+ .touch #shade{padding:var(--top) var(--right) var(--bottom) var(--left)}
+ .touch #shade section{max-height:100%;width:min(100%,390px);padding:22px;touch-action:pan-y;overscroll-behavior:contain}
+-.touch :is(#pauseMap,#reset,#guideAgain){margin:0;min-height:44px;width:100%;font-size:15px;font-weight:700;touch-action:pan-y}
+-.touch #guideAgain:not([hidden]){display:flex}
++.touch :is(#pauseMap,#reset){margin:0;min-height:44px;width:100%;font-size:15px;font-weight:700;touch-action:pan-y}
+ .touch body:not(.scout) .flying,.touch .scout .walking{display:block}
+ .touchGuide{margin:15px 0}
+ .touchGuide p{margin:7px 0}
+@@ -140,8 +128,7 @@ html.touch{
+   .touch .actions{gap:1px}
+   .touch .location{font-size:11px}
+   .touch body:not([data-state=ready]) .location{font-size:13px}
+-  .touch .guided #remaining:before{content:none}
+-  .touch #start,.touch #auto{padding:0 12px}
++  .touch #start{padding:0 12px}
+   .touch .metric{min-width:0;padding:0 6px}
+   .touch .value span{font-size:19px}
+   .touch #openMap{padding:0 10px}
+@@ -152,14 +139,13 @@ html.touch{
+   .touch #toast,.touch #past:not([hidden]){top:var(--top);max-width:min(38vw,100% - var(--left) - var(--right) - 320px)}
+   .touch body:not([data-state=ready]) #place{max-width:min(25vw,50vw - var(--left) - 185px)}
+   .touch #hud{gap:6px 12px}
+-  .touch #start,.touch #auto{height:46px;min-height:44px}
++  .touch #start{height:46px;min-height:44px}
+   .touch [data-state=ready] #startHint{font-size:12px}
+   .touch #shade section{padding:12px 18px;width:min(100%,580px)}
+   .touch h1{font-size:26px;margin:0 0 4px}
+   .touchGuide{margin:10px auto;font-size:13px}
+   .touchGuide p{margin:4px auto}
+-  .touch :is(#pauseMap,#reset,#guideAgain){width:auto;padding:0 9px;font-size:14px}
+-  .touch #guideAgain:not([hidden]){display:inline-flex}
++  .touch :is(#pauseMap,#reset){width:auto;padding:0 9px;font-size:14px}
+   .touch #shade footer{margin:4px 0}
+   .touch #resume{height:44px;margin-bottom:0}
+ }
+diff --git a/src/world.ts b/src/world.ts
+index d31ce8a..432c764 100644
+--- a/src/world.ts
++++ b/src/world.ts
+@@ -25,7 +25,8 @@ import {motorwayTraffic} from './motor-traffic'
+ import {LandingTraffic} from './landing-traffic'
+ import {trafficEffects} from './traffic-effects'
+ import {vehicleModel,streets,traffic} from './streets'
+-import {Batch,random} from './shapes'
++import {Batch} from './shapes'
++import {atmosphere} from './atmosphere'
+ import {airplane} from './plane'
+ import {OFFICE,approach,initial,type State,type Solid} from './flight'
+ 
+@@ -34,77 +35,6 @@ const flightShadow={left:-710,right:710,top:530,bottom:-530}
+ const districtShadow=mobileGraphics?{left:-830,right:830,top:640,bottom:-640}:{left:-1400,right:1400,top:1070,bottom:-1070}
+ const streetShadow={left:-111,right:111,top:111,bottom:-111}
+ const flightShadowSize=mobileGraphics?1024:2048
+-function atmosphere(scene:T.Scene){
+-  const sky=new T.Group()
+-  const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
+-    side:T.BackSide,depthWrite:false,
+-    vertexShader:`varying vec3 pos;
+-    void main(){ pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+-    fragmentShader:`varying vec3 pos;
+-    void main(){
+-      vec3 v=normalize(pos);
+-      float y=clamp(v.y,0.,1.);
+-      vec3 horizon=vec3(0.60,0.742,0.838);
+-      horizon+=vec3(.24,.16,.075)*smoothstep(.0,.049,y);
+-      vec3 c=mix(horizon,vec3(.066,.481,.93),1.-exp(-y*9.));
+-      c=mix(c,vec3(.022,.225,.66),smoothstep(.035,.57,y));
+-      float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,-.47))));
+-      c+=vec3(.6,.425,.23)*pow(glow,10.)+vec3(.9)*smoothstep(.998,.999,glow);
+-      gl_FragColor=vec4(c,1.);
+-      #include <colorspace_fragment>
+-    }`
+-  }))
+-  // Let foreground depth reject hidden sky and pavement fragments.
+-  dome.renderOrder=12
+-  sky.add(dome)
+-  const rng=random(99),cloud=new Batch(),clouds=new T.Group()
+-  const puff=new T.IcosahedronGeometry(1,1)
+-  const cloudMat=new T.ShaderMaterial({
+-    vertexShader:`varying float exposure;
+-      void main(){
+-        exposure=.64+dot(normal,vec3(-.21,.25,.09))+instanceMatrix[3].y*.0002;
+-        gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);
+-      }`,
+-    fragmentShader:`varying float exposure;
+-      void main(){
+-        vec3 col=mix(vec3(.57,.73,.89),vec3(1.,.992,.957),smoothstep(.33,.86,exposure));
+-        gl_FragColor=vec4(col,1.);
+-        #include <colorspace_fragment>
+-      }`
+-  })
+-  const nearClouds=[[Math.PI-.29,.157,79],[Math.PI+.245,.103,52],[Math.PI+.48,.218,89],[Math.PI-.025,.068,27],[Math.PI-.64,.211,109]]
+-  for(let i=-nearClouds.length;i<63;i++){
+-    const d=1420+rng()*790
+-    const [a,level,size]=i<0?nearClouds[-i-1]:[i*2.4,i%3?.055+rng()*.284:.45+rng()*.38,25+rng()*68]
+-    const h=d*level
+-    if(i>=0&&Math.abs(Math.sin(a))<.7&&Math.cos(a)<0&&h/d<.43)continue
+-    const cx=Math.sin(a)*d, cz=-Math.cos(a)*d
+-    for(let j=-4;j<=4;j++){
+-      const offset=j*size*0.48
+-      const r=size*(1-Math.abs(j)*0.164)*(0.55+rng()*0.6)
+-      cloud.add(puff,cx+Math.cos(a)*offset,h+0.58*r,cz+Math.sin(a)*offset,
+-        r*1.26,r*0.87,r,'#ffffff',-a,0,0,cloudMat)
+-    }
+-    cloud.add(puff,cx,h-size*0.13,cz,2.43*size,size*0.138,size,'#ffffff',-a,0,0,cloudMat)
+-  }
+-  cloud.mount(clouds,false,false,mobileGraphics?1300:0,1)
+-  sky.add(clouds)
+-  scene.add(sky)
+-  scene.fog=new T.FogExp2('#c5dcec',0.00118)
+-  scene.add(new T.HemisphereLight('#e0efff','#f5e6ed',1.67))
+-  const sun=new T.DirectionalLight('#fff2dc',3.11)
+-  sun.position.set(800-1060,1600,305-953)
+-  sun.target.position.set(800,0,305)
+-  scene.add(sun.target)
+-  sun.castShadow=true
+-  sun.shadow.mapSize.set(flightShadowSize,flightShadowSize)
+-  Object.assign(sun.shadow.camera,{near:10,far:4040,...flightShadow})
+-  sun.shadow.bias=-0.000046
+-  sun.shadow.normalBias=0.13
+-  sun.shadow.camera.updateProjectionMatrix()
+-  scene.add(sun)
+-  return {sky,sun,clouds}
+-}
+ 
+ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Relief[]){
+   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
+@@ -115,11 +45,18 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+   renderer.shadowMap.needsUpdate=true
+   const camera=new T.PerspectiveCamera(54,1,0.54,28000)
+   const scene=new T.Scene(),city=new T.Group()
+-  const {sky,sun,clouds}=atmosphere(scene)
++  const {sky,sun,fog,aerialTint,updateSky}=atmosphere(scene)
++  sun.position.set(800-1060,1600,305-953)
++  sun.target.position.set(800,0,305)
++  sun.castShadow=true
++  sun.shadow.mapSize.set(flightShadowSize,flightShadowSize)
++  Object.assign(sun.shadow.camera,{near:10,far:4040,...flightShadow})
++  sun.shadow.bias=-0.000046
++  sun.shadow.normalBias=0.13
++  sun.shadow.camera.updateProjectionMatrix()
+   const elevation=data.elevation
+   const setTerrain=elevation&&topography(elevation)
+   const height=(x:number,z:number)=>elevation?.height(x,z)??0
+-  const fog=scene.fog as T.FogExp2
+   prepareVenues(data)
+   const solids:Solid[]=[]
+   const batch=new Batch()
+@@ -145,9 +82,9 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+   const signals=trafficEffects(city,drivers)
+   const motion=escalators(city,data)
+   const railwayTraffic=railways(city,data.rail||[],data.trackside,roads,solids)
+-  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air)
++  const stream=sectors(city,data,far,roads,map=>renderer.initTexture(map),readBlock.near,readBlock.air,aerialTint)
+   batch.mount(city,true,true,288,1500)
+-  const plane=airplane()
++  const plane=airplane(aerialTint)
+   city.add(plane.shadow)
+   scene.add(city,plane.pivot)
+   scene.matrixAutoUpdate=city.matrixAutoUpdate=false
+@@ -248,7 +185,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+       renderer.shadowMap.needsUpdate=true
+       refresh=false;shadowClock=time
+     }
+-    fog.density=.00112/(1+Math.max(0,s.y-65)*.0043)
++    updateSky(s.y)
+     animateCity(time)
+     airfield(time,s,scout)
+     water(time,s)
+@@ -321,7 +258,6 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
+     flow(time,s,inView,scout,landing)
+     signals(time,reduced.matches)
+     sky.position.set(camera.position.x,0,camera.position.z)
+-    clouds.visible=s.y<490
+     // Beyond this distance exponential fog transmits under 0.04% of
+     // the surface. Keep the continuous backing sheet out to the horizon.
+     const fogLimit=2.8/fog.density
+diff --git a/tests/close-views.test.mjs b/tests/close-views.test.mjs
+index 3d1d844..4ba9b63 100644
+--- a/tests/close-views.test.mjs
++++ b/tests/close-views.test.mjs
+@@ -80,7 +80,7 @@ test('La Providencia searches and both directory records lead to the signed Coch
+ 
+ test('Fly here keeps the plane below the school sign and Open view stays on foot',()=>{
+   const k=geometry(),boards=new Map(),trees=providenciaTrees(),gate=detailView('D10')
+-  k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,z,w,a})}
++  k.logo=(name,x,y,z,w,h,a,ink,art)=>{if(art)boards.set(art,{name,x,y,z,w,h,a})}
+   providencia(k,false)
+   providencia(k,true)
+   assert.equal(boards.get(schoolLevels).name,'JARDIN • PRIMARIO • SECUNDARIO')
+@@ -111,10 +111,17 @@ test('Fly here keeps the plane below the school sign and Open view stays on foot
+       camera.update(s,1/fps,!i,false)
+       assert.equal(camera.close,1)
+       const eye={...s,x:s.x-Math.sin(s.yaw)*entranceChase.distance,z:s.z+Math.cos(s.yaw)*entranceChase.distance}
+-      assert.ok(eye.z>2211.7,'the camera stays on the street side of the opposite frontage')
++      assert.ok(eye.z>2212.4,'the camera clears the balconies opposite the school')
+       assert.equal(hit(s,k.solids),null)
+       assert.ok(!trunkInView(s,trees))
+       inFrame(eye,nameplate,aspect,camera.fov(aspect<1,0,false))
++      // Allow for the gear and the canopy above the wing root. Even the
++      // bottom of the nameplate must project higher than the canopy roof.
++      const board=boards.get(nameplate)
++      const reach=(board.x-eye.x)*Math.sin(s.yaw)-(board.z-eye.z)*Math.cos(s.yaw)
++      const {distance,rise}=entranceChase
++      const bottom=(s.y+1.4+rise-board.y+board.h/2)/reach
++      assert.ok(bottom<(rise-1.55)/(distance+1.3))
+       pilot(s,idle,1/fps,false)
+     }
+     const distance=Math.hypot(s.x-gate.x,s.z-gate.z)
+diff --git a/tests/performance.test.mjs b/tests/performance.test.mjs
+index 3babdfc..48f7ed3 100644
+--- a/tests/performance.test.mjs
++++ b/tests/performance.test.mjs
+@@ -1,7 +1,7 @@
+ import test from 'node:test'
+ import assert from 'node:assert/strict'
+ import * as T from 'three'
+-import {boostLimit,hit,initial,localHit} from '../src/flight.ts'
++import {boostLimit,HEIGHT_LIMIT,hit,initial,localHit} from '../src/flight.ts'
+ import {Batch,random} from '../src/shapes.ts'
+ import {topography} from '../src/topography.ts'
+ 
+@@ -228,6 +228,35 @@ test('streamed walls, roofs and collisions survive transfer from the offline wor
+   }
+ }))
+ 
++test('one small cloud mesh fades out and the sky and city dim together above Skyline',()=>withScenery(async server=>{
++  const {atmosphere}=await server.ssrLoadModule('/src/atmosphere.ts')
++  const {sky,sun,fog,aerialTint,updateSky}=atmosphere(new T.Scene())
++  const clouds=sky.children.find(o=>o.material.transparent)
++  const dome=sky.children.find(o=>!o.material.transparent)
++  assert.equal(sky.children.length,2)
++  assert.ok(clouds.geometry.index.count/3<=100&&!clouds.castShadow)
++  const map=clouds.material.map
++  function light(y){
++    updateSky(y)
++    return [sun.intensity,fog.color.g,aerialTint.g,dome.material.uniforms.zenith.value.g]
++  }
++  const day=light(39),opacity=clouds.material.opacity
++  assert.ok(clouds.visible&&opacity>0)
++  updateSky(350)
++  assert.ok(clouds.visible&&clouds.material.opacity>0&&clouds.material.opacity<opacity)
++  updateSky(490)
++  assert.ok(!clouds.visible)
++  assert.deepEqual(light(700),day)
++  const midway=light(2100),night=light(HEIGHT_LIMIT)
++  for(let i=0;i<day.length;i++){
++    assert.ok(day[i]>midway[i]&&midway[i]>night[i]&&night[i]<day[i]*.2)
++  }
++  assert.deepEqual(light(2100),midway)
++  assert.deepEqual(light(39),day)
++  assert.ok(clouds.visible&&clouds.material.opacity===opacity)
++  assert.equal(clouds.material.map,map)
++}))
++
+ test('propeller phase is continuous on throttle changes and blades fade before aliasing',()=>withScenery(async server=>{
+   const {airplane}=await server.ssrLoadModule('/src/plane.ts')
+   const p=airplane(),s=initial()
+diff --git a/src/atmosphere.ts b/src/atmosphere.ts
+new file mode 100644
+index 0000000..1bc1e11
+--- /dev/null
++++ b/src/atmosphere.ts
+@@ -0,0 +1,135 @@
++import * as T from 'three'
++import {HEIGHT_LIMIT} from './flight.ts'
++import {paint,random} from './shapes.ts'
++
++// Level 3 scenery. Paint six soft silhouettes once and share them across
++// the whole sky. Only two triangles per cloud reach the renderer.
++function cloudLayer(){
++  const map=paint(512,288,c=>{
++    const rng=random(99)
++    const puff=c.createRadialGradient(-.15,-.35,0,0,0,1)
++    puff.addColorStop(0,'#fffefa')
++    puff.addColorStop(.74,'#f7fbffed')
++    puff.addColorStop(1,'#ecf6ff00')
++    c.fillStyle=puff
++    function dab(x:number,y:number,w:number,h:number,alpha:number){
++      c.save()
++      c.translate(x,y)
++      c.scale(w,h)
++      c.globalAlpha=alpha
++      c.fillRect(-1,-1,2,2)
++      c.restore()
++    }
++    for(let i=0;i<6;i++){
++      c.save()
++      c.translate(i%2*256,Math.floor(i/2)*96)
++      const peak=73+rng()*110,spread=45+rng()*54
++      for(let j=0;j<13;j++){
++        const x=37+j*15+rng()*6
++        const h=2+rng()*6+Math.max(0,1-Math.abs(peak-x)/spread)*(9+rng()*16)
++        dab(x,68-h,10+rng()*17,h+3,.71)
++        for(let k=0;k<6;k++){
++          dab(x+rng()*30-15,69-rng()*h*2,2+rng()*10,1+rng()*6,.23+rng()*.4)
++        }
++        dab(x,68+rng()*9,11+rng()*20,1+rng()*4,.38)
++      }
++      const shade=c.createLinearGradient(0,40,0,79)
++      shade.addColorStop(0,'#ffffff00')
++      shade.addColorStop(1,'#9ebbdadd')
++      c.globalCompositeOperation='source-atop'
++      c.fillStyle=shade
++      c.fillRect(0,0,256,96)
++      c.restore()
++    }
++  })
++  map.anisotropy=1
++  const rng=random(18)
++  const positions:number[]=[],uv:number[]=[],indices:number[]=[]
++  for(let i=0;i<32;i++){
++    // Offset the pattern to keep the opening view of the Obelisco clear.
++    const a=i*2.4+.35,d=2200+rng()*900
++    const h=d*(i%3?.105+rng()*.21:.42+rng()*.42)
++    const w=d*(.05+rng()*.119),rise=w*(.18+rng()*.19)
++    const cos=Math.cos(a),sin=Math.sin(a)
++    const u=(i%2)*.5,v=Math.floor(i%6/2)/3
++    const start=positions.length/3
++    for(const side of [-1,1]){
++      const x=d*sin+side*w*cos,z=-d*cos+side*w*sin
++      positions.push(x,h-rise,z,x,h+rise,z)
++      const s=side<0?u:u+.5
++      uv.push(s,v,s,v+1/3)
++    }
++    indices.push(start,start+2,start+1,start+1,start+2,start+3)
++  }
++  const geometry=new T.BufferGeometry()
++  geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
++  geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
++  geometry.setIndex(indices)
++  return new T.Mesh(geometry,new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,fog:false}))
++}
++
++export function atmosphere(scene:T.Scene){
++  const sky=new T.Group(),clouds=cloudLayer()
++  const fog=new T.FogExp2('#c5dcec',.00112)
++  const fill=new T.HemisphereLight('#e0efff','#f5e6ed',1.67)
++  const sun=new T.DirectionalLight('#fff2dc',3.11)
++  const uniforms={
++    horizon:{value:fog.color},rim:{value:new T.Color()},blue:{value:new T.Color()},
++    zenith:{value:new T.Color()},steepness:{value:1},daylight:{value:1}
++  }
++  const dome=new T.Mesh(new T.SphereGeometry(24600,40,20),new T.ShaderMaterial({
++    uniforms,side:T.BackSide,depthWrite:false,
++    vertexShader:`varying vec3 pos;
++    void main(){ pos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
++    fragmentShader:`varying vec3 pos;
++    uniform vec3 horizon,rim,blue,zenith;
++    uniform float steepness,daylight;
++    void main(){
++      vec3 v=normalize(pos);
++      float y=clamp(v.y*steepness,0.,1.);
++      vec3 haze=horizon+rim*smoothstep(.0,.049,y);
++      vec3 c=mix(haze,blue,1.-exp(-y*9.));
++      c=mix(c,zenith,smoothstep(.035,.57,y));
++      float glow=max(0.,dot(v,normalize(vec3(-0.76,.43,-.47))));
++      c+=daylight*(vec3(.6,.425,.23)*pow(glow,10.)+vec3(.9)*smoothstep(.998,.999,glow));
++      gl_FragColor=vec4(c,1.);
++      #include <colorspace_fragment>
++    }`
++  }))
++  // Let foreground depth reject hidden sky and pavement fragments.
++  dome.renderOrder=12
++  sky.add(dome,clouds)
++  scene.fog=fog
++  scene.add(sky,fill,sun,sun.target)
++
++  const dayHaze=fog.color.clone(),nightHaze=new T.Color('#142c49')
++  const dayFill=fill.color.clone(),nightFill=new T.Color('#91bfff')
++  const aerialTint=new T.Color(),nightTint=new T.Color('#3e5681')
++  const white=new T.Color()
++  const dayBlue=new T.Color(.066,.481,.93),nightBlue=new T.Color('#071327')
++  const dayTop=new T.Color(.022,.225,.66),nightTop=new T.Color('#030715')
++  const dayRim=new T.Color(.24,.16,.075),nightRim=new T.Color(.007,.115,.34)
++  let lastNight=-1
++  function updateSky(altitude:number){
++    clouds.material.opacity=.78*(1-T.MathUtils.smoothstep(altitude,180,490))
++    clouds.visible=clouds.material.opacity>0
++    // Compress the transition into the playable climb above Skyline.
++    // Mix in linear light and narrow the bright band toward the horizon.
++    const night=T.MathUtils.smoothstep(altitude,700,HEIGHT_LIMIT)
++    fog.density=.00112*(1+.35*night)/(1+Math.max(0,altitude-65)*.0043)
++    if(night===lastNight)return
++    lastNight=night
++    const daylight=(1-night)**2
++    fog.color.lerpColors(nightHaze,dayHaze,daylight)
++    uniforms.rim.value.lerpColors(nightRim,dayRim,daylight)
++    uniforms.blue.value.lerpColors(nightBlue,dayBlue,daylight)
++    uniforms.zenith.value.lerpColors(nightTop,dayTop,daylight)
++    uniforms.steepness.value=1+night*3
++    uniforms.daylight.value=daylight
++    sun.intensity=3.11*(.12+.88*daylight)
++    fill.intensity=1.67*(.20+.80*daylight)
++    fill.color.lerpColors(nightFill,dayFill,daylight)
++    aerialTint.lerpColors(nightTint,white,daylight)
++  }
++  return {sky,sun,fog,aerialTint,updateSky}
++}
+diff --git a/src/barrio-details.ts b/src/barrio-details.ts
+new file mode 100644
+index 0000000..840ea6e
+--- /dev/null
++++ b/src/barrio-details.ts
+@@ -0,0 +1,133 @@
++import type {Tools} from './barrio-homes.ts'
++
++export type Detail='falena'|'panel'|'pin'|'mezzetta'|'empanadas'
++export type ShopTools=Tools&{
++  print:(u:number,y:number,v:number,width:number,height:number,kind:Detail,side?:number)=>void
++}
++const iron='#202526',enamel='#f7efda',red='#b6272b',brass='#c6a05d'
++export function shopDetail(c:CanvasRenderingContext2D,w:number,kind:Detail){
++  const mid=w*.5,ink='#1c1b1a'
++  const write=(name:string,x:number,y:number,size:number,width:number,color:string,family='bold Arial')=>{
++    c.fillStyle=color;c.font=family.replace(' ', ' '+size+'px ')
++    c.fillText(name,x,y,width)
++  }
++  if(kind==='falena'){
++    c.clearRect(0,0,w,64)
++    c.fillStyle=ink
++    c.beginPath();c.ellipse(mid,32,mid-1.6,30.3,0,0,Math.PI*2);c.fill()
++    for(const [n,letter] of [...'FALENA'].entries()){
++      const x=mid+(n%3-1)*15,y=(n<3?23:41)+(n%3===1?(n<3?-6:6):0)
++      write(letter,x,y,14,13,enamel,'normal Arial')
++    }
++    c.fillStyle=enamel;c.beginPath();c.ellipse(mid,32,2.25,4,.21,0,Math.PI*2);c.fill()
++  }else if(kind==='panel'){
++    c.fillStyle='#f1e6ca';c.fillRect(0,0,w,64)
++    ;['LIBRERÍA','GALERÍA','TERRAZA','CAVA'].forEach((t,i)=>write(t,mid,16+i*10.6,10,w*.86,ink))
++    c.fillStyle=ink;c.fillRect(w*.29,54,w*.42,.76)
++  }else if(kind==='pin'){
++    c.fillStyle=red;c.fillRect(0,0,w,32)
++    c.fillStyle=enamel;c.fillRect(0,32,w,32)
++    write('PIN·PUN',mid,17,24,w-11,enamel)
++    write('PIZZA AL CORTE',mid,48,19,w-10,red)
++  }else if(kind==='mezzetta'){
++    c.fillStyle='#1b2526';c.fillRect(0,0,w,64)
++    c.strokeStyle=brass;c.lineWidth=1.2
++    for(const d of [-1,1]){
++      c.save();c.translate(mid,32);c.scale(d,1)
++      c.beginPath();c.moveTo(0,-23);c.lineTo(mid-19,-23)
++      c.quadraticCurveTo(mid-2,-23,mid-6,-10);c.lineTo(mid-6,6)
++      c.quadraticCurveTo(mid-6,20,mid-18,19);c.lineTo(0,19);c.stroke()
++      c.fillStyle=d>0?'#78bad6':'#cf4c31';c.fillRect(0,22,mid-8,4)
++      c.restore()
++    }
++    write('PIZZERÍA',mid,20,12,w*.59,brass,'bold Georgia')
++    write('LA MEZZETTA',mid,36,18,w-24,enamel,'bold Georgia')
++  }else{
++    c.fillStyle='#f6ebdf';c.fillRect(0,0,w,64)
++    write('EMPANADAS',mid,34,47,w-9,red)
++  }
++}
++
++// The shop door, chamfer and second street are separate edges of parcel
++// 033-062-028. Keep the upper room on the two-storey Charlone edge.
++export function bookCorner(f:ShopTools,w:number,chamfer:boolean){
++  const {box:b,panel,oval,print}=f
++  const h=3.485,width=w+.39
++  const count=chamfer?3:5,span=width/count
++  b(0,h*.5,.056,width,h,.226,'#956a5b')
++  for(let j=0;j<count;j++){
++    const x=(j+.5-count*.5)*span
++    panel(x,h/2,.174,span+.005,h,'brick',true)
++    b(x,.286,.204,span,.411,.147,'#857971')
++    if(chamfer?j===1:j%2===1){
++      b(x,.383,.275,span*.724,.352,.11,iron)
++      for(let k=0;k<3;k++)b(x,.301+k*.083,.337,span*.715,.02,.021,'#48403b')
++    }
++    b(x,2.83,.217,span,.094,.23,'#916959')
++    b(x,2.954,.204,span,.081,.147,'#c09988')
++    if(chamfer&&j!==1){
++      for(let k=-3;k<=3;k++)b(x+k*.131,1.793,.238,.129,1.476,.12,k%2?'#704732':'#90644c')
++      print(x,1.821,.307,.684,.921,'panel')
++      b(x,2.691,.335,.041,.059,.292,iron)
++      b(x,2.621,.483,.148,.116,.152,iron)
++      b(x,2.552,.483,.125,.014,.127,'#ffe3a6')
++    }
++    b(x+span/2-.09,1.594,.206,.176,2.254,.179,'#b59583')
++  }
++  b(0,h-.121,.164,width,.162,.295,'#705446')
++  b(0,h+.374,-.089,width,.035,.043,iron)
++  for(let x=-width*.5+.14;x<width*.5;x+=.151)b(x,h+.154,-.093,.016,.442,.023,iron)
++  for(let i=0;i<Math.floor(width*3);i++){
++    const x=-width*.5+(i+.5)/3
++    if((i+count)%6<3)continue
++    oval(x,h+.039+.07*(i%4),-.238,.271,.206,.224,i%2?'#45552f':'#526340')
++    if(i%3===0)for(let j=0;j<3;j++)oval(x+j*.051,h-j*.178,.256,.176,.144,.128,'#405235')
++  }
++  if(chamfer)print(0,1.911,.309,.741,.741,'falena')
++}
++
++export function pinRoller(f:ShopTools,w:number,top:number){
++  const {box:b,print}=f
++  const r=.153
++  // Furled steel grille, ribs and supports over the opening.
++  for(let j=0;j<=10;j++){
++    const t=Math.PI*j/10
++    b(0,top-.08+Math.cos(t)*r,.436+Math.sin(t)*r,w-.26,.029,.031,j%2?'#535154':'#292526')
++  }
++  for(let u=.32-w*.5;u<w*.5-.24;u+=.492)b(u,top-.08,.473,.037,.347,.304,iron)
++  for(const d of [-1,1]){
++    const x=w*.413*d
++    b(x,top+.536,.383,.693,.668,.294,iron)
++    for(let i=-3;i<=3;i++)b(x,top+.536+i*.077,.547,.568,.038,.069,'#56595a',.28)
++  }
++  const x=-w*.476
++  b(x,top+.517,1.019,.091,.64,1.21,'#a79c86')
++  for(const d of [-1,1])print(x+.057*d,top+.517,1.019,1.163,.617,'pin',d)
++}
++
++export function mezzettaCounter(f:ShopTools,w:number,glass:number,middle:number){
++  const {box:b,print,oval}=f
++  const metal='#283539'
++  const x=w*.322
++  for(let j=0;j<=8;j++){
++    const a=x+.126+Math.sin(j*1.51)*.184,y=1.41+j*.091
++    b(a,y,.444,.292,.16,.024,'#e1d5c4')
++    b(a,y+.019,.462,.218,.022,.016,j%3?'#675b4e':red)
++  }
++  print(-x,1.581,.472,Math.min(1.61,w*.244),.679,'mezzetta')
++  print(middle+.467,1.865,.463,.757,.196,'empanadas')
++  for(const d of [-1,1]){
++    oval(d*x,glass-.311,.457,.16,.16,.027,red)
++    oval(d*x,glass-.311,.476,.115,.115,.024,enamel)
++    b(d*w*.46,1.413,.316,w*.074,2.627,.435,'#a86742')
++    for(let j=0;j<12;j++)b(d*w*.46,.333+j*.202,.541,w*.073,.014,.023,'#75432b')
++    b(d*x,glass-.536,.414,w*.274,.082,.16,metal)
++  }
++  // Slatted soffit and rolled-up blue awning below the raised letters.
++  b(0,glass+.038,1.03,w-.08,.099,1.236,metal)
++  for(let j=-25;j<=25;j++)b(j*w/52,glass-.026,1.026,w/52-.018,.05,1.191,'#e1e0d5')
++  b(0,glass-.108,.669,w-.24,.107,.206,'#18304c')
++  b(0,glass+.52,1.556,w-.082,.951,.17,'#b9b6ab')
++  b(0,glass+.992,1.072,w-.048,.056,1.256,'#857963')
++  for(const d of [-1,1])b(d*(w*.5-.063),glass+.506,1.063,.056,.932,1.194,'#a59c8e')
++}
+diff --git a/src/barrio-elevations.ts b/src/barrio-elevations.ts
+new file mode 100644
+index 0000000..9dcacec
+--- /dev/null
++++ b/src/barrio-elevations.ts
+@@ -0,0 +1,65 @@
++// Front elevations read from the municipal parcel archive. Each bay gives
++// its centre and opening width in percent of the fitted street wall.
++// These are visual proportions, not a survey of private floor plans.
++export type Opening='wood'|'iron'|'arch'|'fan'|'garage'|'slats'|'grille'|'french'|'glass'|'blind'|'shutter'|'round'|'vent'|'porch'|'fold'
++export type Bay=[Opening,number,number]
++export type Rail='iron'|'cast'|'solid'|'tube'|'cut'|'baluster'|'garden'
++export type Balcony=[number,number,Rail]
++export type Skin='stone'|'brick'|'band'|'stucco'|'render'|'tudor'|'tile'
++export type Elevation={
++  skin:Skin;wall:string;trim:string;joinery:string
++  street:Bay[];up:Bay[];balconies:Balcony[]
++}
++function face(skin:Skin,wall:string,trim:string,joinery:string,street:Bay[],up:Bay[],balconies:Balcony[]=[]):Elevation{
++  return {skin,wall:'#'+wall,trim:'#'+trim,joinery:'#'+joinery,street,up,balconies}
++}
++export const homes:Record<number,Elevation>={
++  1:face('stucco','ece5d4','ddd2bb','593627',[['garage',22,38],['wood',53,13],['grille',81,25]],[['grille',17,20],['grille',49,23],['grille',81,24]]),
++  2:face('stone','ded6c6','fff1dc','623427',[['iron',23,29],['wood',57,13],['wood',81,22]],[['french',24,18],['french',80,17]],[[24,36,'baluster'],[80,28,'baluster']]),
++  3:face('stone','af9d82','deccb1','423331',[['grille',16,15],['arch',49,19],['grille',82,16]],[['french',16,15],['french',49,20],['french',82,15]],[[49,32,'cast']]),
++  4:face('brick','994d3c','ded7c8','503b34',[['garage',24,39],['porch',53,16],['grille',80,29]],[['grille',19,22],['grille',79,25]]),
++  5:face('brick','995942','dac7ae','493630',[['fold',24,40],['porch',56,15],['glass',81,23]],[['glass',25,19],['shutter',76,23]]),
++  6:face('stone','bab9ab','f4e9d3','224943',[['grille',18,15],['iron',51,18],['iron',81,14]],[['french',18,14],['french',51,16],['french',81,14]],[[18,23,'cut'],[51,24,'cut'],[81,22,'cut']]),
++  7:face('stone','e8e5dc','f9f4e6','794629',[['grille',11,8],['grille',22,8],['grille',33,8],['arch',51,13],['garage',79,34]],[['french',23,21],['shutter',78,21]],[[23,36,'iron']]),
++  8:face('stucco','e7e4da','c7c7bf','2a2928',[['grille',17,16],['garage',51,34],['arch',85,13]],[['fan',17,13],['arch',51,15],['fan',85,13]],[[51,29,'garden']]),
++  9:face('brick','925e3e','c4a98a','283831',[['grille',20,24],['porch',54,17],['grille',83,18]],[['blind',23,20],['french',68,21]],[[68,42,'garden']]),
++  10:face('stone','e0ccb2','f6ead1','413b35',[['fan',20,24],['blind',52,17],['arch',81,17]],[['french',21,17],['french',79,15]],[[21,32,'cast'],[79,25,'cast']]),
++  11:face('stone','ddd6be','f4f1df','343b36',[['arch',13,13],['fan',48,21],['arch',83,19]],[['fan',20,18],['fan',70,20]],[[20,25,'cast'],[70,26,'cast']]),
++  12:face('band','d4c6ad','eee2d1','372921',[['garage',21,31],['grille',53,10],['grille',75,14],['wood',92,10]],[['blind',30,23],['blind',77,21]],[[49,85,'cut']]),
++  13:face('stone','f0e9da','dcd6c7','214034',[['fan',12,13],['grille',30,13],['arch',60,11],['fold',84,25]],[['french',19,16],['shutter',51,14],['french',84,13]],[[19,23,'cast'],[84,20,'cast']]),
++  14:face('brick','9c5542','eee3cf','453631',[['arch',15,13],['slats',61,56]],[['blind',35,23],['french',70,25]],[[54,69,'iron']]),
++  15:face('stone','ccc6b8','f3e8d7','382d29',[['fan',19,18],['fan',49,15],['arch',81,17]],[['fan',19,20],['fan',49,13],['fan',81,17]],[[19,30,'baluster'],[81,29,'iron']]),
++  16:face('stucco','d2bcb1','eee0d5','63594c',[['fold',22,33],['iron',54,19],['grille',81,18]],[['shutter',22,15],['glass',74,21]],[[22,34,'solid']]),
++  17:face('stucco','eeeadf','d7d1c5','2c3234',[['arch',12,13],['grille',32,19],['garage',75,37]],[['fan',26,18],['fan',73,21]],[[50,70,'baluster']]),
++  18:face('brick','c18d68','9e543a','332e2f',[['iron',14,16],['slats',65,50]],[['grille',28,21],['grille',76,19]]),
++  19:face('brick','ac6640','ecdfd2','72503d',[['slats',24,37],['fold',61,30],['wood',89,10]],[['glass',29,22],['glass',66,21]]),
++  20:face('brick','a44e40','ede4d2','552e27',[['grille',18,19],['porch',47,16],['fold',78,34]],[['french',23,17],['glass',70,28]],[[48,78,'tube']]),
++  21:face('stucco','ded9c6','eee9d8','4f3022',[['glass',20,14],['wood',45,13],['garage',78,32]],[['french',27,20],['shutter',79,19]],[[27,29,'garden']]),
++  22:face('tudor','85432d','e0ceac','683622',[['arch',15,18],['grille',44,16],['grille',61,8],['garage',83,24]],[['glass',16,16],['glass',47,15],['glass',83,15]]),
++  23:face('stone','d4b594','eee1c9','362f2c',[['arch',14,13],['grille',34,13],['fold',70,42]],[['fan',22,15],['fan',54,18],['blind',81,15]],[[53,63,'cut']]),
++  24:face('stucco','eae8db','f4f2df','4b302a',[['grille',18,20],['arch',46,14],['iron',74,28]],[['shutter',31,19],['vent',79,28]]),
++  25:face('brick','f3cebb','bbd6df','435668',[['arch',13,12],['fold',53,49],['wood',90,11]],[['shutter',25,22],['shutter',68,25]]),
++  26:face('stone','d1d0c4','f8f2e4','3c3c38',[['iron',24,22],['blind',70,21]],[['blind',22,17],['blind',71,19]],[[22,26,'iron'],[71,26,'iron']]),
++  27:face('tile','696b6b','dad5c6','273333',[],[]),
++  28:face('stone','efead7','ffffee','202522',[['garage',32,53],['iron',67,11],['wood',87,12]],[['fan',37,23],['round',86,11]],[[37,44,'cast']]),
++  29:face('stucco','d39a4a','fff3cf','894125',[['garage',27,40],['arch',77,23]],[['fan',25,19],['fan',72,20]],[[25,29,'garden'],[72,28,'garden']]),
++  30:face('render','e1e0d9','c8c9be','2a3c59',[['slats',37,46],['wood',85,12]],[['blind',27,19],['french',81,18]],[[50,95,'cast']]),
++  31:face('stucco','bca58b','dbccb5','43332c',[['arch',10,11],['blind',36,16],['blind',64,16],['arch',90,10]],[['blind',13,13],['blind',86,14]],[[13,23,'solid'],[86,22,'solid']]),
++  32:face('stone','e6d2ac','f7e6cb','322f2c',[['iron',13,13],['iron',36,15],['grille',78,25]],[['french',20,14],['french',48,15],['french',78,14]],[[50,88,'cast']]),
++  33:face('tile','d9d1b8','d5bc93','60402c',[['wood',17,16],['grille',54,25],['garage',83,20]],[['blind',34,27],['vent',76,19]]),
++  34:face('stone','e4d4c1','efe6d3','653821',[['wood',11,12],['wood',27,12],['wood',43,11],['grille',80,15]],[['french',27,17],['french',80,15]],[[27,28,'cast'],[80,25,'cast']]),
++  35:face('stucco','f2edde','edeadd','1c3833',[['grille',20,21],['porch',54,13],['fold',79,27]],[['vent',26,8],['vent',36,8],['shutter',66,16],['glass',87,12]]),
++  36:face('stone','d9cbb7','eee4d1','5e3d31',[['fan',18,19],['fan',48,16],['arch',83,14]],[['fan',18,16],['fan',48,16],['fan',82,14]],[[49,87,'cast']]),
++  37:face('stucco','ebe7de','fffbee','405151',[['fan',28,18],['arch',64,16],['grille',86,15]],[['fan',28,20],['shutter',74,17]],[[28,27,'solid']]),
++  38:face('brick','b47d57','f0eadc','6e3d29',[['garage',24,32],['wood',48,12],['grille',72,23]],[['grille',39,24],['grille',77,17]]),
++  39:face('stone','bba18c','e0c8ae','5b2c20',[['wood',10,10],['slats',30,22],['wood',51,11],['grille',74,14],['wood',91,10]],[['french',18,13],['french',35,13],['vent',58,8],['french',81,14]],[[26,36,'baluster'],[81,25,'baluster']]),
++  40:face('tudor','e3dcc6','f8eee0','482f25',[['glass',21,23],['porch',51,13],['grille',79,21]],[['glass',22,21],['glass',55,23],['glass',81,12]]),
++  41:face('tile','efeee5','dbd5c9','524d46',[['iron',11,12],['blind',38,19],['fold',76,36]],[['blind',28,24],['glass',73,25]]),
++  42:face('render','ceb598','f4efdc','e8e1cb',[['fold',23,32],['grille',58,20],['wood',86,12]],[['glass',25,27],['glass',74,27]],[[50,93,'tube']]),
++  43:face('tile','f5f4e9','d8d7cc','242329',[['iron',10,11],['garage',38,30],['vent',68,16],['iron',91,10]],[['glass',26,24],['glass',70,24]],[[54,83,'tube']]),
++  44:face('tile','b9826f','e8ded0','624a3d',[['fold',22,34],['iron',51,12],['fold',77,30]],[['blind',25,21],['shutter',69,22]],[[45,84,'tube']]),
++  45:face('brick','866555','d7d8d3','e6dfd2',[['fold',28,38],['grille',66,17],['iron',90,11]],[['glass',29,33],['glass',69,32]],[[50,92,'tube']]),
++  46:face('stone','e6e4df','fff7e8','272c2c',[['fan',21,21],['arch',54,14],['fan',81,16]],[['french',21,16],['french',54,15],['french',81,15]]),
++  47:face('render','c2af96','d9d3ba','654938',[['grille',25,29],['wood',52,12],['garage',77,30]],[['glass',22,28],['shutter',74,19]],[[45,85,'iron']]),
++  48:face('stone','debfad','eed4c3','653420',[['arch',10,11],['fold',33,25],['arch',57,11],['fan',76,13],['arch',92,10]],[['fan',13,11],['fan',33,13],['fan',72,13],['fan',88,11]],[[24,38,'baluster'],[73,23,'baluster']])
++}
+diff --git a/src/barrio-homes.ts b/src/barrio-homes.ts
+new file mode 100644
+index 0000000..d269cd1
+--- /dev/null
++++ b/src/barrio-homes.ts
+@@ -0,0 +1,225 @@
++import type {Box,Panel,Tag} from './houses.ts'
++import type {FrontageStudy} from './barrio.ts'
++import type {Access} from './curb-access.ts'
++import {homes,type Bay,type Rail} from './barrio-elevations.ts'
++
++export type Oval=(u:number,y:number,v:number,w:number,h:number,d:number,color:string)=>void
++export type Tools={box:Box;panel:Panel;oval:Oval;sign:Tag}
++const iron='#2e3130',light='#efe3c7',shadow='#3a3732',bronze='#bf9753'
++export function railing(b:Box,x:number,y:number,v:number,w:number,kind:Rail,trim:string){
++  const solid=kind==='solid',metal=kind==='tube'?'#9a9d96':iron,span=Math.min(.84,w*.2)
++  b(x,y,v+span*.5,w,.113,span+.1,trim)
++  b(x,y-.09,v+span*.45,w-.1,.081,span*.84,'#a39581')
++  for(const side of [-1,1]){
++    const edge=x+side*(w*.5-.045)
++    b(edge,y+.444,v+span*.5,.068,.808,span,solid?trim:metal)
++    b(x+side*w*.344,y-.195,v+span*.296,.16,.208,span*.54,trim)
++    if(kind==='cast'||kind==='baluster')b(x+side*w*.344,y-.345,v+span*.197,.132,.148,span*.35,trim)
++  }
++  if(solid)b(x,y+.436,v+span,w,.771,.147,trim)
++  else if(kind==='tube'){
++    for(let j=0;j<3;j++)b(x,y+.18+j*.224,v+span,w,.043,.054,metal)
++    const n=Math.ceil(w/1.3)
++    for(let j=1;j<n;j++)b(x+w*(j/n-.5),y+.43,v+span,.04,.777,.051,metal)
++  }else{
++    const wide=kind==='cut'||kind==='baluster'
++    const n=Math.ceil(w/(wide?.245:.146))
++    const bar=wide?trim:metal
++    b(x,y+.15,v+span,w,wide?.187:.038,wide?.141:.046,bar)
++    if(!wide)b(x,y+.616,v+span,w,.031,.052,bar)
++    for(let j=0;j<n;j++){
++      const u=x+w*((j+.5)/n-.5)
++      b(u,y+.466,v+span,wide?.103:.023,.737,wide?.112:.027,bar)
++      if(kind==='baluster')for(const d of [-1,1])b(u,y+.465+d*.19,v+span,.154,.147,.15,trim)
++      if(kind==='cast'&&j%2)for(const d of [-1,1])b(u,y+.398,v+span+.017,.024,.365,.025,metal,0,d*.46)
++    }
++  }
++  b(x,y+.825,v+span,w+.038,.072,.109,solid||kind==='baluster'||kind==='cut'?trim:metal)
++  if(kind==='garden')for(const sign of [-1,1]){
++    const u=x+w*.28*sign
++    b(u,y+.848,v+span+.104,w*.355,.193,.198,'#97583d')
++    for(let j=-3;j<=3;j++)b(u+j*w*.048,y+.959+(j%2)*.057,v+span+.146,w*.062,.182,.164,j%2?'#425833':'#617346')
++  }
++}
++
++// Each opening is placed independently of neighbouring windows and floor
++// repeats. The measured wall remains the collision surface.
++export function houseElevation(p:FrontageStudy,w:number,number:number,access:Access,f:Tools){
++  const n=+p.id.slice(1),{box:b,panel,oval,sign}=f
++  const {skin,wall,trim,joinery:wood,street,up,balconies}=homes[n]
++  const h=p.height,mid=h*.513
++  const stone=skin==='stone',t=p.angle*.001,dx=Math.cos(t),dz=-Math.sin(t)
++  const at=(percent:number)=>w*(percent/100-.5)
++  function plaque(x:number,y:number,v:number,span=.433){
++    const size=Math.min(.242,span*.56)
++    b(x,y,v-.062,span,size,.166,'#ede1bf')
++    sign(x,y,v+.025,span-.023,size-.023,String(number),'#142c40','#fffbee')
++    b(x,y-.365,v-.046,.127,.293,.164,'#897969')
++    for(let j=0;j<3;j++)b(x,y-.307-j*.061,v+.041,.079,.019,.013,'#ded4ac')
++  }
++  if(n===27){
++    // Renoir is a setback tower. Dress the entrance at the parcel line,
++    // leaving the courtyard open behind it.
++    for(const side of [-1,1]){
++      const u=side*w*.327,span=w*.337
++      b(u,.399,-.11,span,.57,.3,'#68615b')
++      for(let j=0;j<17;j++)b(u+span*(j-8)/17,1.67,-.08,.04,2.106,.064,iron)
++      b(u,2.65,-.08,span,.081,.092,iron)
++      b(side*w*.163,1.72,-.28,.36,3.17,.74,'#8a8580')
++      b(side*w*.077,1.555,-.295,w*.144,2.77,.081,iron)
++      panel(side*w*.077,1.555,-.239,w*.137,2.65,'hall-glass')
++      b(side*.14,1.42,-.17,.057,.788,.067,bronze)
++      for(let j=0;j<6;j++)oval(u+span*(j-2.5)/6,.712,.242,.321,.446,.347,j%2?'#45653d':'#526f37')
++    }
++    b(0,3.255,.098,w*.54,.24,2.43,'#333e46')
++    b(0,.172,-.366,w*.302,.125,3.08,'#7d7a6e')
++    for(const side of [-1,1]){
++      b(side*w*.331,.327,.353,w*.326,.314,.472,'#60605d')
++      b(side*w*.331,.476,.564,w*.326,.055,.089,'#969489')
++      b(side*w*.163,1.64,-.951,.376,3.16,1.11,'#68615b')
++      b(side*w*.163,1.713,.115,.256,2.651,.087,'#504e47')
++      b(side*w*.163,2.924,.174,.256,.059,.087,'#ffeac5')
++    }
++    b(0,3.242,1.33,w*.54,.163,.059,'#abaa9c')
++    for(let j=-2;j<=2;j++)b(j*.663,3.119,.83,.123,.038,.128,'#fff7d7')
++    plaque(w*.164,1.89,.203)
++    return
++  }
++  b(0,h/2,.082,w,h-.026,.21,wall)
++  if(skin==='brick'||skin==='tudor'||skin==='tile'){
++    const top=n===25||n===42||n===33?mid:h
++    const k=Math.ceil(w/3.58),l=Math.ceil(top/2.99)
++    for(let i=0;i<k;i++)for(let j=0;j<l;j++)panel(w*((i+.5)/k-.5),top*(j+.5)/l,.193,w/k,top/l,skin==='tile'?'tiles':'brick',n%2===0)
++  }
++  if(n===19||n===14)b(0,mid+(h-mid)*.45,.201,w*.69,(h-mid)*.84,.013,trim)
++  if(n===38)b(0,mid*.5,.201,w,mid,.017,trim)
++  if(stone||skin==='stucco'){
++    for(const side of [-1,1])b(side*(w*.5-.088),h*.5,.225,.163,h,.137,trim)
++    if(stone){
++      for(let y=.65;y<mid-.12;y+=.326)b(0,y,.212,w-.19,.014,.031,'#ae9e8c')
++      for(let j=0;j<w-.22;j+=.265)b(j-w*.5+.125,h-.26,.26,.134,.155,.232,trim)
++    }
++  }
++  b(0,.309,.22,w,.424,.092,stone?'#907e6b':'#827969')
++  b(0,mid,.252,w,.115,.281,trim)
++  b(0,h-.11,.233,w,.173,.423,trim)
++  b(0,h-.011,.278,w,.071,.51,'#a39989')
++  const arch=(x:number,y:number,v:number,r:number,rise:number)=>{
++    oval(x,y,v,r,rise,.028,wood)
++    for(let j=0;j<16;j++){
++      const t=(j+.5)*Math.PI/16
++      b(x+Math.cos(t)*r,y+Math.sin(t)*rise,v+.067,
++        Math.hypot(Math.sin(t)*r,Math.cos(t)*rise)*.218,.112,.139,trim,0,Math.atan2(-rise*Math.cos(t),r*Math.sin(t)))
++    }
++    for(let i=-2;i<=2;i++){
++      const a=i*Math.PI/6,dx=r*Math.sin(a),dy=rise*Math.cos(a)
++      b(x+dx*.5,y+dy*.5,v+.051,.025,Math.hypot(dx,dy),.023,'#ad9873',0,-Math.atan2(dx,dy))
++    }
++    b(x,y+rise,v+.115,.132,.19,.152,trim)
++  }
++  let numbered=false
++  const opening=([kind,center,width]:Bay,upper:boolean)=>{
++    const u=at(center),span=w*width/100
++    const garage=kind==='garage'||kind==='fold'||kind==='slats'
++    const door=kind==='arch'||kind==='wood'||kind==='iron'||kind==='porch'
++    const high=door||garage||kind==='french'
++    const curved=kind==='arch'||kind==='fan'
++    // The short garage annex in Agronomía and projecting porch in
++    // Versalles are separate volumes in the municipal footprint layer.
++    const deep=upper?0:n===1&&garage?1.51:n===35&&center>40?1.22:0
++    const v=.339+deep,floor=upper?mid:0,level=upper?h-mid:mid
++    const low=floor+(high?(upper?.12:.21):level*(kind==='vent'?.63:.301))
++    const top=floor+level*(kind==='vent'?.79:curved?.88:.845)
++    const rise=curved?Math.min(span*.49,level*.212):0
++    const tall=top-low-rise,y=low+tall*.5
++    if(kind==='round'){
++      oval(u,y,v,span*.5+.105,span*.5+.105,.12,trim)
++      oval(u,y,v+.12,span*.5,span*.5,.055,iron)
++      for(let j=0;j<4;j++)b(u,y,v+.186,.022,span,.017,bronze,0,j*Math.PI/4)
++      return
++    }
++    if(deep)b(u,y,deep*.5+.035,span+.12,tall+.31,deep+.15,wall)
++    if(curved)arch(u,top-rise,v-.011,span*.5,rise)
++    b(u,y,v-.049,span+.08,tall+.047,.169,shadow)
++    const finish=kind==='wood'||kind==='arch'?'tablero':kind==='iron'?'zaguan':kind==='porch'?'pasillo':
++      kind==='garage'?'cochera':kind==='fold'?'porton':kind==='slats'?'shutter':kind==='blind'?'persiana':
++      kind==='shutter'?'postigos':kind==='vent'?'metal':kind==='french'?'vidrio':'cortina'
++    panel(u,y,v+.052,span-.049,tall-.033,finish,n%2===1)
++    for(const side of [-1,1]){
++      b(u+side*(span*.5+.039),y,v-.018,.094,tall+.083,.212,stone||curved?trim:wood)
++      if(!high&&kind!=='vent')b(u+side*.234*span,y,v+.078,.037,tall,.043,wood)
++    }
++    b(u,low,v,span+.199,.083,.355,trim)
++    b(u,top-rise,v+.047,span+.172,.079,.156,curved?wood:trim)
++    if(kind==='grille'||kind==='fan'||kind==='iron'){
++      const count=Math.ceil(span/.128)
++      for(let j=1;j<count;j++)b(u+span*(j/count-.5),y,v+.141,.022,tall,.033,iron)
++      for(const dy of [-.31,.32])b(u,y+tall*dy,v+.147,span,.029,.046,iron)
++    }
++    if(door&&!upper){
++      b(u+span*.268,1.186,v+.184,.04,.395,.042,bronze)
++      b(u,.193,v+.214,span+.09,.091,.462,'#b8aea0')
++      if(!numbered){
++        // Find an uninterrupted pier on either side of the actual opening.
++        // A few doors only have 40 cm before the next window or garage.
++        const clear=(side:number)=>Math.min(w/2-u*side,...street
++          .filter(([,c])=>(c-center)*side>0)
++          .map(([,c,s])=>Math.abs(at(c)-u)-s*w/200))-span/2
++        const left=clear(-1),right=clear(1),side=left>right?-1:1
++        const room=Math.max(left,right)
++        const signX=u+side*(span*.5+Math.min(.371,room*.5))
++        plaque(signX,1.874,.351,Math.min(.433,room-.135))
++        numbered=true
++      }
++    }
++    if(garage){
++      access.reserve(p.x+dx*u,p.z+dz*u,dx,dz,span)
++      b(u,.142,v+.144,span,.082,.536,'#938d84')
++      if(kind==='fold')for(let j=1;j<4;j++)b(u+span*(j/4-.5),y,v+.095,.037,tall,.06,wood)
++    }
++    if(n===29&&garage)for(const side of [-1,1])arch(u+side*span*.25,top+.03,v,span*.226,.431)
++    if(upper&&((n===42)||(n===14&&center>50)||n===21&&center<50)){
++      const width=span+.164
++      b(u,top-.12,.667,width,.105,.865,'#196058',.35)
++      for(let j=0;j<11;j++){
++        const x=u+width*((j+.5)/11-.5),color=n===42&&j%2?'#e9f5e8':'#247c71'
++        b(x,top-.061,.695,width/11,.049,.91,color,.35)
++        b(x,top-.28,1.101,width/11,.175,.069,color)
++      }
++    }
++  }
++  for(const bay of street)opening(bay,false)
++  for(const bay of up)opening(bay,true)
++  for(const [x,width,kind] of balconies)railing(b,at(x),mid+.014,.32,w*width/100,kind,trim)
++  if(skin==='tudor'||n===21||n===4||n===35){
++    const x=at(n===22?17:n===4?42:n===35?64:26),length=w*(n===4?.43:.32),pitch=n===21?.278:.585
++    const peak=h+.032+Math.tan(pitch)*length*.5
++    for(let j=0;j<18;j++){
++      const u=length*((j+.5)/18-.5)
++      const height=peak-h-Math.abs(u)*Math.tan(pitch)
++      b(x+u,h+height*.5,.213,length/18+.002,height,.45,wall)
++    }
++    for(const d of [-1,1])b(x+d*length*.25,(h+peak)*.5,.347,length*.52/Math.cos(pitch),.112,.72,wood,0,-d*pitch)
++    b(x,h+.37,.469,.083,.73,.116,wood)
++    if(skin==='tudor'){
++      for(const u of [8,36,66,94])b(at(u),mid*1.5,.345,.081,mid-.15,.174,wood)
++      b(0,mid+.125,.302,w,.145,.288,wood)
++    }
++  }
++  if(n===1||n===5||n===35||n===38||n===40){
++    const u=at(n===35?69:26),width=w*(n===35?.588:.51),z=n===35?1.543:.655
++    b(u,mid+.032,z,width,.144,1.186,'#723f31',.275)
++    panel(u,mid-.106,z+.609,width,.248,'tejas',true)
++    for(let i=.05;i<width;i+=.194)b(u-width*.5+i,mid+.116,z,.098,.092,1.192,'#b35c3e',.275)
++  }
++  if(n===4)for(let i=0;i<3;i++)for(let j=-1;j<=1;j++){
++    const x=j*.334,y=mid+.495+i*.48
++    b(x,y,.301,.252,.304,.125,trim)
++    b(x,y,.384,.172,.218,.052,iron)
++  }
++  if(n===10||n===37)for(let j=0;j<22;j++){
++    const u=w*((j+.5)/22-.5)
++    b(u,.641,.51,.024,.851,.032,iron)
++    if(j%2)oval(u,.838,.518,.071,.074,.021,iron)
++  }
++}
+diff --git a/src/barrio-lettering.ts b/src/barrio-lettering.ts
+new file mode 100644
+index 0000000..9c61368
+--- /dev/null
++++ b/src/barrio-lettering.ts
+@@ -0,0 +1,218 @@
++import type {Finish} from './displays'
++import type {Sign} from './fronts'
++
++// Draw each sign once in its existing texture page. Use only the public
++// display name and its trade. A generic window is not evidence for a logo.
++type Ink=CanvasRenderingContext2D
++type Mark='knife'|'cup'|'slice'|'loaf'|'cone'|'bottle'|'cycle'|'pet'|'book'|'key'|'shears'|'specs'|'flower'|'needle'|'wheel'|'wheat'|'fruit'|'ring'|'bulb'|'hanger'|'shoe'|'grapes'|'wash'
++const marks:Partial<Record<Finish,Mark>>={
++  pasta:'wheat',bread:'loaf',books:'book',wine:'grapes',gelato:'cone',flowers:'flower',pets:'pet',bikes:'cycle',
++  grocer:'fruit',hardware:'key',optics:'specs',workshop:'wheel',lighting:'bulb',bolts:'needle',notions:'needle',
++  tailor:'needle',clothes:'hanger',shoes:'shoe',jewels:'ring',laundry:'wash','dry-goods':'wheat'
++}
++export function tradeMark(trade:Finish,name:string):Mark|undefined{
++  if(trade==='coffee'||trade==='comedor'){
++    if(/pizz/i.test(name))return 'slice'
++    if(/caf[eé]|coffee|espresso|cafeter[ií]a/i.test(name))return 'cup'
++    if(/bodega|vino|birra|cervecer/i.test(name))return 'bottle'
++    if(/helad|gelat/i.test(name))return 'cone'
++    if(/parrill|rest[oó]|comedor|restaurant|cantina|bodeg[oó]n/i.test(name))return 'knife'
++  }
++  if(trade==='salon'&&/pel[uú]|coiffeur|barber|cabell|hair/i.test(name))return 'shears'
++  return marks[trade]
++}
++function mark(c:Ink,id:Mark){
++  c.lineWidth=2.35;c.lineCap='round';c.lineJoin='round'
++  function path(...v:number[]){
++    c.beginPath();c.moveTo(v[0],v[1])
++    for(let j=2;j<v.length;j+=2)c.lineTo(v[j],v[j+1])
++    c.stroke()
++  }
++  function oval(x:number,y:number,w:number,h=w,t=0,fill=false){
++    c.beginPath();c.ellipse(x,y,w,h,t,0,Math.PI*2)
++    if(fill)c.fill()
++    else c.stroke()
++  }
++  switch(id){
++    case 'loaf':
++      c.rotate(-.33);oval(0,0,19,10)
++      for(let x=-10;x<=10;x+=9)path(x-1,-8,x+2,-5,x+3,-1)
++      break
++    case 'slice':
++      path(-16,-10,-9,-14,0,-15,9,-14,16,-10,1,17,-16,-10)
++      path(-13,-6,-7,-9,0,-10,7,-9,13,-6)
++      oval(-4,-3,2);oval(5,-2,1.7);oval(1,6,1.6);break
++    case 'cone':
++      oval(-7,-4,6.6);oval(7,-4,6.6);oval(0,-14,5.4)
++      path(-10,3,0,20,10,3,-10,3);path(-5,4,3,12);path(5,4,-3,12);break
++    case 'cup':
++      path(-15,-3,9,-3,8,6,4,11,-8,11,-13,6,-15,-3)
++      path(9,-2,14,-2,17,1,15,5,9,6);path(-17,15,14,15)
++      for(const x of [-8,0])path(x,-8,x-2,-12,x+1,-16)
++      break
++    case 'knife':
++      path(-8,17,-8,-17);path(-13,-17,-13,-7,-8,-3,-3,-7,-3,-17)
++      path(9,17,9,-17,6,-13,4,-6,4,2,9,2);break
++    case 'grapes':
++      for(let r=0;r<3;r++)for(let j=0;j<3-r;j++)oval(9*(j-1+r*.5),r*8-4,3.7)
++      path(0,-7,3,-14,10,-18);oval(-6,-13,6,2.66,.56,true);break
++    case 'bottle':
++      c.rotate(.33);path(-4,-18,4,-18,4,-8,8,-3,8,17,-8,17,-8,-3,-4,-8,-4,-18)
++      path(-8,0,8,0);path(-8,11,8,11);break
++    case 'cycle':
++      oval(-12,6,8);oval(12,6,8);path(-12,6,0,6,-7,-8,-12,6)
++      path(-7,-7,8,-7,0,6);path(12,6,5,-14,12,-14);path(-12,-11,-6,-11);break
++    case 'pet':
++      oval(0,6,11,8,0,true)
++      for(const x of [-14,-5,5,14])oval(x,Math.abs(x)>10?-4:-12,3.7,5.1,x*.028,true)
++      break
++    case 'book':
++      for(const d of [-1,1]){
++        path(0,-9,8*d,-13,17*d,-13,17*d,11,8*d,11,0,15,0,-9)
++        for(let y=-6;y<10;y+=6)path(d*5,y+1,d*12,y-1)
++      }
++      break
++    case 'key':
++      c.rotate(-.72);oval(10,0,8);oval(13,0,1.63)
++      path(2,0,-19,0,-19,7,-14,7,-14,4,-9,4,-9,0);break
++    case 'shears':
++      for(const d of [-1,1]){oval(8*d,11,5.3);path(5*d,6,-11*d,-16)}
++      oval(0,0,2);break
++    case 'specs':
++      oval(-10,1,8.3,7.4);oval(10,1,8.3,7.4);path(-2,0,2,0)
++      for(const d of [-1,1])path(18*d,0,16*d,-8,10*d,-10)
++      break
++    case 'flower':
++      for(let j=0;j<6;j++){c.rotate(Math.PI/3);oval(0,11,4,6.5)}
++      oval(0,0,3);break
++    case 'needle':
++      c.rotate(.66);path(-2,-9,0,21,2,-9);oval(0,-14,2.5,5.5)
++      path(-12,-2,-9,-7,0,-14,5,-15,11,-9,13,-10);break
++    case 'wheel':
++      oval(0,0,16);oval(0,0,10);oval(0,0,3)
++      for(let j=0;j<5;j++){c.rotate(Math.PI*.4);path(0,3,0,10)}
++      break
++    case 'wheat':
++      path(0,17,0,-13);oval(0,-15,2,4,0,true)
++      for(let y=-7;y<14;y+=7)for(const d of [-1,1])oval(d*5,y,2.54,6.1,.88*d,true)
++      break
++    case 'fruit':
++      oval(-6,3,9,12,-.42,true);oval(6,3,9,12,.42,true)
++      oval(6,-13,6.6,3,-.54,true);path(0,-6,-3,-15);break
++    case 'ring':
++      oval(0,6,10);path(0,-4,-9,-12,-6,-17,6,-17,9,-12,0,-4)
++      path(-7,-12,7,-12);break
++    case 'bulb':
++      oval(0,-6,11);path(-5,7,5,7);path(-4,12,4,12);path(-2,16,2,16)
++      path(0,4,0,-4,-4,-7,0,-4,4,-7);break
++    case 'hanger':
++      path(-5,-10,-4,-14,2,-15,5,-11,4,-7,0,-4,0,0,18,10,18,12,-18,12,-18,10,0,0);break
++    case 'shoe':
++      path(-17,8,-17,-7,-11,-5,-5,-6,-3,-11,8,0,17,3,18,9,-17,9)
++      path(-16,5,17,5);path(0,-6,-4,-3);path(4,-2,1,0);break
++    case 'wash':
++      c.strokeRect(-13,-17,26,34);oval(0,4,8.7)
++      path(-12,-8,12,-8);path(-8,-13,-4,-13);oval(7,-13,1.1);break
++  }
++}
++
++// Separate a trade already in the listing from the business name. Never add
++// a speciality, opening time, date, endorsement or phone number to a sign.
++const descriptor=/^(fábrica de pastas(?: frescas)?|heladería(?: artesanal)?|panadería y confitería|panadería|pizzería|parrilla|cantina|bodegón|confitería|restaurante?|vinoteca|veterinaria|florería|farmacia|ferretería|óptica|peluquería|barbería|bicicletería|taller mecánico|librería|zapatería|joyería|carnicería|verdulería|lavandería|cervecería|fiambrería|inmobiliaria|juguetería)\s+(.{3,})$/i
++export function shopLettering(c:Ink,w:number,s:Sign){
++  const {name,trade,site,theme,ink}=s
++  if(!trade||site===undefined||site<0||!s.shopBay||s.subtitle||s.h!==.91||w<126||/mcdonald/i.test(name))return false
++  const label=name.match(descriptor)
++  const symbol=tradeMark(trade,name)
++  const steak=trade==='coffee'&&/parrill|asador|bodeg[oó]n|cantina/i.test(name)
++  const hospitality=trade==='coffee'||trade==='comedor'||trade==='wine'||trade==='bread'||trade==='gelato'
++  const formal=trade==='property'||trade==='hotel'||trade==='books'||trade==='antiques'||trade==='jewels'
++  const modern=trade==='clothes'||trade==='salon'||trade==='optics'||trade==='shoes'||trade==='handbags'
++  const industrial=trade==='workshop'||trade==='hardware'||trade==='bikes'||trade==='paint'||trade==='electronics'
++  if(!(label||symbol||formal||modern||hospitality||industrial))return false
++  // Hash the legend so other branches of the same business use the same hand.
++  let key=17
++  for(let i=0;i<name.length;i++)key=(Math.imul(31,key)+name.charCodeAt(i))>>>0
++  const motif=key%5
++  const text=label?.[2]??name
++  const space=w-(symbol?84:24)
++  const side=symbol&&motif===4?-1:1
++  const x=w*.5+(symbol?side*30:0)
++  c.save();c.fillStyle=ink;c.strokeStyle=ink
++  if(symbol){
++    c.save()
++    c.translate(side===1?36:w-36,32)
++    if(motif===1||motif===2||industrial){
++      c.beginPath();c.arc(0,0,24.5,0,Math.PI*2)
++      if(motif===2||industrial){c.fill();c.strokeStyle=c.fillStyle=theme}
++      else{c.lineWidth=1.54;c.stroke()}
++    }
++    if(motif===3)c.fillRect(side*31,-20,1.26,40)
++    mark(c,symbol)
++    c.restore()
++  }
++  const script=!steak&&(hospitality||trade==='flowers'||trade==='salon')&&motif!==4
++  const style=script?'italic bold ':(formal||modern)&&motif===1?'':industrial?'900 ':'bold '
++  const serif=steak||formal||script||modern&&motif===0||hospitality&&motif===4
++  const font=serif?' Georgia':' Arial'
++  const tall=label?33:modern?36:script?44:41
++  const title=industrial||steak||formal||modern&&motif%2===0?text.toLocaleUpperCase('es'):text
++  c.textAlign='center';c.textBaseline='middle'
++  if(steak||formal||motif===0){
++    c.lineWidth=1.2
++    const inset=symbol?68:8
++    for(const y of [5,59])c.fillRect(side===1?inset:8,y,w-inset-8,1.25)
++  }
++  if(label){
++    c.font='bold 13px Arial'
++    c.fillText(label[1].toLocaleUpperCase('es'),x,14,space*.86)
++  }
++  const baseline=label?39:33
++  c.font=style+tall+'px'+font
++  if(motif===2||steak){
++    c.fillStyle='#0d0a1366'
++    c.fillText(title,x+1.7,baseline+1.6,space)
++    c.fillStyle=ink
++  }
++  c.fillText(title,x,baseline,space)
++  const gap=(space-c.measureText(title).width)*.5
++  if(gap>36&&(script||formal||motif===3)){
++    for(const d of [-1,1]){
++      const mid=x+d*(space-gap)*.5
++      c.fillRect(mid-gap*.31,baseline,gap*.62,1.13)
++      c.beginPath();c.arc(mid-d*gap*.31,baseline+.56,2.32,0,Math.PI*2);c.fill()
++    }
++  }
++  c.restore()
++  return true
++}
++
++export function doorNumerals(c:Ink,w:number,s:Sign){
++  if(!/^\d{1,5}$/.test(s.name)||w<85)return false
++  // The blue municipal plate is common. Brass, individual metal numerals
++  // and glazed ceramic are variations for residential entrances.
++  const home=s.site===-1
++  const variety=home?Math.abs(Math.round(s.x*23+s.z*11))%12:0
++  const glazed=variety===3,brass=variety===7,relief=variety===5
++  const ink=glazed?'#17457a':brass?'#382e22':relief?'#e5d2a9':s.ink
++  if(glazed||brass){
++    c.fillStyle=brass?'#dfbd82':'#fff2d2';c.fillRect(0,0,w,64)
++  }
++  c.fillStyle=c.strokeStyle=ink
++  if(!relief){
++    c.lineWidth=1.63;c.strokeRect(4.2,5,w-8.4,54)
++    if(glazed||brass){
++      c.lineWidth=.93;c.strokeRect(8.2,8.5,w-16.4,47)
++      for(const x of [12,w-12])for(const y of [12,52])c.fillRect(x-2,y-2,4,4)
++    }else for(const x of [9.4,w-9.4]){
++      c.beginPath();c.arc(x,32,1.9,0,Math.PI*2);c.fill()
++    }
++  }
++  c.font=glazed||brass?'bold 39px Georgia':relief?'bold 48px Arial':'bold 43px Arial'
++  if(relief){
++    c.fillStyle='#040a12';c.fillText(s.name,w/2+2,35,w-12)
++    c.fillStyle=ink
++  }
++  c.fillText(s.name,w/2,33,w-(relief?12:25))
++  return true
++}
+diff --git a/src/barrio-rooms.ts b/src/barrio-rooms.ts
+new file mode 100644
+index 0000000..7fcc92f
+--- /dev/null
++++ b/src/barrio-rooms.ts
+@@ -0,0 +1,183 @@
++import type {Finish} from './displays'
++
++// Ten small, shared perspective paintings behind real door geometry. The
++// perspective vanishes at the back wall. The existing shader supplies glare.
++export const shopRooms=['salon-pizza','salon-cafe','salon-grill','salon-panes','salon-helado',
++  'salon-ropa','salon-corte','salon-libros','salon-vinos','salon-taller'] as const
++export type ShopRoom=typeof shopRooms[number]
++export function shopInterior(stock:Finish,tag:string):ShopRoom|'entry'{
++  switch(stock){
++    case 'coffee':
++    case 'comedor':
++      if(/pizz/.test(tag))return 'salon-pizza'
++      if(/asador|parrill|grill/.test(tag))return 'salon-grill'
++      if(/caf[eé]|coffee|espresso|tea house/.test(tag))return 'salon-cafe'
++      return 'entry'
++    case 'pizza':return 'salon-pizza'
++    case 'cafeteria':return 'salon-cafe'
++    case 'grill':return 'salon-grill'
++    case 'bread':case 'pasta':return 'salon-panes'
++    case 'gelato':return 'salon-helado'
++    case 'tailor':case 'clothes':case 'denim':case 'dress':return 'salon-ropa'
++    case 'salon':return /coiffeur|barber|peluqu|hair/.test(tag)?'salon-corte':'entry'
++    case 'books':return 'salon-libros'
++    case 'wine':return 'salon-vinos'
++    case 'print':case 'hardware':return 'salon-taller'
++    default:return 'entry'
++  }
++}
++type Paint=CanvasRenderingContext2D
++const colors:Record<ShopRoom,[string,string,string]>={
++  'salon-pizza':['#462920','#862824','#ceb286'],
++  'salon-cafe':['#3c3730','#435447','#b5835d'],
++  'salon-grill':['#51362d','#702c20','#b07a51'],
++  'salon-panes':['#765036','#a0673b','#f1d3a2'],
++  'salon-helado':['#516469','#519298','#dbe0cf'],
++  'salon-ropa':['#535552','#5e4e45','#d0b9a1'],
++  'salon-corte':['#383636','#73383a','#bcae9d'],
++  'salon-libros':['#543528','#773d26','#d9b887'],
++  'salon-vinos':['#3b2724','#44202a','#b48855'],
++  'salon-taller':['#474c52','#294660','#bcab8d']
++}
++export function paintRoom(c:Paint,room:ShopRoom,rng:()=>number){
++  const [shade,accent,floor]=colors[room]
++  const ink='#1c1b1a',light='#fff4c9',metal='#c4c1ad'
++  const tones=['#aa4d37','#6c8b89','#dbbf83','#e9e1c8','#433b38','#646857','#426584']
++  const pick=()=>tones[Math.floor(rng()*tones.length)]
++  const rect=(x:number,y:number,w:number,h:number,t:string)=>{c.fillStyle=t;c.fillRect(x,y,w,h)}
++  const oval=(x:number,y:number,w:number,h:number,t:string)=>{
++    c.fillStyle=t;c.beginPath();c.ellipse(x,y,w,h,0,0,Math.PI*2);c.fill()
++  }
++  const path=(points:number[],t:string)=>{
++    c.beginPath();c.moveTo(points[0],points[1])
++    for(let j=2;j<points.length;j+=2)c.lineTo(points[j],points[j+1])
++    c.closePath();c.fillStyle=t;c.fill()
++  }
++  const cafe=room==='salon-cafe',pizza=room==='salon-pizza',ice=room==='salon-helado'
++  const grill=room==='salon-grill',bread=room==='salon-panes',hair=room==='salon-corte'
++  const clothing=room==='salon-ropa',books=room==='salon-libros',wine=room==='salon-vinos'
++  rect(0,0,256,256,shade)
++  path([0,0,256,0,182,66,74,66],ice||clothing?'#a7a698':'#695646')
++  rect(66,59,124,113,ink)
++  rect(70,64,116,104,shade)
++  rect(0,168,256,89,floor)
++  const depth=c.createLinearGradient(0,162,0,255)
++  depth.addColorStop(0,'#16111a80');depth.addColorStop(1,'#1a17192d')
++  c.fillStyle=depth;c.fillRect(0,166,256,90)
++  for(let i=-5;i<=5;i++){
++    path([128+i*17,168,129+i*17,168,130+i*57,256,128+i*57,256],'#34282174')
++  }
++  for(const y of [169,175,186,207,243])rect(0,y,256,1.36,'#2e241f72')
++  const board=(x:number,y:number,w:number,h:number)=>{
++    rect(x-2,y-2,w+4,h+4,metal);rect(x,y,w,h,'#29312c')
++    for(let i=0;i<4;i++)rect(x+4,y+3+i*h/4,w*(.45+.36*rng()),1.17,i?'#e9d4ac':'#df9b64')
++  }
++  const bottle=(x:number,y:number,h:number)=>{
++    rect(x-2,y-h,4,h,ink);rect(x-.83,y-h-3,1.66,4,'#342019')
++    rect(x-1.61,y-h*.76,3.22,h*.44,rng()>.5?floor:light)
++  }
++  if(grill||pizza){
++    rect(79,66,97,21,accent);rect(84,87,75,55,'#171619')
++    for(let j=0;j<28;j++)oval(88+rng()*64,126+rng()*4,1+rng()*2,1+rng()*3,j%3?'#c54a21':'#ed9f3a')
++    if(grill)for(let i=0;i<7;i++){
++      rect(88+i*9,94,1,26,metal);rect(86+i*9,98+rng()*5,5,16,'#8e4d34')
++    }
++    else for(let j=0;j<3;j++){
++      rect(88,92+j*12,66,10,'#706658');rect(94,94+j*12,53,6,'#362a24');rect(93,102+j*12,54,1,metal)
++    }
++    board(161,88,20,31)
++    rect(74,133,112,36,accent);rect(72,131,116,5,metal)
++  }else if(cafe||ice||bread){
++    rect(76,69,102,64,accent)
++    board(86,76,41,27);board(134,76,35,27)
++    for(let j=0;j<14;j++)bottle(81+j*7,127,7+rng()*5)
++    rect(75,126,107,41,shade);rect(73,125,111,4,metal)
++    for(let j=0;j<18;j++)rect(78+j*6,132,2,32,accent)
++  }else{
++    rect(82,72,90,91,accent);rect(91,76,50,86,ink)
++    for(let i=0;i<6;i++){
++      rect(146,83+i*12,21,3,shade)
++      rect(146,85+i*12,19,2,floor)
++    }
++    rect(92,80,42,82,'#322e29');rect(94,80,4,82,floor)
++  }
++  for(const side of [-1,1]){
++    c.save();c.translate(128,0);c.scale(side,1)
++    path([56,61,128,0,128,256,56,168],shade)
++    for(let i=0;i<3;i++){
++      const x=58+i*i*8+i*4,y=64-(x-58)*.82,w=11+i*11,h=104+(x-58)*1.76
++      rect(x,y,w,h,ink);rect(x+1,y+2,w-2,h-4,accent)
++      if(books||wine||bread||room==='salon-taller'){
++        for(let j=0;j<5;j++){
++          const top=y+5+j*h*.191
++          rect(x+1,top,w-2,h*.182,shade)
++          rect(x,top+h*.166,w,2.6,floor)
++          if(wine){
++            for(let u=3;u<w;u+=5)bottle(x+u,top+h*.166,h*.112)
++          }else if(bread){
++            for(let k=0;k<5;k++)oval(x+w*.5+(rng()-.5)*w*.64,top+h*(.116+rng()*.036),w*.129,3,k%2?'#d58a45':'#e6b773')
++          }else{
++            for(let k=1;k<w-2;k+=books?3:7){
++              const tall=h*(.075+rng()*.084)
++              rect(x+k,top+h*.167-tall,books?2.56:6,tall,pick())
++              rect(x+k,top+h*.113,books?2:4,1,metal)
++            }
++          }
++        }
++      }else if(hair||clothing){
++        rect(x+2,y+9,w-4,h*.615,'#77918d');rect(x+2,y+h*.644,w-4,4,metal)
++        if(clothing){
++          for(let k=1;k<w-1;k+=5){
++            const len=45+rng()*42
++            rect(x+k,y+15,1,6,metal);rect(x+k-1,y+21,5,len,pick())
++          }
++          rect(x,y+13,w,3,ink)
++        }else{
++          rect(x,y+h*.679,w,3,ink)
++          oval(x+w*.5,y+h*.929,w*.61,4,ink)
++          rect(x+w*.46,y+h*.747,3,h*.178,metal);rect(x-2,y+h*.633,w+2,h*.171,ink)
++          rect(x-2,y+h*.633,w+2,4,metal)
++        }
++      }else{
++        rect(x+1,y+8,w-2,h*.62,'#2e3937')
++        rect(x+3,y+11,w*.34,h*.58,'#7e8d7b')
++        if(i===1)board(x+1,y+18,w-2,34)
++      }
++    }
++    if(cafe||grill||pizza&&side===1){
++      for(let j=0;j<2;j++){
++        const x=49+j*32,y=158+j*27
++        rect(x+3,y,4,29,ink);rect(x-9,y+24,28,4,metal)
++        oval(x+6,y,29,6,'#dac7a4');rect(x+3,y-9,7,10,accent)
++        bottle(x-4,y-1,10)
++        rect(x+21,y-11,4,44,ink);rect(x+8,y+6,17,5,ink)
++      }
++    }
++    if(!(clothing||hair||books)){
++      for(let j=0;j<3;j++){
++        const x=9+j*17,y=53-j*j*8
++        if(cafe||grill||wine){
++          rect(x,y,1,25,ink);oval(x,y+25,5+j*2,6+j,light);rect(x-6-j*2,y+21,12+j*4,5,accent)
++        }else rect(x-4,y,12+j*4,3+j,light)
++      }
++    }else rect(14,24,6,29,light)
++    c.restore()
++  }
++  if(bread||ice||pizza){
++    path([0,129,79,140,79,184,0,228],ice?'#bbcaca':'#663327')
++    path([0,107,79,128,79,164,0,175],'#756456')
++    for(let j=0;j<2;j++)for(let i=0;i<9;i++){
++      const x=i*9+3,y=128+i*1.14+j*(29-i*2)
++      oval(x,y,7,5.5-i*.26,ice?pick():j?'#d59948':'#efd6a0')
++      rect(x-3,y+3,6,4,light)
++    }
++    path([0,106,79,127,79,131,0,110],metal)
++    path([0,175,79,163,79,167,0,181],metal)
++    rect(76,127,3,57,metal)
++  }
++  // Tempered glass, with the highlights clipped to each pane.
++  rect(0,0,256,256,'#1925322e')
++  path([0,37,94,0,127,0,0,95],'#d5eaff10')
++  path([208,0,250,0,77,256,53,256],'#f6fdff0c')
++  rect(12,0,2,256,'#eff6ff3b');rect(232,0,4,256,'#eff6ff24')
++}
+diff --git a/src/barrio-shops.ts b/src/barrio-shops.ts
+new file mode 100644
+index 0000000..bcd2ba6
+--- /dev/null
++++ b/src/barrio-shops.ts
+@@ -0,0 +1,488 @@
++import type {Finish} from './displays'
++import type {Tools} from './barrio-homes'
++import {mezzettaCounter,pinRoller,type ShopTools} from './barrio-details.ts'
++import {shopInterior} from './barrio-rooms.ts'
++import {railing} from './barrio-homes.ts'
++import type {FrontageStudy} from './barrio.ts'
++
++// Street references in BARRIOS.md. The tenant and the archival wall are
++// separate observations. The shop key is the existing public directory ID.
++type Type='script'|'serif'|'block'|'neon'|'stamp'|'play'|'oval'|'panel'|'pin'|'ritz'|'gricel'|'hidden'|'mezzetta'
++type Shade='none'|'striped'|'awning'|'marquee'|'glass'|'fluted'
++type Top='blind'|'balcony'|'stone'|'arch'|'brick'|'tiles'|'deco'|'glass'|'old'|'iron'|'solid'|'brickwork'|'gallery'
++export type Shop={site:number;word:string;caption:string;paint:string;ink:string;trim:string;type:Type;shade:Shade;top:Top;stock:Finish;door:number;bays:number}
++function shop(site:number,word:string,caption:string,paint:string,ink:string,trim:string,type:Type,shade:Shade,top:Top,stock:Finish,door:number,bays:number):Shop{
++  return {site,word,caption,paint:'#'+paint,ink:'#'+ink,trim:'#'+trim,type,shade,top,stock,door,bays}
++}
++export const merchants=[
++  shop(38540,'MATER SAN','Sanitarios','f5eddb','9e3030','324875','panel','none','blind','hardware',1,3),
++  shop(18285,'PIN PUN','PIZZERIA CLASICA','b81b25','fffaf1','b92e36','pin','none','balcony','pizza',1,3),
++  shop(44289,'La Nueva Roma','Confitería y panadería','ede2b9','542c25','986238','serif','awning','iron','bread',0,3),
++  shop(44400,'Las Dos Flautitas','Panadería','87401e','ffeac0','efdcb4','script','awning','brick','bread',1,2),
++  shop(12961,'Gran Norte','Confitería   ·   Panadería','122d43','f1d498','aa853c','script','glass','glass','bread',0,2),
++  shop(37986,'La Toscana','PIZZERÍA','234238','fff3ca','b43328','serif','striped','gallery','pizza',1,3),
++  shop(15709,'Parrilla Caballito','PARRILLA','eedab2','713c36','873e35','serif','fluted','glass','grill',1,3),
++  shop(15145,'Falena','Librería   Galería   Terraza   Cava','79533a','eee1ba','513924','hidden','none','brickwork','books',0,1),
++  shop(17098,'La Kitchen','','184b69','faf4dd','3377a1','stamp','awning','deco','bread',0,2),
++  shop(18783,'Ritz','CONFITERÍA','773429','efc776','e4d3b7','ritz','striped','tiles','bread',2,4),
++  shop(30920,'ÁLVARO','RODADOS','152f4b','f8eed6','c54134','block','none','stone','bikes',2,3),
++  shop(5702,'Yenny','LIBROS','234a39','f3eed7','c0aa64','serif','marquee','arch','books',1,3),
++  shop(30845,'Casa Cesario','LIBRERÍA','662e28','f7d597','bc9764','serif','none','old','books',1,3),
++  shop(40103,'El Progreso','CONFITERÍA','e7cfbf','833630','a35d47','panel','marquee','stone','bread',0,2),
++  shop(46524,'BAR ESPAÑOL','','ead7a2','402b1f','933b30','stamp','none','balcony','comedor',1,3),
++  shop(27850,'SOMOS LOS JUGUETES','','f2ead4','174a7b','d83936','play','glass','tiles','toys',1,3),
++  shop(4349,'Troche','PANADERÍA','af2420','fff2d2','e6aa51','script','awning','gallery','bread',0,2),
++  shop(47123,'Librería del Congreso','','493e32','ecd9a4','e3b24e','serif','awning','stone','books',1,3),
++  shop(9090,'FERRETERÍA TOTO','','175c80','ffd13f','a7c5d0','block','none','deco','hardware',2,3),
++  shop(7719,'El Rollo','PAPELERA','f0e7da','a42c31','354d42','panel','none','balcony','print',0,2),
++  shop(24270,'La Capital','Panadería y confitería','f0e1b9','68552d','93793f','script','striped','old','bread',2,4),
++  shop(18856,'Suevia','CONFITERÍA     ·     PANADERÍA','f9eddf','962c45','a63a48','script','marquee','iron','bread',1,2),
++  shop(12245,'HERRAJES SOTO','','462c20','dbac62','916339','block','none','blind','hardware',1,3),
++  shop(46737,'Le Petit','La Panadería','734128','fff5d8','e5cfb4','script','awning','brick','bread',1,3),
++  shop(16743,'IMPRENTA','Gráfica Los Incas','182d42','fff7e4','c64c25','block','none','deco','print',1,3),
++  shop(7285,'Casa Valente','JUGUETERÍA','f6e9cc','143464','d73c29','play','marquee','brick','toys',1,3),
++  shop(13958,'TONEL PRIVADO','VINOS','372c2a','ddbc85','8b5536','serif','glass','brick','wine',2,5),
++  shop(12457,'La Nueva Capital','Panadería','795544','fce3ba','bc9a6e','script','none','stone','bread',1,3),
++  shop(6272,'NORTE','RESTAURANTE','1a374c','ffe4aa','b33628','neon','none','solid','comedor',2,3),
++  shop(17118,'San Isidro','PANADERÍA     CONFITERÍA','ece2d6','72352d','98533b','panel','glass','glass','bread',1,3),
++  shop(5034,'Club Gricel','DESDE 1992','28191c','ffe4b0','b72f34','gricel','marquee','old','dance',0,2),
++  shop(18083,'Ligier','VINOTECA','3a1f30','e5c98d','204680','oval','awning','tiles','wine',1,3),
++  shop(3987,'Europa','PANADERÍA','422d25','edc993','b69c72','serif','fluted','stone','bread',0,3),
++  shop(15179,'OSMOSIS','UNIFORMES','193336','f4efe0','82a17e','block','none','balcony','tailor',1,3),
++  shop(22086,'Colazione','ALL’ITALIANA','ead8b7','6c332b','89523b','script','striped','iron','bread',0,3),
++  shop(31993,'CASA ABE','LIBRERÍA','403b34','e3d9c5','bcb49f','stamp','none','glass','books',1,3),
++  shop(37683,'Parrilla Zulema','','285451','ebe6c5','3e6153','script','awning','solid','grill',2,3),
++  shop(13471,'La Nueva Mosconi','PANADERÍA','f4e1b5','a52c29','438169','script','marquee','gallery','bread',1,3),
++  shop(46559,'Prugna','PANADERÍA','5f3342','fff1d1','c59873','script','striped','balcony','bread',1,3),
++  shop(14177,'La Estrellita de Oro','PASTAS FRESCAS','722e23','f8ce69','d2ab58','script','awning','brick','pasta',2,3),
++  shop(8172,'La Reina de Villa Luro','FÁBRICA DE PASTAS FRESCAS','eee7d8','272522','9f9a87','serif','fluted','iron','pasta',0,3),
++  shop(4518,'La Mezzetta','PIZZERIA','f4f1e2','ce3038','164982','mezzetta','awning','iron','pizza',1,3),
++  shop(37988,'SANITARIOS NICASTRO','','462525','ec493d','cec7ae','block','none','gallery','hardware',1,3),
++  shop(42134,'CARNICERÍA  R y R','GRANJA','e8b450','952820','f5e0a9','panel','none','iron','granja',1,3),
++  shop(39770,'Abril','LIBRERÍA','275643','faf0d3','d4b765','script','fluted','balcony','books',1,3),
++  shop(12676,'El Sol de Galicia','PANADERÍA','973629','fff1d5','f6a72a','stamp','marquee','brick','bread',3,5),
++  shop(44564,'REPUESTOS SOLDATI','','1c3456','eddbaf','cd9e44','block','fluted','iron','hardware',2,3),
++  shop(13168,'LA PRIMAVERA','PANADERÍA   •   CONFITERÍA','402922','f8dfaa','ab8e5c','serif','none','old','bread',1,3)
++]
++const byId=new Map(merchants.map(p=>[p.site,p]))
++const brown='#47362e',dark='#202322',brass='#c6a064',cream='#efe2c9'
++
++
++export function merchantLettering(c:CanvasRenderingContext2D,w:number,id:number,height:number){
++  const profile=byId.get(id)
++  if(!profile||height!==(profile.type==='hidden'?.54:.91))return false
++  const {word,caption,type,ink,paint,trim}=profile
++  const center=w*.5
++  const stroke=(color:string,width:number,x:number,y:number,across:number,high:number)=>{
++    c.strokeStyle=color;c.lineWidth=width;c.strokeRect(x,y,across,high)
++  }
++  function text(t:string,x:number,y:number,size:number,width:number,color:string,family='Arial',weight='bold'){
++    c.fillStyle=color;c.font=weight+' '+size+'px '+family
++    c.textAlign='center';c.textBaseline='middle'
++    c.fillText(t,x,y,Math.max(10,width))
++  }
++  c.save()
++  if(type==='pin'||type==='mezzetta'){
++    const pin=type==='pin'
++    if(pin){
++      c.fillStyle='#b51927';c.fillRect(0,0,w,64)
++      text(caption,center,9,13,w*.66,cream,'Arial','normal')
++      text('DESDE',w*.134,26,10,w*.151,ink)
++      text('1927',w*.134,38,10,w*.132,ink)
++      c.save();c.translate(w*.54,32);c.scale(1.67,1)
++      for(let i=4;i>=0;i--)text(word,i,i*.86,36,w*.445,i?'#823525':ink,'Arial','italic 900')
++      c.restore()
++      text('PIZZA AL CORTE',w*.25,56,11,w*.45,ink)
++      text('SALON FAMILIAR',w*.75,56,11,w*.45,ink)
++    }else{
++      c.fillStyle='#eee9da';c.fillRect(0,0,w,64)
++      c.fillStyle='#77736d'
++      for(let i=1;i<52;i++)c.fillRect(w*i/52,0,1.41,64)
++      for(let i=4;i>=0;i--){
++        text(caption,w*.193+i,32+i,44,w*.351,i?'#897f77':'#202224','Arial','900')
++        text(word,w*.678+i,32+i,55,w*.609,i?'#746961':ink,'Georgia','italic bold')
++      }
++      stroke('#776f69',1.87,1,1,w-2,62)
++    }
++  }else if(id===9090){
++    const fade=c.createLinearGradient(0,0,0,64)
++    fade.addColorStop(0,'#165283');fade.addColorStop(.48,'#4797b6');fade.addColorStop(1,'#144675')
++    c.fillStyle=fade;c.fillRect(0,0,w,64)
++    c.save();c.translate(center,32);c.scale(1.12,1)
++    text(word,1.7,2.9,36,w*.765,'#192c38','Arial','italic 900')
++    text(word,0,0,36,w*.765,ink,'Arial','italic 900')
++    c.restore()
++    for(const y of [6,56]){c.fillStyle='#e2bd6a';c.fillRect(w*.148,y,w*.704,1.6)}
++  }else if(id===7719){
++    text(caption,w*.214,32,37,w*.39,ink)
++    text(word,w*.685,23,35,w*.516,ink,'Georgia','italic bold')
++    text('ARTÍCULOS PARA EMBALAJE',w*.68,49,13,w*.509,trim)
++  }else if(id===16743){
++    c.fillStyle=trim;c.fillRect(w*.352,0,w*.296,64)
++    text(word,w*.176,33,39,w*.32,ink,'Arial','900')
++    text(caption,center,32,22,w*.257,ink,'Georgia','italic bold')
++    text('FOTOCOPIAS',w*.824,33,29,w*.318,ink)
++  }else if(type==='oval'||type==='ritz'){
++    c.beginPath();c.ellipse(center,32,Math.min(w*.39,102),29,0,0,Math.PI*2)
++    c.fillStyle=type==='oval'?ink:paint;c.fill()
++    c.lineWidth=2.3;c.strokeStyle=type==='oval'?trim:ink;c.stroke()
++    text(word,center,31,41,Math.min(w*.63,147),type==='oval'?paint:ink,'Georgia',type==='oval'?'normal':'italic bold')
++    if(w>430){
++      text(caption,w*.145,33,15,w*.24,ink)
++      text(caption,w*.855,33,15,w*.24,ink)
++    }
++  }else if(type==='play'){
++    let x=center-Math.min(w*.91,word.length*37)*.5
++    const step=(center-x)*2/word.length
++    for(const [i,char] of [...word].entries()){
++      const color=['#e84537','#1d80ba','#e5a129','#2c975e','#e66b32'][i%5]
++      text(char,x+step*.5,34+(i%2?1:-1),45,step,'#161e31','Arial','900')
++      text(char,x+step*.5,32+(i%2?1:-1),45,step,color,'Arial','900')
++      x+=step
++    }
++  }else if(type==='gricel'||type==='neon'){
++    c.shadowColor='#ff2915';c.shadowBlur=6
++    for(let j=0;j<2;j++)text(word,center,25,41,w*.88,ink,type==='gricel'?'Georgia':'Arial',type==='gricel'?'italic bold':'bold')
++    text(caption,center,52,12,w*.64,cream)
++    if(type==='gricel')for(let x=8;x<w-4;x+=11)for(const y of [6,58]){
++      c.fillStyle='#fff6b0';c.beginPath();c.arc(x,y,1.46,0,Math.PI*2);c.fill()
++    }
++  }else if(type==='panel'||type==='script'&&w>366&&caption){
++    const pieces=caption.split(/\s+[·•]\s+/)
++    const flank=pieces.length===2?pieces:[caption,'']
++    const symmetric=!!flank[1]
++    const main=symmetric?.46:.64
++    const axis=symmetric?.5:.656
++    for(const side of [-1,1]){
++      if(!symmetric&&side>0)break
++      c.fillStyle=trim;c.fillRect(w*(axis+main*.5*side),10,1.8,44)
++      const x=side<0?(axis-main*.5)*.5:1-(1-axis-main*.5)*.5
++      text(flank[side<0?0:1].toLocaleUpperCase('es'),x*w,33,17,w*(symmetric?.236:.292),ink,'Georgia')
++    }
++    text(word,w*axis,32,43,w*main-14,ink,'Georgia','italic bold')
++    stroke(trim,1.4,5,5,w-10,54)
++  }else{
++    if(type!=='hidden'){
++      stroke(trim,1.6,5,5,w-10,54)
++      if(type==='serif'||type==='stamp')stroke(trim,.72,9,9,w-18,46)
++    }
++    const letter=type==='block'?'Arial':'Georgia'
++    const weight=type==='script'?'italic bold':type==='block'?'900':type==='serif'?'normal':'bold'
++    const y=caption?25:33,size=caption?33:39
++    text(word,center+1,y+1.6,size,w-36,'#1a121c66',letter,weight)
++    text(word,center,y,size,w-36,ink,letter,weight)
++    if(caption)text(caption,center,49,12,w-47,ink)
++  }
++  c.restore()
++  return true
++}
++
++
++function upperStore(p:FrontageStudy,m:Shop,w:number,at:number,f:Tools){
++  const {box:b,panel}=f
++  const {top,site}=m
++  if(p.height-at<.55||p.height>10)return
++  const finish=site===18285||site===7719?'#e5e3df':site===5702?'#204c3e':top==='old'?site===30845?'#8b3837':'#d9bfad':
++    top==='brick'?'#a35038':site===9090?'#c6bace':top==='deco'?'#cfcac6':
++      site===6272?'#304e60':top==='solid'?'#44647d':top==='gallery'?'#c6c4ba':top==='balcony'?'#dbccac':'#ddd5c7'
++  const h=p.height-at
++  const stone=top==='stone'||top==='old'||top==='arch'
++  const cornice=stone?cream:top==='glass'?'#abb4ad':'#ece5d8'
++  b(0,at+h/2,.139,w,h,.313,finish)
++  if(top==='brick'||top==='brickwork'||top==='tiles')
++    for(const d of [-1,1])panel(w*.249*d,at+h/2,.303,w*.501,h,top==='tiles'?'tiles':'brick',d>0)
++  b(0,p.height-.155,.293,w,.145,.401,cornice)
++  if(stone){
++    b(0,p.height-.326,.352,w,.081,.206,cornice)
++    for(let x=-w/2+.106;x<w/2-.05;x+=.253)b(x,p.height-.284,.436,.098,.174,.166,cornice)
++    for(const d of [-1,1])b((w*.5-.101)*d,at+h/2,.319,.192,h,.183,cornice)
++  }
++  const strip=top==='glass'
++  const rows=h>3.85&&site!==16743?2:1
++  const count=strip?Math.ceil(w/1.28):[46524,9090,6272,18285,4518,7719,37988,22086].includes(site)?2:Math.max(2,Math.round(w/(stone?2.66:2.95)))
++  for(let j=0;j<rows;j++){
++    const height=h/rows,y=at+j*height,span=w/count
++    const opaque=top==='gallery'||top==='deco'||top==='solid'
++    const wh=height*(strip?.81:stone?.66:opaque?.524:.627),base=y+height*(opaque?.307:.16)
++    for(let i=0;i<count;i++){
++      const u=span*(i+.5)-w/2,ww=span*(strip?.936:top==='balcony'?.652:site===9090?.316:.492)
++      b(u,base+wh*.5,.359,ww+.139,wh+.118,.148,stone?cornice:brown)
++      b(u,base+wh*.5,.422,ww+.056,wh+.05,.094,dark)
++      if(strip&&site===12961)b(u,base+wh*.5,.474,ww,wh,.052,i%2?'#294866':'#38576e')
++      else panel(u,base+wh*.5,.48,ww,wh,top==='blind'||i%3===0&&top!=='arch'?'persiana':top==='balcony'?'postigos':'vidrio',i%2===0)
++      b(u,base-.05,.427,ww+.226,.097,.309,cornice)
++      if(stone){
++        b(u,base+wh+.086,.457,ww+.276,.112,.285,cornice)
++        b(u,base+wh+.126,.531,.14,.227,.18,cornice)
++      }
++      if(top==='arch'||top==='old'&&i===Math.floor(count/2)){
++        const h=Math.min(wh*.202,.331)
++        f.oval(u,base+wh,.421,ww*.54,h,.108,cornice)
++        f.oval(u,base+wh,.479,ww*.495,h*.826,.084,site===5702?'#215447':'#382d28')
++      }
++      if(top==='old')railing(b,u,base+.018,.427,ww+.27,'cast',cornice)
++    }
++    if(site===16743){
++      railing(b,0,y+.341,.346,w*.895,'solid','#e6dccb')
++      for(const side of [-1,1]){
++        const u=side*w*.294
++        b(u,y+1.184,1.23,1.324,.206,.199,brown)
++        for(let k=-5;k<=5;k++)f.oval(u+k*.113,y+1.285+.089*Math.sin(k*4),1.31,.14,.159,.138,k%2?'#52683b':'#5d7443')
++      }
++      for(let k=0;k<4;k++)b(0,y+.044+k*.085,.599,w*.962,.051,.091,'#928f85')
++    }else if(site===37988||site===13471||site===27850||site===17098||site===9090){
++      const width=w*(site===9090?.875:.956),glass=site===37988
++      const high=Math.min(.719,height*.25)
++      const color=glass?(j?'#808a88':'#5f6158'):finish
++      b(0,y+.054,.767,width,.118,1.014,color)
++      b(0,y+high/2+.056,1.191,width,high,.109,color)
++      for(const d of [-1,1])b((width*.5-.036)*d,y+high/2+.057,.747,.078,high,.984,color)
++      b(0,y+high+.063,1.191,width,.045,.122,glass?'#ded5ba':cornice)
++      if(glass)for(let k=0;k<9;k++)b((k/8-.5)*(width-.042),y+high/2+.06,1.261,.032,high,.04,'#dfd7be')
++      if(site===13471){
++        const cover=j?'#3c464d':'#a89d8a'
++        b(0,y+height-.128,.914,width,.097,1.489,cover,j?-.12:.147)
++        for(let u=-width*.5+.08;u<width*.5;u+=.339)b(u,y+height-.101,.917,.051,.088,1.493,cover,j?-.12:.147)
++        for(const d of [-1,1])b(d*(width*.5-.203),y+height*.5,1.171,.068,height-.16,.081,dark)
++      }
++      if(site===9090){
++        panel(0,y+height*.631,.357,.74,.456,'metal')
++        for(const d of [-1,1])b(w*.312*d,y+height-.105,.398,.893,.145,.387,finish)
++      }
++    }else if(site===7719){
++      railing(b,0,y+.042,.353,w*.933,'iron',finish)
++      for(let i=0;i<6;i++){
++        const u=(i-2.5)*.93
++        b(u,y+.384,1.023,.523,.317,.298,'#9b7054')
++        f.oval(u,y+.601,1.031,.287,.202,.235,i%2?'#425839':'#65754a')
++      }
++    }else if(site===18285){
++      railing(b,0,y+.121,.347,w*.941,'tube',finish)
++      b(0,y+.224,.991,w*.952,.344,.428,finish)
++      for(const d of [-1,1])b(w*.419*d,y+.801,.319,.387,.984,.187,finish)
++    }else if(top==='iron'||top==='balcony'||top==='solid'||top==='gallery'||top==='deco'||site===47123)
++      railing(b,0,y+.099,.347,w*(top==='deco'?.83:.954),
++        top==='gallery'||top==='deco'?'solid':top==='iron'||site===47123?'cast':'tube',finish)
++  }
++  if(m.site===9090||m.site===18783||m.site===37988){
++    for(const d of m.site===9090?[.32,1]:m.site===37988?[0]:[-1,1]){
++      const u=d*w*.409,y=at+(site===9090?1.395:1.27)
++      b(u,y,.582,.691,.479,.413,'#b5b4ab')
++      f.oval(u-.069,y,.803,.176,.177,.024,'#666a65')
++      for(let j=-2;j<=2;j++)b(u-.069,y+j*.048,.838,.298,.01,.02,'#b9bdb2')
++    }
++  }
++}
++function shade(m:Shop,w:number,y:number,b:Tools['box']){
++  const {shade,paint,trim}=m
++  if(shade==='none')return
++  const span=w-.12
++  if(shade==='striped'||shade==='awning'){
++    const n=shade==='striped'?Math.ceil(span/.235)|1:Math.ceil(span/.487)
++    const step=span/n,tint=m.site===18083?'#25518e':m.site===4518?'#163e78':paint
++    for(let i=0;i<n;i++){
++      const x=step*(i+.5)-span*.5
++      const color=shade==='striped'&&i%2?cream:tint
++      b(x,y-.145,1.024,step+.004,.065,1.18,color,.24)
++      b(x,y-.362,1.596,step+.003,.175,.046,color)
++      if(i%6===0)b(x,y-.304,1.039,.036,.048,1.15,brown,-.14)
++    }
++    b(0,y-.465,1.594,span,.036,.056,shade==='striped'?trim:cream)
++    return
++  }
++  const glass=shade==='glass',depth=glass?1.61:shade==='marquee'?1.39:1.08
++  b(0,y-.015,.366+depth*.5,span,glass?.062:.159,depth,glass?'#6a8588':trim)
++  b(0,y-.057,.376+depth,span,.11,.05,paint)
++  b(0,y-.116,.352+depth,span,.025,.08,cream)
++  for(let u=-span*.5+.28;u<span*.5-.19;u+=shade==='fluted'?.141:1.04){
++    b(u,y-.101,.349+depth*.5,.049,.045,depth,glass||shade==='fluted'?dark:cream)
++    if(!glass&&shade!=='fluted')b(u,y-.139,depth*.77,.126,.031,.154,'#ffedb2')
++  }
++}
++
++function displayCase(f:Tools,m:Shop,u:number,width:number,k:number){
++  const {box:b,oval}=f,{stock}=m
++  const food=stock==='bread'||stock==='pasta'||stock==='pizza'||stock==='grill'||stock==='granja'
++  const books=stock==='books'||stock==='print'
++  if(!(food||books||stock==='toys'||stock==='wine'||stock==='hardware'))return
++  const w=width*.87
++  const shelf=food?'#beb4a3':m.paint
++  const y=stock==='wine'?.46:.561
++  b(u,y-.167,.496,w,.34,.278,shelf)
++  b(u,y+.018,.506,w+.032,.053,.312,brown)
++  for(const side of [-1,1])b(u+side*w*.489,y+.3,.597,.033,.587,.039,brass)
++  b(u,y+.614,.583,w,.048,.083,brass)
++  if(food){
++    const count=Math.max(3,Math.floor(w/.316)),space=w/count
++    for(let j=0;j<count;j++){
++      const x=u+space*(j+.5-count*.5)
++      b(x,y+.067,.502,space-.027,.033,.285,'#b8b7ac')
++      const tone=['#dfa358','#b87839','#efc682'][(k+j)%3]
++      if(stock==='grill'||stock==='granja')oval(x,y+.139,.505,space*.398,.072,.095,'#924936')
++      else if(stock==='pizza')oval(x,y+.116,.507,space*.429,.036,.139,j%2?tone:'#d29754')
++      else for(let i=0;i<3;i++)oval(x+(i-1)*space*.232,y+.121+(i%2)*.068,.521,space*.173,.057,.083,tone)
++      if(j%2===0)b(x,y+.25,.649,.113,.065,.012,'#fff4d9',-.14)
++    }
++    if(stock==='bread'||stock==='pasta'){
++      b(u,y+.324,.51,w,.025,.26,'#afbab6')
++      for(let j=1;j<5;j++){
++        const x=u+w*(j/5-.5)
++        b(x,y+.402,.51,w*.169,.125,.17,j%2?'#a25f37':'#efe0ad')
++        b(x,y+.48,.51,w*.174,.033,.174,j%2?'#eabf8a':'#fff3cd')
++      }
++    }
++  }else{
++    const palette=['#675638','#af5139','#3c6c6c','#dbc074','#794e4a','#e2ddc7']
++    const count=Math.max(4,Math.floor(w/(books?.148:.241)))
++    for(let j=0;j<count;j++){
++      const x=u+w*((j+.5)/count-.5),h=.21+((j*7+k*3)%9)*.023
++      if(stock==='wine'){
++        b(x,y+.189,.535,.119,.277,.119,'#2c3524')
++        b(x,y+.379,.535,.046,.105,.062,'#6f2930')
++        b(x,y+.181,.596,.097,.122,.015,j%3?cream:brass)
++      }else{
++        b(x,y+.052+h/2,.506,w/count*.861,h,.171,palette[(j*7+k)%6])
++        b(x,y+.083+h*.55,.596,w/count*.681,.031,.023,cream)
++      }
++    }
++  }
++}
++
++// A small wooden plaque in a brick wall, not a conventional retail window.
++function bookDoor(p:FrontageStudy,m:Shop,w:number,number:number,name:string,f:ShopTools){
++  const {box:b,panel,sign,oval}=f
++  const h=p.height,door=-w*.256
++  b(0,h/2,.088,w,h,.27,brown)
++  for(const d of [-1,1]){
++    panel(w*.25*d,h/2,.241,w*.5,h,'brick',d>0)
++    b(door+d*.731,1.489,.312,.089,2.789,.181,brown)
++    b(door+d*.571,1.531,.299,.125,2.688,.136,ironBlue)
++  }
++  // The directory width stops before the chamfer. The last 1.25 m
++  // belongs to this same wall, with a shorter return and rooftop terrace.
++  const ext=4.44-w*.5,x=(4.44+w*.5)/2
++  b(x,1.725,.082,ext,3.45,.291,brown)
++  panel(x,1.725,.24,ext,3.45,'brick',true)
++  b(x,3.37,.209,ext,.16,.293,'#705446')
++  for(let i=0;i<8;i++)b(x+ext*((i+.5)/8-.5),3.681,-.069,.026,.493,.031,ironBlue)
++  b(x,3.904,-.069,ext,.028,.039,ironBlue)
++  b(x,.321,.213,ext,.443,.14,'#857971')
++  for(const d of [-1,1])oval(x+d*.235,3.582,-.199,.257,.305,.246,'#46572f')
++  b(door,1.507,.261,1.36,2.718,.042,dark)
++  panel(door,1.53,.29,1.04,2.516,'vidrio')
++  for(let j=-3;j<=3;j++)b(door+j*.145,1.466,.339,.029,2.56,.05,ironBlue)
++  for(const y of [.461,1.001,2.173,2.503])b(door,y,.332,1.222,.042,.077,ironBlue)
++  b(door,2.932,.311,1.766,.104,.357,brown)
++  b(door,.19,.466,1.654,.136,.648,'#928474')
++  b(door-.335,1.24,.415,.047,.428,.108,brass)
++  b(door-.915,1.305,.312,.128,.215,.091,dark)
++  oval(door-.915,1.322,.381,.038,.038,.025,brass)
++  b(0,h-.138,.274,w,.201,.41,'#90644b')
++  const plaque=w*.112
++  b(door,2.86,.863,1.982,.111,1.331,'#594d42')
++  b(door+.95,2.605,.76,.066,.072,.848,ironBlue)
++  for(const d of [-1,1])f.print(door+.95+d*.044,2.303,1.091,.566,.566,'falena',d)
++  for(const x of [w*.326,w*.481])b(x,1.724,.272,.188,2.592,.183,'#b38a75')
++  b(w*.412,.39,.319,.724,.309,.106,dark)
++  b(w*.265,3.174,.266,w*.464,.177,.362,'#986d5d')
++  b(plaque,1.716,.314,1.476,.653,.119,brown)
++  for(let j=-2;j<=2;j++)b(plaque,1.716+j*.123,.366,1.402,.118,.056,m.paint)
++  // Retain the number on the upright by the intercom.
++  if(number)sign(door-.941,1.789,.4,.361,.174,String(number),dark,cream)
++  for(let j=0;j<14;j++){
++    const u=w*((j+.5)/14-.5),len=1+(j*13%7)+(j<3?4:0)
++    for(let k=0;k<len;k++){
++      const v=u+.076*Math.sin(j*3+k*.86)
++      oval(v,h-k*.232-.195,.375,.21+(k%3)*.051,.214,.118,['#3d502c','#465e33','#344529','#617246'][(k+j*3)%4])
++      oval(v+.178,h-k*.232-.256,.411,.109,.132,.126,'#596739')
++    }
++  }
++  sign(plaque,1.716,.412,1.375,.54,name,m.paint,m.ink)
++  return door
++}
++const ironBlue='#293332'
++
++export function shopElevation(p:FrontageStudy,w:number,glass:number,number:number,name:string,f:ShopTools){
++  const m=byId.get(p.site)
++  if(!m)return
++  if(m.type==='hidden')return bookDoor(p,m,w,number,name,f)
++  const {box:b,panel,sign}=f
++  const {paint,ink,trim,stock,type}=m
++  const print=m.site===16743
++  const sy=glass+.51,span=type==='pin'?w*.624:print?w*.689:Math.min(w-.09,11.5)
++  const gold=type==='script'||type==='serif'||type==='ritz'||type==='oval'||type==='gricel'
++  const frame=gold?brown:type==='pin'?'#282629':type==='mezzetta'?'#693327':m.site===7719?'#85667d':ironBlue
++  const metal=gold?brass:'#bcc0b9'
++  const step=((print?span:w)-.19)/m.bays,doorX=step*(m.door+.5-m.bays*.5)
++  b(0,(sy+.45)*.5,.067,w,sy+.45,.31,frame)
++  b(0,sy,.253,w,.998,.442,paint)
++  b(0,sy,.433,span+.04,.969,.218,paint)
++  b(0,sy+.508,.353,w,.09,.549,type==='mezzetta'?metal:trim)
++  b(0,sy-.468,.393,w,.061,.437,frame)
++  upperStore(p,m,w,sy+.521,f)
++  if(print)for(const side of [-1,1]){
++    const u=side*w*.421
++    b(u,(sy+.484)/2,.361,w*.155,sy+.484,.343,'#c8bda7')
++    b(u,1.302,.549,.989,2.381,.129,'#223b69')
++    panel(u,1.289,.623,.828,2.169,'vidrio')
++    for(let j=0;j<5;j++)b(u,.392+j*.498,.642,.969,.069,.079,'#203960')
++  }
++  for(let i=0;i<=m.bays;i++){
++    const u=step*(i-m.bays*.5)
++    const edge=!i||i===m.bays
++    b(u,glass*.5,.33,edge?.188:.127,glass,.374,frame)
++    b(u,glass*.5,.526,edge?.131:.071,glass,.036,edge?paint:metal)
++    if(edge)for(const h of [.367,glass-.202])b(u,h,.442,.195,.19,.32,trim)
++  }
++  for(let i=0;i<m.bays;i++){
++    const x=step*(i+.5-m.bays*.5),opening=step-.122
++    if(i===m.door||type==='gricel'){
++      const width=Math.min(1.989,opening-.048)
++      const upper=glass-.268
++      panel(x,glass*.5+.066,.251,opening,glass-.161,type==='gricel'?'leaded':shopInterior(stock,m.word))
++      for(const d of [-1,1]){
++        b(x+width*.5*d,upper*.5+.08,.297,.086,upper,.132,metal)
++        b(x+d*.12,1.253,.402,.036,type==='gricel'?.78:.493,.067,metal)
++        for(const y of [1.093,1.423])b(x+d*.12,y,.344,.043,.048,.119,metal)
++      }
++      b(x,upper*.5+.08,.295,.055,upper,.124,frame)
++      b(x,upper+.062,.308,opening,.099,.126,frame)
++      b(x,.241,.317,width,.184,.111,metal)
++      b(x,.168,.513,opening,.088,.555,'#b7a99a')
++      b(x,.222,.547,width*.682,.021,.347,'#403b36')
++      if(type==='gricel'){
++        b(x,1.38,.313,width,.259,.023,'#ddd6ba')
++        for(let j=0;j<13;j++)f.oval(x+(j-6)*opening*.071,glass-.154,.317,.029,.031,.029,'#fff4ac')
++      }
++    }else{
++      const separate=opening>3.544?2:1
++      for(let j=0;j<separate;j++){
++        const u=x+opening*((j+.5)/separate-.5)
++        const display=type==='mezzetta'?(i===0?'salon-pizza':'empanadas'):type==='pin'&&i===2?'salon-grill':stock
++        panel(u,glass*.5+.174,.289,opening/separate,glass-.298,display,(i+j)%2===1)
++        if(j)b(x,glass*.5+.13,.341,.068,glass-.14,.141,metal)
++      }
++      b(x,.273,.413,opening,.269,.303,paint)
++      b(x,.389,.437,opening,.084,.392,metal)
++      b(x,glass-.274,.338,opening,.066,.104,metal)
++      b(x,glass-.148,.353,opening*.861,.039,.084,'#ffe7ab')
++      if(!(type==='pin'&&i===2||type==='mezzetta'&&i===0))displayCase(f,m,x,opening,i)
++      if(type==='pin'||type==='mezzetta'){
++        b(x,1.31,.423,opening,.083,.236,metal)
++        for(const d of [-1,1])b(x+d*opening*.415,1.86,.392,.036,1.092,.055,metal)
++        if(type==='pin')b(x,.293,.551,opening,.201,.093,paint)
++      }
++    }
++  }
++  if(type==='mezzetta')mezzettaCounter(f,w,glass,doorX)
++  else if(type==='pin')pinRoller(f,w,glass)
++  else shade(m,w,glass+.049,b)
++  if(number){
++    const x=doorX+(m.door===m.bays-1?-1:1)*step*.5
++    b(x,1.94,.573,.447,.243,.119,metal)
++    sign(x,1.94,.643,.419,.21,String(number),ironBlue,cream)
++  }
++  // The directory name remains attached to the main sign (last in the bay).
++  sign(0,sy,type==='mezzetta'?1.661:.56,span-.08,.91,name,paint,ink)
++  return doorX
++}
+diff --git a/src/barrio-sites.json b/src/barrio-sites.json
+new file mode 100644
+index 0000000..29c1a29
+--- /dev/null
++++ b/src/barrio-sites.json
+@@ -0,0 +1,98 @@
++[
++  {"id":"F01","barrio":"Agronomía","address":"Estado Plurinacional de Bolivia 3227","parcel":"71-089B-012","cell":"-26_-4","road":305,"x":-9679.75,"z":-1218,"angle":-1731,"width":7.52,"height":5.5,"site":-1,"view":[-9688.626,-1220.113,1.8045,0.1275]},
++  {"id":"F01L","barrio":"Agronomía","address":"Gral. José Gervasio Artigas 3937","parcel":"71-107-015A","cell":"-27_-6","road":333,"x":-10089.25,"z":-2147.5,"angle":-967,"width":8.52,"height":5.5,"site":38540,"view":[-10098.117,-2142.198,1.0319,0.1128]},
++  {"id":"F02","barrio":"Almagro","address":"Carlos Spegazzini 456","parcel":"36-027A-012","cell":"-11_3","road":1190,"x":-4187.25,"z":1462,"angle":-1457,"width":8.52,"height":5.5,"site":-1,"view":[-4197.569,1462.505,1.5219,0.1128]},
++  {"id":"F02L","barrio":"Almagro","address":"Av. Corrientes 3954","parcel":"17-092-008","cell":"-10_-1","road":566,"x":-3547.5,"z":-219.0,"angle":2987,"width":7.77,"height":5.5,"site":18285,"view":[-3541.934,-226.594,-2.5091,0.1278]},
++  {"id":"F03","barrio":"Balvanera","address":"Pichincha 675","parcel":"20-023-026","cell":"-5_3","road":993,"x":-1685.75,"z":1410.25,"angle":1571,"width":8.77,"height":5.5,"site":-1,"view":[-1675.138,1410.918,-1.50795,0.1096]},
++  {"id":"F03L","barrio":"Balvanera","address":"Av. Hipólito Yrigoyen 3286","parcel":"28-032-008","cell":"-8_2","road":930,"x":-2937.25,"z":842.0,"angle":-2644,"width":9.27,"height":5.5,"site":44289,"view":[-2942.015,831.824,2.70366,0.1037]},
++  {"id":"F04","barrio":"Barracas","address":"Chubut 1308","parcel":"26-035B-021","cell":"-4_13","road":1966,"x":-1161.5,"z":5086.25,"angle":-1546,"width":9.77,"height":5.5,"site":-1,"view":[-1173.335,5085.873,1.60261,0.0985]},
++  {"id":"F04L","barrio":"Barracas","address":"Luzuriaga 788","parcel":"18-028-019","cell":"-3_11","road":1553,"x":-819.0,"z":4289.5,"angle":-1681,"width":4.27,"height":5.5,"site":44400,"view":[-826.361,4288.011,1.77033,0.1546]},
++  {"id":"F05","barrio":"Belgrano","address":"Av. Melián 2131","parcel":"39-025-014A","cell":"-21_-12","road":54,"x":-7716.25,"z":-4341.5,"angle":-1001,"width":7.27,"height":5.5,"site":-1,"view":[-7724.018,-4337.319,1.07702,0.1319]},
++  {"id":"F05L","barrio":"Belgrano","address":"Montañeses 2023","parcel":"25-062-012B","cell":"-16_-15","road":81,"x":-5862.025,"z":-5376.789,"angle":-995,"width":4.926,"height":5.5,"site":12961,"view":[-5868.664,-5373.278,1.08433,0.1546]},
++  {"id":"F06","barrio":"Boedo","address":"Yapeyú 843","parcel":"36-073-028","cell":"-10_4","road":1059,"x":-3753.5,"z":1847,"angle":1599,"width":8.52,"height":5.5,"site":-1,"view":[-3745.443,1847.443,-1.51587,0.144]},
++  {"id":"F06L","barrio":"Boedo","address":"Av. La Plata 650","parcel":"36-009-015","cell":"-12_4","road":1105,"x":-4313.0,"z":1912.0,"angle":-1438,"width":7.27,"height":5.5,"site":37986,"view":[-4321.808,1912.501,1.51402,0.1319]},
++  {"id":"F07","barrio":"Caballito","address":"Chirimay 188","parcel":"42-076A-015","cell":"-17_5","road":1282,"x":-6155.75,"z":2044.75,"angle":-1318,"width":7.27,"height":5.5,"site":-1,"view":[-6163.753,2046.125,1.4006,0.1431]},
++  {"id":"F07L","barrio":"Caballito","address":"Del Barco Centenera 138","parcel":"40-041-020","cell":"-15_4","road":1212,"x":-5536.5,"z":1673.0,"angle":-1546,"width":9.77,"height":4.5,"site":15709,"view":[-5548.335,1672.623,1.60261,0.0565]},
++  {"id":"F08","barrio":"Chacarita","address":"Giribone 1253","parcel":"49-165-012","cell":"-19_-8","road":396,"x":-7039.75,"z":-3030,"angle":-111,"width":8.77,"height":5.5,"site":-1,"view":[-7043.589,-3019.75,0.35838,0.1065]},
++  {"id":"F08L","barrio":"Chacarita","address":"Charlone 201","parcel":"33-062-028","cell":"-16_-7","road":419,"x":-5997.0,"z":-2471.25,"angle":-519,"width":5.77,"height":5.5,"site":15145,"view":[-5989.448,-2458.805,-0.27163,0.0782]},
++  {"id":"F09","barrio":"Coghlan","address":"Estomba 2577","parcel":"53-135B-004","cell":"-22_-12","road":115,"x":-8333.676,"z":-4569.885,"angle":-991,"width":8.52,"height":5.5,"site":-1,"view":[-8342.667,-4564.798,1.0559,0.1128]},
++  {"id":"F09L","barrio":"Coghlan","address":"Núñez 3400","parcel":"41-071-010","cell":"-22_-16","road":56,"x":-8372.0,"z":-5838.5,"angle":-2622,"width":3.77,"height":5.5,"site":17098,"view":[-8375.132,-5845.325,2.71133,0.1546]},
++  {"id":"F10","barrio":"Colegiales","address":"Gorostiaga 2457","parcel":"35-110B-031","cell":"-15_-11","road":213,"x":-5454.5,"z":-3840,"angle":887,"width":8.02,"height":5.5,"site":-1,"view":[-5448.604,-3834.331,-0.80499,0.1421]},
++  {"id":"F10L","barrio":"Colegiales","address":"Av. Federico Lacroze 2425","parcel":"37-149-037","cell":"-15_-11","road":225,"x":-5647.25,"z":-3989.5,"angle":1055,"width":8.27,"height":5.5,"site":18783,"view":[-5638.876,-3983.982,-0.98814,0.1161]},
++  {"id":"F11","barrio":"Constitución","address":"Tacuarí 1328","parcel":"4-001-036A","cell":"0_5","road":932,"x":178.5,"z":2270,"angle":-1385,"width":8.02,"height":5.5,"site":-1,"view":[168.715,2270.476,1.52222,0.1189]},
++  {"id":"F11L","barrio":"Constitución","address":"Av. Entre Ríos 1224","parcel":"14-006-013","cell":"-3_5","road":971,"x":-1001.0,"z":2098.5,"angle":-1598,"width":9.02,"height":5.5,"site":30920,"view":[-1010.31,2103.609,1.06895,0.1097]},
++  {"id":"F12","barrio":"Flores","address":"Fray Cayetano Rodríguez 280","parcel":"65-072B-025","cell":"-20_5","road":1165,"x":-7647.5,"z":2169,"angle":1857,"width":8.52,"height":5.5,"site":-1,"view":[-7637.421,2166.732,-1.7921,0.1128]},
++  {"id":"F12L","barrio":"Flores","address":"Av. Rivadavia 6527","parcel":"65-120A-024","cell":"-19_5","road":903,"x":-7157.0,"z":2246.5,"angle":412,"width":8.27,"height":5.5,"site":5702,"view":[-7155.449,2256.743,-0.15032,0.1125]},
++  {"id":"F13","barrio":"Floresta","address":"Emilio Lamarca 120","parcel":"77-123-018","cell":"-24_6","road":547,"x":-8947.25,"z":2573.75,"angle":1886,"width":10.77,"height":5.5,"site":-1,"view":[-8935.644,2570.67,-1.83017,0.0971]},
++  {"id":"F13L","barrio":"Floresta","address":"Av. Rivadavia 8025","parcel":"77-122-013","cell":"-24_7","road":903,"x":-8916.5,"z":2758.5,"angle":231,"width":8.27,"height":5.5,"site":30845,"view":[-8914.861,2768.394,-0.16414,0.1161]},
++  {"id":"F14","barrio":"La Boca","address":"Práctico Póliza 1052","parcel":"10-112B-007","cell":"3_10","road":1604,"x":1345,"z":3888.5,"angle":-1185,"width":8.52,"height":5.5,"site":-1,"view":[1335.701,3893.0,1.1201,0.1128]},
++  {"id":"F14L","barrio":"La Boca","address":"Olavarría 628","parcel":"6-008-004","cell":"4_9","road":1530,"x":1631.5,"z":3838.0,"angle":-2769,"width":6.02,"height":8.5,"site":40103,"view":[1628.632,3828.191,2.8572,0.2158]},
++  {"id":"F15","barrio":"La Paternal","address":"Av. San Martín 3585","parcel":"61-002-013","cell":"-22_-2","road":616,"x":-8383.5,"z":-759.25,"angle":-322,"width":7.77,"height":5.5,"site":-1,"view":[-8387.111,-750.544,0.39314,0.1235]},
++  {"id":"F15L","barrio":"La Paternal","address":"Álvarez Jonte 1859","parcel":"59-046-026","cell":"-22_-2","road":780,"x":-8072.0,"z":-551.0,"angle":666,"width":7.77,"height":5.5,"site":46524,"view":[-8066.718,-543.193,-0.59486,0.1235]},
++  {"id":"F16","barrio":"Liniers","address":"Av. Larrazábal 584","parcel":"60-009-032","cell":"-32_10","road":1820,"x":-12004,"z":3963.25,"angle":-805,"width":8.52,"height":5.5,"site":-1,"view":[-12011.896,3969.912,0.8699,0.1128]},
++  {"id":"F16L","barrio":"Liniers","address":"Av. Rivadavia 11334","parcel":"72-072-004","cell":"-35_8","road":903,"x":-13258.5,"z":3267.0,"angle":-3113,"width":8.52,"height":8.5,"site":27850,"view":[-13258.141,3256.105,-3.10868,0.134]},
++  {"id":"F17","barrio":"Mataderos","address":"Larrazábal 1542","parcel":"62-011-007","cell":"-29_12","road":1735,"x":-11084.5,"z":4992,"angle":-901,"width":7.52,"height":5.5,"site":-1,"view":[-11093.33,4993.253,1.4299,0.1271]},
++  {"id":"F17L","barrio":"Mataderos","address":"Av. Escalada 609","parcel":"60-099-001A","cell":"-29_10","road":1635,"x":-10796.25,"z":3890.5,"angle":2326,"width":5.52,"height":8.5,"site":4349,"view":[-10787.869,3883.53,-2.2645,0.134]},
++  {"id":"F18","barrio":"Monserrat","address":"Tacuarí 664","parcel":"2-002-020A","cell":"0_3","road":932,"x":184.5,"z":1366,"angle":-1571,"width":7.02,"height":6.5,"site":-1,"view":[176.367,1366.668,1.4888,0.2019]},
++  {"id":"F18L","barrio":"Monserrat","address":"San José 270","parcel":"12-037-031","cell":"-2_2","road":946,"x":-461.0,"z":885.75,"angle":-1599,"width":8.77,"height":8.5,"site":47123,"view":[-470.433,888.575,1.2798,0.2179]},
++  {"id":"F19","barrio":"Monte Castro","address":"Marcos Sastre 4875","parcel":"87-063-022","cell":"-31_2","road":816,"x":-11882.5,"z":844.5,"angle":604,"width":8.52,"height":5.5,"site":-1,"view":[-11877.196,853.366,-0.5391,0.1128]},
++  {"id":"F19L","barrio":"Monte Castro","address":"Av. Álvarez Jonte 5175","parcel":"87-015B-029","cell":"-31_4","road":908,"x":-11894.0,"z":1538.5,"angle":763,"width":7.77,"height":5.5,"site":9090,"view":[-11887.987,1545.758,-0.69186,0.1235]},
++  {"id":"F20","barrio":"Nueva Pompeya","address":"Guaraní 626","parcel":"32-005A-011","cell":"-9_11","road":1680,"x":-3378.18,"z":4484.913,"angle":-2021,"width":8.27,"height":5.5,"site":-1,"view":[-3385.198,4482.199,1.9398,0.1504]},
++  {"id":"F20L","barrio":"Nueva Pompeya","address":"Av. Sáenz 393","parcel":"38-193-027","cell":"-9_11","road":1694,"x":-3403.0,"z":4302.5,"angle":1512,"width":8.02,"height":5.5,"site":7719,"view":[-3393.799,4298.674,-1.9649,0.1139]},
++  {"id":"F21","barrio":"Núñez","address":"Guayra 2030","parcel":"27-039-004","cell":"-19_-17","road":80,"x":-7023.5,"z":-6210.75,"angle":-2631,"width":7.02,"height":5.5,"site":-1,"view":[-7027.067,-6218.488,2.70971,0.1365]},
++  {"id":"F21L","barrio":"Núñez","address":"Av. Cabildo 3056","parcel":"41-157-034","cell":"-20_-16","road":19,"x":-7303.496,"z":-5886.495,"angle":2214,"width":8.507,"height":8.5,"site":24270,"view":[-7294.388,-5892.484,-2.1525,0.134]},
++  {"id":"F22","barrio":"Palermo","address":"Jorge Newbery 2662","parcel":"35-081-011","cell":"-15_-10","road":224,"x":-5443,"z":-3544,"angle":-2300,"width":9.27,"height":5.5,"site":-1,"view":[-5450.918,-3551.973,2.35966,0.1037]},
++  {"id":"F22L","barrio":"Palermo","address":"Paraguay 4345","parcel":"19-139-019","cell":"-10_-6","road":338,"x":-3663.25,"z":-2176.5,"angle":-816,"width":5.52,"height":8.5,"site":18856,"view":[-3671.117,-2170.473,0.9171,0.23]},
++  {"id":"F23","barrio":"Parque Avellaneda","address":"Av. Juan Bautista Alberdi 4388","parcel":"54-074-015","cell":"-26_9","road":1240,"x":-9908,"z":3676.25,"angle":-2663,"width":7.27,"height":5.5,"site":-1,"view":[-9911.456,3668.133,2.73902,0.1319]},
++  {"id":"F23L","barrio":"Parque Avellaneda","address":"Av. Juan Bautista Alberdi 3950","parcel":"54-133-008A","cell":"-25_8","road":1240,"x":-9267.75,"z":3355.0,"angle":-2703,"width":8.52,"height":5.5,"site":12245,"view":[-9271.521,3345.382,2.7679,0.1128]},
++  {"id":"F24","barrio":"Parque Chacabuco","address":"Igualdad 1288","parcel":"40-059A-012","cell":"-13_8","road":1474,"x":-4900.25,"z":3090,"angle":-1502,"width":7.02,"height":5.5,"site":-1,"view":[-4908.77,3089.915,1.58071,0.1365]},
++  {"id":"F24L","barrio":"Parque Chacabuco","address":"Del Barco Centenera 1250","parcel":"40-043B-019","cell":"-14_8","road":1212,"x":-5159.75,"z":3094.25,"angle":-1120,"width":8.27,"height":5.5,"site":46737,"view":[-5169.049,3098.007,1.18686,0.1161]},
++  {"id":"F25","barrio":"Parque Chas","address":"Del Temple 2647","parcel":"61-080-027","cell":"-23_-7","road":481,"x":-8622.25,"z":-2636,"angle":684,"width":8.27,"height":5.5,"site":-1,"view":[-8614.369,-2629.514,-0.88223,0.1141]},
++  {"id":"F25L","barrio":"Parque Chas","address":"Av. de los Incas 5227","parcel":"61-115-019","cell":"-24_-7","road":262,"x":-9109.25,"z":-2323.25,"angle":688,"width":8.52,"height":8.5,"site":16743,"view":[-9102.859,-2314.42,-0.6265,0.134]},
++  {"id":"F26","barrio":"Parque Patricios","address":"Esquel 1957","parcel":"24-030B-027","cell":"-6_8","road":1521,"x":-2193.25,"z":3197.25,"angle":1713,"width":8.27,"height":5.5,"site":-1,"view":[-2184.834,3196.722,-1.63346,0.1379]},
++  {"id":"F26L","barrio":"Parque Patricios","address":"Av. Caseros 3299","parcel":"32-071-019A","cell":"-8_9","road":1332,"x":-2884.0,"z":3655.25,"angle":156,"width":8.52,"height":8.5,"site":7285,"view":[-2876.826,3663.536,-0.7136,0.1405]},
++  {"id":"F27","barrio":"Puerto Madero","address":"Marta Lynch 551","parcel":"98-005M-001F","cell":"4_2","road":947,"x":1901.75,"z":868.25,"angle":1571,"width":8.27,"height":0,"site":-1,"view":[1909.67,867.428,-1.6742,0.0439]},
++  {"id":"F27L","barrio":"Puerto Madero","address":"Juana Manso 1121","parcel":"98-005G-001B","cell":"4_1","road":767,"x":1672.25,"z":737.75,"angle":1615,"width":13.27,"height":23.75,"site":13958,"view":[1686.266,737.801,-1.56718,0.1045]},
++  {"id":"F28","barrio":"Recoleta","address":"Beruti 2768","parcel":"15-119-008","cell":"-6_-4","road":370,"x":-1983.785,"z":-1473.088,"angle":2402,"width":7.32,"height":5.5,"site":-1,"view":[-1977.32,-1479.18,-2.3265,0.131]},
++  {"id":"F28L","barrio":"Recoleta","address":"Junín 1242","parcel":"11-046-029","cell":"-4_-4","road":560,"x":-1369.75,"z":-1160.5,"angle":1352,"width":6.77,"height":5.5,"site":12457,"view":[-1361.899,-1158.068,-1.27039,0.1414]},
++  {"id":"F29","barrio":"Retiro","address":"Tres Sargentos 431","parcel":"3-053-019","cell":"2_-2","road":738,"x":789.25,"z":-610.5,"angle":-67,"width":7.02,"height":8.5,"site":-1,"view":[791.35,-600.717,-0.2114,0.2212]},
++  {"id":"F29L","barrio":"Retiro","address":"Talcahuano 953","parcel":"7-045-011","cell":"-1_-2","road":681,"x":-327.5,"z":-698.0,"angle":-1571,"width":7.02,"height":5.5,"site":6272,"view":[-335.994,-698.672,1.64971,0.1365]},
++  {"id":"F30","barrio":"Saavedra","address":"Ruiz Huidobro 3285","parcel":"43-073-014","cell":"-23_-18","road":26,"x":-8805,"z":-6634.5,"angle":523,"width":7.27,"height":5.5,"site":-1,"view":[-8801.187,-6626.545,-0.44698,0.1319]},
++  {"id":"F30L","barrio":"Saavedra","address":"Av. San Isidro Labrador 4444","parcel":"43-160-028A","cell":"-22_-19","road":23,"x":-8103.981,"z":-7046.453,"angle":1957,"width":8.42,"height":5.5,"site":17118,"view":[-8094.291,-7049.67,-1.89133,0.1141]},
++  {"id":"F31","barrio":"San Cristóbal","address":"Pichincha 877","parcel":"22-029-029","cell":"-5_4","road":993,"x":-1681.5,"z":1647.5,"angle":1571,"width":8.02,"height":5.5,"site":-1,"view":[-1671.8,1645.198,-1.8038,0.1139]},
++  {"id":"F31L","barrio":"San Cristóbal","address":"La Rioja 1180","parcel":"30-073-001H","cell":"-7_5","road":1021,"x":-2447.0,"z":2120.5,"angle":-1523,"width":5.02,"height":5.5,"site":5034,"view":[-2453.095,2121.793,1.3618,0.1779]},
++  {"id":"F32","barrio":"San Nicolás","address":"Rodríguez Peña 451","parcel":"5-013-020","cell":"-3_-1","road":584,"x":-842.5,"z":-33.25,"angle":-1602,"width":7.52,"height":8.5,"site":-1,"view":[-854.973,-34.31,1.6555,0.2063]},
++  {"id":"F32L","barrio":"San Nicolás","address":"Montevideo 216","parcel":"5-011-034C","cell":"-2_0","road":599,"x":-731.5,"z":260.0,"angle":1539,"width":7.52,"height":5.5,"site":18083,"view":[-722.427,260.959,-1.4655,0.1275]},
++  {"id":"F33","barrio":"San Telmo","address":"Chacabuco 830","parcel":"4-018-013","cell":"1_4","road":924,"x":447.75,"z":1579,"angle":-1571,"width":8.52,"height":5.5,"site":-1,"view":[439.09,1578.328,1.64822,0.1339]},
++  {"id":"F33L","barrio":"San Telmo","address":"Carlos Calvo 678","parcel":"4-016-010A","cell":"1_4","road":1191,"x":472.0,"z":1800.75,"angle":-3142,"width":7.02,"height":22.5,"site":3987,"view":[472.673,1793.025,-3.05467,0.1874]},
++  {"id":"F34","barrio":"Vélez Sarsfield","address":"Gualeguaychú 75","parcel":"77-074-009C","cell":"-25_7","road":680,"x":-9585.25,"z":2858.75,"angle":-1249,"width":8.02,"height":5.5,"site":-1,"view":[-9594.668,2861.184,1.31793,0.1197]},
++  {"id":"F34L","barrio":"Vélez Sarsfield","address":"Cervantes 1088","parcel":"85-016-040","cell":"-29_5","road":916,"x":-11032.5,"z":2212.0,"angle":2333,"width":7.27,"height":5.5,"site":15179,"view":[-11025.675,2206.41,-2.25698,0.1319]},
++  {"id":"F35","barrio":"Versalles","address":"Madero 740","parcel":"93-023-006","cell":"-36_5","road":1293,"x":-13447.25,"z":2241.5,"angle":1773,"width":9.77,"height":5.5,"site":-1,"view":[-13435.535,2239.782,-1.71639,0.0985]},
++  {"id":"F35L","barrio":"Versalles","address":"Av. Juan B. Justo 9481","parcel":"93-049-022","cell":"-35_7","road":411,"x":-13209.75,"z":2726.5,"angle":231,"width":8.52,"height":5.5,"site":22086,"view":[-13208.042,2736.689,-0.1661,0.1128]},
++  {"id":"F36","barrio":"Villa Crespo","address":"Vera 745","parcel":"31-018-018","cell":"-14_-3","road":628,"x":-5280,"z":-1028.5,"angle":-970,"width":10.27,"height":5.5,"site":-1,"view":[-5291.766,-1023.686,1.18241,0.0918]},
++  {"id":"F36L","barrio":"Villa Crespo","address":"Loyola 339","parcel":"31-051-022","cell":"-13_-3","road":559,"x":-4767.5,"z":-933.5,"angle":-974,"width":7.27,"height":8.5,"site":31993,"view":[-4776.876,-927.94,1.0355,0.134]},
++  {"id":"F37","barrio":"Villa del Parque","address":"Argerich 3238","parcel":"71-023-035","cell":"-27_-3","road":379,"x":-10238.5,"z":-1068.5,"angle":2066,"width":10.27,"height":5.5,"site":-1,"view":[-10227.248,-1073.816,-2.01214,0.0937]},
++  {"id":"F37L","barrio":"Villa del Parque","address":"Av. Nazca 2921","parcel":"69-028-020","cell":"-26_-2","road":719,"x":-9843.25,"z":-658.5,"angle":-1015,"width":8.27,"height":5.5,"site":37683,"view":[-9852.104,-653.789,1.08186,0.1161]},
++  {"id":"F38","barrio":"Villa Devoto","address":"José Luis Cantilo 4172","parcel":"83-041-006","cell":"-31_-2","road":846,"x":-11878.25,"z":-635.5,"angle":-2563,"width":7.52,"height":5.5,"site":-1,"view":[-11882.665,-643.485,2.6365,0.1275]},
++  {"id":"F38L","barrio":"Villa Devoto","address":"Av. General Mosconi 3446","parcel":"83-199-006","cell":"-31_-6","road":437,"x":-11631.0,"z":-2021.5,"angle":-2538,"width":8.52,"height":8.5,"site":13471,"view":[-11636.624,-2030.838,2.5995,0.134]},
++  {"id":"F39","barrio":"Villa General Mitre","address":"Gavilán 1453","parcel":"67-119-017","cell":"-21_1","road":421,"x":-7945.5,"z":682.5,"angle":-1073,"width":9.77,"height":5.5,"site":-1,"view":[-7956.207,687.556,1.12961,0.0985]},
++  {"id":"F39L","barrio":"Villa General Mitre","address":"Av. Gaona 3055","parcel":"67-084-022","cell":"-21_2","road":905,"x":-8054.5,"z":1121.5,"angle":409,"width":7.52,"height":5.5,"site":46559,"view":[-8051.496,1130.115,-0.3355,0.1275]},
++  {"id":"F40","barrio":"Villa Lugano","address":"Aquino 5863","parcel":"80-095-033B","cell":"-25_19","road":2174,"x":-9359.5,"z":7600,"angle":740,"width":7.52,"height":5.5,"site":-1,"view":[-9353.859,7607.171,-0.6665,0.1275]},
++  {"id":"F40L","barrio":"Villa Lugano","address":"Aquino 5156","parcel":"66-036-005","cell":"-23_18","road":2174,"x":-8717.0,"z":7030.5,"angle":-2336,"width":8.52,"height":5.5,"site":14177,"view":[-8728.612,7027.708,1.80675,0.0977]},
++  {"id":"F41","barrio":"Villa Luro","address":"Víctor Hugo 726","parcel":"91-058-037","cell":"-31_6","road":1101,"x":-11701.25,"z":2560,"angle":2377,"width":8.02,"height":5.5,"site":-1,"view":[-11694.049,2553.461,-2.30807,0.1197]},
++  {"id":"F41L","barrio":"Villa Luro","address":"Av. Lope de Vega 1314","parcel":"91-105-034","cell":"-31_5","road":1031,"x":-11676.0,"z":2056.0,"angle":2356,"width":6.52,"height":5.5,"site":8172,"view":[-11667.105,2053.74,-1.81965,0.1268]},
++  {"id":"F42","barrio":"Villa Ortúzar","address":"Guevara 1454","parcel":"49-116-025","cell":"-20_-7","road":491,"x":-7456,"z":-2562,"angle":3051,"width":8.02,"height":5.5,"site":-1,"view":[-7454.455,-2571.604,-2.98207,0.1197]},
++  {"id":"F42L","barrio":"Villa Ortúzar","address":"Av. Álvarez Thomas 1321","parcel":"49-152-015","cell":"-19_-9","road":248,"x":-7118.0,"z":-3194.75,"angle":-59,"width":8.27,"height":5.5,"site":4518,"view":[-7119.259,-3184.8,0.12586,0.1161]},
++  {"id":"F43","barrio":"Villa Pueyrredón","address":"Griveo 2976","parcel":"73-024B-004","cell":"-30_-7","road":403,"x":-11172,"z":-2614.5,"angle":-2544,"width":7.27,"height":5.5,"site":-1,"view":[-11176.396,-2622.149,2.62002,0.1319]},
++  {"id":"F43L","barrio":"Villa Pueyrredón","address":"Av. Albarellos 2984","parcel":"75-028-013","cell":"-31_-9","road":313,"x":-11718.0,"z":-3398.0,"angle":-2554,"width":8.27,"height":8.5,"site":37988,"view":[-11723.474,-3407.427,2.6155,0.134]},
++  {"id":"F44","barrio":"Villa Real","address":"Nogoyá 5754","parcel":"93-123-005","cell":"-34_3","road":758,"x":-12978,"z":1513,"angle":-2626,"width":8.27,"height":5.5,"site":-1,"view":[-12982.351,1503.964,2.69286,0.1161]},
++  {"id":"F44L","barrio":"Villa Real","address":"Av. Lope de Vega 2264","parcel":"93-188A-018","cell":"-33_3","road":1031,"x":-12540.0,"z":1173.5,"angle":2356,"width":8.77,"height":5.5,"site":42134,"view":[-12532.021,1166.472,-2.29295,0.1096]},
++  {"id":"F45","barrio":"Villa Riachuelo","address":"Corrales 6675","parcel":"82-028-015","cell":"-24_24","road":1897,"x":-8868.5,"z":9293.5,"angle":785,"width":8.52,"height":5.5,"site":-1,"view":[-8861.687,9301.266,-0.7201,0.1128]},
++  {"id":"F45L","barrio":"Villa Riachuelo","address":"Cosquín 4944","parcel":"82-054-028","cell":"-24_22","road":1684,"x":-8925.0,"z":8831.75,"angle":-809,"width":7.27,"height":5.5,"site":39770,"view":[-8927.666,8841.7,0.26176,0.1131]},
++  {"id":"F46","barrio":"Villa Santa Rita","address":"Crainqueville 2184","parcel":"67-036C-022","cell":"-25_0","road":956,"x":-9386.25,"z":233.5,"angle":2106,"width":7.52,"height":5.5,"site":-1,"view":[-9379.334,230.178,-2.01857,0.1513]},
++  {"id":"F46L","barrio":"Villa Santa Rita","address":"Luis Viale 2881","parcel":"67-039-014A","cell":"-23_3","road":830,"x":-8609.0,"z":1283.0,"angle":528,"width":14,"height":5.5,"site":12676,"view":[-8602.525,1295.431,-0.48018,0.0833]},
++  {"id":"F47","barrio":"Villa Soldati","address":"Castañón 3175","parcel":"52-060-028","cell":"-15_15","road":1657,"x":-5377.5,"z":6081.75,"angle":2335,"width":8.02,"height":5.5,"site":-1,"view":[-5372.349,6073.1,-2.60445,0.1157]},
++  {"id":"F47L","barrio":"Villa Soldati","address":"Mariano Acosta 3277","parcel":"58-053O-019","cell":"-17_16","road":1899,"x":-6201.25,"z":6288.75,"angle":2320,"width":9.52,"height":5.5,"site":44564,"view":[-6192.359,6281.395,-2.2619,0.1011]},
++  {"id":"F48","barrio":"Villa Urquiza","address":"Juramento 4355","parcel":"51-096-021","cell":"-23_-10","road":120,"x":-8449,"z":-3819.75,"angle":581,"width":9.27,"height":5.5,"site":-1,"view":[-8438.673,-3815.501,-1.1804,0.1017]},
++  {"id":"F48L","barrio":"Villa Urquiza","address":"Av. Triunvirato 4437","parcel":"51-057-021A","cell":"-24_-10","road":160,"x":-9158.75,"z":-3520.75,"angle":-724,"width":8.269,"height":5.5,"site":13168,"view":[-9165.879,-3513.698,0.79086,0.1161]}
++]
+diff --git a/src/barrio.ts b/src/barrio.ts
+new file mode 100644
+index 0000000..57b745c
+--- /dev/null
++++ b/src/barrio.ts
+@@ -0,0 +1,85 @@
++import type {Atlas,Destination} from './atlas.ts'
++import stops from './barrio-sites.json' with {type:'json'}
++
++// Keep the ordinary P code and approach. F opens a wider street composition.
++export type FrontageStudy=typeof stops[number]
++export const frontageStudies=stops
++const residential=new Map<string,FrontageStudy>(),shops=new Map<number,FrontageStudy>()
++const byCode=new Map<string,FrontageStudy>()
++const numbered=new Map<string,FrontageStudy>()
++const byCell=new Map<string,FrontageStudy[]>()
++for(const p of stops){
++  if(p.site<0)residential.set(p.parcel,p)
++  else shops.set(p.site,p)
++  byCode.set(p.id,p)
++  // A long wall can have its centroid across the streaming boundary.
++  for(let i=Math.floor((p.x-64)/384);i<=Math.floor((p.x+64)/384);i++)
++    for(let j=Math.floor((p.z-64)/384);j<=Math.floor((p.z+64)/384);j++){
++      const key=i+'_'+j
++      if(!byCell.has(key))byCell.set(key,[])
++      byCell.get(key)!.push(p)
++    }
++}
++
++export function frontageStudy(site:number,parcel:string,road:number,x:number,z:number){
++  const p=site<0?residential.get(parcel):shops.get(site)
++  return p&&p.parcel===parcel&&p.road===road&&Math.abs(p.x-x)<.025&&Math.abs(p.z-z)<.025?p:undefined
++}
++
++// Only suppress procedural balcony geometry on the supporting edge when
++// the individual elevation spans it. Do not mask a neighbour on a long slab.
++export function studiedEdge(cell:string){
++  const list=byCell.get(cell)
++  if(!list)return
++  return (x:number,z:number,dx:number,dz:number,length:number)=>{
++    for(const p of list){
++      if(!p.height||p.height>10||length>p.width+2.6)continue
++      const t=p.angle*.001,c=Math.cos(t),s=Math.sin(t),u=x-p.x,v=z-p.z
++      if(dx*c-dz*s>length*.992&&Math.abs(u*s+v*c)<.64&&
++        Math.abs(u*c-v*s)+length*.5<p.width*.5+1.35)return true
++    }
++    return false
++  }
++}
++export function frontageView(data:Atlas,p:FrontageStudy):Destination{
++  const shop=p.site>=0
++  const name=shop?data.places[p.site]?.[3]:undefined
++  const [x,z,yaw,pitch]=p.view
++  return {x:p.x,z:p.z,yaw,view:[x,z,yaw,pitch],lookout:p.id,label:name||p.address,
++    note:[p.id,p.barrio,shop?p.address:'Casa',p.id==='F25L'?'Gráfica Los Incas':''].filter(Boolean).join(' · '),
++    ...(name?{site:p.site}:{})}
++}
++export function frontageLink(data:Atlas,code:string){
++  const p=byCode.get(code.toUpperCase())
++  if(p)return frontageView(data,p)
++}
++export function frontageSearch(data:Atlas,q:string,fold:(s:string)=>string){
++  if(/ \d{1,5}$/.test(q)){
++    if(!numbered.size)for(const p of stops)numbered.set(fold(p.address),p)
++    const match=numbered.get(q)
++    if(match)return [frontageView(data,match)]
++  }
++  if(q==='grafica los incas'||q==='su imprenta'){
++    const item=frontageLink(data,'F25L')
++    if(item?.site!==undefined&&data.places[item.site]?.[3]==='Su Imprenta')return [item]
++  }
++  if(/^f\d\d[l]?$/.test(q)){
++    const item=frontageLink(data,q)
++    return item?[item]:[]
++  }
++  const route=q.match(/^(fachadas?|frentes de barrio|barrio facades)(?: (.*))?$/)
++  if(!route)return
++  let term=route[2]||''
++  // Preserve the railway route's existing Spanish search alias.
++  if(term==='ferroviarias')return
++  const filter=term.match(/^(locales|negocios|tiendas|casas)(?: (.*))?$/)
++  if(filter)term=filter[2]||''
++  const area=term&&stops.some(r=>fold(r.barrio)===term)
++  return stops.filter(p=>{
++    if(!term&&!filter)return p.site<0
++    if(filter&&((filter[1]==='casas')!==(p.site<0)))return false
++    if(area)return fold(p.barrio)===term
++    const words=fold([p.barrio,p.address,data.places[p.site]?.[3],p.id==='F25L'?'Gráfica Los Incas':''].join(' '))
++    return term.split(' ').every(w=>words.includes(w))
++  }).map(p=>frontageView(data,p))
++}
+diff --git a/tests/barrio-facades.test.mjs b/tests/barrio-facades.test.mjs
+new file mode 100644
+index 0000000..43a1e43
+--- /dev/null
++++ b/tests/barrio-facades.test.mjs
+@@ -0,0 +1,180 @@
++import test from 'node:test'
++import assert from 'node:assert/strict'
++import {readFileSync} from 'node:fs'
++import {gunzipSync} from 'node:zlib'
++import {createServer} from 'vite'
++import {createCanvas} from '@napi-rs/canvas'
++import {directory,districtAt,siteLink} from '../src/atlas.ts'
++import {atlasPoint} from '../src/navigation.ts'
++import {frontageStudies,frontageStudy,studiedEdge} from '../src/barrio.ts'
++import {houseElevation} from '../src/barrio-homes.ts'
++import {merchants,merchantLettering,shopElevation} from '../src/barrio-shops.ts'
++import {shopLettering,doorNumerals} from '../src/barrio-lettering.ts'
++import {paintRoom,shopInterior,shopRooms} from '../src/barrio-rooms.ts'
++import {createHash} from 'node:crypto'
++
++const load=id=>JSON.parse(gunzipSync(readFileSync((process.env.FLY_OUTPUT||'public/metro')+'/'+id+'.bin')))
++const atlas=load('index')
++atlas.corners=load('corners')
++const {search}=directory(atlas)
++const number=p=>p.address.match(/\d+$/)[0]
++
++test('Fachadas pairs a real house and shop in every barrio without replacing P links',()=>{
++  const {length:n}=frontageStudies
++  assert.equal(n,96)
++  assert.equal(new Set(frontageStudies.map(p=>p.parcel)).size,n)
++  assert.equal(new Set(merchants.map(m=>m.site)).size,48)
++  assert.equal(search('Fachadas').length,48)
++  assert.equal(search('Fachadas locales').length,48)
++  assert.deepEqual(search('Fachadas La Mezzetta').map(r=>r.lookout),['F42L'])
++  for(const alias of ['Gráfica Los Incas','Su Imprenta','Fachadas locales Gráfica Los Incas'])
++    assert.equal(search(alias)[0].lookout,'F25L')
++  assert.deepEqual(search('Fachadas locales Almagro').map(r=>r.lookout),['F02L'])
++  for(const code of ['#F00','#F49L','#F2','#F01a','#F01#'])assert.equal(siteLink(atlas,code),undefined)
++  const districts=new Set()
++  for(const [i,p] of frontageStudies.entries()){
++    const key='F'+String(1+(i>>1)).padStart(2,'0')
++    assert.equal(p.id,key+(i%2?'L':''))
++    assert.equal(districtAt(atlas,p.x,p.z)?.[0],p.barrio,p.id)
++    districts.add(p.barrio)
++    assert.deepEqual(search('Fachadas '+p.barrio).map(r=>r.lookout),[key,key+'L'])
++    const d=siteLink(atlas,'#'+p.id.toLowerCase())
++    assert.deepEqual(search(p.id),[d])
++    assert.equal(search(p.address)[0].lookout,p.id,p.address)
++    const pair=search(p.id.endsWith('L')?key:key+'L')[0]
++    assert.equal(pair.lookout,frontageStudies[i^1].id)
++    assert.equal(d.lookout,p.id)
++    assert.equal(d.label,p.site<0?p.address:atlas.places[p.site][3])
++    if(p.site>=0){
++      assert.equal(d.site,p.site)
++      assert.equal(search('P'+p.site)[0].site,p.site)
++      assert.equal(merchants[i>>1].site,p.site)
++    }
++    const {scout,state:s}=atlasPoint(d,1.75,atlas)
++    assert.ok(scout)
++    assert.deepEqual([s.x,s.z,s.yaw,s.pitch],p.view)
++    const distance=Math.hypot(p.x-s.x,p.z-s.z)
++    assert.ok(distance>4&&distance<26,p.id)
++    assert.ok(((p.x-s.x)*Math.sin(s.yaw)-(p.z-s.z)*Math.cos(s.yaw))/distance>.92,p.id)
++    for(const y of [135,700,3000]){
++      const flight=atlasPoint(d,y,atlas)
++      assert.ok(!flight.scout&&flight.state.y===y)
++    }
++  }
++  assert.equal(districts.size,48)
++})
++
++test('the wall key and upper-storey replacement leave adjacent buildings intact',()=>{
++  for(const p of frontageStudies){
++    const {x,z,site,parcel,road,width:w,cell,angle}=p,t=angle*.001
++    assert.equal(frontageStudy(site,parcel,road,x,z),p)
++    assert.equal(frontageStudy(site,parcel,road+1,x,z),undefined)
++    assert.equal(frontageStudy(site,parcel,road,x+.25,z),undefined)
++    assert.equal(frontageStudy(site,parcel+'B',road,x,z),undefined)
++    const draw=studiedEdge(cell),dx=Math.cos(t)*w,dz=-Math.sin(t)*w
++    assert.equal(!!draw?.(x,z,dx,dz,w),p.height>0&&p.height<=10,p.id)
++    assert.ok(!draw?.(x+dx,z+dz,dx,dz,w))
++    assert.ok(!draw?.(x,z,-dx,-dz,w))
++  }
++})
++
++test('all elevations have distinct solid geometry, a readable number and a painted entrance',()=>{
++  const shapes=new Set(),legends=new Set()
++  const canvas=createCanvas(512,64),ctx=canvas.getContext('2d')
++  for(const p of frontageStudies){
++    const faces=[],plates=[]
++    function shape(kind,...args){
++      assert.ok(args.slice(0,5).every(Number.isFinite),p.id)
++      assert.ok(args[3]>0&&args[4]>0,p.id)
++      if(kind!=='panel')assert.ok(args[5]>0&&Number.isFinite(args[5]),p.id)
++      faces.push([kind,...args])
++    }
++    const draw={box:(...args)=>shape('box',...args),panel:(...args)=>shape('panel',...args),
++      oval:(...args)=>shape('oval',...args),sign:(...args)=>plates.push(args),print(){}}
++    if(p.site<0)houseElevation(p,p.width,+number(p),{reserve(){}},draw)
++    else{
++      const name=atlas.places[p.site][3]
++      const door=shopElevation(p,p.width,2.64,+number(p),name,draw)
++      assert.ok(Math.abs(door)<p.width*.5,p.id)
++      const [,,,w,h,title,theme]=plates.at(-1)
++      assert.equal(title,name)
++      ctx.fillStyle=theme;ctx.fillRect(0,0,512,64);ctx.textBaseline='middle';ctx.textAlign='center'
++      assert.ok(merchantLettering(ctx,512,p.site,h))
++      assert.ok(w>.55)
++      legends.add(createHash('sha256').update(canvas.toBuffer('image/png')).digest('hex'))
++    }
++    assert.ok(faces.length>20&&faces.some(([kind])=>kind==='panel'),p.id)
++    assert.ok(plates.some(a=>a[4]<.3&&a[5]===number(p)),p.id)
++    shapes.add(createHash('sha256').update(JSON.stringify(faces)).digest('hex'))
++  }
++  assert.equal(shapes.size,96)
++  assert.equal(legends.size,48)
++})
++
++test('the streaming layout still selects every featured frontage on fitted city parcels',async()=>{
++  const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
++    appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
++  try{
++    const {layoutFrontages}=await server.ssrLoadModule('/src/fronts.ts')
++    const batch=new Proxy({},{get:()=>()=>{}})
++    for(const p of frontageStudies){
++      const {signs}=layoutFrontages(batch,load(p.cell)[1],atlas,[],p.cell)
++      const local=signs.filter(s=>s.site===p.site&&Math.hypot(s.x-p.x,s.z-p.z)<p.width*.5+.45)
++      assert.ok(local.some(s=>s.name===number(p)&&s.h<.3),p.id)
++      if(p.site>=0){
++        const boards=local.filter(s=>s.shopBay)
++        assert.equal(boards.length,1,p.id)
++        const [s]=boards
++        assert.equal(s.name,atlas.places[p.site][3])
++        assert.equal(s.theme,merchants.find(m=>m.site===p.site).paint)
++        assert.ok(Math.abs(s.shopBay[0]-p.width)<.001,p.id)
++        if(p.id==='F08L')assert.equal(signs.filter(s=>s.detail==='falena').length,3)
++        if(p.id==='F02L')assert.equal(signs.filter(s=>s.detail==='pin').length,2)
++      }else{
++        // Authored enamel plates have a light surround and this specific colour.
++        assert.ok(local.some(s=>s.name===number(p)&&s.theme==='#142c40'),p.id)
++      }
++    }
++  }finally{await server.close()}
++})
++
++test('ordinary storefront artwork preserves listing text and is stable for the same name',()=>{
++  const ctx=createCanvas(450,64).getContext('2d')
++  const sample={name:'Librería del Congreso',site:19,trade:'books',shopBay:[6,1],theme:'#242221',ink:'#fff6ca',h:.91}
++  assert.ok(!shopLettering(ctx,450,{...sample,site:-1}))
++  assert.ok(!shopLettering(ctx,450,{...sample,shopBay:undefined}))
++  const draw=site=>{
++    const rows=[]
++    const proxy=new Proxy(ctx,{set(t,k,v){t[k]=v;return true},get(t,k){
++      if(k==='fillText')return txt=>rows.push(txt)
++      return typeof t[k]==='function'?t[k].bind(t):t[k]
++    }})
++    assert.ok(shopLettering(proxy,450,{...sample,site}))
++    return rows
++  }
++  const rows=draw(19)
++  assert.ok(rows.includes('LIBRERÍA')&&rows.includes('DEL CONGRESO'))
++  assert.deepEqual(rows,draw(20))
++  assert.ok(doorNumerals(ctx,121,{...sample,name:'3954'}))
++  assert.ok(!doorNumerals(ctx,121,{...sample,name:'PISO 3'}))
++})
++
++test('shop doors show the recorded trade and ten independent, opaque room designs',()=>{
++  const canvas=createCanvas(256,256),ctx=canvas.getContext('2d'),hashes=new Set()
++  for(const kind of shopRooms){
++    ctx.clearRect(0,0,256,256)
++    ctx.save()
++    paintRoom(ctx,kind,()=>.412)
++    ctx.restore()
++    const pixels=ctx.getImageData(0,0,256,256).data
++    assert.ok(pixels.every((v,j)=>j%4!==3||v===255),kind)
++    hashes.add(createHash('sha256').update(pixels).digest('hex'))
++  }
++  assert.equal(hashes.size,10)
++  assert.equal(shopInterior('coffee','pizzeria'),'salon-pizza')
++  assert.equal(shopInterior('coffee','cafe'),'salon-cafe')
++  assert.equal(shopInterior('coffee','restaurante'),'entry')
++  assert.equal(shopInterior('salon','estetica'),'entry')
++  assert.equal(shopInterior('salon','hairdresser'),'salon-corte')
++  assert.equal(shopInterior('bread','panaderia'),'salon-panes')
++})

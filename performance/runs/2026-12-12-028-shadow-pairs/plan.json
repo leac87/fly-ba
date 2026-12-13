@@ -1,0 +1,91 @@
+{
+  "folder": "performance/runs/2026-12-12-028-shadow-pairs",
+  "id": 28,
+  "date": "2026-12-12T22:44:53-03:00",
+  "series": "shadow-pairs",
+  "mode": "Fixed",
+  "method": "shadow-pairs-1",
+  "description": "Paired shadow timings and byte checks on one scene",
+  "commit": "4a4c443d88e2df93742359447a82755e281ccd42",
+  "tree": "14281d82819cf838d0d9b7cae0fd40faed61a26d58c5ae7e5d3295d2e1f55921",
+  "city": "c7987c122f94a31c8392b1960361592eaa195a972d272b61f4044167cd0e4faf",
+  "manifest": "97800979cc94baee0f32d9f38221023c31f52392e5a9d83f6208bc2f3ed920d1",
+  "node": "v26.15.0",
+  "status": "experimental",
+  "tests": null,
+  "visual": null,
+  "bundle": "75ae2de112f2075380a6e2ccc39f258e7377c54bc7d6299fa459f5d6b9798c18",
+  "queue": [
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000,
+      "label": "Obelisco south"
+    },
+    {
+      "alt": 1000,
+      "speed": 36,
+      "ms": 8000,
+      "label": "City from 1,000 m"
+    },
+    {
+      "alt": 150,
+      "speed": 800,
+      "ms": 8000,
+      "label": "Maximum speed"
+    },
+    {
+      "alt": 39,
+      "speed": 198,
+      "ms": 8000,
+      "label": "Low cruise"
+    },
+    {
+      "x": -2.1,
+      "z": 758.3,
+      "alt": 1.97,
+      "yaw": 0.006,
+      "pitch": 0.005,
+      "speed": 0,
+      "scout": true,
+      "ms": 10000,
+      "label": "MB03 · Yrigoyen"
+    },
+    {
+      "alt": 39,
+      "speed": 36,
+      "ms": 8000,
+      "label": "Obelisco south"
+    }
+  ],
+  "fixed": true,
+  "columns": [
+    "interval",
+    "flight",
+    "viewport",
+    "stream",
+    "scene",
+    "render",
+    "calls",
+    "triangles",
+    "scale",
+    "z",
+    "alt",
+    "mps",
+    "hidden",
+    "width",
+    "height",
+    "geometries",
+    "textures",
+    "programs",
+    "heapMiB",
+    "shadow",
+    "gpu",
+    "callbackLag",
+    "uploadMs",
+    "uploads",
+    "compileMs",
+    "x",
+    "inputMs"
+  ]
+}

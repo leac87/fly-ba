@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T21:54:39-03:00",
+  "status": "accepted",
+  "tests": "280 tests and TypeScript passed.",
+  "visual": "Compared 018 and 015 at six locations. No obvious loss of detail at native resolution.",
+  "notes": "Static bounds reduced calls and triangles in 27/27 matches, with 21 FPS wins. Repeated in reverse order in 019 and 020. Startup remains inconclusive.",
+  "viewId": 18,
+  "comparedTo": 16
+}

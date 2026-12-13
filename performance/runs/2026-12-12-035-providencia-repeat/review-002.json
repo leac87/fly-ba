@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:09:37-03:00",
+  "status": "accepted",
+  "tests": "275 tests, TypeScript, portable verification and all 1,522 hosting files passed. Clean reconstruction matched both integrated bundles.",
+  "visual": "Compared 032 with 024. Verified the complete Autopilot approach, school marker and 90 m orbit in the uninstrumented release preview.",
+  "notes": "After balancing draw order, the median GPU saving was 1.38 ms per shadow refresh. Overall FPS is inconclusive. Four intervals exceeded 100 ms without a shadow refresh. Compare 033 and see paired trials 028 and 030.",
+  "viewId": 32,
+  "comparedTo": 33
+}

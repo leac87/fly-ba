@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:33:24-03:00",
+  "status": "experimental",
+  "tests": "270 game tests passed. TypeScript passed.",
+  "visual": "Six native captures saved. Live HUD and MB04 lane layout inspected in the internal browser.",
+  "notes": "Visual reference for #003. Image readback, test activity and changing positions exclude these timings from BA1.",
+  "viewId": 5,
+  "comparedTo": 3
+}

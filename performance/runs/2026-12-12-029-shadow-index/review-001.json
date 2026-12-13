@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:08:11-03:00",
+  "status": "accepted",
+  "tests": "275 game tests, TypeScript, the production build and the archive tests passed.",
+  "visual": "Six native views in 032 compared with 024. Twelve full shadow color attachments matched in 028 and 030.",
+  "notes": "Accepted for shadow GPU work only. In 59 of 60 order-balanced slots the same scene was faster, with 1.38 ms median saving per refresh. Whole-flight gains remain uncertain. Compare closing control 033.",
+  "viewId": 32,
+  "comparedTo": 27
+}

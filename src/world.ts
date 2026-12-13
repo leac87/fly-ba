@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {installBoxTest} from './batch-visibility'
 import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
 import {entranceChase,FlightView} from './flight-view'
 import {heritage} from './heritage'
@@ -27,7 +28,7 @@ import {trafficEffects} from './traffic-effects'
 import {vehicleModel,streets,traffic} from './streets'
 import {Batch,random} from './shapes'
 import {airplane} from './plane'
-import {OFFICE,approach,initial,type State,type Solid} from './flight'
+import {PROVIDENCIA,approach,initial,type State,type Solid} from './flight'
 
 // Keep the original metres per shadow texel over the nearby blocks.
 const flightShadow={left:-710,right:710,top:530,bottom:-530}
@@ -190,6 +191,7 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
   const displacement=new T.Vector3()
   const marker=new T.Vector3()
   const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
+  installBoxTest(renderer,camera,view,sun)
   // Fleet meshes move every frame and have no automatic frustum culling.
   // Test each pose before writing the shared instance buffers.
   function inView(x:number,y:number,z:number,r:number){
@@ -333,8 +335,8 @@ export function world(canvas:HTMLCanvasElement,data:Atlas,far:Skyline,reliefs:Re
     survey(camera,height(camera.position.x,camera.position.z))
     if(firstDraw){firstDraw=false;primeViews(s)}
     renderer.render(scene,camera)
-    marker.set(OFFICE.x,36+height(OFFICE.x,OFFICE.z),OFFICE.z).project(camera)
-    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-OFFICE.x,s.z-OFFICE.z)>530
+    marker.set(PROVIDENCIA.x,36+height(PROVIDENCIA.x,PROVIDENCIA.z),PROVIDENCIA.z).project(camera)
+    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)>530
     if(!target.hidden){
       target.style.left=(marker.x+1)*50+'%'
       target.style.top=(1-marker.y)*50+'%'

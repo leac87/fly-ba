@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T20:31:19-03:00",
+  "status": "rejected",
+  "tests": "All 271 game and controller tests passed. TypeScript passed.",
+  "visual": "Flight detail softened. Explore restored native resolution, with a full-size HUD throughout. Six checks in #006.",
+  "notes": "FPS fell 5.1% against #003. Excess delay improved 20.6% in aggregate but worsened on two of three passes. All 5,555 frames used reduced resolution. Most used 1024 × 576, 36% fewer pixels. No production change.",
+  "viewId": 6,
+  "comparedTo": 3
+}
