@@ -18,7 +18,7 @@ export class FlightView {
     const speed=t*(2-t)
     this.speed=snap||reduced?speed:approach(this.speed,speed,5,dt)
     // On a narrow screen even a cruise-speed bank can hide the next block.
-    const angle=reduced?0:(touch?.045+this.speed*.027:this.speed*.072)*s.bank
+    const angle=reduced?0:(touch?.045+this.speed*.027:this.speed*.072)*(s.steeringBank??s.bank)
     this.lead=snap||reduced?angle:approach(this.lead,angle,12,dt)
   }
   fov(portrait:boolean,mode:number,scout:boolean,narrow=0){

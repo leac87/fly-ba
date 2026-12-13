@@ -15,6 +15,8 @@ export const angleDelta = (a:number, b:number) => Math.atan2(Math.sin(b-a), Math
 export interface State {
   x:number; y:number; z:number; yaw:number; pitch:number; bank:number; speed:number; time:number
   runway?:'roll'|'taxi'|'climb'
+  // During a roll and its recovery, steering is independent of wing attitude.
+  steeringBank?:number
   // A short chase camera follows the plane until it clears the street.
   entrance?:{x:number;z:number;glide?:number}
 }
@@ -23,7 +25,29 @@ export function initial():State {
   return {x:17, y:39, z:-176, yaw:Math.PI, pitch:0, bank:10*DEG, speed:27, time:0}
 }
 
-export interface Controls { turn:number; lift:number; gas:number; boost?:boolean }
+export interface Controls { turn:number; lift:number; gas:number; boost?:boolean; maneuver?:'bank'|'roll' }
+const knifeEdge=84*DEG // peak bank in the opening flight
+const rollRate=Math.PI
+
+function updateBank(s:State,target:number,rate:number,dt:number,turn:number,maneuver?:Controls['maneuver']){
+  if(maneuver&&turn){
+    s.steeringBank=0
+    // The model folds bank toward level in the final six metres of landing.
+    // Hold knife edge there so a wrapped roll cannot flip across the runway.
+    const step=maneuver==='roll'&&s.y>=6?turn*rollRate*dt:
+      clamp(angleDelta(s.bank,turn*knifeEdge),-rollRate*dt,rollRate*dt)
+    s.bank=angleDelta(0,s.bank+step)
+  }else if(s.steeringBank!==undefined){
+    // Resume steering immediately while the wings take the shortest way back.
+    s.steeringBank=approach(s.steeringBank,target,rate,dt)
+    const delta=angleDelta(s.bank,s.steeringBank)
+    if(Math.abs(delta)<=rollRate*dt){
+      s.bank=s.steeringBank
+      s.steeringBank=undefined
+    }else s.bank=angleDelta(0,s.bank+Math.sign(delta)*rollRate*dt)
+  }else s.bank=approach(s.bank,target,rate,dt)
+  return s.steeringBank??s.bank
+}
 export const minSpeed=2/3.6,cruiseLimit=55,boostLimit=800/3.6
 // Below 15 m/s, keep the same steering response so sightseeing turns stay controllable.
 const minTurnSpeed=15
@@ -134,12 +158,13 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
     rudder=.31+.45*agility
     response=6*agility
   }
-  s.bank = approach(s.bank, turn*bankLimit, 4.4+response,dt)
+  const bank=updateBank(s,turn*bankLimit,4.4+response,dt,turn,
+    returning||s.runway?undefined:input.maneuver)
   s.pitch = approach(s.pitch, lift*pitchLimit, 3.2+response,dt)
   const speed=airspeed(s.speed,input.gas,dt,input.boost&&!returning,s.pitch)
   // Keep enough speed to get back inside the map even when braking mid-climb.
   s.speed=returning ? clamp(speed,minTurnSpeed,Math.max(cruiseLimit,s.speed-32*dt)) : speed
-  s.yaw += (9.81*Math.tan(s.bank)/Math.max(s.speed,minTurnSpeed) + s.bank*rudder) * dt
+  s.yaw += (9.81*Math.tan(bank)/Math.max(s.speed,minTurnSpeed) + bank*rudder) * dt
   const x=s.x,z=s.z
   const dist = dt*s.speed
   s.x += Math.sin(s.yaw)*Math.cos(s.pitch)*dist

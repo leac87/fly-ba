@@ -2,7 +2,8 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
-import { fly,hit,initial,LIMIT,OFFICE,PROVIDENCIA,HEIGHT_LIMIT,boostLimit } from '../src/flight.ts'
+import { fly,hit,initial,LIMIT,OFFICE,PROVIDENCIA,HEIGHT_LIMIT,boostLimit,angleDelta,DEG } from '../src/flight.ts'
+import { FlightView } from '../src/flight-view.ts'
 import { guide,pathLength } from '../src/guide.ts'
 
 import {ElevationGrid} from '../src/terrain.ts'
@@ -43,6 +44,41 @@ test('the guided route leaves the Obelisco southbound toward Constitución',()=>
   assert.ok(Math.cos(s.yaw)<0)
 })
 const neutral={turn:0,gas:0,lift:0}
+for(const turn of [-1,1]){
+  test(`knife edge and continuous roll keep course in direction ${turn}`,()=>{
+    const state={...initial(),speed:boostLimit}
+    const view=new FlightView()
+    const input={...neutral,turn,boost:true,maneuver:'bank'}
+    run(state,input,1)
+    assert.ok(Math.abs(state.bank-turn*84*DEG)<1e-8)
+    for(let i=0;i<360;i++){
+      const before=state.bank
+      fly(state,{...input,maneuver:'roll'},1/90,false)
+      assert.ok(Math.abs(angleDelta(before,state.bank)-turn*2*DEG)<1e-8)
+      view.update(state,1/90,false,false)
+      assert.equal(view.lead,0)
+      assert.equal(state.yaw,Math.PI)
+    }
+    run(state,{...input,maneuver:'roll'},.5)
+    assert.ok(Math.cos(state.bank)<-.99)
+    run(state,neutral,1.1)
+    assert.equal(state.bank,0)
+    assert.equal(state.yaw,Math.PI)
+    assert.equal(state.y,39)
+    assert.equal(state.steeringBank,undefined)
+  })
+}
+test('releasing Ctrl settles back to knife edge and Shift release resumes steering',()=>{
+  const state={...initial(),bank:0}
+  const input={...neutral,turn:1,maneuver:'roll'}
+  run(state,input,1.25)
+  run(state,{...input,maneuver:'bank'},1)
+  assert.ok(Math.abs(state.bank-84*DEG)<1e-8)
+  assert.equal(state.yaw,Math.PI)
+  run(state,{...neutral,turn:1},1)
+  assert.ok(state.yaw>Math.PI)
+  assert.equal(state.steeringBank,undefined)
+})
 function run(state,input,seconds,returning=false){
   for(let i=0;i<90*seconds;i++)fly(state,input,1/90,returning)
 }

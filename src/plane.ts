@@ -186,7 +186,7 @@ export function airplane(){
       shadow.material.opacity=.38*(1-T.MathUtils.smoothstep(y,0,22))
       shadow.position.set(x+.66*(y+1),pavement+.10,z+.60*(y+1))
       shadow.rotation.y=-state.yaw
-      shadow.scale.x=Math.cos(pivot.rotation.z)
+      shadow.scale.x=Math.abs(Math.cos(pivot.rotation.z))
     }
     // Integrate angular velocity. Multiplying by total elapsed time made
     // small throttle changes jump the propeller on longer flights.

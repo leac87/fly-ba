@@ -5,7 +5,7 @@ import {touchControls} from './touch'
 import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
-import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,cruiseLimit} from './flight'
+import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,cruiseLimit,type Controls} from './flight'
 import {openingFlight,openingDuration} from './opening'
 import type {Atlas,Skyline,Destination} from './atlas'
 import {unpack,cityDistance} from './survey'
@@ -273,8 +273,13 @@ async function run(){
   }
   const inputs=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyW','KeyS','KeyA','KeyD','KeyQ','KeyE','ShiftLeft','ShiftRight']
   window.addEventListener('keydown',e=>{
-    if(e.ctrlKey||e.metaKey||e.altKey||navigator?.dialog.open||history?.dialog.open)return
     const code=e.code
+    if(e.metaKey||e.altKey||navigator?.dialog.open||history?.dialog.open)return
+    if(code==='ControlLeft'||code==='ControlRight'){
+      held.add(code)
+      return
+    }
+    if(e.ctrlKey&&(scout||!e.shiftKey||!['ShiftLeft','ShiftRight','ArrowLeft','ArrowRight','KeyA','KeyD'].includes(code)))return
     if(inputs.includes(code)||code==='Space')e.preventDefault()
     if(e.repeat)return
     if(code==='KeyF'){e.preventDefault();showMap();return}
@@ -348,11 +353,14 @@ async function run(){
       lastHud=-1
     }
     if(phase==='playing'&&!hold){
-      const input={
-        turn:clamp(down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')+touch.turn,-1,1),
+      const steering=down('ArrowRight','KeyD')-down('ArrowLeft','KeyA')
+      const shift=!!down('ShiftLeft','ShiftRight')
+      const input:Controls={
+        turn:clamp(steering+touch.turn,-1,1),
+        maneuver:shift&&steering?(down('ControlLeft','ControlRight')?'roll':'bank'):undefined,
         lift:clamp(down('ArrowUp')-down('ArrowDown')+touch.lift,-1,1),
         gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
-        boost:touch.boost||!!down('ShiftLeft','ShiftRight')
+        boost:touch.boost||shift
       }
       if(assisted&&(input.turn||input.lift||input.gas||input.boost)){
         takeControl()

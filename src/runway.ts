@@ -62,5 +62,6 @@ export function pilot(s:State,input:Controls,dt:number,returning:boolean,ground?
     s.runway='taxi'
   }
   s.pitch=s.bank=0
+  s.steeringBank=undefined
   return 'landing'
 }

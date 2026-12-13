@@ -317,7 +317,7 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     const response=chaseView.speed
     yaw=snap?s.yaw:approach(yaw,s.yaw,7.4+response*7+narrow*4,dt)
     pitch=snap?s.pitch:approach(pitch,s.pitch,6.3+response*6,dt)
-    roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
+    roll=snap?0:approach(roll,s.steeringBank??s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
     const shot=opening&&mode===0&&!reduced.matches?openingCamera(s.time):undefined

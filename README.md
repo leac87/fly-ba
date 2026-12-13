@@ -312,6 +312,8 @@ At higher altitudes, 40 additional images at 6 m per pixel extend the landscape 
 | Arrow keys | Bank and pitch | Look around |
 | W / S | Hold W to reach 800 km/h. Hold S to brake. | Move forward or backward |
 | A / D | Bank | Move sideways |
+| Shift + ← / → or A / D | Hold an 84° bank without turning | |
+| Ctrl + Shift + ← / → or A / D | At 6 m or higher, roll continuously through inverted flight. Release the direction to level out. | |
 | Q / E | | Descend or rise |
 | Shift | Optional faster acceleration with W | Move faster |
 | Drag | Look around | Turn the camera |
