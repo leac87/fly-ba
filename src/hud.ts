@@ -1,6 +1,8 @@
-import {cruiseLimit,DEG,PROVIDENCIA,type State} from './flight'
+import {cruiseLimit,DEG,type State} from './flight'
 import {mobileGraphics} from './flight-resolution'
-import {route,location} from './guide'
+import {openingDuration,openingFlight} from './opening'
+const route=Array.from({length:Math.ceil(openingDuration*3)+1},(_,i)=>openingFlight(i/3))
+const stadium=route[route.length-1]
 import type {Atlas,Destination} from './atlas'
 import {districtAt} from './survey'
 export const el=(id:string)=>document.getElementById(id)!
@@ -143,7 +145,6 @@ function minimap(s:State){
     c.strokeStyle=gold;c.lineWidth=3/scale;c.lineJoin='round'
     c.setLineDash([8/scale,6/scale]);c.beginPath()
     for(const p of route)c.lineTo(p.x,p.z)
-    c.lineTo(PROVIDENCIA.x,PROVIDENCIA.z)
     c.stroke()
   }
   c.restore()
@@ -156,13 +157,13 @@ function minimap(s:State){
     c.beginPath();c.moveTo(mx-4,my+10);c.lineTo(mx-2.5,my-9);c.lineTo(mx,my-14);c.lineTo(mx+2.5,my-9);c.lineTo(mx+4,my+10);c.fill()
     c.fillRect(mx-8,my+10,16,3)
   }
-  const target=guided?PROVIDENCIA:goal
+  const target=guided?stadium:goal
   if(target){
     const remaining=Math.hypot(target.x-s.x,target.z-s.z)
     const destination=Math.atan2(target.x-s.x,s.z-target.z)-s.yaw
     const mx=Math.sin(destination)*Math.min(156,remaining*scale),my=-Math.cos(destination)*Math.min(156,remaining*scale)
     circle(mx,my,guided?17:10,guided?'#167ab0':gold,'white',4)
-    if(guided){c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('S',mx,my+8)}
+    if(guided){c.fillStyle='white';c.font='bold 23px Arial';c.textAlign='center';c.fillText('B',mx,my+8)}
     else if(remaining*scale>165){
       c.save();c.translate(mx,my);c.rotate(destination)
       c.fillStyle=gold;c.beginPath();c.moveTo(-8,-10);c.lineTo(0,-22);c.lineTo(8,-10);c.fill();c.restore()
@@ -183,9 +184,9 @@ export function instruments(s:State){
   write(speed,Math.round(s.speed*3.6).toString())
   speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
   write(alt,s.y>0&&s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
-  const aim=guided?PROVIDENCIA:goal||s
+  const aim=guided?stadium:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
-  write(place,guided?location(s):goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
+  write(place,guided&&s.time<3?'Obelisco':goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
   write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
   const touch=document.documentElement.classList.contains('touch')
   if(!touch)heading(s.yaw-2.86*DEG)

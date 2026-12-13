@@ -5,8 +5,8 @@ import {touchControls} from './touch'
 import {ElevationGrid,type TerrainData} from './terrain'
 import {Engine} from './audio'
 import {pilot} from './runway'
-import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,PROVIDENCIA} from './flight'
-import {guide,pathLength} from './guide'
+import {approach,clamp,localHit,initial,LIMIT,HEIGHT_LIMIT,cruiseLimit} from './flight'
+import {openingFlight,openingDuration} from './opening'
 import type {Atlas,Skyline,Destination} from './atlas'
 import {unpack,cityDistance} from './survey'
 import type {LaunchPack} from './launch'
@@ -73,7 +73,7 @@ async function run(){
     arrival=target.site===undefined?undefined:{x:s.x,z:s.z,yaw:s.yaw,site:target.site}
   }
   let boundsClock=0
-  let assisted=true,travel=0,visited=false
+  let assisted=true
   function autopilot(value:boolean){
     assisted=value
     document.body.classList.toggle('guided',value)
@@ -85,16 +85,23 @@ async function run(){
     el('auto').firstChild!.textContent=restart?'Restart route':'Autopilot'
     el('auto').setAttribute('aria-label',restart?'Restart guided route':'Autopilot')
   }
+  function takeControl(){
+    if(!assisted)return
+    autopilot(false)
+    s.speed=Math.min(s.speed,cruiseLimit)
+    s.pitch=Math.max(s.pitch,-.4)
+  }
   function toggleGuide(){
     if(!assisted&&(phase==='playing'||destination||scout))reset(phase==='playing')
-    autopilot(!assisted)
-    toast(assisted?'Guided flight to Colegio La Providencia':'Free flight')
+    if(assisted)takeControl()
+    else autopilot(true)
+    toast(assisted?'Guided flight to La Bombonera':'Free flight')
   }
   el('auto').onclick=toggleGuide
   const engine=new Engine()
   let s=initial(),phase:Phase='ready',previous:Phase='ready',mode=0
   let snap=true,returning=false,time=0,last=performance.now(),lastHud=-1
-  let look=0,elevate=0,orbit=0,drag:{x:number;y:number;id:number}|null=null
+  let look=0,elevate=0,drag:{x:number;y:number;id:number}|null=null
   const controls=touchControls(el('steer'),el('stick'),el('knob'),el('faster'),el('slower'))
   const touch=controls.input
   const held=new Set<string>()
@@ -128,7 +135,7 @@ async function run(){
     if(dialog){
       release()
       el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
-      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to Colegio La Providencia · Steer to take control':'Free flight over Buenos Aires'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to La Bombonera · Steer to take control':'Free flight over Buenos Aires'
       el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
       el('guideAgain').hidden=assisted
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
@@ -146,8 +153,6 @@ async function run(){
     trainFocus(undefined,time)
     scout=false;destination=undefined;document.body.classList.remove('scout')
     boundsClock=0
-    travel=0
-    visited=false
     release()
     returning=false
     look=elevate=0
@@ -250,7 +255,7 @@ async function run(){
       if(scout){modules.clearStreet(s,destination,blockedView);rememberDoor(destination)}
       else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
       document.body.classList.toggle('scout',scout)
-      snap=true;returning=false;travel=0;boundsClock=0;visited=true
+      snap=true;returning=false;boundsClock=0
       look=elevate=0;mode=s.y>=700?2:0
       last=performance.now()
       autopilot(false)
@@ -288,6 +293,7 @@ async function run(){
     if(code==='KeyC')switchView()
     if(inputs.includes(code)){
       if(phase==='ready')launch()
+      if(code!=='KeyQ'&&code!=='KeyE')takeControl()
       held.add(code)
     }
   })
@@ -348,8 +354,8 @@ async function run(){
         gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
         boost:touch.boost||!!down('ShiftLeft','ShiftRight')
       }
-      if(assisted&&(input.turn||input.lift)){
-        autopilot(false)
+      if(assisted&&(input.turn||input.lift||input.gas||input.boost)){
+        takeControl()
         if(!touchUI())toast('Free flight')
       }
       boundsClock-=dt
@@ -359,7 +365,13 @@ async function run(){
         if(outside<LIMIT-70&&returning){returning=false;toast('You have control')}
         boundsClock=.45
       }
-      if(scout){
+      if(assisted){
+        s=openingFlight(s.time+dt)
+        if(s.time>=openingDuration){
+          autopilot(false)
+          toast('La Bombonera · You have control')
+        }
+      }else if(scout){
         const oldX=s.x,oldZ=s.z
         const move=down('KeyW')-down('KeyS')+touch.lift
         const turn=down('ArrowRight')-down('ArrowLeft')+touch.turn
@@ -373,17 +385,10 @@ async function run(){
         // Bound travel per collision check even at full boost.
         const step=Math.min(left,1/90,.65/Math.max(s.speed,1))
         left-=step
-        if(assisted)travel=guide(s,travel,step,input.gas,input.boost)
-        else{
-          const event=pilot(s,input,step,returning,data.elevation)
-          if(event==='overrun'||event==='hard'){change('crashed');break}
-          if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
-          if(event==='free')toast('Free flight')
-        }
-        if(!visited&&Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)<46){
-          visited=true
-          toast('Colegio La Providencia · Cochabamba 1414')
-        }
+        const event=pilot(s,input,step,returning,data.elevation)
+        if(event==='overrun'||event==='hard'){change('crashed');break}
+        if(event==='landing')toast(touchUI()?'Touchdown · + to depart · − to brake':'Touchdown · W to depart · S to brake')
+        if(event==='free')toast('Free flight')
         if(blocked(s)){change('crashed');break}
       }
       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
@@ -396,9 +401,7 @@ async function run(){
       engine.update(s.speed,!scout&&!hold&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }
-    const orbitAim=assisted&&!drag&&mode!==1?clamp((travel-pathLength+36)/115,0,1):0
-    orbit=snap||!touchUI()?orbitAim:approach(orbit,orbitAim,5,dt)
-    const sounds=render(s,time,dt,mode,look-orbit*1.54,elevate-orbit*.31,snap,scout,assisted)
+    const sounds=render(s,time,dt,mode,look,elevate,snap,scout,false,assisted)
     if(phase==='playing'){
       if(!moving&&s.time>0){performance.mark('flight-moving');moving=true}
       if(sounds.horn)engine.honk(sounds.horn)

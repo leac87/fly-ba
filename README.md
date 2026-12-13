@@ -16,7 +16,7 @@ The 16 running and recreation circuits, two horse track relations, 80 field-even
 
 Explore the 48 barrios by plane or step down to eye level. Open **dist/Fly-BA.html** in a recent WebGL 2 browser. The portable build includes the engine, fonts, place index, 3D scenery and city map. Flight and search work offline. The optional historical photograph viewer and the Google Maps link need an internet connection.
 
-Press **Space** to start the [flight from the Obelisco to Salesforce](Vuelo-Corrientes.png) at Juana Manso 999. The route follows Corrientes and Diagonal Norte, then crosses Plaza de Mayo, Casa Rosada and Puente de la Mujer. Steer to take over.
+Press **Space** or **Start flight** for a 112-second flight from the Obelisco to La Bombonera. The plane climbs for six seconds, dives into Talcahuano and banks along Las Heras. Over the Planetario it climbs to 620 m for a four-second city view. A low run down Callao leads into a circuit around Congreso. The plane climbs again, dives along Paseo Colón and Almirante Brown, then pulls up for a bird’s-eye view of La Bombonera. Steer or change speed at any time to take control, or wait for free flight over the stadium. Start with an arrow key for manual flight from the outset.
 
 Press **F** or select **Explore** to change location. Search for a barrio, street number, junction, school or shop. Select any result or tap the map, then choose **Fly here**. The flight altitude starts at **Rooftops** (135 m). Pick **Skyline** (700 m) or **City** (3,000 m) for a higher approach. Explore remembers that choice between destinations. Press **Space** to move. For a closer look, use the separate **Street view**, **Open view** or **Visit platform** button. Altitude is measured above the local terrain up to 3,500 m. The clearance reading changes as a level aircraft passes from the higher ground at the Obelisco towards Puerto Madero. The assisted route and pedestrian view follow the slope.
 
@@ -280,7 +280,7 @@ At higher altitudes, 40 additional images at 6 m per pixel extend the landscape 
 | Space / Esc | Start, pause or resume | Pause or resume |
 | R | Reset to the Obelisco | Reset to the Obelisco |
 
-Hold **S** or the touch **−** button to slow to **2 km/h** for a close look around. Release the button to hold that speed in level flight. This works in both guided and manual flight. The faster you fly, the more gradual the response to the same steering input.
+Hold **S** or the touch **−** button to slow to **2 km/h** for a close look around. Release the button to hold that speed in level flight. Changing speed takes over from autopilot. The faster you fly, the more gradual the response to the same steering input.
 
 **To land on a street**, line up with a clear stretch of road and hold **↓** or pull the stick down. Release just above the road for a low pass, or keep descending until the altimeter reads **0 m**. Cars in your path pull aside or wait at crossings. Press **M** or tap the speaker to hear them honk. Steer left or right as you roll, brake to a stop with **S** or **−**, and hold **W** or **+** to take off again. Buildings and the Obelisco still end the flight on contact.
 

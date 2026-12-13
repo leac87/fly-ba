@@ -1,3 +1,4 @@
+import {openingCamera,stadiumPullback} from './opening'
 import * as T from 'three'
 import {installBoxTest} from './batch-visibility'
 import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
@@ -17,7 +18,7 @@ import {plaza} from './plaza'
 import {LandingTraffic} from './landing-traffic'
 import {trafficEffects} from './traffic-effects'
 import {airplane} from './plane'
-import {PROVIDENCIA,approach,initial,type State,type Solid} from './flight'
+import {approach,initial,type State,type Solid} from './flight'
 
 // Keep the original metres per shadow texel over the nearby blocks.
 const flightShadow={left:-710,right:710,top:530,bottom:-530}
@@ -239,7 +240,6 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
   const chaseView=new FlightView(),reduced=matchMedia('(prefers-reduced-motion: reduce)')
   let yaw=initial().yaw,pitch=0,roll=0,rooftop=0
   const displacement=new T.Vector3()
-  const marker=new T.Vector3()
   const view=new T.Frustum(),projection=new T.Matrix4(),bound=new T.Sphere()
   installBoxTest(renderer,camera,view,sun)
   // Fleet meshes move every frame and have no automatic frustum culling.
@@ -249,7 +249,6 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     bound.radius=r
     return view.intersectsSphere(bound)
   }
-  const target=document.getElementById('target')!
   let shadowClock=0,refresh=true,closeUp=false,highSun=false,firstDraw=!pack
   function primeViews(s:State){
     // Shader compilation alone does not upload unseen geometry or textures.
@@ -267,7 +266,8 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     }
     setViewport()
   }
-  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=true){
+  let orbit=0,overhead=0,pullback=0
+  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=false,opening=false){
     const resolution=quality.sample(performance.now(),mobileGraphics?s.time>0:!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
     if(resolution!==scale){scale=resolution;setViewport()}
     const h=height(s.x,s.z)
@@ -320,6 +320,10 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     roll=snap?0:approach(roll,s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
+    const shot=opening&&mode===0&&!reduced.matches?openingCamera(s.time):undefined
+    orbit=shot?.orbit??(snap?0:approach(orbit,0,6,dt))
+    pullback=shot?stadiumPullback(s.time):snap?0:approach(pullback,0,1.8,dt)
+    overhead=shot?.overhead??(snap?0:approach(overhead,0,pullback>.05?1.8:6,dt))
     const near=scout?scoutNear(s.y):cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     const fov=chaseView.fov(portrait,mode,scout,narrow)
     if(camera.near!==near||Math.abs(camera.fov-fov)>.002){
@@ -338,10 +342,10 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
       camera.rotateY(-look)
       camera.rotateX(-0.084+elevate)
     }else{
-      const distance=mode===0?20:36
+      const distance=mode===0?20+30*pullback:36
       const chase=distance*Math.max(1,(.9-.10*narrow)/camera.aspect)
       const close=chaseView.close
-      const angle=yaw+look+(1-close)*0.034*Math.exp(-s.time*1.7)
+      const angle=yaw+look+orbit+(1-close)*0.034*Math.exp(-s.time*1.7)
       // A long portrait boom needs to shorten only when it lines up with
       // the monument. Otherwise the plane's wings would fill the screen.
       const clearance=Math.abs(s.x*Math.cos(angle)+s.z*Math.sin(angle))
@@ -352,8 +356,13 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
       rooftop=snap||!touch?tiltDown:approach(rooftop,tiltDown,5,dt)
       const short=touch?1-T.MathUtils.smoothstep(innerHeight,300,500):0
       const tilt=(mode===0?-0.178:-0.40)+pitch*.76+elevate-aerial*(mode===0?.36:.67)-rooftop*(mode===0?.308:.20)-(touch?.05+short*.07:0)
-      camera.rotation.set(tilt,-angle,-roll*0.115,'YXZ')
-      displacement.set(0,follow*(touch?.112-short*.085:portrait?.202:.186),follow).applyQuaternion(camera.quaternion)
+      // Side views should see the climb in profile. Keep the boom above
+      // the aircraft through the crest without flipping the horizon.
+      const shotTilt=tilt+pitch*.76*(Math.cos(orbit)-1)-overhead
+      camera.rotation.set(Math.max(-1.48,shotTilt),-angle,-roll*0.115,'YXZ')
+      // Lower the plane in the frame as the camera pulls away to reveal the pitch.
+      const offset=touch?.112-short*.085:portrait?.202:.186
+      displacement.set(0,follow*(offset+.16*pullback),follow).applyQuaternion(camera.quaternion)
       if(close){
         // Shorten the boom independently of pitch. Looking up at the
         // lettering must not swing the camera into the road or the plane.
@@ -392,12 +401,6 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     }
     if(firstDraw){firstDraw=false;primeViews(s)}
     renderer.render(scene,camera)
-    marker.set(PROVIDENCIA.x,36+height(PROVIDENCIA.x,PROVIDENCIA.z),PROVIDENCIA.z).project(camera)
-    target.hidden=!track||marker.z>1||marker.z<0||Math.abs(marker.x)>.84||marker.y>.54||marker.y<-.78||Math.hypot(s.x-PROVIDENCIA.x,s.z-PROVIDENCIA.z)>530
-    if(!target.hidden){
-      target.style.left=(marker.x+1)*50+'%'
-      target.style.top=(1-marker.y)*50+'%'
-    }
     const impact=drivers.impacts.at(-1)
     return {horn:drivers.horn(),impact:impact?.time===time?impact:undefined}
   }
