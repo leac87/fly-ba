@@ -2,6 +2,50 @@
 
 Choose **Explore → All → Barrio a barrio** to visit a street, a rooftop and a park in each of the 48 barrios. Try **BA48** for the striped awnings in Villa Urquiza, **BA21T** for the terraces in Palermo or **BA17P** for a reader with a mate in Plaza Mariano Moreno. Press **F** to switch views. [See how the scenery was fitted and checked](BARRIOS.md).
 
+**Supermercados de Devoto** visits 12 storefronts. Try **SM001** for the tiled eaves on Beiró and **SM002A** for the Sanabria Coto in low flight. **Supermercados desde arriba** visits all 48 barrios. Search **Sucursales** for all 582 branches. [Street views](Supers-Devoto.png) · [Low flight](Supers-Vuelo.png) · [Reference notes and addresses](SUPERMERCADOS.md)
+
+**Tejados de Devoto** opens 236 low passes over individual houses. Try **DV008R** for the awnings on Mercedes, **DV013R** for the dormers on Gabriela Mistral or **DV057R** for the stairs on Vallejos. Choose **Street view** at any address. [See the roofs, streets and reference notes](TEJADOS-DEVOTO.md).
+
+**Devoto desde arriba** opens 26 residential views. Descend with **Street view**, follow the row with **Next door**, or search **Jardines de Devoto** for 236 individually studied addresses. Try **DV013** for Gabriela Mistral 3752 or **DV055A** for Vallejos. [See the residential studies and citywide flight coverage](JARDINES-DE-DEVOTO.md).
+
+Open **Explore → All → Casas desde arriba** to see a residential street in each barrio, then choose **Street view** to visit the first address. **Casas Villa Devoto** follows 88 neighboring homes along 11 streets. Try **PH063** on Nueva York, **PH045A** on Pedro Lozano or **PH500A** above the River View towers. [Browse all 500 homes, 62 approaches and dated sources](CASAS-DE-BARRIO.md).
+
+Try **Explore → All → Patrimonio Devoto** to visit Café de García, Palacio Ceci, Hospital Zubizarreta and eight other neighborhood views. Search **Patrimonio** for all 39 stops in 22 barrios. [See the façades, flight views and references](PATRIMONIO.md).
+
+**Heladerías** visits 58 ice cream shops across all 48 barrios. Search **Heladerías Devoto** for the 11 local stops, or use **HE08** for Scannapieco and **HE32** for Cadore. [Browse the shop windows and street addresses](HELADERIAS.md).
+
+**Panaderías** visits 60 bakeries and pastry shops across all 48 barrios. Try **Panaderías Devoto** for 13 neighborhood stops and use **Next bakery** to stay in that selection. [See the bakery windows, branches and evidence](PANADERIAS.md).
+
+**Colegios de Villa Devoto** opens a walk of 51 school locations. Search **Colegios de** followed by any barrio and use **Next school** to stay there. Search **Colegios desde arriba** for one overhead view in each barrio or **Colegios desde arriba Devoto** to see the 51 local schools. Try **P1527A** and **P1773A**. [See the school studies, sources and limitations](COLEGIOS.md).
+
+**Bancos y comercios de Devoto** opens 21 stops. Try **BC002** for New Concept above Banco Patagonia, **BC004A** for the row with McDonald’s on Beiró and **BC007** for Automotores Rimedio at 4410. Use **Bancos y comercios desde arriba** to fly to one storefront in each of the 48 barrios. [See the 646 locations, reference dates and sources](BANCOS.md) · [Devoto at street level](Bancos-Devoto.png) · [Low flight](Bancos-Vuelo.png).
+
+**Balcones de Devoto** opens 110 Villa Devoto buildings, starting above the shops at Beiró 4408. Search **Anva Natural** for Chivilcoy 3092 or **BL074A** for the brick balconies above it. Try **Balcones desde arriba** for one elevated view in each of the 48 barrios, then **Street view** to descend. [Browse the 368 addresses, screenshots and reference notes](BALCONES.md).
+
+**Clubes de Devoto** starts at the blue corner of Club Pedro Lozano. Use **Next club** for Kimberley and Allende. Open **Clubes desde arriba** and choose **Street view** to descend. Search **Clubes de barrio** for one stop in each of the 48 barrios or **Clubes** for all 228 locations. [See the street and flight views, addresses and sources](CLUBES.md).
+
+**Compras de barrio en Devoto** starts on Beiró at La Visión. Use **Next shop** for 27 stops, or search **Compras de barrio** for one in each of the 48 barrios. Try **P16901** at Finca Los Perales or **P36548** under the burgundy awning on Bermúdez. [See the shops, flight views and sources](MERCADOS.md).
+
+**Cafeterías de Devoto** opens 25 stops, starting at Café de la Plaza. Use **Next café** to continue or search **Cafeterías** for one visit per barrio. Try **P22842** at Betular or **P8906** on Beiró. [See the street and flight views with their references](CAFETERIAS.md).
+
+**Pulmones de manzana** pairs an aerial view with a street corner in each of the 48 barrios. Search **Pulmones Devoto** for eight blocks, then use **Street corner** and **Above the block** to switch views. [See the Devoto gallery, survey sources and limitations](PULMONES.md).
+
+**Pizzerías de Devoto** starts at Pizzería José on Avenida San Martín. Choose **Next pizzeria** for the other 19 stops. Search **Pizzerías Corrientes** for seven classics or **Pizzerías** for one stop in each of the 48 barrios. [See the street views and reference notes](PIZZERIAS.md).
+
+**Farmacias Devoto** starts at Farmacia Joaquín on Chivilcoy. **Next pharmacy** moves through 24 local stops, including the side of the V.Q. corner and two historical listings. Search **Farmacias** to see one studied storefront per barrio. [See the 517 pharmacy fronts, references and estimates](FARMACIAS.md).
+
+**Low flight** keeps the lettering on 39,035 shop faces and the main school plaques and entrances across all 48 barrios. Visit **P26573** in Devoto, **P10726** at Güerrín or **P3947** at Café de los Angelitos. [See the airborne views, coverage and checks](VIDRIERAS-AIRE.md).
+
+Try **Explore → All → Devoto cultural** for the dome on Lincoln, Teatro Devoto, El Castillito and the neighborhood bookshops. **Teatros de Corrientes** follows the marquees from Los Ángeles to Astros. **Carteleras** has 328 stops across the 48 barrios. [Preview the route and see the sources](CARTELERAS.md).
+
+Open **Explore → All → Paseo por Devoto**. Start above Plaza Arenales at **VD01**, visit the library at **VD04** or the station at **VD43**, then use **Next in Devoto**. [See all 48 stops](DEVOTO.md).
+
+Search **Locales**, **Locales Caballito** or **Locales RinTinTin** to explore 378 additional storefronts across all 48 barrios. The city mixes historical and newer records. [See the addresses and evidence for each storefront](LOCALES.md).
+
+Choose **Explore → All → Cuadras** to visit 300 neighboring stops across the 48 barrios. Search **Cuadras Almagro** or open **Q012** at Corrientes 3966. Try **Q300** for a walk along Juana Manso. Reopen Explore and select **Next door** to continue along the sidewalk. [Browse the street index and sources](CUADRAS.md).
+
+In **Explore → All**, search **Fachadas** for homes or **Fachadas locales** for shops. Try **Fachadas Almagro** to see both stops in one barrio. **Open view** starts at eye height. [Browse all 96 addresses and their references](BARRIOS-FACHADAS.md).
+
 Open **Explore → All → Metrobus**. Try **MB01** on the approach to the Ministry, **MB03** under the roof at Yrigoyen and **MB05** toward the Obelisco. See [the modeling notes](METROBUS.md) and [the three scenery levels](AGENTS.md).
 
 Search **Diagonal Norte** and select **Open view** for [the clock, the café and the island at Perón and Esmeralda](Diagonal-Norte.png). Try **P15577** at Café Martínez, **P11485** at BBVA, **P41774** to look up at the clock or **P37361** for the former YPF building. The building names appear in Explore. The shop and bank signs are on the street. The game uses a spring palette.
@@ -78,7 +122,7 @@ Press **F**, choose **All** and select **Vidrieras**. The [48 stops](RETAIL.md) 
 
 Look for the bolt racks at **Unitelas**, the pastry case at **El Rey de la Ensaimada** and the produce crates at **Verdulería Juana**. [View twelve shopping streets](Shopping-views.png) or [compare four streets before and after](Street-upgrade-views.png).
 
-Of 35,814 previously unnamed commercial fronts matched to the land-use survey, 1,052 in 46 barrios now carry names with supporting address data. The game labels these as **Survey match** or **Municipal directory**. A further 21,139 fronts show one of 90 trade descriptions, such as **Relojería**. The survey dates vary. Names, trades and door numbers can be out of date. The illustrations show typical goods for that activity.
+The first pass matched 35,814 previously unnamed commercial fronts to the land-use survey and found names for 1,052 in 46 barrios. The game labels these as **Survey match** or **Municipal directory**. The separate [Locales register](LOCALES.md) adds 378 fitted names, including 76 that replace a descriptive panel. This leaves 21,063 fronts with trade descriptions such as **Relojería**. Names, trades and door numbers reflect different survey dates. The illustrations show typical goods for each activity.
 
 ## Piletas
 

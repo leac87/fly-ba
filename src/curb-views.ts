@@ -1,6 +1,12 @@
+import {frontageStudies,blockStudies,rowStudies} from './barrio.ts'
+import {villaDoors} from './devoto-paseos.ts'
+import {localStops} from './shop-register.ts'
+import {stages} from './carteleras.ts'
+import {heritage} from './patrimonio.ts'
+import {iceStops} from './heladerias.ts'
 import {streetCorners,signCamera} from './corners.ts'
 import {subteClearance} from './subte.ts'
-import {atSite,roofViews,type Atlas} from './atlas.ts'
+import {atSite,listedSite,roofViews,type Atlas} from './atlas.ts'
 import {streetView} from './navigation.ts'
 
 type View={x:number;z:number;dx:number;dz:number;reach:number;corner?:boolean;house?:boolean}
@@ -17,13 +23,23 @@ export function curbViews(data:Atlas):Occupied{
   const hash=(i:number,j:number)=>4096*i+j
   for(let id=0;id<data.places.length;id++){
     if(data.places[id].length<10||data.redirects?.[id]!==undefined)continue
-    const door=atSite(data,id)
+    const door=listedSite(data,id)??atSite(data,id)
     const {x,z,yaw}=streetView(door,data)
     const key=hash(Math.floor(x/12),Math.floor(z/12))
     if(!grid.has(key))grid.set(key,[])
     grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.min(8.5,Math.hypot(door.x-x,door.z-z))})
   }
   const {nearPost,all}=streetCorners(data)
+  for(const p of villaDoors){
+    const [x,z,yaw]=p.view!,key=hash(Math.floor(x/12),Math.floor(z/12))
+    if(!grid.has(key))grid.set(key,[])
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.hypot(x-p.x,z-p.z),house:true})
+  }
+  for(const p of [...frontageStudies,...blockStudies,...rowStudies,...localStops,...stages,...heritage,...iceStops]){
+    const [x,z,yaw]=p.view,key=hash(Math.floor(x/12),Math.floor(z/12))
+    if(!grid.has(key))grid.set(key,[])
+    grid.get(key)!.push({x,z,dx:Math.sin(yaw),dz:-Math.cos(yaw),reach:Math.hypot(x-p.x,z-p.z),house:true})
+  }
   for(const view of roofViews){
     if(!view.street)continue
     const [x,z,yaw]=view.item.view!

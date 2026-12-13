@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {reference} from './education'
+import {colegios} from './colegio-plan'
 import {SIZE,type Atlas} from './atlas'
 
 // The centre of the portico on Libertad is taller than either classroom
@@ -44,7 +45,9 @@ export function dressedEdges(data:Atlas,sector:string){
     const [,,,,,,x4,z4,t]=data.places[id]
     const x=x4/4,z=z4/4
     if(Math.abs(x-(i+.5)*SIZE)>SIZE/2+140||Math.abs(z-(j+.5)*SIZE)>SIZE/2+140)continue
-    const width=id===6?38:id===134?96:id===613?13:Math.min(reference.has(id)?51:18,p[1]/4)
+    const study=colegios.get(id)
+    if(study?.style==='court')continue
+    const width=study?.width??(id===6?38:id===134?96:id===613?13:Math.min(reference.has(id)?51:18,p[1]/4))
     const shift=id===134?-4.5:id===613?-2.17:0
     facades.push({x,z,s:Math.sin(t*.001),c:Math.cos(t*.001),shift,width,tolerance:id===134?1.92:1.15})
   }

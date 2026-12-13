@@ -2,6 +2,7 @@ import * as T from 'three'
 import {julioPavement} from './nueve.ts'
 import {Batch,random} from './shapes.ts'
 import {crownSize,forms,treeFamily,trunkRadius} from './tree-forms.ts'
+import {canopySpread} from './devoto-planting.ts'
 import {fanPalm,pinnatePalm,sprayMaterial,trunkMaterial,trunks,twigs} from './tree-art.ts'
 
 const limb=new T.CylinderGeometry(.32,1,1,5,1,true)
@@ -24,7 +25,8 @@ export function censusTree(b:Batch,u:number,v:number,h:number,kind:number,near:b
   const group=treeFamily(kind,profile),{habit,leaf,bark}=forms[group]
   const rng=random((Math.round(u*53)*131071)^Math.round(v*67))
   const height=h*.88+.88,trunk=trunkRadius(h,kind,profile)
-  const {width,depth}=crownSize(height,group,rng())
+  const {width:radius,depth}=crownSize(height,group,rng())
+  const width=radius*canopySpread(x,z,group,h)
   const start=circle*rng(),factor=.78+rng()*.48
   const flowering=group===1&&rng()<.94
   const primary=flowering?blossom[Math.floor(rng()*4)]:group===1?'#628c50':leaf

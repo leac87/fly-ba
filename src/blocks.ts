@@ -42,7 +42,7 @@ export function blockReader(atlas:Atlas){
   }catch(e){fallback(String(e))}
   function message(id:string,air:boolean){
     const layer:Partial<Atlas>={}
-    const keys=air?['rooftops','lightwells','groves','treeCurbs','treeRows'] as const:
+    const keys=air?['rooftops','lightwells','groves','treeCurbs','treeRows','patios'] as const:
       ['walls','homeLifts','homeHints','rooftops','schoolWings','lightwells'] as const
     for(const key of keys){
       const value=atlas[key]?.[id]

@@ -4,7 +4,7 @@ import {createServer} from 'vite'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},
+const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},
   appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {layoutFrontages}=await load('fronts')
@@ -20,6 +20,8 @@ const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index'),batch=new Proxy({},{get:()=>()=>{}})
 data.corners=unpack('corners')
 const walls=unpack('walls'),upper={}
+const coat={},paints=new Set()
+let painted=0
 const models=new Set(homePlates)
 const entrances=new Set(['zaguan','pasillo','tablero','vidrio','porter'])
 const districts=new Map(),kinds=new Map(),counts={rows:0,review:0,catalogue:0,warm:0,returns:0,garageOnly:0,shared:0,shifted:0,entrances:0}
@@ -70,7 +72,12 @@ for(const [i,j,,total] of data.tiles){
       const j=k+2<f.length?k+2:3
       const dx=f[j]-f[k],dz=f[j+1]-f[k+1],len=Math.hypot(dx,dz)
       if(len<8.4)continue
-      const match=intercept((f[k]+f[j])/8,(f[k+1]+f[j+1])/8,dx/len,dz/len,len/4,p.kind)
+      const match=intercept((f[k]+f[j])/8,(f[k+1]+f[j+1])/8,dx/len,dz/len,len/4,p.kind,coat)
+      if(coat.paint){
+        assert.ok(match>=24&&match<=27)
+        painted++
+        paints.add(coat.paint)
+      }
       if(match)upper[match]=(upper[match]||0)+1
     }
   }
@@ -85,6 +92,7 @@ assert.equal(kinds.size,models.size)
 assert.ok(counts.entrances>215000)
 assert.ok(planted>20000)
 console.log('Front gardens submitted',planted)
+console.log('Upper plaster matches',painted,'shared colour corrections',paints.size)
 console.log('Residential fronts',counts)
 console.log('Upper wall matches',Object.values(upper).reduce((s,n)=>s+n,0),upper)
 console.log('Barrios',districts.size,'panel counts',Object.fromEntries([...kinds].sort()))

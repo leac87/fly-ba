@@ -1,11 +1,20 @@
+import {individualHouse} from './devoto-fachadas.ts'
+import {cornerHouse} from './corner-houses.ts'
 import type {Access} from './curb-access.ts'
 import type {Finish} from './displays'
 import {frontGarden,type Plant} from './front-garden.ts'
+import {villaColors,villaTrim} from './villa-trim.ts'
+import {devotoHouse,devotoFinish,gardenElevation} from './devoto-gardens.ts'
 export type Box=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
 export type Panel=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
 export type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string)=>void
-export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number;yard?:number;plant?:Plant;aerial?:boolean}
+export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number;yard?:number;plant?:Plant;aerial?:boolean;villa?:string;lot?:string;low?:boolean;surface?:number}
 type Style='portico'|'patio'|'chalet'|'hall'|'bandas'|'ladrillo'|'mosaico'|'jardin'
+export function houseStyle(plan:{style:Style;lobby:boolean},villa?:string):Style{
+  if(!villa||plan.style==='jardin'||plan.lobby)return plan.style
+  return villa[0]==='c'?'portico':villa[0]==='t'?'chalet':
+    villa[0]==='p'?'patio':villa[1]==='r'?'ladrillo':'bandas'
+}
 
 // Use the same floor-pitch test as the walls. The cadastral height at
 // the pavement may refer to a short annex of a taller apartment building.
@@ -35,45 +44,68 @@ export function homePlan(flags:number,home:number,wall:number,width:number,corne
   return {style,gate,h,lobby,multi,protectedSite,secondary}
 }
 
+const palette=['#c8ad97','#ddd5bf','#c8957d','#e6decb','#d8c6a4','#b5bfc1','#e6d7bd','#b69f8d','#bbc5be']
+export function streetPaint(draw:number){
+  return palette[Math.floor(draw*palette.length)]
+}
+
+// Resolve the same swatch before the two render paths start drawing
+// different geometry. Preserve the draw order of the existing doors.
+export function houseMaterials(x:number,z:number,style:Style,lobby:boolean,villa:string|undefined,paint:string,rand:()=>number){
+  const classic=style==='portico',patio=style==='patio',tiled=style==='chalet'
+  const phase=(Math.imul(Math.round(x*4),16777619)^Math.imul(Math.round(z*4),982451653))>>>0
+  const alt=rand()<.5
+  const pick=(colors:string[])=>colors[Math.floor(rand()*colors.length)]
+  const metal=pick(['#263432','#343535','#474139','#28333b','#30302d'])
+  const stone=classic?'#b9a78c':patio?'#9d8e77':lobby?'#777674':alt?'#857972':'#976f58'
+  const trim=classic||patio?pick(['#e8d8bd','#ded9c9','#e2cdae']):lobby?'#bcb3a6':alt?'#efe4d1':'#d4cabc'
+  const color=villa?villaColors[villa[1]]:classic?'#cbb69b':tiled?['#e8dec5','#efeadd','#c99c80','#e3d2b3'][phase>>8&3]:patio?pick(['#bcc7bd','#b0b7b2','#c59479','#d5ba93','#e3d3b5','#adbfca']):paint
+  return {phase,alt,metal,stone,trim,color}
+}
+
 export function house(w:number,door:number,flags:number,paint:string,corner:number,rand:()=>number,
   box:Box,panel:Panel,tag:Tag,site:Context){
   if(w<1.05)return
   const {access,x,z,dx,dz,home,wall}=site
-  const {style,gate,h,lobby,multi,protectedSite,secondary}=homePlan(flags,home,wall,w,corner,rand())
+  if(cornerHouse(site,w,door,box,panel,tag))return
+  const plan=homePlan(flags,home,wall,w,corner,rand())
+  const {gate,h,lobby,multi,protectedSite,secondary}=plan
+  const villa=site.villa
+  const studied=site.lot&&devotoHouse(site.lot,x,z)||undefined
+  if(studied&&individualHouse(studied,w,door,site,box,panel,tag))return
+  const style=studied?(studied.features.includes('cornice')?'portico':
+    studied.features.includes('hip')||studied.features.includes('tile')?'chalet':
+    studied.finish==='brick'||studied.finish==='red'?'ladrillo':
+    studied.features.includes('mosaic')?'mosaico':'bandas'):houseStyle(plan,villa)
   if(h<1.86)return
   const classic=style==='portico',patio=style==='patio',tiled=style==='chalet'
   const garden=style==='jardin',band=style==='bandas',mosaic=style==='mosaico'
   // The survey says how many homes and garage bays share a facade. For
   // details it doesn't record, keep a stable finish that survives revisits.
-  const phase=(Math.imul(Math.round(x*4),16777619)^Math.imul(Math.round(z*4),982451653))>>>0
+  const finish=houseMaterials(x,z,style,lobby,villa,paint,rand)
+  const {phase,alt}=finish
+  const {metal,stone,trim,color}=studied?devotoFinish(studied):finish
   const lightwork=!lobby&&!classic&&phase%7<2
   const glassGate=!classic&&!patio&&!lobby&&gate>2.27&&(phase>>5&7)===1
   const pale=phase&64?'#e5ded1':'#c6c8bd'
-  const alt=rand()<.5
-  const pick=(palette:string[])=>palette[Math.floor(rand()*palette.length)]
-  const metal=pick(['#263432','#343535','#474139','#28333b','#30302d'])
-  const stone=classic?'#b9a78c':patio?'#9d8e77':lobby?'#777674':alt?'#857972':'#976f58'
-  const trim=classic||patio?pick(['#e8d8bd','#ded9c9','#e2cdae']):lobby?'#bcb3a6':alt?'#efe4d1':'#d4cabc'
-  const color=classic?'#cbb69b':tiled?['#e8dec5','#efeadd','#c99c80','#e3d2b3'][phase>>8&3]:patio?pick(['#bcc7bd','#b0b7b2','#c59479','#d5ba93','#e3d3b5','#adbfca']):paint
   const border=w*.5
   const dw=Math.min(gate?w-gate-.93:w-.38,lobby?2.14:garden?1.06:classic?1.35:1.02+rand()*.21)
   const dh=Math.min(h-.36,lobby?2.77:classic?3.24:patio?2.79:2.28+rand()*.18)
-  const central=!garden&&!gate&&w>=6.54&&(lobby||classic&&rand()<.33||!classic&&(phase>>8&7)<(multi?2:3))
+  const central=studied?!gate&&!studied.side:!garden&&!gate&&w>=6.54&&(lobby||classic&&rand()<.33||!classic&&(phase>>8&7)<(multi?2:3))
   const entry=central?0:-border+dw*.5+Math.min(.46,(w-dw)*.28)
   const garage=border-gate*.5-.21
-  const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,rand()<.51?1:-1)
+  const preferred=studied?.side?studied.side*(gate?1:-1):rand()<.51?1:-1
+  const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,preferred)
   const block:Box=(u,y,v,width,height,d,t,rx=0,rz=0)=>box(side*u,y,v,width,height,d,t,rx,side*rz)
   const face:Panel=(u,y,v,width,height,t,second=alt)=>panel(side*u,y,v,width,height,t,second)
-  if(site.yard&&site.plant&&!corner&&!secondary&&!garden){
-    const plant=site.plant
-    access.garden(x,z,dx,dz,w,site.yard)
-    frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
-      (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),phase/4294967296,classic,lobby,face,site.aerial)
-    if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)
-  }
-  if(site.aerial)return
   const plate=(u:number,y:number,v:number)=>{
     if(!door||corner||w<1.94)return
+    if(site.yard&&site.yard>=2.1&&!secondary){
+      // Keep the number readable on the pedestrian gate across the garden.
+      u=entry-.071
+      y=1.226
+      v=site.yard+.057
+    }
     block(u,y,v-.02,.374,.208,.082,metal)
     tag(side*u,y,v+.027,.356,.192,String(door),classic?'#20384c':'#192f40','#fff5df')
   }
@@ -93,7 +125,8 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
       block(u,1.42,v+.03,.048,.059,.025,'#b6a480')
     }
   }
-  const gateFinish:Finish=glassGate||classic||patio?'porton':lightwork?'metal':
+  const gateFinish:Finish=studied?(studied.frame==='wood'?'cochera':studied.frame==='iron'?'porton':
+    studied.frame==='white'||studied.frame==='aluminium'?'shutter':'listones'):glassGate||classic||patio?'porton':lightwork?'metal':
     (phase>>9&7)===1?'shutter':tiled||style==='ladrillo'?'cochera':'listones'
   const makeGarage=(high:number)=>{
     if(!gate)return
@@ -140,7 +173,9 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     return
   }
   block(0,h*.5,.043,w,h-.024,.183,color)
-  if(classic||lobby||style==='ladrillo'||tiled&&(phase>>8&3)===2){
+  if(studied?(studied.finish==='brick'||studied.finish==='red'):villa&&villa[1]==='r'){
+    coating(-border,border,h*.5,h-.042,.142,'brick')
+  }else if(!studied&&!villa&&(classic||lobby||style==='ladrillo'||tiled&&(phase>>8&3)===2)){
     coating(-border,border,h*.5,h-.042,.142,classic?'simil':lobby?'tiles':'brick')
   }
   const base=classic?.73:patio?.61:mosaic?.92:band?.41:.53
@@ -160,7 +195,7 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
         block(u,h-.232,.315,.118,.157,.149,trim)
       }
     }
-  }else if(tiled){
+  }else if(tiled&&!studied){
     // The vertical fascia carries the rounded ends of the pantiles.
     block(0,h-.225,.391,w,.142,.721,'#704233',.23)
     coating(-border,border,h-.184,.223,.764,'tejas',2.15)
@@ -222,6 +257,21 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     intercom(info,.171)
   }else plate(entry,Math.min(1.81,h-.34),.255)
   makeGarage(Math.min(h-.414,lobby?2.53:2.27))
+
+  const gardenPlant=site.plant
+  if(studied)gardenElevation(studied,w,h,entry,dw,gate,garage,block,face,
+    gardenPlant?(u,y,v,r,t,d,col)=>gardenPlant(side*u,y,v,r,t,d,col):undefined,!!site.low)
+  if(villa&&!corner&&w>=3.11) villaTrim(villa,w,h,gate,garage,entry,dw,top,block,
+    gardenPlant?(u,y,v,r,t,d,col)=>gardenPlant(side*u,y,v,r,t,d,col):undefined,face)
+
+  if(site.yard&&site.plant&&!corner){
+    const plant=site.plant
+    access.garden(x,z,dx,dz,w,site.yard)
+    frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
+      (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),phase/4294967296,classic,lobby,face,
+      site.surface,side,!!(site.low||site.aerial),!!studied,studied?.features.some(f=>f==='garden'||f==='vine'))
+    if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)
+  }
 
   function windows(left:number,right:number){
     const span=right-left

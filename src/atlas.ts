@@ -1,3 +1,26 @@
+import {frontageLink,frontageSearch} from './barrio.ts'
+import {courtyardLink,courtyardSearch} from './courtyard-tour.ts'
+import {villaLink,villaSearch} from './devoto-paseos.ts'
+import {bakeryApproach,bakerySearch} from './panaderias.ts'
+import {superPin,superSearch,superLink,superAliases} from './supermercados.ts'
+import {bankPin,bankSides,officeLink,officeSearch} from './bancos.ts'
+import {balconyLink,balconySearch,chivilcoyBay} from './balcones.ts'
+import {clubLink,clubSearch,clubSite} from './clubes.ts'
+import {marketTour,marketViews,visionCorner} from './mercados.ts'
+import {coffeeHouses,coffeeTour,coffeeViews} from './cafeterias.ts'
+import {pizzaTour,pizzaViews} from './pizzerias.ts'
+import {shopIdentity,pharmacyNote,pharmacyStop} from './boticas.ts'
+import {localLink,localSearch,localMatches} from './shop-register.ts'
+import {devotoLink,devotoSearch} from './devoto-views.ts'
+import {culturalSite,stageAlias,stageLink,stageSearch} from './carteleras.ts'
+import {heritageLink,heritageSearch,heritageSite} from './patrimonio.ts'
+import {dockIce,iceLink,iceSearch,sharedParlor} from './heladerias.ts'
+import {schoolApproach} from './education-fronts.ts'
+import {portalView} from './portales.ts'
+import fittedGates from './colegio-views.json' with {type:'json'}
+import {branchLinks,branchSite} from './restaurant-branches.ts'
+import {restaurantApproach} from './restaurant-approaches.ts'
+import {mansoStop,mansoStore} from './manso-shops.ts'
 import {metroStops} from './metrobus-views.ts'
 import {metroView,platforms,boarding} from './metrobus.ts'
 import {streetCorners,atCorner} from './corners.ts'
@@ -381,14 +404,58 @@ export function floatingMuseum(p:Place){
 // Direct links and Explore must resolve closures and superseded addresses
 // the same way. These numbers identify one release of the city directory.
 export function listedSite(data:Atlas,number:number){
-  const id=data.redirects[number]??number
+  const id=branchSite(data,data.redirects[number]??number)
   const p=data.places[id]
+  const branch=bankPin(data,id)??superPin(data,id)
+  if(branch)return branch
+  const venue=dockIce(data,id)??sharedParlor(data,id)??heritageSite(data,id)??culturalSite(data,id)
+  if(venue)return venue
+  // The curved pizza window and its neighbour advertise the same café.
+  if((id===26590||id===30078)&&data.places[30078]?.[3]==='Misión Plaza')return devotoLink('VD19')
+  if(id===26591&&p?.[4]==='Nueva York 4020')return devotoLink('VD18')
+  if(id===3356&&p?.[4]==='Bahía Blanca 4025')return devotoLink('VD04')
+  // Resolve the original restaurant bookmark to Madero Harbour.
+  if(id===42403&&mansoStore(data,id)&&data.places[32709]?.[4]==='Juana Manso 1890')return atSite(data,32709)
+  const onManso=mansoStop(data,id)
+  if(onManso)return onManso
   // The second directory record is on Constitución, behind the same school.
   if(id===25363&&p?.[4]==='Cochabamba 1414')return detailView('D10')
-  if(p&&activeListing(p))return atSite(data,id)
+  if(id===31142&&p?.[6]===-45911&&p[7]===-1428)return {...atSite(data,id),...chivilcoyBay(1)}
+  if(id===16721&&p?.[6]===-51741&&p[7]===1142)return {...atSite(data,id),...visionCorner}
+  if(p?.[5]===1)return colegioGate(data,id)??atSite(data,id)
+  if(p&&activeListing(p))return clubSite(data,id)??restaurantApproach(data,id)??atSite(data,id)
+}
+// The public entrance can be off centre by more than a classroom. Keep
+// atSite in the original quarter-metre frame for tile and address tools.
+const fitted=fittedGates as Record<number,number[]>
+export function colegioGate(data:Atlas,id:number,query=''):Destination|undefined{
+  const row=fitted[id],p=data.places[id]
+  if(!p||p[5]!==1)return
+  if(!row)return portalView(data,atSite(data,id,query),false)
+  if(Math.hypot(row[0]-p[6]/4,row[1]-p[7]/4)>14)return
+  const [x,z,u,v,yaw,pitch]=row
+  const raw=atSite(data,id,query)
+  return {...raw,x,z,yaw,view:[u,v,yaw,pitch],note:id===1207?raw.note+' · Side wall, entrance unverified':raw.note}
+}
+export function schoolAbove(data:Atlas,id:number){
+  if(data.places[id]?.[5]===1)return portalView(data,atSite(data,id),true,fitted[id])
 }
 export function siteLink(data:Atlas,hash:string){
   if(/^#ba\d\d[tp]?$/i.test(hash))return barrioViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
+  const school=hash.match(/^#p(\d{1,5})a$/i)
+  if(school)return schoolAbove(data,+school[1])
+  if(/^#he\d\d$/i.test(hash))return iceLink(hash.slice(1))
+  if(/^#pa\d{3}$/i.test(hash))return heritageLink(hash.slice(1))
+  if(/^#sm\d{3}a?$/i.test(hash))return superLink(hash.slice(1))
+  if(/^#bc\d{3}a?$/i.test(hash))return officeLink(hash.slice(1))
+  if(/^#bl\d{3}a?$/i.test(hash))return balconyLink(hash.slice(1))
+  if(/^#cb\d{3}a?$/i.test(hash))return clubLink(hash.slice(1))
+  if(/^#ct\d{3}$/i.test(hash))return stageLink(hash.slice(1))
+  if(/^#pm\d\dc?$/i.test(hash))return courtyardLink(hash.slice(1))
+  if(/^#vd\d\d$/i.test(hash))return devotoLink(hash.slice(1))
+  if(/^#dv\d{3}[ar]?$/i.test(hash))return villaLink(hash.slice(1))
+  if(/^#lc\d{3}$/i.test(hash))return localLink(hash.slice(1))
+  if(/^#(?:f\d\dl?|q\d{3}|ph\d{3}a?)$/i.test(hash))return frontageLink(data,hash.slice(1))
   if(/^#mb\d\d$/i.test(hash))return metroViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   if(/^#ar\d\d$/i.test(hash))return groveViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   const pin=hash.match(/^#p(\d{1,5})$/i)
@@ -397,6 +464,22 @@ export function siteLink(data:Atlas,hash:string){
 export function atSite(data:Atlas,id:number,query=''):Destination{
   const p=data.places[id]
   const [x,z,kind,name,address,,ax,az,heading]=p
+  const bank=query&&bankPin(data,id)
+  if(bank)return bank
+  const store=superPin(data,id)
+  if(store&&(query||store.x===ax/4&&store.z===az/4))return store
+  // Keep unqualified school records in the original survey frame.
+  // Search and direct links resolve the fitted public entrance separately.
+  const venue=dockIce(data,id)??sharedParlor(data,id)??(kind!=='school'||query?heritageSite(data,id,query):undefined)??culturalSite(data,id)
+  if(venue)return ax===undefined?venue:{...venue,x:ax/4,z:az/4}
+  if((id===26590||id===30078)&&data.places[30078]?.[3]==='Misión Plaza')return {...devotoLink('VD19')!,x:ax/4,z:az/4}
+  if(id===26591&&address==='Nueva York 4020')return {...devotoLink('VD18')!,x:ax/4,z:az/4}
+  // Keep the incoming tile coordinates for the raw directory API. P links
+  // and Explore use the fitted door and deduplicate the branch descriptions.
+  const restaurant=restaurantApproach(data,branchSite(data,id))
+  if(restaurant&&ax!==undefined)return {...restaurant,x:ax/4,z:az/4}
+  const onManso=mansoStop(data,id)
+  if(onManso)return {...onManso,site:id,x:ax/4,z:az/4}
   if(id===867&&address==='Cochabamba 1414')return {...detailView('D10')}
   const diagonal=diagonalView(id,x,z)
   if(diagonal)return {x:ax/4,z:az/4,site:id,label:name,note:address,yaw:diagonal[2],view:diagonal}
@@ -422,9 +505,24 @@ export function atSite(data:Atlas,id:number,query=''):Destination{
     p[11]?base+' · Approximate entrance':ax===undefined&&p[5]!==4?base+' · Map location':base
   const bar=notable.get(id)
   if(bar)return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:bar[2],note:'Bar notable · '+note,site:id,yaw:heading===undefined?undefined:-heading/1000}
+  if(kind==='pharmacy'&&ax!==undefined&&(shopIdentity(id,name)!==name||pharmacyNote(id,note)!==note))
+    return {x:ax/4,z:az/4,label:shopIdentity(id,name),note:pharmacyNote(id,note),site:id,yaw:-heading/1000}
   const names=p[5]===1?schoolNames(name,data.schools?.[id]):[name.split(' / ')[0]]
   let selection=query&&names.find(n=>simplify(n)===query)||query&&names.find(n=>simplify(n).includes(query))||names[0]
   if(p[5]===1)selection=selection.replace(/^[- ]+/,'')
+  if(id===37391&&name==='Havanna Shopping Devoto')return {x:ax/4,z:az/4,site:id,label:name,
+    note:'Interior · Devoto Shopping · Entrada peatonal por Desaguadero',yaw:coffeeViews[id][2],view:coffeeViews[id]}
+  if(id===31142&&ax===-45911&&az===-1428){
+    const pin=chivilcoyBay(1)
+    const view=bakeryApproach(id,pin.x*4,pin.z*4,heading)!
+    return {...(query?pin:{x:ax/4,z:az/4}),site:id,label:title(name),note,yaw:view[2],view}
+  }
+  if(id===16721&&ax===-51741&&az===1142)return {...(query?visionCorner:{x:ax/4,z:az/4}),site:id,label:name,note,
+    yaw:marketViews[id][2],view:marketViews[id]}
+  selection=coffeeHouses.get(id)?.name??selection
+  const approach=marketViews[id]??coffeeViews[id]??schoolApproach[id]??pizzaViews[id]??bakeryApproach(id,ax,az,heading)
+  if(approach&&ax!==undefined&&Math.hypot(approach[0]-ax/4,approach[1]-az/4)<16)
+    return {x:ax/4,z:az/4,label:title(selection),note,site:id,yaw:approach[2],view:approach}
   return {x:ax===undefined?x:ax/4,z:az===undefined?z:az/4,label:unsignedFuel(p)?'Estación de servicio':title(selection),note,site:id,yaw:heading===undefined?undefined:-heading/1000}
 }
 export function streetPoint(data:Atlas,p:number[],n?:number):Destination{
@@ -618,16 +716,26 @@ const siteIndex=new WeakMap<Atlas,string[]>()
 export function* indexSites(data:Atlas){
   const cached=siteIndex.get(data)
   if(cached)return cached
+  const branches=branchLinks(data)
   function terms(p:Place,i:number){
+    if(superAliases.has(i)||bankSides.has(i)||branches.aliases.has(i)||stageAlias(data,i)!==i||sharedParlor(data,i))return ''
+    if(i===6145&&p[3]==='Dia')return 'vidriera de autos avenida francisco beiro 4567 villa devoto'
+    if(i===3598&&p[2]==='bank')return 'automotores rimedio avenida francisco beiro 4410'
+    const block=mansoStore(data,i)
+    if(block)return i===9891?'':simplify(block.name+' Juana Manso '+block.number+(i===9890?' M y L M&L Store':''))
     if(!activeListing(p))return ''
     if(i===25363&&p[4]==='Cochabamba 1414')return ''
     const school=data.schools?.[i]
     const side=dockRestaurant(p)
-    const key=side?"McDonald's McDonalds Puerto Madero "+side:
+    const extra=branches.extra.get(i)
+    const key=extra?"McDonald's McDonalds "+extra+(i===40989?' Triunvirato 4680 Villa Urquiza':i===30245?' Cuenca 3224':''):side?"McDonald's McDonalds Puerto Madero "+side:
       unsignedFuel(p)?'Estación de servicio':p[3]+(p[2]==='fuel'?' estación de servicio':'')
     const bar=notable.get(i)
     const aka=data.branchWalls?.[i]?.slice(4).map(id=>data.places[id][3]).join(' ')
-    return simplify(key+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:'')+(aka?' '+aka:''))
+    const shop=p[2]==='pharmacy'?shopIdentity(i,p[3]):coffeeHouses.get(i)?.name??''
+    const aliases=i===26666?' Toyota usados':i===32789?' Don Antonio Pizzas Empanadas':shop&&shop!==p[3]?' '+shop:
+      p[2]==='pharmacy'&&shop&&!/^farmacia/i.test(shop)?' Farmacia '+shop:''
+    return simplify(key+aliases+(bar?' '+bar[2]+' café bar':'')+' '+p[4]+' '+nearbyAddress(data,i)+(school?' '+school[1]+' '+school[4]:'')+(aka?' '+aka:''))
   }
   const sites:string[]=[]
   for(const [i,p] of data.places.entries()){
@@ -638,6 +746,23 @@ export function* indexSites(data:Atlas){
   return sites
 }
 export function directory(data:Atlas,doors:Doors={}){
+  const schoolGate=(id:number,query='')=>heritageSite(data,id,query)??colegioGate(data,id,query)??atSite(data,id,query)
+  let schoolWalks:Map<string,Destination[]>|undefined
+  function schoolsIn(barrio:string){
+    if(!schoolWalks){
+      schoolWalks=new Map()
+      for(const key in data.schools){
+        const gate=schoolGate(+key)
+        const district=districtAt(data,gate.x,gate.z)?.[0]
+        if(!district)continue
+        const walk=schoolWalks.get(district)??[]
+        walk.push({...gate,shopTour:'Colegios de '+district})
+        schoolWalks.set(district,walk)
+      }
+      for(const walk of schoolWalks.values())walk.sort((a,b)=>a.label.localeCompare(b.label,'es')||a.note.localeCompare(b.note,'es'))
+    }
+    return schoolWalks.get(barrio)?.slice()??[]
+  }
   let windows:{item:Destination;terms:string;barrio:string}[]|undefined
   function shopWalk(term:string,query:string):Destination[]{
     const start=data.retailStart
@@ -687,7 +812,7 @@ export function directory(data:Atlas,doors:Doors={}){
       const id=leadView.get(face)??face
       if(listed.has(id)||!data.places[id]||data.redirects?.[id]!==undefined)return
       listed.add(id)
-      result.push({...atSite(data,id),shopTour:text})
+      result.push({...bankPin(data,id)??superPin(data,id)??atSite(data,id),shopTour:text})
     }
     if(!term)signWalk.forEach(add)
     else if(match)match.ids.forEach(add)
@@ -715,18 +840,23 @@ export function directory(data:Atlas,doors:Doors={}){
       if(exact&&area!==term)continue
       const ids=group?lists[group]:term?[...lists.farmacia,...lists.kiosco,...lists.autoservicio]:[lists.stop]
       if(!ids.length)continue
-      for(const id of term?ids:[ids[0]]){
+      for(const id of term?ids:[group==='farmacia'?pharmacyStop(ids):ids[0]]){
         const p=data.places[id]
         if(!p||data.redirects[id]!==undefined)continue
         if(term&&!exact){
-          const tags=simplify(name+' '+p[3]+' '+p[4]+' '+nearbyAddress(data,id))
+          const tags=simplify(name+' '+p[3]+' '+shopIdentity(id,p[3])+' '+p[4]+' '+nearbyAddress(data,id))
           if(!words.every(word=>tags.includes(word)))continue
         }
-        const item=atSite(data,id)
+        const item=superPin(data,id)??atSite(data,id)
+        if(group==='farmacia'&&id===32789)item.label='Farmaet · Archive'
+        if(group==='farmacia'&&id===9278)item.label='Porteña Lourdes · Archive'
         results.push({...item,note:name+' · '+item.note,shopTour:text})
       }
     }
-    if(term)results.sort((a,b)=>a.note.localeCompare(b.note,'es',{numeric:true}))
+    if(term){
+      const rank=(p:Destination)=>group!=='farmacia'?0:p.site===3604?-1:p.site===9278||p.site===32789?1:0
+      results.sort((a,b)=>rank(a)-rank(b)||a.note.localeCompare(b.note,'es',{numeric:true}))
+    }
     if(results.length||route==='comercios'||exact)return results
   }
   const barrioCorners=new Map<string,typeof cornerList.all>()
@@ -745,6 +875,58 @@ export function directory(data:Atlas,doors:Doors={}){
     if(tour){
       const kind=tour[1]==='plazas'?2:tour[1]==='terrazas'?1:0
       return barrioViews.filter(p=>p.kind===kind&&p.terms.includes(tour[2]||'')).map(p=>p.item)
+    }
+    const facades=frontageSearch(data,q,simplify)
+    if(facades)return facades
+    const gardens=courtyardSearch(/^\s*(?:pulmones|patios de manzana|courtyards)\b/i.test(text)?
+      simplify(text.replace(/\bcalle\b/i,'esquinas')):q,simplify)
+    if(gardens)return gardens
+    const villa=villaSearch(q,simplify)
+    if(villa)return villa
+    const locals=localSearch(q,simplify)
+    if(locals)return locals
+    const devoto=devotoSearch(q,simplify)
+    if(devoto)return devoto
+    const supermarkets=superSearch(q,simplify)
+    if(supermarkets)return supermarkets
+    const offices=officeSearch(q,simplify)
+    if(offices)return offices
+    const balconies=balconySearch(q,simplify)
+    if(balconies)return balconies
+    const clubs=clubSearch(q,simplify)
+    // Colegiales, San Telmo and Villa General Mitre are also club names.
+    if(clubs&&!barrios.some(b=>simplify(b.label)===q))return clubs
+    const stages=stageSearch(q,simplify)
+    if(stages)return stages
+    const patrimony=heritageSearch(q,simplify)
+    if(patrimony)return patrimony
+    const parlors=iceSearch(q,simplify)
+    if(parlors)return parlors
+    const market=marketTour(data,text,q,simplify,id=>listedSite(data,id))
+    if(market)return market
+    const coffee=coffeeTour(data,text,q,simplify,id=>listedSite(data,id))
+    if(coffee)return coffee
+    const pizza=pizzaTour(data,text,q,simplify,id=>listedSite(data,id))
+    if(pizza)return pizza
+    const bread=bakerySearch(data,text,q,simplify,id=>listedSite(data,id))
+    if(bread)return bread
+    const upper=q.match(/^(?:colegios|escuelas) desde arriba(?: (?:de |en )?(.+))?$/)
+    if(upper){
+      const area=upper[1]==='devoto'?'villa devoto':upper[1]
+      const district=barrios.find(p=>simplify(p.label)===area)
+      if(area&&!district)return []
+      const tour='Colegios desde arriba'+(district?' '+district.label:'')
+      const ids=district?schoolsIn(district.label).map(t=>t.site!):districtSchools
+      return ids.flatMap(id=>{
+        const camera=schoolAbove(data,id)
+        return camera?[{...camera,shopTour:tour}]:[]
+      })
+    }
+    const schoolRoute=q.match(/^(?:colegios|escuelas|aulas|schools)(?: de| en| in)? (.+)$/)
+    if(schoolRoute){
+      const area=schoolRoute[1]==='devoto'?'villa devoto':schoolRoute[1]
+      const district=barrios.find(p=>simplify(p.label)===area)
+      if(district)return schoolsIn(district.label)
     }
     if(/^mb\d\d$/.test(q))return metroViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
     if(/^(?:metrobus|metrobus 9 de julio)$/.test(q)||q==='9 de julio'&&/^\s*(?:avenida|av\.?)[ ]/i.test(text))
@@ -870,20 +1052,25 @@ export function directory(data:Atlas,doors:Doors={}){
     const commerce=stores(text,q)
     if(commerce)return commerce
     const sameGate=schoolAliases.get(simplify(text))
-    if(sameGate!==undefined)return [atSite(data,sameGate)]
+    if(sameGate!==undefined)return [schoolGate(sameGate,q)]
     // Location references from the diagnostic sheets refer to this atlas.
+    const above=q.match(/^p(\d{1,5})a$/)
+    if(above){
+      const item=schoolAbove(data,+above[1])
+      return item?[item]:[]
+    }
     const pin=q.match(/^p(\d{1,5})$/)
     if(pin){
       const item=listedSite(data,+pin[1])
       if(item)return [item]
     }
     if(/^(?:escuelas por barrio|escuelas de buenos aires|escuelas portenas|escuelas destacadas|school tour)$/.test(q))
-      return districtSchools.map(i=>({...atSite(data,i),schoolTour:true}))
+      return districtSchools.map(i=>({...schoolGate(i),schoolTour:true}))
     const number=q.match(/^(?:escuela |esc )?(normal(?: superior)?|tecnica|de comercio|comercio|liceo|colegio|de educacion media)(?: n| no| nro| numero)?\s*0*(\d{1,2})(?:\s*(?:d e|de|distrito escolar|distrito)\s*0*(\d{1,2}))?$/)
     if(number){
       const kind=number[1].replace(/^normal$/,'normal superior').replace(/^comercio$/,'de comercio')
       const exact=programmes.filter(p=>p.kind===kind&&p.number===+number[2]&&(!number[3]||p.district===+number[3]))
-      if(exact.length)return exact.map(p=>({...atSite(data,p.site),label:p.type+' Nº '+p.number+(p.name?' · '+title(p.name):'')}))
+      if(exact.length)return exact.map(p=>({...schoolGate(p.site),label:p.type+' Nº '+p.number+(p.name?' · '+title(p.name):'')}))
     }
     if(/^(?:puerto y rio|paseo del puerto|miradores del puerto|costa portena|waterfront)$/.test(q))
       return lookouts.slice(24,32).map(p=>p.item)
@@ -950,12 +1137,13 @@ export function directory(data:Atlas,doors:Doors={}){
       const k=simplify(item.label)
       if(k.includes(q))results.push([k===q?-10:-3,item])
     }
+    localMatches(q,simplify,results)
     const words=q.split(' ')
     const primary=q.match(/^(?:esc|escuela)(?: primaria)?(?: n| no| nro| numero)?\s*0*(\d{1,2})(?:\s*(?:d e|de|distrito escolar|distrito)?\s*0*(\d{1,2}))?$/)
     if(primary){
       for(const [key,school] of Object.entries(data.schools||{})){
         if(!school[2]||school[2]!==+primary[1]||primary[2]&&+primary[2]!==school[3])continue
-        const item=atSite(data,+key)
+        const item={...schoolGate(+key)}
         item.label='Escuela Nº '+school[2]+' D.E. '+school[3]+' · '+item.label
         results.push([-12,item])
       }
@@ -1010,7 +1198,7 @@ export function directory(data:Atlas,doors:Doors={}){
       if(!s||used.has(i)||data.redirects?.[i]!==undefined)continue
       const inArea=area&&parts.every(w=>s.includes(w))&&contains(area.d,3,p[6]===undefined?p[0]:p[6]/4,p[7]===undefined?p[1]:p[7]/4)
       if(!inArea&&!words.every(w=>s.includes(w)))continue
-      const item=atSite(data,i,inArea?local:q)
+      const item=clubSite(data,i)??restaurantApproach(data,i)??(p[2]==='school'?schoolGate(i,inArea?local:q):atSite(data,i,inArea?local:q))
       const name=simplify(item.label)
       const mapOnly=p[6]===undefined&&p[5]!==4
       const posted=address&&data.posted?.[i]===+address[2]&&simplify(p[4])===q

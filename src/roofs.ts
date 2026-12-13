@@ -139,12 +139,12 @@ export class Roofs{
 
 // Timber fascia, gutters and ceramic ridge caps. The renderer batches
 // these with the other close details instead of allocating per-house meshes.
-export function tileTrim(b:Batch,{points,faces}:RoofShape,h:number){
-  const cap='#c87852'
+export function tileTrim(b:Batch,{points,faces,ridgeColor}:RoofShape,h:number){
+  const cap=ridgeColor??'#c87852'
   for(const f of faces){
     const [x,,z]=points[f[0]],[u,,v]=points[f[1]]
     const d=Math.hypot(u-x,v-z),yaw=Math.atan2(z-v,u-x)
-    b.box((x+u)/2,h-.032,(z+v)/2,d+.04,.143,.166,'#724434',yaw)
+    b.box((x+u)/2,h-.032,(z+v)/2,d+.04,.143,.166,ridgeColor??'#724434',yaw)
     if(d>=1.25)b.box((x+u)/2-(v-z)/d*.091,h-.069,(z+v)/2+(u-x)/d*.091,d,.082,.113,'#877e70',yaw)
     for(let i=0;i<f.length;i++){
       const j=f[(i+1)%f.length]

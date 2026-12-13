@@ -153,7 +153,8 @@ test('all named counter windows can be found by barrio and trade in Explore',()=
   }
   // Specialist cheese counters have their own windows. M24 kioscos
   // and Tendy markets use the fitted counters, even on convenience pins.
-  assert.equal(seen.size,3101)
+  assert.ok(!seen.has(6145),'Beiró 4567 has showroom windows')
+  assert.equal(seen.size,3090)
   assert.ok(seen.has(18205)&&seen.has(22320))
   assert.ok(!seen.has(32747)&&!seen.has(40571))
   for(const [query,id] of [['Comercios Cabildo 1848',1898],['Kioscos Palermo Santa Fe',8799],

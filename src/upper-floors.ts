@@ -2,6 +2,8 @@ import * as T from 'three'
 import {Batch,paint,random} from './shapes.ts'
 import {bays,edge,use} from './elevations.ts'
 import {sprig} from './tree-art.ts'
+import {yardLeaves} from './yard-leaves.ts'
+import {inDevoto} from './devoto-planting.ts'
 
 // Three-sided rails use an alpha-cut grille. Instance the same six triangles
 // along each balcony instead of adding hundreds of vertical meshes per flat.
@@ -108,7 +110,7 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
     for(const s of [-1,1]){
       const q=u+.169*s
       const t=.19+rng()*.396
-      if(!aerial)sprig(b,x+dx*q-dz*v,y+.448,z+dz*q+dx*v,.259,t,.211,s>0?'#527b3d':'#809643',a)
+      if(!aerial)yardLeaves(b,true,x+dx*q-dz*v,y+.448,z+dz*q+dx*v,.259,t,.211,s>0?'#527b3d':'#809643',a)
     }
   }
   // A planter fixed to the inside of the railing, with trailing foliage
@@ -160,6 +162,7 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
   const cantilever=home?.61:direct?1.17:.742
   const fabric=canopy[Math.floor(rng()*canopy.length)]
   const room=step>=2.52
+  const villa=direct&&residential&&height<14&&inDevoto(x,z)
   const recessed=!direct&&rng()<.58
   const continuous=flat&&!recessed&&length>3.45
   const color=surface===20?'#e5d5bf':rng()<.35?'#cbb99e':trim
@@ -188,7 +191,16 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
           rail(u,y+.046,width-.078,depth,heritage?2:0)
           if(heritage)for(const sign of [-1,1])box(u+sign*width*.31,y-.167,.224,.17,.31,.432,trim,.257)
           if(width>1.35&&(phase+j*3+l)%5<2)flowers(u,y,depth,Math.min(1.51,width*.71),l)
-          if(!heritage&&rng()<.3)plant(u,y+.061,.27)
+          if(villa&&l===1&&width>1.24){
+            const front=depth+.048
+            const tone=fabric==='#31574a'?'#cc5b51':fabric==='#be855a'?'#c36c8f':'#e5c297'
+            box(u,y+.689,front,width*.633,.191,.229,'#925639')
+            for(let i=-1;i<=1;i++){
+              const q=u+width*.214*i
+              b.crown(x+dx*q-dz*front,y+.808,z+dz*q+dx*front,width*.137,.189,.157,i?'#4b693c':'#698947')
+              if(i!==1)b.crown(x+dx*q-dz*(front+.146),y+.875,z+dz*q+dx*(front+.146),.101,.061,.064,tone)
+            }
+          }else if(!heritage&&rng()<.3)plant(u,y+.061,.27)
         }else if(home&&available>2&&rng()<.31)shade(u,floor+step*.89,bay*.79,fabric,true)
         else if(home&&!aerial&&bay>1.6){
           const w=bay*(surface===24?.61:surface===27?.86:.74)
@@ -217,7 +229,7 @@ export function balconies(b:Batch,x:number,z:number,a:number,length:number,heigh
       const q=(j+.5)*bay-length*.5
       shade(q,floor+step*.862,bay*.885,fabric,rng()<.3)
     }
-    if(rng()<.34)plant((rng()<.5?-1:1)*(w*.5-.54),y+.078,cantilever-.287)
+    if(rng()<(villa?.79:.34))plant((rng()<.5?-1:1)*(w*.5-.54),y+.078,cantilever-.287)
     if(rng()<.269){
       const side=rng()<.5?1:-1,q=side*(w/2-.545),t=y+1.827
       if(aerial)continue

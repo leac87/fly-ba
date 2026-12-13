@@ -20,7 +20,7 @@ await server.close()
 const base=process.env.FLY_OUTPUT||'public/metro'
 const unpack=id=>JSON.parse(gunzipSync(readFileSync(base+'/'+id+'.bin')))
 const data=unpack('index')
-for(const name of ['motor','busways','fringe','corners','rooftops','plazas'])data[name]=unpack(name)
+for(const name of ['motor','busways','fringe','corners','rooftops','plazas','patios'])data[name]=unpack(name)
 data.buses=unpack('colectivos')
 data.elevation=new ElevationGrid(unpack('terrain'))
 prepareVenues(data)

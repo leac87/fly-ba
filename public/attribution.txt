@@ -150,3 +150,8 @@ Av. Boedo 819–831 uses original artwork and geometry based on the street surve
 https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=-34.622809,-58.416360&heading=265&pitch=4&fov=75
 
 The animation, signs and buildings are artistic recreations. Business names may be historical. There is no endorsement or affiliation with the places shown.
+
+Branch names and street addresses adapted from Precios Claros, Sistema Electronico de Publicidad de Precios Argentinos (SEPA), Secretaria de Industria y Comercio, Argentina. Snapshot of 12 December 2026. Names and addresses were normalized and matched to the city model.
+https://datos.produccion.gob.ar/dataset/sepa-precios
+Creative Commons Attribution 4.0 International
+https://creativecommons.org/licenses/by/4.0/

@@ -13,6 +13,8 @@ const {trunkInView,streetView,clearOfDocks}=await load('navigation')
 const {trunkRadius,treeFamily}=await load('tree-forms')
 const {atSite,contains}=await load('atlas')
 const {reference}=await load('education')
+const {colegios}=await load('colegio-plan')
+const {devotoSchools}=await load('devoto-schools')
 const {closeViews}=await load('close-views')
 await server.close()
 const data=unpack('index'),previous=data.schoolViews||{}
@@ -50,7 +52,14 @@ const reviewed={"6":[-213.75,-242.22,1.84401,0.379],"15":[-736.93,-1697.26,2.575
 reviewed[562]=[-10452.48,-1743.2,.49686,.23]
 reviewed[356]=[-6419.07,-4997.64,1.2283,.322]
 reviewed[942]=[-6930.82,901.123,1.279,.191]
-const output={},meta={}
+// Survey-pin views predate the PA routes and the separate Echeverría door.
+// Preserve them for raw directory consumers on a full index rebuild.
+reviewed[553]=[-11856.1,-1559.89,1.76127,.08976]
+reviewed[577]=[-12252.87,-1149.81,.18832,.20698]
+reviewed[591]=[-12129.04,-956.39,2.5514,.08978]
+reviewed[599]=[-11553.42,-1334.32,2.32904,.2478]
+reviewed[1186]=[-7982.56,-3947.68,2.60096,.1597]
+const output={},meta={},gates={}
 let n=0,same=0
 for(const [i,j] of data.tiles){
   const key=i+'_'+j
@@ -93,11 +102,13 @@ for(const [i,j] of data.tiles){
     const shapes=nearby.flatMap(c=>c.buildings.filter(([l,r,t,b])=>l<u+28&&r>u-28&&t<v+28&&b>v-28))
     const stops=nearby.flatMap(c=>c.civic.filter(([,x,z])=>Math.abs(x/4-u)<29&&Math.abs(z/4-v)<29))
     const blocked=(x,z)=>shapes.some(([l,r,t,b,p])=>x>=l&&x<=r&&z>=t&&z<=b&&contains(p,3,x*2,z*2))
-    const special=reference.has(id)
-    const span=Math.min(r[3]/4,special?32:17)
-    const ideal=id===6?21:id===134?17:id===613?8.65:Math.min(special?14.5:11.1,Math.max(5.35,board.width*1.41,span*.63))
-    const height=data.schoolFacades[id][0]/4
-    const aimed=Math.max(board.y-.31,special?Math.min(height*.431,7.21):2.45)
+    const study=colegios.get(id)??devotoSchools.get(id)
+    const special=reference.has(id)||!!study
+    const span=Math.min(study?.width??r[3]/4,special?32:17)
+    const ideal=id===6?21:id===134?17:id===613?8.65:id===1378?7.29:id===591?10.21:Math.min(special?14.5:11.1,Math.max(5.35,board.width*1.41,span*.63))
+    const height=study&&!data.schoolFacades[id][6]?3.46:data.schoolFacades[id][0]/4
+    const aimed=id===1693?3.08:id===595?3.79:id===605?3.98:id===591?3.28:study?Math.max(2.38,Math.min(4.48,board.y-.43),Math.min(4.31,height*.425)):
+      Math.max(board.y-.31,special?Math.min(height*.431,7.21):2.45)
     let cost=Infinity,pick
     for(const ratio of [1,.91,1.1,.804,.72,.58,.461,.35])for(const fraction of [0,.21,-.21,.43,-.43,.65,-.65,.82,-.82]){
       const d=ratio*ideal,t=fraction*d
@@ -105,11 +116,15 @@ for(const [i,j] of data.tiles){
       let score=Math.abs(1-ratio)*7+Math.abs(fraction-(special?.21:0))*.94
       if(score>=cost)continue
       const x=Math.round((u+dx*d+dz*t)*100)/100,z=Math.round((v+dz*d-dx*t)*100)/100
-      const yaw=Math.atan2(u-x,z-v),range=Math.hypot(u-x,v-z)
+      // The lettering wraps down the right jamb at Bahía Blanca. Pull
+      // the lens left so the twin gables are both in the frame.
+      const aim=id===1378?-2.24:id===1202?-2.89:id===595?3.27:id===591?-2.51:id===605?3.325:0
+      const yaw=Math.atan2(u+aim*dz-x,z-v+aim*dx),range=Math.hypot(u-x,v-z)
+      if(study&&range<3.15)continue
       if(!clearOfDocks(data,x,z)||blocked(x,z)||trunkInView({x,z,yaw},trees))continue
       let blockedSight=false
       for(let k=0;k<1;k+=.028){
-        if(blocked(x+(u-x)*k,z+(v-z)*k)||Math.hypot((goal.x-x)*(1-k),(goal.z-z)*(1-k))>.62&&
+        if(blocked(x+(u-x)*k,z+(v-z)*k)||!study&&Math.hypot((goal.x-x)*(1-k),(goal.z-z)*(1-k))>.62&&
           blocked(x+(goal.x-x)*k,z+(goal.z-z)*k)){blockedSight=true;break}
       }
       if(blockedSight)continue
@@ -130,19 +145,31 @@ for(const [i,j] of data.tiles){
       }
       for(const [kind,X,Z] of stops)clearance(X/4,Z/4,kind===2?3.4:kind===3||kind===4||kind===5?2.3:kind===6||kind===7?.22:1.2)
       if(score<cost){
-        const pitch=Math.atan2(aimed-1.75,range)
+        const pitch=Math.atan2(study?Math.min(aimed-1.75,range*.459):aimed-1.75,range)
         cost=score
         pick=[x,z,+yaw.toFixed(5),+pitch.toFixed(5)]
       }
     }
     n++
-    if(!pick){same++;continue}
+    if(!pick){console.error('No clear sightline',id,board);same++;continue}
+    if(study){
+      gates[id]=[+u.toFixed(4),+v.toFixed(4),...pick]
+      // Keep the survey pin for data exports. Interactive links use the
+      // visible plaque even when it is several bays away from the pin.
+      const yaw=Math.atan2(goal.x-pick[0],pick[1]-goal.z)
+      pick=previous[id]??[pick[0],pick[1],+yaw.toFixed(5),pick[3]]
+    }
     output[id]=reviewed[id]||pick
     meta[id]=[cost.toFixed(3),pos.x,pos.z,board.x,board.z,board.y]
   }
 }
 console.log('Evaluated',n,'updated',Object.keys(output).length,'kept default',same)
 if(n!==1811||same!==0)throw Error('Unexpected school profile count or missed viewpoints')
+if(Object.keys(gates).length!==colegios.size+devotoSchools.size)throw Error('Missing fitted gates')
+const file='src/colegio-views.json'
+const encoded='{\n'+Object.entries(gates).map(([key,row])=>'  "'+key+'":'+JSON.stringify(row)).join(',\n')+'\n}\n'
+if(process.argv.includes('--colegios')||process.argv.includes('--apply'))writeFileSync(file,encoded)
+else if(readFileSync(file,'utf8').replaceAll('\r','')!==encoded)throw Error('Outdated fitted school views')
 if(process.argv.includes('--apply')){
   delete data.corners
   data.schoolViews=output
