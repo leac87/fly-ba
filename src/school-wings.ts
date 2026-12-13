@@ -3,6 +3,7 @@ import type {Atlas} from './atlas'
 import type {Batch} from './shapes'
 import {edge} from './elevations'
 import {schoolFinish,reference} from './education'
+import {colegios} from './colegio-plan'
 
 // A row in the existing shared wall sheet. The neutral plaster takes the
 // vertex colour of each school. Geometry and texture use the same bay grid.
@@ -69,7 +70,7 @@ export function wingFinish(atlas:Atlas,id:number,h:number){
   const brick=['brick','krause','dock','claret'].includes(paint.type)
   // Never project the number of storeys of a low entrance lodge onto a
   // taller wing. Only a reviewed continuous elevation specifies its count.
-  const same=reference.has(id)&&plan[2]&&Math.abs(plan[0]/4-h)<.26
+  const same=(reference.has(id)||colegios.has(id))&&plan[2]&&Math.abs(plan[0]/4-h)<.26
   const levels=same&&h/paint.levels>=2.42&&h/paint.levels<=5.97?paint.levels:Math.max(1,Math.round(h/(old?4.12:3.58)))
   return {...paint,style:brick?30:old?29:28,colour:new Color(brick?'#fffdf5':paint.wall),levels}
 }

@@ -1,7 +1,7 @@
 import type {State} from './flight'
 import {title,streetURL,schoolNames,type Atlas,type Front} from './atlas.ts'
 import {reference,campusLabels} from './education.ts'
-import {archiveKey} from './parcel-view.ts'
+import {archiveKey,archiveNumber} from './parcel-view.ts'
 import {byParcel} from './home-references.ts'
 
 interface Photo {fecha:string;proveedor:string}
@@ -19,7 +19,7 @@ export function historyViewer(data:Atlas,pause:()=>void,current:()=>State,ui:Doc
     past.hidden=!f
     if(f){
       // The photo belongs to the parcel, which may span several doors.
-      const number=f[12]!==undefined?f[12]>>>1:data.posted?.[f[6]]??f[5]
+      const number=archiveNumber(data,f)
       street=title(data.names[f[7]])+(number?' '+number:'')
       if(f[10]==='11-076-007'&&f[7]===355)street='Av. Santa Fe 1860'
       if(f[10]==='14-028-000A'&&f[7]===1248)street='Cochabamba 1414'

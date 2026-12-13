@@ -1,7 +1,18 @@
 import {closeViews,detailRoute,detailView,providenciaCorner} from './close-views'
+import {nextOnBlock,rowStudies} from './barrio'
+import {courtyardLink} from './courtyard-tour'
+import {nextVillaDoor,villaBlocks,villaDoors,villaRoofs} from './devoto-paseos'
 import {takeoffPoint} from './runway'
 import {atlasPoint, type Launch} from './navigation'
 import {metroViews,lookouts,terminalViews,atSite,airportViews,carouselViews,busViews,directory,districtAt,cityDistance,unpack,simplify,type Atlas,type Doors,type Destination,title,nearbyAddress} from './atlas'
+import {nextDevoto} from './devoto-views'
+import {superNext} from './supermercados'
+import {officeNext} from './bancos'
+import {nextBalcony} from './balcones'
+import {clubLink,nextClub} from './clubes'
+import {nextStage} from './carteleras'
+import {nextHeritage} from './patrimonio'
+import {nextIce} from './heladerias'
 import {collections,destinations,matchSites} from './sites'
 import {highlights} from './venues'
 import {chart,el,mapScale,mapX,mapZ} from './hud'
@@ -29,6 +40,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   const views=lookouts.map(v=>v.item)
   suggested.push(...bars,...parks,...rides)
   let category='',points=suggested
+  let stageRoute=''
   const filters=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-collection]'))
   const levels=Array.from(dialog.querySelectorAll<HTMLButtonElement>('[data-level]'))
   const entrance=el('entrance')
@@ -165,6 +177,81 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       alternate=list.search(street?item.lookout.slice(0,-1):item.lookout+'P')[0]
       stairs.textContent=street?'Above the block':'Street view'
     }
+    if(item.lookout&&/^F\d\dL?$/.test(item.lookout)){
+      const shop=item.lookout.endsWith('L')
+      alternate=list.search(shop?item.lookout.slice(0,-1):item.lookout+'L')[0]
+      stairs.textContent=shop?'Barrio home':'Barrio shop'
+    }
+    if(item.lookout?.startsWith('Q')||item.lookout?.startsWith('PH')){
+      alternate=nextOnBlock(data,item.lookout)
+      stairs.textContent=alternate?.lookout?.startsWith('F')?'Featured stop':'Next door'
+      if(alternate&&item.lookout.startsWith('PH')){
+        const here=rowStudies.find(p=>p.id===item.lookout)
+        const next=rowStudies.find(p=>p.id===alternate?.lookout)
+        if(item.lookout.endsWith('A'))stairs.textContent='Street view'
+        else if(alternate?.lookout?.endsWith('A'))stairs.textContent='Above the block'
+        else if(here?.anchor!==next?.anchor)stairs.textContent='Next street'
+      }
+    }
+    if(item.lookout?.startsWith('DV')){
+      alternate=nextVillaDoor(item.lookout)
+      stairs.textContent=/[AR]$/.test(item.lookout)?'Street view':alternate?.lookout?.endsWith('A')?'Above the block':'Next door'
+    }
+    if(item.lookout?.startsWith('PM')){
+      const street=item.lookout.endsWith('C')
+      alternate=courtyardLink(street?item.lookout.slice(0,-1):item.lookout+'C')
+      stairs.textContent=street?'Above the block':'Street corner'
+    }
+    if(item.lookout?.startsWith('VD')){
+      alternate=nextDevoto(item.lookout)
+      stairs.textContent='Next in Devoto'
+    }
+    const schoolWalk=item.shopTour?.startsWith('Colegios de ')
+    const pharmacies=item.shopTour&&/^farmacias\b/i.test(item.shopTour)
+    const market=item.shopTour&&/^(?:compras|mercados) de barrio\b/i.test(item.shopTour)
+    const coffee=item.shopTour&&/^(?:cafeter[ií]as|caf[eé]s de barrio|coffee tour)\b/i.test(item.shopTour)
+    const pizza=item.shopTour&&/^(?:pizzer[ií]as|pizza tour)\b/i.test(item.shopTour)
+    if(item.shopTour&&(schoolWalk||pharmacies||pizza||coffee||market||/^panader[ií]as/i.test(item.shopTour))){
+      const walk:Destination[]=list.search(item.shopTour)
+      const index=walk.findIndex(p=>p.site===item.site)
+      if(index>=0&&walk.length>1){
+        alternate=walk[(index+1)%walk.length]
+        stairs.textContent=schoolWalk?'Next school':pharmacies?'Next pharmacy':pizza?'Next pizzeria':coffee?'Next café':market?'Next shop':'Next bakery'
+      }
+    }
+    if(!schoolWalk&&item.lookout?.match(/^(SM|BC|BL|CB|CT|PA|HE)/)){
+      const heritage=item.lookout.startsWith('PA')
+      const office=item.lookout.startsWith('BC'),store=item.lookout.startsWith('SM')
+      const balcony=item.lookout.startsWith('BL')
+      const club=item.lookout.startsWith('CB')
+      const ice=item.lookout.startsWith('HE')
+      const query=search.value.trim()
+      const venues:Destination[]=/^(?:sucursales|supermercados|bancos|banks|balcones|balconies|clubes|clubs|helader[ií]as|patrimonio|carteleras|teatros (?:de )?corrientes|devoto cultural)\b/i.test(query)?list.search(query):[]
+      const index=venues.findIndex(p=>p.lookout===item.lookout)
+      stageRoute=index>=0?query:''
+      alternate=index>=0&&venues.length>1?venues[(index+1)%venues.length]:club?nextClub(item.lookout):ice?nextIce(item.lookout):heritage?nextHeritage(item.lookout):nextStage(item.lookout)
+      stairs.textContent=club?'Next club':ice?'Next heladería':heritage?'Next landmark':'Next venue'
+      if(office||store){
+        const down=item.lookout.endsWith('A')
+        if(down||index<0||venues.length<2)alternate=(store?superNext:officeNext)(item.lookout)
+        stairs.textContent=down?'Street view':'Next storefront'
+      }
+      if(balcony){
+        const down=item.lookout.endsWith('A')
+        if(down||index<0||venues.length<2)alternate=nextBalcony(item.lookout)
+        stairs.textContent=down?'Street view':'Next building'
+      }
+      if(club&&item.lookout.endsWith('A')){
+        alternate=clubLink(item.lookout.slice(0,-1))
+        stairs.textContent='Street view'
+      }
+    }else stageRoute=''
+    if(item.site!==undefined&&item.lookout?.match(/^P\d+A$/)){
+      const district=districtAt(data,item.x,item.z)?.[0]
+      const gate=list.search('P'+item.site)[0]
+      alternate=gate&&district?{...gate,shopTour:'Colegios de '+district}:gate
+      stairs.textContent='Street view'
+    }
     if(item.lookout?.startsWith('U')){
       const down=(item.view?.[3]??0)<-.1
       const other=list.search(item.lookout+(down?'':'S'))[0]
@@ -190,7 +277,9 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const query=search.value.trim()
     const matches=matchSites(catalog,query,category)
     const found:Destination[]=!category&&query?list.search(query):[]
-    const items:Destination[]=category?matches:found[0]?.cornerTour||found[0]?.lookout?.startsWith('MB')?found:query?
+    const schoolWalk=found[0]?.shopTour?.startsWith('Colegios de')
+    const facades=schoolWalk?undefined:found[0]?.lookout?.match(/^(F\d\dL?|Q\d{3}|DV\d{3}[AR]?|PM\d\dC?|PH\d{3}A?|LC\d{3}|VD\d\d|SM\d{3}A?|BC\d{3}A?|BL\d{3}A?|CB\d{3}A?|CT\d{3}|PA\d{3}|HE\d\d)$/)
+    const items:Destination[]=category?matches:schoolWalk||facades||found[0]?.cornerTour||found[0]?.lookout?.startsWith('MB')||found[0]?.shopTour&&/^(?:(?:compras|mercados) de barrio|panader[ií]as|farmacias|pizzer[ií]as|pizza tour|cafeter[ií]as|caf[eé]s de barrio|coffee tour)\b/i.test(query)?found:query?
       [...matches,...highlights.filter(p=>simplify(p.label).includes(simplify(query))),...found]:[...suggested,...views,...list.barrios]
     const trainsOnly=!category&&items.length===40&&items.every(p=>p.train)
     if(trainsOnly)items.push(...terminalViews.map(p=>p.item))
@@ -204,8 +293,12 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const corners=items[0]?.cornerTour
     const details=!category&&items.length===closeViews.length&&items[0]?.lookout==='D01'
     const rooftops=items[0]?.lookout?.startsWith('J')
-    const group=walk&&/^marquesinas/i.test(walk)?'Marquesinas':walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
-    heading(details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
+    const group=walk&&/^(?:compras|mercados) de barrio\b/i.test(walk)?'Compras de barrio':walk&&/^(?:cafeter[ií]as|caf[eé]s de barrio|coffee tour)\b/i.test(walk)?'Cafeterías':walk&&/^(?:pizzer[ií]as|pizza tour)\b/i.test(walk)?'Pizzerías':walk&&/^farmacias\b/i.test(walk)?'Farmacias':walk?.startsWith('Colegios de')?'Colegios':walk&&/^panader[ií]as/i.test(walk)?'Panaderías':walk&&/^marquesinas/i.test(walk)?'Marquesinas':walk&&/^(?:vidrieras|shop tour)/i.test(walk)?'Vidrieras':'Comercios'
+    const gardens=facades?.[0].startsWith('PM')
+    const closeRoofs=facades?.[0].startsWith('DV')&&facades[0].endsWith('R')
+    const route=gardens?'Pulmones de manzana':closeRoofs?'Tejados de Devoto':facades?.[0].startsWith('DV')?'Jardines de Devoto':facades?.[0].startsWith('PH')?'Casas':facades?.[0].startsWith('HE')?'Heladerías':facades?.[0].startsWith('PA')?'Patrimonio':facades?.[0].startsWith('SM')?'Sucursales':facades?.[0].startsWith('BC')?'Bancos y comercios':facades?.[0].startsWith('BL')?'Balcones':facades?.[0].startsWith('CB')?'Clubes':facades?.[0].startsWith('CT')?'Carteleras':facades?.[0].startsWith('VD')?'Villa Devoto':facades?.[0].startsWith('LC')?'Locales':facades?.[0].startsWith('Q')?'Cuadras':'Fachadas'
+    const above=(route==='Sucursales'||route==='Bancos y comercios'||route==='Balcones'||route==='Casas'||route==='Clubes'||route==='Jardines de Devoto')&&facades?.[0].endsWith('A')
+    heading(gardens?route+' · '+items.length+(items[0].eye===1.75?' street corners':' aerial views'):facades?(above?route==='Jardines de Devoto'?'Devoto desde arriba':route+' desde arriba':route)+' · '+items.length+(above||closeRoofs||route==='Villa Devoto'?' views':' at street level'):details?detailRoute+' · '+items.length+' views':corners?'Esquinas · '+items.length+' at street level':category?collections[category]+' · '+items.length:walk?group+' · '+items.length+' at street level':tour?'Street level · 48 barrios':!query?'Places to visit':items.length?'Search results':'No match found. Try a street or barrio.')
     if(category&&!items.length)heading('Select All to search the whole city')
     const seen:Destination[]=[]
     function routeButton(name:string,detail:string){
@@ -225,6 +318,40 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     items.forEach((p,i)=>{
       if(!category&&!query&&i===0)routeButton(detailRoute,'D01–'+closeViews.at(-1)!.id+' · Buildings, streets and parks')
       if(!category&&!query&&i===0)routeButton('Barrio a barrio','48 barrios · Street, rooftops and park in each')
+      if(!category&&!query&&i===0){
+        routeButton('Fachadas','48 homes · Try “Fachadas Almagro” for both stops')
+        routeButton('Fachadas locales','48 storefronts · PIN-PUN, Falena, La Mezzetta and more')
+        routeButton('Cuadras','300 neighboring stops · Try “Cuadras Palermo”')
+        routeButton('Casas',rowStudies.length+' homes · Try “Casas Villa Devoto”')
+        routeButton('Casas desde arriba','48 barrios · Look over a street, then visit its homes')
+        routeButton('Tejados de Devoto',villaRoofs.length+' homes · Look over the gate, then choose Street view')
+        routeButton('Devoto desde arriba',villaBlocks.length+' views · Choose Street view to walk the block')
+        routeButton('Jardines de Devoto',villaDoors.length+' homes · Try “Jardines de Devoto Vallejos”')
+        routeButton('Locales','Storefronts in 48 barrios · Try “Locales Flores”')
+        routeButton('Paseo por Devoto','48 views · Plaza Arenales, Nueva York and the station')
+        routeButton('Devoto cultural','20 stops · San Antonio, Teatro Devoto and El Castillito')
+        routeButton('Patrimonio Devoto','11 stops · Palacio Ceci, Café de García and Casa de la Villa')
+        routeButton('Patrimonio','39 views · Waterworks, schools, domes and bell towers')
+        routeButton('Heladerías','58 stops across 48 barrios · Try “Heladerías Devoto”')
+        routeButton('Panaderías','60 bakeries across 48 barrios · Try “Panaderías Devoto”')
+        routeButton('Colegios desde arriba Villa Devoto','See the roofs and gates, then descend to street level')
+        routeButton('Colegios desde arriba','One school per barrio · Add a barrio name to see all its schools')
+        routeButton('Colegios de Villa Devoto','School entrances · Try “Colegios de Palermo” or any other barrio')
+        routeButton('Compras de barrio en Devoto','27 stops · Search “Compras de barrio” for all 48 barrios')
+        routeButton('Cafeterías de Devoto','25 stops · Search “Cafeterías” for one stop in each barrio')
+        routeButton('Pizzerías de Devoto','Try “Pizzerías Corrientes” or “Pizzerías” for one stop in each barrio')
+        routeButton('Farmacias Devoto','Shop windows and signs · Try “Farmacias” for one stop in each barrio')
+        routeButton('Teatros de Corrientes','16 stops · From Los Ángeles to Teatro Astros')
+        routeButton('Supermercados de Devoto','12 entrances · From Beiró to Sanabria and Chivilcoy')
+        routeButton('Supermercados desde arriba','48 barrios · Search “Sucursales” for all 582 branches')
+        routeButton('Bancos y comercios de Devoto','21 storefronts · Beiró, San Martín and the plazas')
+        routeButton('Bancos y comercios desde arriba','48 barrios · Choose Street view to descend')
+        routeButton('Balcones desde arriba','48 barrios · Descend to each building with Street view')
+        routeButton('Balcones de Devoto','110 buildings · Search “Balcones” for all 368 addresses')
+        routeButton('Clubes desde arriba','17 aerial views · Choose Street view to descend')
+        routeButton('Clubes de Devoto','12 entrances · Search “Clubes de barrio” for one in each barrio')
+        routeButton('Carteleras','328 venues in 48 barrios · Try “Carteleras Boedo”')
+      }
       if(details&&p.lookout==='D33')heading('Vistas elevadas')
       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
@@ -237,6 +364,8 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
         routeButton('Vidrieras','48 barrios · Try “Vidrieras Flores”')
       if(!category&&!query&&i===5&&data.branchWalls)
         routeButton('Comercios','Try “Farmacias Caballito”, “Kioscos Palermo” or “Supermercados”')
+      if(!category&&!query&&i===5&&data.patios)
+        routeButton('Pulmones de manzana','48 blocks · Switch to the street corner or search “Pulmones Devoto”')
       if(!category&&!query&&i===5&&data.rooftops)
         routeButton('Tejados','16 blocks · Switch between rooftops and street level')
       if(!category&&!query&&i===5)
@@ -259,7 +388,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(!category&&!query&&p.lookout==='V25')heading('Puerto y río')
       if(!category&&!query&&i===suggested.length+views.length)heading('All 48 barrios')
       const labelKey=simplify(p.label)
-      if(!p.lookout&&seen.some(s=>!s.lookout&&simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
+      if(!schoolWalk&&!p.lookout&&seen.some(s=>!s.lookout&&simplify(s.label)===labelKey&&Math.hypot(s.x-p.x,s.z-p.z)<(p.site!==undefined&&s.site!==undefined?8:49)&&
         !(s.note.startsWith('Línea ')&&s.note!==p.note)))return
       seen.push(p)
       const button=document.createElement('button')
@@ -270,15 +399,16 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
       if(p.lookout||p.bus||p.airport||p.park||/^[HC]\d\d ·/.test(p.note)||p.note.startsWith('Línea ')||p.note.startsWith('Tren · '))sub.textContent=p.note
       if(p.train&&p.trainCode)sub.textContent=p.trainCode+' · '+p.note.slice(7)
       else if(p.schoolTour||p.shopTour){
-        if(group==='Marquesinas'&&p.site!==undefined){
+        if(group==='Farmacias'||group==='Pizzerías'||group==='Cafeterías'||group==='Compras de barrio')sub.textContent=p.note
+        else if((group==='Marquesinas'||group==='Colegios')&&p.site!==undefined){
           const address=data.posted?.[p.site]===0?'':data.places[p.site][4]
           if(address&&address!==sub.textContent)sub.textContent+=' · '+address
         }
         sub.textContent+=' · P'+p.site
       }
-      else if(query&&p.site!==undefined){
+      else if(query&&p.site!==undefined&&!p.lookout?.match(/^(SM|VD|CB|CT|PA|HE)/)){
         const hint=nearbyAddress(data,p.site)
-        sub.textContent=hint?'Near '+hint:data.places[p.site][4]||sub.textContent
+        sub.textContent=p.site===32789?p.note:hint?'Near '+hint:data.places[p.site][4]||sub.textContent
         if(p.note.endsWith('· Map location'))sub.textContent+=' · Map only'
       }
       button.append(label,sub)
@@ -400,10 +530,18 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const metro=choice.lookout?.startsWith('MB')
     const grove=choice.lookout?.startsWith('AR')
     const paseo=choice.lookout?.startsWith('BA')
-    category='';search.value=metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    const court=choice.lookout?.startsWith('PM')
+    const facade=choice.lookout?.match(/^F\d\d(L?)$/)
+    const block=choice.lookout?.match(/^(Q|PH|DV)/)
+    const stage=!choice.shopTour?.startsWith('Colegios de ')&&choice.lookout?.match(/^(SM|BC|BL|CB|CT|PA|HE)/)
+    category='';search.value=court?'Pulmones'+(choice.lookout?.endsWith('C')?' esquinas':'')+(Number(choice.lookout?.slice(2,4))>48?' Devoto':''):stage?stageRoute||(stage[1]==='SM'?choice.lookout?.endsWith('A')?'Supermercados desde arriba':choice.note.includes('Villa Devoto')?'Supermercados de Devoto':'Sucursales':stage[1]==='BC'?choice.lookout?.endsWith('A')?'Bancos y comercios desde arriba':choice.note.includes('Villa Devoto')?'Bancos y comercios de Devoto':'Bancos y comercios':stage[1]==='BL'?choice.lookout?.endsWith('A')?'Balcones desde arriba':choice.note.includes('Villa Devoto')?'Balcones de Devoto':'Balcones':stage[1]==='CB'?choice.lookout?.endsWith('A')?'Clubes desde arriba':choice.note.endsWith('Villa Devoto')?'Clubes de Devoto':'Clubes':stage[1]==='HE'?'Heladerías':stage[1]==='PA'?'Patrimonio':choice.note.endsWith('Villa Devoto')?'Devoto cultural':'Carteleras'):choice.lookout?.startsWith('VD')?'Paseo por Devoto':
+      choice.lookout?.startsWith('LC')?'Locales '+(districtAt(data,choice.x,choice.z)?.[0]||''):
+      block?.[1]==='DV'?choice.lookout?.endsWith('R')?'Tejados de Devoto':choice.lookout?.endsWith('A')?'Devoto desde arriba':'Jardines de Devoto':
+      block?(block[1]==='PH'?choice.lookout?.endsWith('A')?'Casas desde arriba ':'Casas ':'Cuadras ')+(districtAt(data,choice.x,choice.z)?.[0]||''):
+      facade?(facade[1]?'Fachadas locales':'Fachadas'):metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
     if(paseo)search.value='Barrio a barrio'+(choice.lookout!.endsWith('T')?' terrazas':choice.lookout!.endsWith('P')?' plazas':'')
     listResults()
-    if(paseo||metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(paseo||stage||court||block||facade||metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()

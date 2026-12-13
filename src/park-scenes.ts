@@ -3,6 +3,10 @@ import type {StructureKit} from './towers.ts'
 import {allegory,cast,mounted,wreath} from './bronzes.ts'
 import {face} from './masonry.ts'
 import {local,lantern} from './park-kit.ts'
+import {arenales,plazaCenter} from './arenales.ts'
+import {biblioteca,libraryDoor} from './devoto-library.ts'
+import {stationHouse,devotoStation} from './devoto-station.ts'
+import {schoolVilla,devotoCampus} from './devoto-campus.ts'
 
 const pi=Math.PI,ivory='#f5e9d5',stone='#ccbfaa',sand='#c7ad8d',grey='#948a7c',iron='#354947',bronze='#47675e',brass='#bb9359',timber='#99603b'
 
@@ -201,6 +205,10 @@ function flotilla(k:StructureKit,near:boolean){
   }
 }
 export const parkScenes=[
+  {...plazaCenter,draw:arenales},
+  {...libraryDoor,draw:biblioteca},
+  {...devotoStation,draw:stationHouse},
+  {...devotoCampus,draw:schoolVilla},
   {x:-2597,z:-3702.5,draw:(k:StructureKit,near:boolean)=>horseMonument(k,near,true)},
   {x:-1346,z:-2486,draw:(k:StructureKit,near:boolean)=>horseMonument(k,near,false)},
   {x:-2468,z:-3547,draw:persian},

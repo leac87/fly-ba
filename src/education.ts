@@ -1,4 +1,5 @@
 import references from './school-references.json' with {type:'json'}
+import {colegios,schoolPaint} from './colegio-plan.ts'
 import type {Campus} from './atlas.ts'
 
 // Front wall height and usable width are in quarter metres. The remaining
@@ -25,6 +26,8 @@ export function schoolFinish(id:number,campus:Campus,plan:SchoolPlan){
     const [,type,wall,base,trim,sash,levels,bays]=sample
     return {type,wall:'#'+wall,base:'#'+base,trim:'#'+trim,sash:'#'+sash,levels,bays}
   }
+  const photo=colegios.get(id)
+  if(photo)return schoolPaint(photo,plan)
   const widthM=width/4
   const hash=Math.imul(id+11,185891)>>>0
   const small=campus[0]==='infant'||course===6

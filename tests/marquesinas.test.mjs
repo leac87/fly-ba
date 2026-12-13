@@ -31,7 +31,7 @@ test('local chains need the recorded business type as well as the name',()=>{
 test('all mounted brands are reachable by barrio, including the curated walk',()=>{
   const seen=new Set()
   assert.equal(Object.keys(mounted).length,48)
-  assert.equal(sameBranch.length,12)
+  assert.equal(sameBranch.length,4)
   const secondary=new Set(sameBranch.flatMap(group=>group.slice(1)))
   for(const [area,ids] of Object.entries(mounted)){
     const q='Marquesinas '+area,rows=db.search(q)
@@ -44,8 +44,8 @@ test('all mounted brands are reachable by barrio, including the curated walk',()
       seen.add(item.site)
     }
   }
-  assert.equal(seen.size,4072)
-  assert.equal(seen.size+secondary.size,4085)
+  assert.equal(seen.size,4129)
+  assert.equal(seen.size+secondary.size,4134)
   assert.ok(seen.has(15577),'Café Martínez on Diagonal Norte')
   assert.deepEqual(db.search('Marquesinas Calzarte Boedo').map(p=>p.site),[20551])
   for(const ids of sameBranch)for(const id of ids){

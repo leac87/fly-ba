@@ -2,7 +2,7 @@
 // each outline is the origin for the packed ridge vertices, in millimetres.
 export type PackedHip=[number[],number[][]]
 export type RoofAtlas=Record<string,[string,Record<number,PackedHip>]>
-export type RoofShape={points:number[][];faces:number[][];rise:number;addition?:RoofShape
+export type RoofShape={points:number[][];faces:number[][];rise:number;addition?:RoofShape;ridgeColor?:string
   // A curved surface built in the scene can share its analytic height with flight.
   heightAt?:(x:number,z:number)=>number}
 

@@ -8,6 +8,13 @@ import {roofPaint,roofShape} from './roof-profile.ts'
 import {roofTriangles} from './roof-mesh.ts'
 import {foundationDepth} from './terrain.ts'
 import {crownSize,forms,treeFamily,treeProfiles,fittedTrunks} from './tree-forms.ts'
+import {canopySpread} from './devoto-planting.ts'
+import {streetCap,upperRooms} from './devoto-tejados.ts'
+import {riverVolume} from './barrio-river.ts'
+import {walkGardens,bounds,gardenColors,waterColors,leaves as crownPaint} from './courtyard-survey.ts'
+
+const soils=gardenColors.map(c=>new T.Color(c)),pools=waterColors.map(c=>new T.Color(c))
+const foliage=crownPaint.map(c=>new T.Color(c)),coping=new T.Color('#ebdec6')
 
 const walls=facades.map(c=>new T.Color(c))
 const terrace=roofs.map(c=>new T.Color(c))
@@ -60,8 +67,16 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
       for(const p of path)vertex(p.x,top,p.y,roof,.9)
       for(const hole of holes)for(const p of hole)vertex(p.x,top,p.y,roof,.9)
       for(const [a,b,c] of roofFaces(path,holes))index.push(cap+a,cap+c,cap+b)
+      const raised=!raw&&streetCap(id,n,row)
+      if(raised){
+        const offset=span.length,tint=new T.Color(raised.tint)
+        const {points,faces}=raised.shape
+        for(const [u,y,v] of points)vertex(Math.round(u*4),top+y,Math.round(v*4),tint,.92)
+        for(const face of faces)for(const [a,b,c] of roofTriangles(points,face))
+          index.push(offset+face[a],offset+face[c],offset+face[b])
+      }
     }
-    const tint=walls[row[1]]
+    const tint=walls[id==='4_0'&&riverVolume(row[3],row[4],h)?3:row[1]]
     for(let m=-1;m<holes.length;m++){
       const ring=m<0?path:holes[m],start=span.length
       for(let k=0;k<ring.length;k++){
@@ -73,6 +88,26 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
     }
   }
   yield
+  for(const room of upperRooms(id)??[]){
+    const {x,z,h,bottom,corners,roof}=room
+    const base=atlas.elevation?.height(x,z)??0,cap=span.length
+    height=Math.round(2*h)
+    const paint=new T.Color(room.tint)
+    for(const [u,y,v] of roof?.points??corners)vertex(Math.round(u*4),base+h+y,Math.round(v*4),paint,.92)
+    if(roof){
+      for(const face of roof.faces)for(const [a,b,c] of roofTriangles(roof.points,face))
+        index.push(cap+face[a],cap+face[c],cap+face[b])
+    }else index.push(cap,cap+1,cap+2,cap,cap+2,cap+3)
+    for(let j=0;j<4;j++){
+      const [u,,v]=corners[j],[r,,t]=corners[(j+1)%4]
+      const k=span.length
+      for(const [a,b] of [[u,v],[r,t]]){
+        vertex(Math.round(a*4),base+h,Math.round(b*4),walls[16],.91)
+        vertex(Math.round(a*4),base+bottom,Math.round(b*4),walls[16],.62)
+      }
+      index.push(k,k+1,k+3,k+3,k+2,k)
+    }
+  }
   // Keep mature canopies at their own census coordinates. Match the
   // relocated trees at the quays and the clear areas of playing fields.
   const banks=atlas.treeBanks?.[id],off=atlas.fields?.exclude[id]
@@ -101,7 +136,8 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
       const a=move?move[0]*2:bank?bank[2]:u,b=move?move[1]*2:bank?bank[3]:v
       if(metroClearance(a/2,b/2,.8))continue
       const group=treeFamily(type,rows===tile[2]?measurements?.[n]:0)
-      const {width,depth}=crownSize(h,group,.5)
+      const {width:radius,depth}=crownSize(h,group,.5)
+      const width=radius*canopySpread(a*.5,b*.5,group,h)
       const x=Math.round(a*2),z=Math.round(b*2),r=(group===4||group===20?Math.min(3.41,h*.43):width)*4
       const base=atlas.elevation?.height(x*.25,z*.25)??0
       const tint=leaves[group],k=span.length
@@ -116,6 +152,51 @@ export function* airBlock(tile:Tile,atlas:Atlas,id:string,omit:OmitVolume):Gener
     }
   }
   yield
+  const courtyards=atlas.patios?.[id]
+  if(courtyards){
+    // The ground texture under the intermediate flight mesh otherwise
+    // shows through as one blank slab between all the houses of a block.
+    function patch(path:number[],tint:T.Color,y:number){
+      const start=span.length
+      height=1
+      const ring=[]
+      for(let k=0;k<path.length;k+=2){
+        const x=Math.round(path[k]*4),z=Math.round(path[k+1]*4)
+        ring.push(new T.Vector2(x,z))
+        vertex(x,(atlas.elevation?.height(x*.25,z*.25)??0)+y,z,tint,.94)
+      }
+      for(const [a,b,c] of roofFaces(ring,[]))index.push(start+a,start+c,start+b)
+    }
+    function canopy(x:number,z:number,r:number,h:number,tint:T.Color){
+      const base=atlas.elevation?.height(x,z)??0,k=span.length
+      height=128+Math.min(127,Math.ceil(h*2))
+      const px=Math.round(x*4),pz=Math.round(z*4)
+      vertex(px,base+h,pz,tint)
+      vertex(px,base+.23,pz,tint,.38)
+      for(let n=0;n<5;n++){
+        vertex(px+Math.round(ring[n][0]*r*4),base+h*.58,pz+Math.round(ring[n][1]*r*4),tint,.76)
+        const p=k+2+n,q=k+2+(n+1)%5
+        index.push(k,q,p,k+1,p,q)
+      }
+    }
+    walkGardens(id,courtyards,(kind,path,plan)=>{
+      if(kind===0)return
+      if(kind>=8){
+        canopy(path[0],path[1],kind===9?1.91:1.18,kind===9?5.16:1.62,foliage[kind===9?6:2])
+        return
+      }
+      patch(path,soils[plan?.tone??kind],.198)
+      if(!plan)return
+      for(const p of plan.parts){
+        if(p.kind>=14)canopy(p.x,p.z,p.w,p.d,foliage[p.kind-14])
+        else if(p.kind<4){
+          patch(bounds(p),coping,.265)
+          patch(bounds(p,.18),pools[p.kind],.341)
+        }else patch(bounds(p),soils[p.kind-4],.275)
+      }
+    })
+    yield
+  }
   return {positions:new Int16Array(sites),colors:new Uint8Array(colors),span:new Uint8Array(span),
     index:span.length>65535?new Uint32Array(index):new Uint16Array(index)}
 }

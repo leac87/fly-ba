@@ -1,6 +1,6 @@
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {directory,districtAt,atSite,schoolNames} from '../src/atlas.ts'
+import {directory,districtAt,atSite,listedSite,schoolNames} from '../src/atlas.ts'
 import {reviewed,districtSchools,schoolFinish,campusLabels,schoolTitle} from '../src/education.ts'
 import {atlasPoint,streetView} from '../src/navigation.ts'
 import assert from 'node:assert/strict'
@@ -34,7 +34,7 @@ test('former duplicate listings still resolve by name and by place code',()=>{
     for(const q of [name,'P'+old]){
       const entry=db.search(q)[0]
       assert.equal(entry.site,gate,q)
-      assert.deepEqual(streetView(entry,data),streetView(atSite(data,gate),data))
+      assert.deepEqual(streetView(entry,data),streetView(listedSite(data,gate),data))
     }
   }
 })

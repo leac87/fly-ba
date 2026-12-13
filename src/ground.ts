@@ -263,6 +263,12 @@ export class Sheet{
 }
 
 let pavementMaterial:T.MeshLambertMaterial|undefined
+export function mountPaving(parent:T.Group,sheet:Sheet){
+  if(!sheet.points.length)return
+  const mesh=sheet.mesh(pavementMaterial??=paving())
+  mesh.userData.unique=true
+  parent.add(mesh)
+}
 export function sidewalkEnabled(p:number[]){
   const x=p[0]*.1,z=p[1]*.1
   return !(julioPavement(x,z,2)||cabildoCrossing(x,z))
@@ -301,9 +307,7 @@ export function raisedSidewalks(parent:T.Group,walks:number[][],cuts?:Excavation
   if(sheet.points.length){
     cuts?.apply(sheet)
     if(grid)refineGrade(sheet,grid)
-    const mesh=sheet.mesh(pavementMaterial??=paving())
-    mesh.userData.unique=true
-    parent.add(mesh)
+    mountPaving(parent,sheet)
   }
 }
 

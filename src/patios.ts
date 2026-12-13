@@ -1,15 +1,19 @@
-import * as T from 'three'
+import type * as T from 'three'
 import type {Batch} from './shapes'
-import type {Surfaces} from './city'
+import {Sheet,mountPaving} from './ground'
+import {walkGardens} from './courtyard-survey'
+import {paintGarden} from './garden-courts'
 import type {Solid} from './flight'
-import {walkCourts,courtyardColors} from './patio-data'
+import {courtyardColors} from './patio-data'
+import {inDevoto} from './devoto-planting'
 import {trunks,trunkMaterial,sprayMaterial,twigs} from './tree-art'
 
 // Garden sizes and wall heights are illustrative. Only unobstructed,
 // paired cadastral edges can carry a dividing wall.
-export function patios(cell:string,encoded:string,paving:Surfaces,b:Batch,solids:Solid[],
+export function patios(cell:string,encoded:string,group:T.Group,b:Batch,solids:Solid[],
   trees:number[][],omit:(x:number,z:number)=>boolean){
-  walkCourts(cell,encoded,(kind,coords)=>{
+  const paving=new Sheet()
+  walkGardens(cell,encoded,(kind,coords,plan)=>{
     const [x,z,u,v]=coords
     const seed=Math.abs(Math.round(x*20)*103+Math.round(z*20)*71)
     if(kind===0){
@@ -32,6 +36,17 @@ export function patios(cell:string,encoded:string,paving:Surfaces,b:Batch,solids
       // A large existing tree already represents this patch of green.
       if(omit(x,z)||trees.some(t=>(t[0]/2-x)**2+(t[1]/2-z)**2<8))return
       if(kind===9){
+        if(inDevoto(x,z)){
+          // Keep the assigned garden point. Lemon, loquat and ornamental
+          // crowns vary between courtyards. The species are illustrative.
+          const r=1.67+(seed%13)*.058,cy=3.21+(seed%9)*.226
+          const mat=sprayMaterial(),tone=['#416334','#52713a','#69864a','#4e7042','#3f6445'][seed%5]
+          b.add(trunks[0],x,0,z,.146,cy,.146,'#836348',seed,0,0,trunkMaterial())
+          b.add(twigs,x,cy,z,r,r*.956,r,tone,seed,.11,0,mat)
+          b.add(twigs,x-.494,cy+r*.647,z+.28,r*.771,r*.733,r*.8,'#74974a',seed*.06,.31,0,mat)
+          b.add(twigs,x+.815,cy-.124,z-.342,r*.787,r*.674,r*.88,seed%4?'#688743':'#8d9f54',seed*.11,-.291,0,mat)
+          return
+        }
         b.add(trunks[0],x,0,z,.15,3.16,.15,'#896a50',seed,0,0,trunkMaterial())
         const mat=sprayMaterial()
         b.add(twigs,x,2.96,z,1.76,1.72,1.65,seed%2?'#617c3e':'#69874d',seed,0,0,mat)
@@ -43,8 +58,9 @@ export function patios(cell:string,encoded:string,paving:Surfaces,b:Batch,solids
       }
       return
     }
-    const path=[]
-    for(let i=0;i<coords.length;i+=2)path.push(new T.Vector2(coords[i],coords[i+1]))
-    if(!omit(x,z))paving.polygon(path,.152,courtyardColors[kind])
+    if(omit(x,z))return
+    if(plan)paintGarden(b,paving,coords,plan,omit)
+    else paving.polygon(coords,.152,courtyardColors[kind],1,2)
   })
+  mountPaving(group,paving)
 }

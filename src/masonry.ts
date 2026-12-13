@@ -387,6 +387,9 @@ export function dockside(kit:StructureKit,near:boolean){
       }
     }
     b(u,15.2,.128,3.63,.174,.43,terra)
+    // Américo occupies three ground-floor bays of the warehouse. Keep
+    // the upper openings and balconies over the fitted shopfront.
+    if(j>=7&&j<=9)continue
     if(j%2===0)b(u,1.81,.04,2.94,3.56,.25,glass)
     else opening(u,.46,.18,2.26,2.75,brick,.21,true)
   }

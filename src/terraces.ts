@@ -19,9 +19,9 @@ export function seating(site:number,block:Block,oval:Round,disk:Disk){
   const rng=random(8971+site*179)
   const pick=(colors:string[])=>colors[Math.floor(rng()*colors.length)]
   const historic=data[0]===3,round=historic||site%5<3
-  const tint=historic?'#225847':pick(palettes)
-  const frame=round?iron:site%2?tint:'#695748'
-  const top=round?cream:pick(['#c49763','#925535','#b88961',cream])
+  const tint=site===22842?'#c24144':site===14515?'#41324e':site===26636?'#343331':site===6271?'#242422':historic?'#225847':pick(palettes)
+  const frame=site===14515?'#a0643e':site===22842?tint:round?iron:site%2?tint:'#695748'
+  const top=site===22842?tint:site===14515?'#ac744e':round?cream:pick(['#c49763','#925535','#b88961',cream])
   for(let i=1;i<data.length;i+=2){
     const x=data[i]*.01,z=data[i+1]*.01
     const served=data[0]!==0&&rng()<.52
@@ -42,6 +42,7 @@ export function seating(site:number,block:Block,oval:Round,disk:Disk){
         for(const j of [-1,1])block(u+j*.15,.448,z+k*.154,.03,.429,.033,frame,0,j*.081)
         block(u+side*.192,.832,z+k*.153,.034,.454,.039,frame,0,-side*.089)
       }
+      if(site===14515)for(const q of [-1,1])block(u,.478,z+q*.153,.038,.596,.042,frame,0,-.617*side)
       if(round)disk(u,.661,z,.204,.058,tint)
       else block(u,.661,z,.385,.062,.381,tint)
       for(let k=0;k<2;k++)block(u+side*(.207+.008*k),1.022-.105*k,z,.052,.074,.386,tint)

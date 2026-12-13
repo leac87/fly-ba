@@ -1,10 +1,12 @@
 import type {Print} from './counter-art'
+import type {Botica} from './boticas.ts'
 import type {Finish} from './displays'
 
 export type Counter='farmacia'|'kiosco'|'autoservicio'
 type Block=(u:number,y:number,v:number,w:number,h:number,d:number,t:string,rx?:number,rz?:number)=>void
 type Picture<T>=(u:number,y:number,v:number,w:number,h:number,kind:T,alt?:boolean)=>void
 type Shop={
+  botica?:Botica
   counter:Counter;brand?:string;site:number;seed:number;base:string
   w:number;top:number;bay:number;count:number;entry:number;unbacked:boolean
   block:Block;window:Picture<Finish>;print:Picture<Print>
@@ -85,7 +87,10 @@ function entryDoor(s:Shop,x:number,accent:string){
   const door=Math.min(bay-.125,small?1.43:2.307)
   const frame=small?'#363330':brand==='farmacity'?white:steel
   const high=Math.max(1.91,top-.378)
-  window(x,high*.5+.141,.248,bay-.116,high+.041,pharmacy?'pharmacy-aisle':'aisle',!!(seed&8))
+  const finish=s.botica?.material
+  const shop=!s.botica||brand?'pharmacy-aisle':finish==='timber'||finish==='brick'||finish==='stone'?'botica-roble':
+    finish==='metal'||finish==='panel'||site===35968||site===24433?'botica-azul':'botica-patio'
+  window(x,high*.5+.141,.248,bay-.116,high+.041,pharmacy?shop:'aisle',!!(seed&8))
   if(s.count===1){
     const span=Math.min(.55,bay*.278),y=Math.min(top-.48,1.56)
     s.print(x-bay*.29,y,.285,span,span*1.22,pharmacy?'turnos':'volante')
@@ -115,7 +120,10 @@ function pharmacyBay(s:Shop,x:number,index:number,accent:string){
   const city=brand==='farmacity',featured=site===1898||site===1887
   const span=bay-.138,h=top-.393
   const broad=city&&index===(s.entry===0?1:0)||!brand&&(seed+index)%5===2
-  if(broad){
+  if(s.botica&&!brand&&((index+seed)%3===1||site===3604||site===26461||site===35968)){
+    window(x,h*.5+.151,.276,span,h,'botica-vidriera')
+    b(x,.815,.291,span,.043,.051,accent)
+  }else if(broad){
     const type:Print=featured?'solar':(index+seed)%2?'piel':'belleza'
     print(x,h*.5+.152,.276,span,h-.073,type)
     for(const k of [-1,1])b(x+k*(span-.072)/2,h*.5+.167,.322,.056,h,.089,white)
@@ -219,7 +227,7 @@ export function counterWindows(s:Shop){
   const pharmacy=counter==='farmacia',kiosk=counter==='kiosco',city=brand==='farmacity'
   const dia=brand==='dia',dark=site===2142||site===28001||site===2746
   const trim=brand==='dr'?base:city||brand==='farmaplus'?white:pharmacy?'#7b8988':dark?'#464644':kiosk?'#36353a':steel
-  const accent=city?'#ed5828':brand==='farmaplus'?'#20a4b4':pharmacy&&brand!=='dr'?'#1d8367':brand==='carrefour'?'#668347':base
+  const accent=city?'#ed5828':brand==='farmaplus'?'#20a4b4':pharmacy&&brand!=='dr'?s.botica?.accent??'#1d8367':brand==='carrefour'?'#668347':base
   const frame=city?'#76a142':dark?'#444240':trim
   b(0,top*.5+.06,.037,w,top+.132,.244,shade)
   if(dia){
@@ -234,7 +242,7 @@ export function counterWindows(s:Shop){
   for(let j=0;j<count;j++){
     const u=(j+.5)*bay-w/2
     b(u,top*.5+.161,.174,bay-.025,top-.164,.111,glass)
-    if(j===entry&&!(count===1&&kiosk))entryDoor(s,u,accent)
+    if(j===entry&&s.botica?.entry!=='side'&&!(count===1&&kiosk))entryDoor(s,u,accent)
     else if(pharmacy)pharmacyBay(s,u,j,accent)
     else if(kiosk)kioskBay(s,u,j,accent)
     else groceryBay(s,u,j,accent)

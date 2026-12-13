@@ -4,25 +4,40 @@ import {createServer} from 'vite'
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {counterIndex} from './counter-index.mjs'
+import {flightShopSurvey} from './flight-shops.mjs'
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const load=name=>server.ssrLoadModule('/src/'+name+'.ts')
-const {layoutFrontages,customZone}=await load('fronts')
+const {bankSides,banks}=await load('bancos')
+const {supermercados,superAliases}=await load('supermercados')
+const matched=new Map(supermercados.map(p=>[p.site,p]))
+const {layoutFrontages,layoutRows,customZone}=await load('fronts')
+const {localStops}=await load('shop-register')
+const {branchRecords,branchRecord}=await load('restaurant-branches')
 const splitTrees=process.env.SIGN_REPORT?(await load('sectors')).separateTrees:null
 const trees={}
 const {simplify,districtAt}=await load('atlas')
 const {terraces}=await load('terraces')
+const {stages}=await load('carteleras')
+const {iceStops,sharedParlor}=await load('heladerias')
 const {shopTag,merchandise}=await load('shops')
 const {localProfile}=await load('local-shops')
+const {pharmacyFronts}=await load('boticas')
 await server.close()
 const data=process.env.FLY_OUTPUT||'public/metro'
 const unpack=name=>JSON.parse(gunzipSync(readFileSync(data+'/'+name+'.bin')))
 const atlas=unpack('index'),out=[],metrics={},skips={},totals={}
 atlas.corners=unpack('corners')
+const writeFlight=process.argv.includes('--flight-shops')
+const airborne=writeFlight||process.argv.includes('--check-flight')?flightShopSurvey(atlas,pharmacyFronts):undefined
 const batch=new Proxy({},{get:()=>()=>{}})
 const add=(counter,name,n=1)=>counter[name]=(counter[name]||0)+n
 const seen=new Set(),generic={},seated=new Set(),matchingFaces=new Map()
+const venuePlates=new Set(),venueBarrios=new Set()
+let alvear=false
 const descriptive=[]
-let tables=0,joinedReturns=0
+const registered=[],pending=new Map(localStops.map(p=>[p.id,p]))
+let numbered=0
+let tables=0,joinedReturns=0,lobbies=0
 const counters={},barrios=new Set(),branches=new Set(),selected=[]
 function countShop(kind,id,x,z,w){
   const barrio=districtAt(atlas,x,z)?.[0]
@@ -43,14 +58,45 @@ for(const [i,j] of atlas.tiles){
     trees[key]=tile[2].map(([x,z])=>[Math.round(x*50),Math.round(z*50)])
   }
   const {signs}=layoutFrontages(batch,rows,atlas,[],key,[],undefined,countShop)
-  // Two of the 21,141 survey trade candidates are additional bays of
-  // named cafés. Check both businesses before accepting those omissions.
+  airborne?.collect(key,signs,Array.from(layoutRows(rows,atlas,key)))
+  for(const s of signs){
+    if(!s.art||s.site===undefined||!s.name)continue
+    if(s.site===-1&&s.name==='Teatro Presidente Alvear'&&key==='-3_0')alvear=true
+    if(s.site<0)continue
+    if(venuePlates.has(s.site))throw Error('Duplicate principal venue plate '+s.site)
+    venuePlates.add(s.site)
+    const barrio=districtAt(atlas,s.x,s.z)?.[0]
+    if(barrio)venueBarrios.add(barrio)
+  }
+  // Four trade candidates belong to existing businesses. Verify both
+  // the principal entrance and the continuation before dropping a trade.
   for(const r of rows){
+    if(r[10]==='81-050-011B'&&r[7]===662&&r[2]===2159&&r[12]===6189){
+      const near=signs.filter(s=>Math.hypot(s.x+11479.75,s.z+359.75)<5)
+      const left=near.find(s=>s.name==='Anva Natural'),right=near.find(s=>s.site===31142&&s.shopBay)
+      if(!left||!right||right.z>=left.z||!near.some(s=>s.name==='3096')||near.some(s=>s.surveyBay!==undefined))
+        throw Error('Check the shops on either side of Chivilcoy 3096')
+      lobbies++
+    }
+    if(r[10]==='71-009-010A'&&r[0]===-42582&&r[1]===-4988&&r[12]===6399){
+      const extra=signs.filter(s=>s.returnOf===8390&&s.name==='Simmons')
+      if(extra.length!==1||Math.hypot(extra[0].x-r[0]/4,extra[0].z-r[1]/4)>.61||
+        !signs.some(s=>s.site===8390&&s.name==='Simmons'&&s.shopBay)||
+        signs.some(s=>s.surveyBay!==undefined&&Math.hypot(s.x-r[0]/4,s.z-r[1]/4)<2))
+        throw Error('Check the two Simmons signs on Beiró')
+      joinedReturns++
+    }
     if(r[10]==='36-128-039'&&r[7]===1130&&r[6]===-1&&r[12]===1643){
       const row=signs.filter(s=>s.boedo&&s.site!==undefined)
       if(r[5]!==821||!row.some(s=>s.site===14486&&s.boedo==='martinez')||
         !row.some(s=>s.site===20540&&s.boedo==='pigmento')||!row.some(s=>s.site===20551&&s.boedo==='shoes')||
         signs.some(s=>s.surveyBay!==undefined&&Math.hypot(s.x-r[0]/4,s.z-r[1]/4)<2))throw Error('Check the shop row on Boedo')
+      joinedReturns++
+    }
+    if(r[10]==='87-009B-022A'&&r[0]===-50805&&r[4]===33){
+      if(!signs.some(s=>s.site===26459&&s.name==='Coto'&&s.shopBay&&Math.abs(s.a)<.01)||
+        signs.some(s=>s.surveyBay!==undefined&&Math.hypot(s.x+12701.25,s.z-978.25)<3.1))
+        throw Error('Check the chamfer at Lope de Vega 2503')
       joinedReturns++
     }
     if(r[10]!=='48-132-001'||r[7]!==1345||r[6]>=0||!(r[12]&1))continue
@@ -62,6 +108,25 @@ for(const [i,j] of atlas.tiles){
   }
   const actual=new Map()
   for(const s of signs){
+    const store=matched.get(s.site)
+    if(store&&s.name===store.label){
+      if(store.cell!==key||Math.hypot(store.x-s.x,store.z-s.z)>Math.max(1.6,store.w/4)||
+        Math.abs(store.a-s.a)>.001||!s.width||s.h<.3)throw Error('Bad supermarket sign '+store.id)
+      if(store.site<0)registered.push([store.id,s.x,s.z,s.a,s.width,s.y,s.h,'branch',s.name])
+      matched.delete(store.site)
+    }
+    if(s.surveyDoor){
+      if(s.site!==-1||!/^\d+$/.test(s.name)||s.h>=.3)throw Error('Invalid address plate')
+      numbered++
+    }
+    if(s.localCode){
+      const p=pending.get(s.localCode)
+      if(!p||p.name!==s.name||s.site!==-1||s.width<=0||s.h<.3||!s.shopBay||
+         Math.hypot(p.x-s.x,p.z-s.z)>1.25)throw Error('Invalid storefront '+s.localCode)
+      registered.push([p.id,s.x,s.z,s.a,s.width,s.y,s.h,'local',p.name])
+      pending.delete(p.id)
+      continue
+    }
     if(s.surveyBay!==undefined){
       if(s.site!==-1||s.name!==s.card?.line||!s.name||s.width<=0)throw Error('Invalid trade lettering')
       const barrio=districtAt(atlas,s.x,s.z)?.[0]||'Outside simplified boundary'
@@ -118,6 +183,7 @@ for(const [i,j] of atlas.tiles){
     out.push([id,s.x,s.z,s.a,s.width,s.y,s.h,category,s.name,address,h,s.brand,finish,district,s.shopBay])
   }
 }
+if(matched.size)throw Error('Missing supermarket signs '+[...matched.keys()].join(' '))
 const expected=atlas.places.reduce((n,p,i)=>n+Number(p.length>=10&&atlas.redirects[i]===undefined),0)
 if(seen.size!==expected)throw Error('directory and tile record counts differ')
 console.log('Windows',counters,'Named',branches.size,'Barrios',barrios.size)
@@ -127,7 +193,7 @@ console.log('Directory placements',seen.size,'Generated signs',metrics,'Omission
 // Parallel walls within 63 cm and a shared vertical range are potential
 // collisions. The tolerance allows for the quarter-metre survey quantisation.
 const grid=new Map(),conflicts=[]
-for(const row of out.concat(descriptive)){
+for(const row of out.concat(descriptive,registered)){
   const [id,x,z,a,w,y,h,kind]=row
   if(kind==='fuel')continue
   const i=Math.floor(x/14),j=Math.floor(z/14)
@@ -145,6 +211,9 @@ for(const row of out.concat(descriptive)){
   grid.get(key).push(row)
 }
 console.log('Descriptive trade panels',descriptive.length,'Potential principal plate collisions',conflicts.length)
+const renamed=localStops.filter(p=>p.tradePanel).length
+console.log('Locales',localStops.length,'new supermarket names',registered.length-localStops.length,'replacing trade panels',renamed,'other numbered doors',numbered)
+if(pending.size||numbered!==10570)throw Error('Inspect storefronts '+[...pending.keys()].join(' '))
 if(!process.env.SIGN_REPORT){
   console.log('Terrace fronts',seated.size,'tables',tables)
   if(seated.size!==Object.keys(terraces).length)throw Error('Unmatched terrace position')
@@ -154,9 +223,42 @@ if(!process.env.SIGN_REPORT){
 for(const id of [5578,20241,20245,20250,20252,35562,38830,42929]){
   if(!seen.has(id)||out.some(row=>row[0]===id))throw Error('Check Abasto sign '+id)
 }
-if(metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed!==43365||metrics['retail matches']!==1052||joinedReturns!==2||descriptive.length+joinedReturns!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
-if(process.argv.includes('--write')){
-  counterIndex(selected,atlas)
+// The 41 duplicate branch descriptions remain in the source directory.
+// Require their actual restaurant and check the seven named street faces.
+const boards=new Map(out.map(r=>[r[0],r[8]]))
+let sharedBranches=0
+for(const [id,primary,,,role] of branchRecords){
+  if(!branchRecord(atlas,id))throw Error('Check restaurant directory pair P'+id)
+  if(boards.get(role==='main'?id:primary)!=="McDonald's")throw Error('Missing restaurant P'+primary)
+  if(role==='window'){
+    if(boards.has(id))throw Error('Duplicate restaurant P'+id)
+    sharedBranches++
+  }else if(boards.get(id)!=="McDonald's")throw Error('Street name on restaurant P'+id)
+}
+const iceAliases=[[32034,22339],[30752,2914],[30154,8540]]
+for(const [id,p] of bankSides){
+  if(!seen.has(id)||boards.has(id)||p.main&&!boards.has(p.main)&&!bankSides.has(p.main))
+    throw Error('Duplicate bank listing '+id)
+}
+for(const [id,p] of banks)if(id>0&&!boards.has(id))throw Error('Missing public sign '+p.id)
+const duplicateListings=[[15425,28188],[17146,36720],...iceAliases,...superAliases]
+for(const [old,primary] of duplicateListings)if(!seen.has(old)||boards.has(old)||!boards.has(primary))throw Error('Duplicate directory sign '+old)
+for(const [old,primary] of iceAliases)if(sharedParlor(atlas,old)?.site!==primary)throw Error('Wrong heladería redirect '+old)
+for(const p of iceStops){
+  const plate=out.find(([id])=>id===p.site)
+  if(!plate||Math.hypot(plate[1]-p.x,plate[2]-p.z)>.91||Math.cos(plate[3]-p.a)<.995)
+    throw Error('Missing heladería or wrong wall '+p.code)
+}
+console.log('Heladerías',iceStops.length,'unique barrios',new Set(iceStops.map(p=>p.barrio)).size)
+const cervantes=1983
+// A23 has its own portico lettering. San Antonio has no commercial sign.
+for(const item of stages)if(item.site>=0&&item.site!==cervantes&&!venuePlates.has(item.site))throw Error('Missing venue plate '+item.id)
+console.log('Cultural plates',venuePlates.size,'barrios',venueBarrios.size,'Alvear',alvear)
+if(!alvear||venueBarrios.size!==48||venuePlates.size!==1113)throw Error('Check Carteleras coverage')
+if(!seen.has(cervantes)||boards.has(cervantes)||atlas.places[cervantes][3]!=='Teatro Cervantes')throw Error('Check the A23 portal')
+if(sharedBranches!==41||metrics['historic café']!==73||conflicts.length||metrics.school!==1811||metrics.signed+sharedBranches+duplicateListings.length+bankSides.size+1!==43365||metrics['retail matches']!==1052||joinedReturns!==4||lobbies!==1||descriptive.length+joinedReturns+lobbies+renamed!==21141)throw Error('Inspect name placements '+JSON.stringify(conflicts.slice(0,10)))
+if(process.argv.includes('--write'))counterIndex(selected,atlas)
+if(process.argv.includes('--write')||process.argv.includes('--marquesinas')){
   // A directory name alone is insufficient. Include only fitted main
   // panels with their own lettering, excluding interior units and aliases.
   const byArea={}
@@ -175,6 +277,8 @@ if(process.argv.includes('--write')){
     return Math.hypot(a[6]-b[6],a[7]-b[7])<=64
   }))).map(ids=>ids.sort((a,b)=>Number(atlas.posted?.[a]===0)-Number(atlas.posted?.[b]===0)||a-b))
   writeFileSync('src/branch-views.json',JSON.stringify(sameBranch)+'\n')
+}
+if(process.argv.includes('--write')){
   const all=Object.entries(totals).sort(([a],[b])=>a.localeCompare(b,'es'))
   const sum=all.reduce((a,[,b])=>a.map((n,i)=>n+b[i]),[0,0,0,0,0,0])
   const row=([name,values])=>'| '+[name,...values.map(n=>n.toLocaleString('en-US'))].join(' | ')+' |'
@@ -224,6 +328,7 @@ if(process.argv.includes('--write')){
     ''
   ].join('\n'))
 }
+airborne?.finish(writeFlight)
 if(process.env.SIGN_REPORT){
   writeFileSync(process.env.SIGN_REPORT,JSON.stringify({totals,skips,out}))
   writeFileSync(process.env.SIGN_REPORT+'.trees',JSON.stringify(trees))

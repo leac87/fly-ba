@@ -12,6 +12,8 @@ export function shopTag(name:string,category:string,parcel:string){
 // A named tenant's type takes precedence over words in its trading name.
 // In particular a barrio or surname such as Flores is not a florist.
 const specialty:Record<string,Finish>={
+  veterinarian:'pets',animal_hospital:'pets',veterinary_clinic:'pets',animal_or_pet_service:'pets',
+  pet_grooming:'pets',pet_groomer:'pets',aquatic_pet_store:'pets',
   musical_instrument_store:'music',musical_instrument:'music',lighting_store:'lighting',party_supply_store:'party',gift_shop:'party',printing_service:'print',
   antiques:'antiques',antique_store:'antiques',travel_agency:'travel',dance_school:'dance',dance_studio:'dance',
   fabric:'bolts',fabric_store:'bolts',sewing:'notions',wool:'notions',
@@ -94,7 +96,8 @@ export function merchandise(tag:string,category=''):Finish{
   if(/helader|helados|ice cream|grido|freddo|gelato/.test(tag))return 'gelato'
   if(/electrodom|celular|telefonia|appliance|electronic[ao]|mobile phone|electronic store|computer|fravega/.test(tag))return 'electronics'
   if(/librer|books|papeler|libros|revistas/.test(tag))return 'books'
-  if(/pharmac|farmac|perfum|veterinar|droguer/.test(tag))return 'chemist'
+  if(/veterinar/.test(tag))return 'pets'
+  if(/pharmac|farmac|perfum|droguer/.test(tag))return 'chemist'
   if(/cloth|fashion|calzado|vestir|zapato|boutique|indument|lenceria|shoes|sportswear|deportiv/.test(tag))return 'clothes'
   if(/verduler|greengrocer|fruter|frutas|granja/.test(tag))return 'grocer'
   if(/panader|bakery|confite|pasteler/.test(tag))return 'bread'

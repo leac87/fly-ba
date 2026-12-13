@@ -1,4 +1,9 @@
+import {branchGlass} from './banco-art.ts'
 import type {Boutique} from './boutiques'
+import {paintRoom,shopRooms,type ShopRoom} from './barrio-rooms'
+import {paintTradeRoom,tradeRooms,type TradeRoom} from './trade-rooms'
+import {gelatoWindows,gelatoArt,type GelatoWindow} from './gelato-windows'
+import {pastryWindows,bakeryWindow,type PastryWindow} from './bakery-windows'
 import {rooms,diningRoom,type Room} from './dining'
 import {homePlates,homePlate,homeGlass,type HomePlate} from './home-art'
 import {stallPanels,stallPanel,type StallPanel} from './press-rack'
@@ -14,8 +19,13 @@ import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 import {prints,drawPrint,type Print} from './counter-art'
 import {schoolPrints,schoolPrint,type SchoolPrint} from './school-art'
+import {schoolTiles,schoolTile,type SchoolTile} from './colegio-art'
+import {dispensaryTiles,dispensary,type Dispensary} from './botica-art'
+import {marketTiles,marketRoom,type MarketTile} from './mercado-art'
+import {coffeeTiles,coffeeRoom,type CoffeeTile} from './coffee-rooms'
+import {pizzaTiles,pizzaRoom,type PizzaTile} from './pizzeria-rooms'
 
-export type Finish=Boutique|'books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
+export type Finish=MarketTile|CoffeeTile|PizzaTile|Dispensary|SchoolTile|PastryWindow|GelatoWindow|TradeRoom|ShopRoom|Boutique|'books'|'market'|'coffee'|'clothes'|'bread'|'chemist'|'lounge'|'grocer'|'metal'|'brick'|'shutter'|'wood'|'stone'|'window'|'tiles'|'lobby'|'aisle'|'bank'|'gelato'|'electronics'|'pharmacy-aisle'|'tool-aisle'|'fiambres'|'entry'|'pizza'|'grill'|'counter'|'saloon'|'leaded'|WindowStyle|SchoolPanel|ShopScene|StallPanel|HomePlate|Room|'empanadas'|'granja'
 const types:Finish[]=['books','market','coffee','clothes','bread','chemist','lounge','grocer','metal','brick','shutter','wood','stone','window','tiles','lobby','aisle','bank','gelato','electronics',...windowTypes,'entry','pizza','grill','counter','saloon','leaded',...schoolPanels,...shopScenes,'fiambres','pharmacy-aisle','tool-aisle',...stallPanels,...homePlates,...rooms]
 // Keep both axes under 4096 px while sharing one atlas across sectors.
 const cols=14,rows=Math.ceil(types.length*2/cols)
@@ -25,9 +35,10 @@ let fixedMaterial:T.MeshLambertMaterial|undefined
 // artwork. Keep just one canvas and one GPU texture for each atlas.
 let windowAtlas:T.Texture|undefined
 let printAtlas:T.Texture|undefined
-function displays(){
+let airMaterial:T.MeshLambertMaterial|undefined
+function displays(low=false){
   if(windowAtlas)return glassMaterial(windowAtlas)
-  const size=288
+  const size=low?72:288
   if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
   const grain=windowGrain(cols,rows,random)
   const tex=paint(size*cols,size*rows,c=>{
@@ -246,24 +257,7 @@ function displays(){
             box(160-w/2,y,w,w*.069,'#ffeec6');c.shadowBlur=0
           }
         }
-        if(kind==='bank'){
-          box(0,0,320,320,'#a6a9a4')
-          box(0,47,320,187,'#687273')
-          const accent=i<types.length?'#275079':'#3d525a'
-          for(const x of [14,116,218]){
-            box(x,64,86,185,'#3b464c')
-            box(x+4,70,78,173,'#bdc3c4')
-            box(x+4,69,78,34,accent);box(x+10,110,65,45,'#19282f')
-            box(x+14,114,49,36,'#578fb2')
-            box(x+15,118,46,5,'#94c7da')
-            box(x+71,117,3,4,'#92ef7d')
-            box(x+12,160,58,4,'#35404c')
-            box(x+1,168,83,9,'#899195')
-            box(x+15,198,53,6,'#192e32')
-            box(x,239,86,10,'#404343')
-          }
-          box(0,29,320,7,'#fff6d9')
-        }
+        if(kind==='bank')branchGlass(c,i>=types.length)
         if(kind==='electronics'){
           box(0,0,320,320,'#2c3439')
           for(let j=0;j<2;j++)for(let k=0;k<2;k++){
@@ -340,16 +334,61 @@ function displays(){
       c.restore()
     }
   })
-  windowAtlas=tex
+  if(!low)windowAtlas=tex
   return glassMaterial(tex)
 }
 let printMaterial:T.MeshLambertMaterial|undefined
 let fixedPrintMaterial:T.MeshLambertMaterial|undefined
-const across=5,down=Math.ceil((prints.length+schoolPrints.length)/across)
+const roomStart=prints.length+schoolPrints.length
+const tradeStart=roomStart+shopRooms.length
+const iceStart=tradeStart+tradeRooms.length
+const bakeryStart=iceStart+gelatoWindows.length
+const schoolStart=bakeryStart+pastryWindows.length
+const dispensaryStart=schoolStart+schoolTiles.length
+const pizzaStart=dispensaryStart+dispensaryTiles.length
+const coffeeStart=pizzaStart+pizzaTiles.length
+const marketStart=coffeeStart+coffeeTiles.length
+const across=7,down=Math.ceil((marketStart+marketTiles.length)/across)
 function counterWindows(){
   if(printAtlas)return glassMaterial(printAtlas)
   const width=256
+  if(width*down>4096)throw Error('Street print sheet exceeds 4096 px')
   const map=paint(width*across,width*down,c=>{
+    for(const [n,kind] of marketTiles.entries()){
+      const i=marketStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      marketRoom(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of coffeeTiles.entries()){
+      const i=coffeeStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      coffeeRoom(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of pizzaTiles.entries()){
+      const i=pizzaStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      pizzaRoom(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of dispensaryTiles.entries()){
+      const i=dispensaryStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      dispensary(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of schoolTiles.entries()){
+      const i=schoolStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      schoolTile(c,kind)
+      c.restore()
+    }
     for(const [i,kind] of prints.entries()){
       c.save()
       c.translate(i%across*width,Math.floor(i/across)*width)
@@ -363,6 +402,36 @@ function counterWindows(){
       c.translate(i%across*width,Math.floor(i/across)*width)
       c.beginPath();c.rect(0,0,width,width);c.clip()
       schoolPrint(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of shopRooms.entries()){
+      const i=n+roomStart
+      c.save()
+      c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      paintRoom(c,kind,random(881+n*457))
+      c.restore()
+    }
+    for(const [n,kind] of tradeRooms.entries()){
+      const i=tradeStart+n
+      c.save()
+      c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      paintTradeRoom(c,kind,random(7741+n*541))
+      c.restore()
+    }
+    for(const [n,kind] of gelatoWindows.entries()){
+      const i=iceStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      gelatoArt(c,kind)
+      c.restore()
+    }
+    for(const [n,kind] of pastryWindows.entries()){
+      const i=bakeryStart+n
+      c.save();c.translate(i%across*width,Math.floor(i/across)*width)
+      c.beginPath();c.rect(0,0,width,width);c.clip()
+      bakeryWindow(c,kind)
       c.restore()
     }
   })
@@ -411,18 +480,36 @@ export class Displays{
     if(kind==='fragrance')return this.print(x,y,z,a,w,h,alt?'fragrance-B':'fragrance-A')
     if(kind==='granja')return this.print(x,y,z,a,w,h,alt?'granja-B':'granja-A')
     if(kind==='empanadas')return this.print(x,y,z,a,w,h,alt?'empanadas-B':'empanadas-A')
+    if(kind.startsWith('salon-'))return this.print(x,y,z,a,w,h,kind as ShopRoom)
+    if(kind.startsWith('vid-'))return this.print(x,y,z,a,w,h,kind as TradeRoom)
+    if(kind.startsWith('ice-'))return this.print(x,y,z,a,w,h,kind as GelatoWindow)
+    if(kind.startsWith('pan-'))return this.print(x,y,z,a,w,h,kind as PastryWindow)
+    if(kind.startsWith('aula-'))return this.print(x,y,z,a,w,h,kind as SchoolTile)
+    if(kind.startsWith('botica-'))return this.print(x,y,z,a,w,h,kind as Dispensary)
+    if(kind.startsWith('feria-'))return this.print(x,y,z,a,w,h,kind as MarketTile)
+    if(kind.startsWith('taza-'))return this.print(x,y,z,a,w,h,kind as CoffeeTile)
+    if(kind.startsWith('pizza-'))return this.print(x,y,z,a,w,h,kind as PizzaTile)
     const i=types.indexOf(kind)+(alt?types.length:0)
     const v=1-(Math.floor(i/cols)+.008)/rows,u=(i%cols+.008)/cols
     const glass=homePlates.includes(kind as HomePlate)?Number(homeGlass(kind)):schoolPanels.includes(kind as SchoolPanel)?Number(kind==='classroom'):i%types.length<8||i%types.length>=16||kind==='window'||kind==='lobby'?1:0
     this.plane(x,y,z,a,w,h,u,v,.984/cols,.984/rows,glass)
   }
-  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print|SchoolPrint){
+  print(x:number,y:number,z:number,a:number,w:number,h:number,kind:Print|SchoolPrint|ShopRoom|TradeRoom|GelatoWindow|PastryWindow|SchoolTile|Dispensary|PizzaTile|CoffeeTile|MarketTile){
     if(w<=.08||h<=.08)return
     const posters=this.posters??=new Displays(),k=prints.indexOf(kind as Print)
-    const i=k>=0?k:prints.length+schoolPrints.indexOf(kind as SchoolPrint)
+    const i=k>=0?k:kind.startsWith('feria-')?marketStart+marketTiles.indexOf(kind as MarketTile):
+      kind.startsWith('taza-')?coffeeStart+coffeeTiles.indexOf(kind as CoffeeTile):
+      kind.startsWith('pizza-')?pizzaStart+pizzaTiles.indexOf(kind as PizzaTile):
+      kind.startsWith('botica-')?dispensaryStart+dispensaryTiles.indexOf(kind as Dispensary):
+      kind.startsWith('aula-')?schoolStart+schoolTiles.indexOf(kind as SchoolTile):
+      kind.startsWith('pan-')?bakeryStart+pastryWindows.indexOf(kind as PastryWindow):
+      kind.startsWith('ice-')?iceStart+gelatoWindows.indexOf(kind as GelatoWindow):
+      kind.startsWith('vid-')?tradeStart+tradeRooms.indexOf(kind as TradeRoom):
+      kind.startsWith('salon-')?roomStart+shopRooms.indexOf(kind as ShopRoom):prints.length+schoolPrints.indexOf(kind as SchoolPrint)
     posters.ground=this.ground
     posters.foundation=this.foundation
-    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,Number(k>=0))
+    const glazing=k>=0||i>=roomStart&&i<schoolStart+7||i>=dispensaryStart
+    posters.plane(x,y,z,a,w,h,(i%across+.012)/across,1-(Math.floor(i/across)+.012)/down,.976/across,.976/down,Number(glazing))
   }
   private plane(x:number,y:number,z:number,a:number,w:number,h:number,u:number,v:number,du:number,dv:number,glass:number){
     const base=this.pos.length/3
@@ -433,7 +520,7 @@ export class Displays{
     this.uv.push(u,v-dv,u+du,v-dv,u+du,v,u,v)
     this.indices.push(base,base+1,base+2,base,base+2,base+3)
   }
-  mount(group:T.Group,posters=false){
+  mount(group:T.Group,posters=false,low=false){
     this.posters?.mount(group,true)
     if(!this.indices.length)return
     const g=new T.BufferGeometry()
@@ -442,7 +529,8 @@ export class Displays{
     g.setAttribute('pane',new T.Float32BufferAttribute(this.pane,1))
     g.setIndex(this.indices)
     g.computeVertexNormals()
-    const mat=posters?(this.ground?(fixedPrintMaterial??=counterWindows()):(printMaterial??=counterWindows())):
+    const mat=low?(airMaterial??=displays(true)):
+      posters?(this.ground?(fixedPrintMaterial??=counterWindows()):(printMaterial??=counterWindows())):
       this.ground?(fixedMaterial??=displays()):(material??=displays())
     const m=new T.Mesh(g,mat)
     m.userData.founded=!!this.ground

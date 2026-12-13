@@ -2,19 +2,22 @@ import type {Campus} from './atlas'
 import type {Finish} from './displays'
 import {schoolFinish,campusLabels,type SchoolPlan} from './education'
 import {primaryHeading} from './atlas'
+import type {Colegio} from './colegio-plan'
+import {colegioWall} from './colegio-wall'
 
 type Block=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
 type Face=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
 export type Letter='enamel'|'relief'|'paint'|'ceramic'|'brass'|'raised'|'anniversary'
 type Board=(u:number,y:number,v:number,w:number,h:number,name:string,bg:string,ink:string,subtitle?:string,style?:Letter)=>void
 type Pillar=(u:number,y:number,v:number,r:number,h:number,color:string)=>void
-type Kit={block:Block;face:Face;board:Board;pillar:Pillar}
+export type Kit={block:Block;face:Face;board:Board;pillar:Pillar}
 const iron='#30383b',chalk='#f3ebd6',brass='#c3a56a',reveal='#393633'
 
-export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:number,names:string[],posted:number,kit:Kit){
+export function schoolBuilding(id:number,campus:Campus,profile:SchoolPlan,width:number,names:string[],posted:number,kit:Kit,study?:Colegio){
   const {block,face,board, pillar}=kit
   const {type,wall,base,trim,sash,levels,bays}=schoolFinish(id,campus,profile)
   const {label,heading}=campusLabels(id,names,primaryHeading(campus))
+  if(study)return colegioWall(study,profile,width,kit,{label,heading,names,number:posted})
   const old=['roca','order','commerce','acosta','arch','arcade','rustic','gable','krause'].includes(type)
   const gate=type==='gate'||(!profile[2]&&!profile[0])
   const shared=!gate&&(type==='shared'||width<3.1)

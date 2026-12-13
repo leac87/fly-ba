@@ -2,7 +2,13 @@
 // sections whose centroids are in a neighbouring sector.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {gunzipSync,gzipSync} from 'node:zlib'
-import {atSite,contains} from '../src/atlas.ts'
+import {atSite,contains,colegioGate} from '../src/atlas.ts'
+import {branchSite} from '../src/restaurant-branches.ts'
+import {restaurantApproach} from '../src/restaurant-approaches.ts'
+import {mansoStop} from '../src/manso-shops.ts'
+import {culturalSite} from '../src/carteleras.ts'
+import {heritageSite,heritageSection} from '../src/patrimonio.ts'
+import {dockIce,sharedParlor} from '../src/heladerias.ts'
 import {streetView} from '../src/navigation.ts'
 import {marketPoint} from '../src/abasto.ts'
 import {marketTenant} from '../src/upper-units.ts'
@@ -12,7 +18,10 @@ const data=unpack('index'),byCell=new Map(),seen=new Set()
 // Interior tenants launch at the public door on Corrientes. Test the
 // sightline to that door, not through the market to a former wall pin.
 const [gateX,gateZ]=marketPoint(0,0)
-const target=(id,dest)=>marketTenant(data.places[id])?{x:gateX,z:gateZ}:dest
+// The raw tile coordinates are retained for rebuilding. Check visibility
+// to the actual door when branch records share a different fitted wall.
+const target=(id,dest)=>marketTenant(data.places[id])?{x:gateX,z:gateZ}:
+  restaurantApproach(data,branchSite(data,id))??mansoStop(data,id)??culturalSite(data,id)??heritageSite(data,id)??colegioGate(data,id)??dockIce(data,id)??sharedParlor(data,id)??dest
 for(const [id,p] of data.places.entries()){
   if(p.length<10||data.redirects?.[id]!==undefined)continue
   const {x,z}=target(id,{x:p[6]/4,z:p[7]/4})
@@ -31,7 +40,7 @@ function nearby(i,j){
     const xs=[],zs=[]
     for(let i=3;i<p.length;i+=2){xs.push(p[i]/4);zs.push(p[i+1]/4)}
     return [Math.min(...xs),Math.max(...xs),Math.min(...zs),Math.max(...zs),p,data.lightwells?.[key]?.[idx]]
-  })
+  }).filter(entry=>!heritageSection(entry[4]))
   cache.set(key,out)
   return out
 }
@@ -108,7 +117,7 @@ for(const [i,j] of data.tiles){
       }
       if(best<ideal&&best>=2){site[10]=Math.round(best*10);shortened++}
     }
-    const updated=atSite(data,id)
+    const updated=heritageSite(data,id)??colegioGate(data,id)??atSite(data,id)
     const {x,z}=streetView(updated,data)
     const view=target(id,updated)
     n++

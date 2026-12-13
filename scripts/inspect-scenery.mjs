@@ -24,17 +24,25 @@ globalThis.document={createElement:()=>({
 const server=await createServer({configFile:false,server:{middlewareMode:true,hmr:false,ws:false,watch:null},appType:'custom',optimizeDeps:{noDiscovery:true,include:[]}})
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
+const {frontageStudies,frontageView,blockStudies,rowStudies,aboveRows}=await moduleFor('barrio')
+const {villaDoors,villaBlocks,villaRoofs}=await moduleFor('devoto-paseos')
+const {localStops,localView}=await moduleFor('shop-register')
+const {devotoViews}=await moduleFor('devoto-views')
+const {stageViews}=await moduleFor('carteleras')
+const {heritageViews,heritageSite}=await moduleFor('patrimonio')
+const {iceViews}=await moduleFor('heladerias')
 const {closeViews}=await moduleFor('close-views')
+const {courtyardViews}=await moduleFor('courtyard-tour')
 const {groveViews,metroViews,barrioViews}=await moduleFor('atlas')
 const accessCheck=!!process.env.CHECK_ENTRANCES
-const {entrances,lookouts,roofViews,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
+const {entrances,lookouts,roofViews,gradeViews,terminalViews,stallViews,directory,atSite,colegioGate,schoolAbove,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
 const {atlasPoint,clearStreet,trunkInView}=await moduleFor('navigation')
 const {hit,initial}=await moduleFor('flight')
 const {guide,location,panAngle,cornerPan,pathLength}=await moduleFor('guide')
 const {structures}=await moduleFor('structures')
 const {skyline}=await moduleFor('skyline')
-const {geometry,details,flightDetails,replacedSection}=await moduleFor('sectors')
+const {geometry,details,flightDetails,replacedSection,sidewalks}=await moduleFor('sectors')
 const {airBlock}=await moduleFor('air-block')
 const {districtMesh,districtRange,districtMaterial}=await moduleFor('districts')
 const {complete}=await moduleFor('stream-work')
@@ -57,6 +65,10 @@ const {pilot,takeoffPoint}=await moduleFor('runway')
 const {escalators}=await moduleFor('subte-scene')
 const {stairCuts}=await moduleFor('subte')
 const {terrain,treeBedTexture}=await moduleFor('ground')
+const {supermercados,superStops,superVisit}=await moduleFor('supermercados')
+const {bancos,officeStops,officeVisit}=await moduleFor('bancos')
+const {apartments,balconyVisit,balconyStops}=await moduleFor('balcones')
+const {clubs,clubVisit,clubOverlooks}=await moduleFor('clubes')
 const {motorNetwork}=await moduleFor('viaducts')
 const {stadiums}=await moduleFor('arena')
 
@@ -111,13 +123,74 @@ prepareVenues(atlas)
 const places=destinations([...directory(atlas).special,...highlights])
 const ids=process.argv.slice(2),level=Number(process.env.ALT||1.75)
 const changes=JSON.parse(process.env.VIEWS||'{}')
-const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:atSite(atlas,+id.slice(1))}))
+const portals=JSON.parse(readFileSync('src/portales.json','utf8'))
+if(ids.includes('ESC-NUEVAS'))for(const p of portals)ids.push('P'+p.site)
+if(ids.includes('ESC-DEVOTO')||ids.includes('ESC-DEVOTO-AIRE')){
+  for(const p of directory(atlas).search('Colegios de Villa Devoto'))ids.push('P'+p.site+(ids.includes('ESC-DEVOTO-AIRE')?'A':''))
+}
+if(ids.includes('ESC-VUELO'))for(const key in atlas.schools)ids.push('P'+key+'A')
+if(ids.includes('ESC-AIRE'))for(const p of portals)ids.push('P'+p.site+'A')
+const stops=ids.filter(id=>/^P\d+$/.test(id)).map(id=>({id,item:heritageSite(atlas,+id.slice(1))??colegioGate(atlas,+id.slice(1))??atSite(atlas,+id.slice(1))}))
+const upperSchools=ids.filter(id=>/^P\d+A$/.test(id))
+if(upperSchools.length)process.env.FLIGHT_TRIM='1'
+for(const id of upperSchools)stops.push({id,item:schoolAbove(atlas,+id.slice(1,-1))})
 const trainStops=railStops(atlas.rail).map((stop,i)=>({id:'T'+String(i+1).padStart(2,'0'),item:stop.item}))
 const selected=[...places.concat(roadViews,carouselViews,lookouts,stallViews).filter(({id})=>ids.some(k=>id.startsWith(k))),...airportViews.filter(({id})=>ids.includes(id)||ids.includes('AEP')), ...parkViews.flatMap(p=>p.options.filter(({id})=>ids.includes(id))),...busViews.filter(({id})=>ids.includes(id)||ids.includes("BUS")),...stops,...gradeViews(atlas).filter(({id})=>ids.includes(id)||ids.includes('GRADES')),...terminalViews.filter(({id})=>ids.includes(id)),...trainStops.filter(({id})=>ids.includes(id)||ids.includes('TRAINS'))].flatMap(p=>
   changes[p.id]?.map(view=>({...p,item:{...p.item,view}}))||p)
 const corners=streetCorners(atlas)
+selected.push(...devotoViews.filter(({id})=>ids.includes('DEVOTO')||ids.includes(id)))
+selected.push(...stageViews.filter(({id})=>ids.includes('CARTELERAS')||ids.includes(id)))
+selected.push(...heritageViews.filter(({id})=>ids.includes('PATRIMONIO')||ids.includes(id)))
+selected.push(...iceViews.filter(({id})=>ids.includes('HELADERIAS')||ids.includes(id)))
+for(const p of supermercados){
+  if(ids.includes(p.id)||ids.includes('SUPERS')||ids.includes('SUPERS-DEVOTO')&&p.barrio==='Villa Devoto'||
+    ids.includes('SUPERS-CALLE')&&superStops.includes(p))selected.push({id:p.id,item:superVisit(p)})
+  if(ids.includes(p.id+'A')||ids.includes('SUPERS-AIRE')&&superStops.includes(p)||ids.includes('SUPERS-VUELO'))
+    selected.push({id:p.id+'A',item:superVisit(p,true)})
+}
+if(ids.includes('SUPERS-AIRE')||ids.includes('SUPERS-VUELO'))process.env.FLIGHT_TRIM='1'
+for(const p of bancos){
+  if(ids.includes(p.id)||ids.includes('BANCOS')||ids.includes('BANCOS-DEVOTO')&&p.barrio==='Villa Devoto'||
+    ids.includes('BANCOS-CALLE')&&officeStops.includes(p))selected.push({id:p.id,item:officeVisit(p)})
+  if(ids.includes(p.id+'A')||ids.includes('BANCOS-AIRE')&&officeStops.includes(p))
+    selected.push({id:p.id+'A',item:officeVisit(p,true)})
+}
+if(ids.includes('BANCOS-AIRE'))process.env.FLIGHT_TRIM='1'
+for(const p of apartments){
+  if(ids.includes(p.id)||ids.includes('BALCONES')||ids.includes('BALCONES-DEVOTO')&&p.barrio==='Villa Devoto'||
+    ids.includes('BALCONES-CALLE')&&balconyStops.includes(p)){
+    selected.push({id:p.id,item:balconyVisit(p)})
+  }
+  if(ids.includes(p.id+'A')||ids.includes('BALCONES-AIRE')&&balconyStops.includes(p)){
+    selected.push({id:p.id+'A',item:balconyVisit(p,true)})
+  }
+}
+if(ids.includes('BALCONES-AIRE'))process.env.FLIGHT_TRIM='1'
+for(const p of clubs)if(ids.includes(p.id)||ids.includes('CLUBES')||ids.includes('CLUBES-DEVOTO')&&p.barrio==='Villa Devoto'){
+  selected.push({id:p.id,item:clubVisit(p)})
+}
+for(const p of localStops)if(ids.includes(p.id)||ids.includes('LOCALESBA')){
+  selected.push({id:p.id,item:localView(p)})
+}
+for(const item of villaRoofs)if(ids.includes(item.lookout)||ids.includes('TEJADOS-DEVOTO'))selected.push({id:item.lookout,item})
+for(const item of [...villaDoors,...villaBlocks]){
+  if(ids.includes(item.lookout)||ids.includes(item.eye>2?'DEVOTO-AIRE':'JARDINES-DEVOTO'))selected.push({id:item.lookout,item})
+}
+for(const item of aboveRows)if(ids.includes(item.lookout)||ids.includes('CASAS-AIRE')){
+  selected.push({id:item.lookout,item})
+}
+for(const p of rowStudies)if(ids.includes(p.id)||ids.includes('CASAS')){
+  selected.push({id:p.id,item:frontageView(atlas,p)})
+}
+for(const p of blockStudies)if(ids.includes(p.id)||ids.includes('CUADRAS')){
+  selected.push({id:p.id,item:frontageView(atlas,p)})
+}
+for(const p of frontageStudies)if(ids.includes(p.id)||ids.includes(p.site<0?'FACHADAS':'LOCALES')){
+  selected.push({id:p.id,item:frontageView(atlas,p)})
+}
 selected.push(...closeViews.filter(({id})=>ids.includes('DETAILS')||ids.includes(id)))
 selected.push(...metroViews.filter(({id})=>ids.includes('METROBUS')||ids.includes(id)))
+selected.push(...courtyardViews.filter(({id,side})=>ids.includes(id)||ids.includes(side?'PULMONES-CALLE':'PULMONES')))
 selected.push(...groveViews.filter(({id})=>ids.includes('ARBOLEDAS')||ids.includes(id)))
 selected.push(...barrioViews.filter(({id,kind})=>ids.includes(['BARRIOS','AZOTEAS','PLAZAS'][kind])||ids.includes(id)))
 selected.push(...roofViews.filter(({id,street})=>ids.includes(id)||ids.includes(street?'VEREDAS':'TEJADOS')))
@@ -140,7 +213,33 @@ if(process.env.ADDRESSES){
     selected.push({id,item})
   }
 }
-for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(process.env.CAMERAS||'{}'))){
+const airShops=ids.includes('VIDRIERAS-AIRE'),airPizza=ids.includes('PIZZERIAS-AIRE')
+const clubFlight=ids.includes('CLUBES-AIRE')||ids.includes('COMUNICACIONES-AIRE')
+for(const item of clubOverlooks){
+  if(ids.includes(item.lookout)||ids.includes('CLUBES-AIRE')&&item.lookout!=='CB018A'){
+    selected.push({id:item.lookout,item})
+  }
+}
+if(ids.includes('COMUNICACIONES-AIRE')){
+  const approaches=[
+    [-9899.60119,-1211.26882,-0.72505,-0.338,12],
+    [-9947.84433,-1212.53345,0.9154,-0.421,17],
+    [-9933.78732,-1219.77227,0.84883,-0.325,10],
+    [-9906.88551,-1217.26371,-0.6554,-0.385,11]
+  ]
+  for(const [i,pose] of approaches.entries()){
+    const [x,z,yaw,pitch,y]=pose
+    selected.push({id:'SM'+(i+1),item:{label:'Comunicaciones',x,z,pose:{x,z,yaw,pitch,y}}})
+  }
+}
+const marketFlight=ids.includes('MERCADOS-AIRE')
+const coffeeFlight=ids.includes('CAFETERIAS-AIRE')
+if(airShops||airPizza||coffeeFlight||marketFlight||clubFlight)process.env.FLIGHT_TRIM='1'
+const cameras=marketFlight?readFileSync(new URL('./mercado-views.json',import.meta.url),'utf8'):
+  coffeeFlight?readFileSync(new URL('./coffee-views.json',import.meta.url),'utf8'):
+  airPizza?readFileSync(new URL('./pizzeria-views.json',import.meta.url),'utf8'):
+  airShops?readFileSync(new URL('./store-flight-views.json',import.meta.url),'utf8'):process.env.CAMERAS||'{}'
+for(const [id,[x,z,yaw,pitch,y,label]] of Object.entries(JSON.parse(cameras))){
   selected.push({id,item:{x,z,label:label||id,pose:{x,z,yaw,pitch,y}}})
 }
 for(const [seconds,look,tilt,label] of JSON.parse(process.env.DEPARTURES||'[]')){
@@ -230,8 +329,11 @@ function streetScene(x,z,height){
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id,streets.get(id)||[])
-      if(process.env.FLIGHT_DETAIL&&height<460&&d<245)geo.g.add(complete(flightDetails(geo.solids,id,tile,atlas)))
-      else if(!process.env.FLIGHT_DETAIL&&(!highFlight||height<460&&d<230))geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
+      if(process.env.FLIGHT_TRIM||process.env.FLIGHT_DETAIL&&height<460&&d<245){
+        if(height<60&&d<205)geo.g.add(sidewalks(tile,atlas,id))
+        geo.g.add(complete(flightDetails(geo.solids,seed,undefined,id,atlas,undefined,tile)))
+      }
+      else if(!highFlight||height<460&&d<230)geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trim:height<460&&d<230,trees:[...tile[2],...tile[4]||[]]})
     }
     const o=loaded.get(id)

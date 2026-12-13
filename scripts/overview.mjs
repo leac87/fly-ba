@@ -5,7 +5,7 @@ import {gunzipSync} from 'node:zlib'
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {roofPaint,roofShape} from '../src/roof-profile.ts'
-import {courtyardColors,walkCourts} from '../src/patio-data.ts'
+import {gardenColors,walkGardens,surfaceTone} from '../src/courtyard-survey.ts'
 import {halls} from '../src/olympic-park.ts'
 
 const root=process.env.FLY_OUTPUT||join('public','metro'),dest=join(root,'overview')
@@ -34,7 +34,7 @@ function paint(region){
   for(let x=i*8-1;x<=i*8+8;x++)for(let z=j*8-1;z<=j*8+8;z++){
     const k=x+'_'+z
     if(!grid.has(k))continue
-    if(patios[k])walkCourts(k,patios[k],(kind,coords)=>{
+    if(patios[k])walkGardens(k,patios[k],(kind,coords,plan)=>{
       if(kind>=8){
         c.fillStyle=kind===9?'#547135':'#6f893e'
         c.beginPath();c.arc(coords[0],coords[1],kind===9?2.21:1.38,0,Math.PI*2);c.fill()
@@ -43,8 +43,23 @@ function paint(region){
         for(let j=0;j<coords.length;j+=2)c.lineTo(coords[j],coords[j+1])
         if(kind){
           c.closePath()
-          c.fillStyle=courtyardColors[kind]
+          c.fillStyle=gardenColors[plan?.tone??kind]
           c.fill()
+          if(plan)for(const part of plan.parts){
+            const {x,z,a,w,d}=part
+            if(part.kind>=14){
+              c.fillStyle='#2430275e'
+              c.beginPath();c.arc(x+d*.38,z+d*.35,w,0,Math.PI*2);c.fill()
+              c.fillStyle=surfaceTone(part)
+              c.beginPath();c.arc(x,z,w,0,Math.PI*2);c.fill()
+            }else{
+              c.save()
+              c.translate(x,z);c.rotate(-a)
+              c.fillStyle=surfaceTone(part)
+              c.fillRect(-w*.5,-d*.5,w,d)
+              c.restore()
+            }
+          }
         }else{
           c.lineWidth=.54;c.strokeStyle='#624d3e';c.stroke()
         }
