@@ -4,9 +4,15 @@ export function scenarios(series){
   const high={...slow,alt:1000,label:'City from 1,000 m'}
   const fast={...slow,alt:150,speed:800,label:'Maximum speed'}
   const walk={x:-2.1,z:758.3,alt:1.97,yaw:.006,pitch:.005,speed:0,scout:true,ms:10000,label:'MB03 · Yrigoyen'}
+  if(series==='atlas')return [slow]
+  if(series==='startup')return [{guided:true,label:'Guided launch',ms:6000}]
   if(series==='visibility')return [slow,{...slow,alt:150,label:'Cruise height'},high,fast,walk]
   if(series==='passes'||series==='shadow-pairs')return [slow,high,fast,{...slow,speed:198,label:'Low cruise'},walk,slow]
   if(series==='profile')return [slow,high,fast,{...slow,speed:198,label:'Low cruise'},high,slow]
+  if(series==='windows')return [
+    {...walk,x:276.86,z:573.4,yaw:0,pitch:.12,label:'Café Tortoni · windows',ms:7000,at:5800},
+    {...walk,x:-1116.3,z:-926.3,yaw:Math.PI,pitch:.12,label:'El Ateneo · windows',ms:7000,at:5800}
+  ]
   if(series==='views')return [
     slow,high,
     {...slow,x:-11.5,z:1178,yaw:0,alt:28,label:'Belgrano north'},

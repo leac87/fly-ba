@@ -1,9 +1,9 @@
-const {history:ledger,experiments,traces,views}=JSON.parse(document.getElementById('archive').textContent)
+const {history:ledger,experiments,traces,views}=await unpackArchive(document.getElementById('archive').textContent)
 const $=id=>document.getElementById(id)
 const esc=v=>String(v??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const num=(v,d=1)=>Number.isFinite(v)?v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'
 const id=n=>'#'+String(n).padStart(3,'0')
-const tag=m=>'<span class="tag '+esc(m.status)+'">'+esc(m.id===0?'Baseline':(m.id===3||m.id===8||m.id===13||m.id===16||m.id===21||m.id===27)&&m.status==='accepted'?'Accepted control':m.status)+'</span>'
+const tag=m=>'<span class="tag '+esc(m.status)+'">'+esc(m.id===0?'Baseline':(m.id===3||m.id===8||m.id===13||m.id===16||m.id===21||m.id===27||m.id===36)&&m.status==='accepted'?'Accepted control':m.status)+'</span>'
 const title=(v,n='')=>'<div class="section"><h2>'+v+'</h2><span class="sub">'+n+'</span></div>'
 const panel=body=>'<article class="panel">'+body+'</article>'
 const table=(head,rows)=>'<table><thead><tr>'+head.split('|').map(c=>'<th>'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
@@ -26,15 +26,16 @@ const delta=(a,b,k)=>{
   if(a===b||b&&Math.abs(a/b-1)<.0005)return '0%'
   return '<b class="'+((a>b)===bigger(k)?'good':'bad')+'">'+(a>b?'+':'−')+num(Math.abs(b?(a/b-1)*100:a-b))+(b?'%':'')+'</b>'
 }
-const shortNames=['Original baseline','Control · excluded','GPU profiling','Native control','Adaptive viewport','Native views','Adaptive views','Smaller cells','Native recheck','Cell views','Extended flights','Visibility','HUD startup error','Workspace recheck','Frozen repeat','Workspace views','Round 2 control','Static bounds','Bounds views','Bounds repeat','Native repeat','Live control','Live bounds','Live control views','Release views','Control · excluded','Shadow profile','Round 3 control','Paired shadows','Shadow indices','Reverse pairs','Pass recheck','Shadow views','Closing control','Release · excluded','Production · Providencia']
+const shortNames=['Original baseline','Control · excluded','GPU profiling','Native control','Adaptive viewport','Native views','Adaptive views','Smaller cells','Native recheck','Cell views','Extended flights','Visibility','HUD startup error','Workspace recheck','Frozen repeat','Workspace views','Round 2 control','Static bounds','Bounds views','Bounds repeat','Native repeat','Live control','Live bounds','Live control views','Release views','Control · excluded','Shadow profile','Round 3 control','Paired shadows','Shadow indices','Reverse pairs','Pass recheck','Shadow views','Closing control','Release · excluded','Production · Providencia','Round 4 control','Startup overview','Terrain stages','Window cost',...Array.from({length:12},(_,i)=>[0,3,5,6,8,11].includes(i)?'Launch · original':'Launch · layers'),'Window layers','Window pixels','Original streets','Layered streets','Grain repeat','Closing control','Layered release']
 const opts=arr=>arr.map(m=>[m.id,id(m.id)+' · '+(shortNames[m.id]??m.description)])
 const valid=ledger.filter(m=>m.comparable)
 const first=ledger[0]
 const current=valid.findLast(m=>m.status==='accepted')??first
-const earlier=valid.findLast(m=>m.id<current.id)??first
+const referenceFor=m=>find(m?.comparedTo)??valid.findLast(v=>v.id<m?.id)??first
+const earlier=referenceFor(current)
 const all=(arr,word='All')=>[['',word],...new Set(arr)]
 const filters=[
-  ['series','Series',[['matrix','Standard matrix'],['profile','GPU profile'],['passes','Render passes'],['shadow-pairs','Shadow pairs'],['visibility','Visibility'],['supplement','Supplementary'],['views','Visual checks'],['','All series']]],
+  ['series','Series',[['matrix','Standard matrix'],['profile','GPU profile'],['passes','Render passes'],['startup','Startup'],['atlas','Window pixels'],['shadow-pairs','Shadow pairs'],['visibility','Visibility'],['supplement','Supplementary'],['views','Visual checks'],['','All series']]],
   ['alt','Altitude',all([39,150,1000],'All heights')],['speed','Speed',all([36,198,800],'All speeds')],
   ['date','Date · ART',all(ledger.map(m=>m.date.slice(0,10)))],['method','Method',all(ledger.map(m=>m.method))],
   ['mode','Rendering',all(ledger.map(m=>m.mode))],['res','Resolution',all(ledger.flatMap(m=>Object.keys(m.summary.resolutions)))],
@@ -60,7 +61,7 @@ function controls(){
     active=(filtered.findLast(m=>m.comparable)??filtered.at(-1))?.id
     selectionChanged=false
   }
-  if(!selectionChanged)against=valid.findLast(m=>m.id<active)?.id??0
+  if(!selectionChanged)against=referenceFor(find(active)).id
   $('filters').innerHTML='<div class="filters">'+select('active','Inspect',opts(filtered),active,true)+
     select('against','Compare with',opts(ledger),against,true)+filters.slice(0,3).map(([k,l,a])=>select(k,l,a,state[k])).join('')+
     '<button id="reset">Reset</button></div><details '+(open?'open':'')+'><summary>More filters · '+filtered.length+' of '+ledger.length+' captures</summary><div class="filters">'+
@@ -87,6 +88,25 @@ function evidence(m,b){
     (Math.abs(m.summary.fps-b.summary.fps)<noise?'<p class="note">The FPS gap is smaller than the observed spread. More trials are needed to separate it from run variability.</p>':'')+
     '<small>Flight order and condition are matched. This descriptive check cannot control concurrent system load. Strict wins exclude ties.</small></details>'
 }
+function launchEvidence(m){
+  if(m.id<40||m.id>58)return ''
+  const visits=ledger.filter(v=>v.id>=40&&v.id<=51)
+  if(visits.length!==12)return ''
+  const a=visits[0],b=visits[1]
+  const rows=visits.map(v=>{
+    const p=v.startupProfile
+    const arm=v.tree===a.tree?'A':v.tree===b.tree?'B':''
+    return {arm,first:p.first,atlas:p.stages.find(s=>s.name==='Shop window atlas').ms,
+      grain:p.terrain['Window grain'].ms,input:p.firstInput,fps:v.summary.fps}
+  })
+  const labels={first:'First draw',atlas:'Shop window atlas',grain:'Grain only',input:'Input to draw'}
+  const data=launchComparison(rows).filter(r=>labels[r.key])
+  return '<details'+(m.series==='startup'?' open':'')+'><summary>Round 4 startup | Six pairs of guided launches</summary>'+
+    '<p>Fixed comparison of #040 to #051. First draw was faster in '+data[0].wins+' of 6 pairs. Times in milliseconds.</p>'+
+    table('Stage|Original median|Layered median|Paired change|Paired MAD|Faster pairs',data.map(r=>[
+      labels[r.key],num(r.A,2),num(r.B,2),num(r.pairedChange,2),num(r.pairedMAD,2),r.wins+' / 6']))+
+    '<small>Each pair contains one launch per build. Paired change is the median difference, layered minus original. MAD measures the median absolute deviation of those differences. All launches share one machine.</small></details>'
+}
 function overview(m,b){
   const s=m.summary,base=slice(first).summary,prev=slice(valid.findLast(h=>h.id<m.id)),accepted=slice(valid.findLast(h=>h.status==='accepted'&&h.id<m.id))
   const gpu=m.gpu.includes('Iris')?'Intel Iris Xe':m.gpu
@@ -110,7 +130,7 @@ function overview(m,b){
   const matching=m.series==='matrix'&&m.id!==0&&!state.alt&&!state.speed?'<p class="sub">First two passes on the historic schedule · '+num(m.passes.slice(0,2).reduce((sum,p)=>sum+p.n,0)/m.passes.slice(0,2).reduce((sum,p)=>sum+p.sec,0),2)+' FPS · '+num(m.passes.slice(0,2).reduce((sum,p)=>sum+p.sec*p.loss,0)/m.passes.slice(0,2).reduce((sum,p)=>sum+p.sec,0),2)+' ms/s across all conditions</p>':''
   $('overview').innerHTML='<div class="top"><h2>'+esc(label(m))+'</h2>'+tag(m)+'</div><p class="sub">'+esc(m.notes||m.description)+'</p>'+warn+extras+
     '<div class="cards">'+cards+'</div><p class="sub">'+m.mode+' · '+esc(Object.entries(s.resolutions).map(([v,n])=>v+' for '+num(n,0)+' frames').join(' · '))+
-    ' · '+num(s.sec)+' measured seconds · '+num(s.switches,0)+' in-flight resolution changes</p>'+matching+evidence(m,b)+
+    ' · '+num(s.sec)+' measured seconds · '+num(s.switches,0)+' in-flight resolution changes</p>'+matching+evidence(m,b)+launchEvidence(m)+
     (m.series==='matrix'?'<details open><summary>Comparison and targets</summary>'+table('Metric|Original|Previous '+(prev?id(prev.id):'')+'|Last accepted '+(accepted?id(accepted.id):'')+'|Selected '+id(b.id)+'|Current '+id(m.id)+'|Round 1|Round 2|Long term',
     keys.map(k=>[meta[k].join(' · '),num(base[k],2),...([prev,accepted,b].map(h=>h?num(h.summary[k],2)+' &nbsp; '+compare(h,k):'—')),num(s[k],2),...goal[k].map((v,j)=>v==null?'—':j===2&&k==='loss'?'&lt;5':j===2&&k==='fps'?'75+':v)]))+
     '<small>Changes are relative to the column reference. The stricter 25% FPS target is '+num(first.summary.fps*1.25,2)+' FPS. Startup is one navigation per capture. Counts depend on sample length. Color shows direction only.</small></details>':'')+
@@ -245,7 +265,7 @@ function visuals(m,b){
   const refresh=()=>{
     $('pair').innerHTML=['va','vb'].map(k=>{
       const v=views.find(v=>v.id===+$(k).value&&v.label===$('shot').value)
-      return v?'<figure><img loading="lazy" tabindex="0" src="'+v.url+'" alt="'+esc(v.label)+' '+id(v.id)+'"><figcaption>'+id(v.id)+' · '+v.width+'×'+v.height+' · x '+num(v.x)+' · z '+num(v.z)+' · '+num(v.y)+' m</figcaption></figure>':'<p>View unavailable</p>'
+      return v?'<figure><img loading="lazy" style="aspect-ratio:16/9" tabindex="0" src="'+v.url+'" alt="'+esc(v.label)+' '+id(v.id)+'"><figcaption>'+id(v.id)+' · '+v.width+'×'+v.height+' · x '+num(v.x)+' · z '+num(v.z)+' · '+num(v.y)+' m</figcaption></figure>':'<p>View unavailable</p>'
     }).join('')
     $('pair').querySelectorAll('img').forEach(img=>{
       img.onclick=()=>{$('zoom').querySelector('img').src=img.src;$('zoom').showModal()}
@@ -257,6 +277,22 @@ function visuals(m,b){
   refresh()
 }
 function profileDetails(m){
+  if(traces[m.id].atlas){
+    const rows=traces[m.id].atlas
+    return '<details open><summary>Window artwork comparison</summary>'+
+      table('Layout|Panels|RGB mean absolute Δ|RMS Δ|Peak Δ|Alpha changes',rows.map(r=>[r.width+'×'+r.height,r.panels.length,num(r.mae,3),num(r.rms,3),r.max,r.alpha]))+
+      '<small>Absolute differences in 8-bit channel values. Touch dimensions are simulated on the same browser. These measurements include a second texture render and pixel readback. Exclude their frame timing.</small>'+
+      rows.map(r=>'<p>'+r.width+' px · '+r.cells.map(esc).join(' / ')+' · last panel has the largest mean difference</p><div class="two">'+
+        ['before','after'].map(k=>'<figure><img loading="lazy" style="aspect-ratio:1" alt="'+k+' grain at '+r.width+' px" src="'+r[k]+'"><figcaption>'+k+'</figcaption></figure>').join('')+'</div>').join('')+'</details>'
+  }
+  if(m.startupProfile){
+    const s=m.startupProfile
+    return '<details open><summary>First draw and guided launch</summary>'+
+      '<p>First draw '+num(s.first/1000,2)+' s · Synthetic launch to submission '+num(s.firstInput,1)+' ms</p>'+
+      table('Stage|Elapsed ms|Since navigation ms',s.stages.map(r=>[esc(r.name),num(r.ms,1),num(r.end,1)]))+
+      table('Nested work|Calls|Elapsed ms',Object.entries(s.terrain??{}).map(([name,row])=>[esc(name),num(row.n,0),num(row.ms,1)]))+
+      '<small>Separate single-navigation diagnostic. Wall time includes scheduling and driver waits. Shader compilation and tile loading can overlap.</small></details>'
+  }
   if(m.shadowPairs){
     const p=m.shadowPairs
     return '<details open><summary>Same-scene shadow comparison</summary>'+

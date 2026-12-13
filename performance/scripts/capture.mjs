@@ -7,14 +7,22 @@ import {createHash} from 'node:crypto'
 import {root,reserve,save,seal,sha,git,stamp,importOriginal} from './archive.mjs'
 import {matrix,columns} from './metrics.mjs'
 import {probe} from './probe.mjs'
+import {instrumentAtlas,comparePixels} from './atlas-check.mjs'
+import {startupStages} from './startup.mjs'
 import {manifestDigest,checkFontOrder} from './bundle.mjs'
 
 importOriginal()
 const [slug,series='matrix',mode='fixed',source='.',port='5176',...words]=process.argv.slice(2)
-if(!slug||!['matrix','profile','views','supplement','visibility','passes','shadow-pairs'].includes(series)||!['fixed','auto'].includes(mode))throw Error('slug series fixed|auto [source] [port] [description]')
+if(!slug||!['matrix','profile','views','supplement','visibility','passes','shadow-pairs','startup','atlas'].includes(series)||!['fixed','auto'].includes(mode))throw Error('slug series fixed|auto [source] [port] [description]')
+const repeat=series==='startup'&&words[0]?.startsWith('--repeat=')?Number(words.shift().slice(9)):1
+if(!Number.isInteger(repeat)||repeat<1||repeat>20)throw Error('Expected 1 to 20 startup visits')
 const work=path.resolve(source),fixed=mode==='fixed'
 const route=k=>({alt:[39,150,1000][Math.floor(k/3)],speed:[36,198,800][k%3],ms:8000})
 const queue=series==='matrix'?matrix.map(route):(await import('./scenarios.mjs')).scenarios(series)
+if(series==='views'&&words[0]==='--windows'){
+  words.shift()
+  queue.push(...(await import('./scenarios.mjs')).scenarios('windows'))
+}
 const guided=/function\s+autopilot\s*\(/.test(fs.readFileSync(work+'/src/main.ts','utf8'))
 if(!guided&&series==='supplement'){
   // Keep the original guide on snapshots that have it. Never label a manual
@@ -39,6 +47,12 @@ function inject(code,match,replacement){
 }
 const bundle=await build({root:work,configFile:false,publicDir:false,logLevel:'error',build:{write:false},plugins:[{
   name:'flight-history',enforce:'pre',transform(code,id){
+    if(series==='atlas'&&id.endsWith('/src/displays.ts'))return instrumentAtlas(code,inject)
+    if(series==='startup'){
+      const updated=startupStages(code,id,inject)
+      if(updated!==code&&!id.endsWith('/src/main.ts')&&!id.endsWith('/src/world.ts'))return updated
+      code=updated
+    }
     if(series==='supplement'&&id.endsWith('/src/sectors.ts')){
       return inject(code,'const needsShadow=district.shadows(s)',`
         window.B.coverage(s,(x,z)=>{
@@ -66,7 +80,7 @@ const bundle=await build({root:work,configFile:false,publicDir:false,logLevel:'e
     }
     if(id.endsWith('/src/main.ts')){
       const toggle=guided?'autopilot(guide);':''
-      const start=series==='supplement'?'if(press)window.B.startGuide();else launch();':'launch();'
+      const start=series==='supplement'||series==='startup'?'if(press)window.B.startGuide();else launch();':'launch();'
       code=inject(code,'requestAnimationFrame(frame)',
         'if(!window.B.begin(s,(walk,guide,press)=>{scout=walk;'+toggle+start+'snap=true},phase,now))return;requestAnimationFrame(frame)')
       code=inject(code,'const sounds=render','window.B.mark();const sounds=render')
@@ -90,10 +104,14 @@ const bundle=await build({root:work,configFile:false,publicDir:false,logLevel:'e
 const files=new Map(bundle.output.map(o=>['/'+o.fileName,o.code??o.source]))
 const diagnostic=series==='profile'?(await import('./diagnostics.mjs')).diagnostics.toString():
   series==='visibility'?(await import('./visibility.mjs')).visibility.toString():''
-const monitor=series==='shadow-pairs'?probe.toString().replace('if(profile)diag=diagnostics(r,info)','diag=shadowPairs(r,info)'):series==='passes'?probe.toString()
+const monitor=series==='atlas'?probe.toString()
+  .replace('window.B={','window.B={compare(...args){(info.atlas??=[]).push(comparePixels(...args))},'):series==='startup'?probe.toString()
+  .replace('window.B={','window.B={part(name){const t=performance.now();if(!name){this.lastPart=t;return}const row=((info.terrain??={})[name]??={n:0,ms:0});row.ms+=t-this.lastPart;row.n++},tick(name){if(!info.first)(info.startup??=[]).push([name,performance.now()])},')
+  .replace("const extra=series==='supplement'","const extra=true")
+  .replace('row.push(beneath,ahead)',''):series==='shadow-pairs'?probe.toString().replace('if(profile)diag=diagnostics(r,info)','diag=shadowPairs(r,info)'):series==='passes'?probe.toString()
   .replace('window.B={','window.B={phases:[],tick(name){this.phases.push([name,performance.now()])},')
   .replace('if(profile)diag=diagnostics(r,info)','diag=passes(r,info)'):probe
-let helpers=series==='shadow-pairs'?(await import('./shadow-pairs.mjs')).shadowPairs.toString():series==='passes'?(await import('./passes.mjs')).passes.toString():diagnostic
+let helpers=series==='atlas'?comparePixels.toString():series==='shadow-pairs'?(await import('./shadow-pairs.mjs')).shadowPairs.toString():series==='passes'?(await import('./passes.mjs')).passes.toString():diagnostic
 // Preserve the original profile byte-for-byte and invert only the first
 // slot in a second diagnostic session. BA1 never enters this branch.
 if(series==='shadow-pairs'&&words[0]==='--reverse'){
@@ -122,7 +140,7 @@ if(slug==='--check'){
   process.exit(0)
 }
 const origin='http://127.0.0.1:'+port
-let meta,closed=false,count=0
+let meta,closed=false,count=0,visits=0
 const system=[]
 setInterval(()=>{if(meta&&!closed)system.push([Date.now(),os.freemem()])},1000).unref()
 const server=createServer(async(req,res)=>{
@@ -143,8 +161,15 @@ const server=createServer(async(req,res)=>{
         fs.writeFileSync(meta.folder+'/trace.json',JSON.stringify(d),{flag:'wx'})
         seal({...meta,date:stamp(new Date(d.epoch)),ended:stamp()},d)
         fs.rmSync(meta.folder+'/partial.ndjson',{force:true})
-        server.close()
-        if(fs.existsSync('performance/scripts/dashboard.mjs'))await import('./dashboard.mjs')
+        if(++visits<repeat){
+          meta=null
+          system.length=0
+          count=0
+          closed=false
+        }else{
+          server.close()
+          if(fs.existsSync('performance/scripts/dashboard.mjs'))await import('./dashboard.mjs')
+        }
       }else{
         const n=Number(p.split('/').pop())
         if(series!=='views'||!queue[n]||!d.image.startsWith('data:image/webp;base64,'))throw Error('invalid view')
@@ -152,13 +177,14 @@ const server=createServer(async(req,res)=>{
       }
       return res.end('ok')
     }
+    if(series==='startup')res.setHeader('Cache-Control','no-store')
     let content=files.get(p)
     if(/^\/(metro\/(overview\/)?[\w-]+\.(bin|webp)|wing\.svg)$/.test(p)&&fs.existsSync('public'+p))content=fs.readFileSync('public'+p)
     if(!content)return res.writeHead(404).end()
     if(p==='/index.html'){
       if(meta)return res.writeHead(409).end('Already recording')
       const commit=fs.existsSync(work+'/head.txt')?fs.readFileSync(work+'/head.txt','utf8').trim():git('rev-parse','HEAD')
-      meta={...reserve(slug),series,mode:fixed?'Fixed':'Auto',method:series==='matrix'?'BA1':series==='supplement'&&!guided?'supplement-manual-1':series+'-1',
+      meta={...reserve(slug),series,mode:fixed?'Fixed':'Auto',method:series==='matrix'?'BA1':series==='startup'?'startup-3':series==='supplement'&&!guided?'supplement-manual-1':series+'-1',
         description:words.join(' ')||slug,commit,tree,city,manifest,node:process.version,status:'experimental',tests:null,visual:null}
       save(meta.folder+'/plan.json',{...meta,bundle:digest,...cfg})
       if(fs.existsSync(work+'/source.patch'))fs.copyFileSync(work+'/source.patch',meta.folder+'/source.patch',fs.constants.COPYFILE_EXCL)

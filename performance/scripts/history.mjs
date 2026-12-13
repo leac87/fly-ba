@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import {base,directories,read,importOriginal,sha} from './archive.mjs'
+import {startupStats} from './startup.mjs'
 import {pairStats} from './pair-stats.mjs'
 import {passStats} from './pass-stats.mjs'
 import {summarize,problems} from './metrics.mjs'
@@ -38,6 +39,7 @@ export function buildHistory(){
       tests:review?.tests??record.tests,visual:review?.visual??record.visual,notes:review?.notes,
       comparedTo:review?.comparedTo,viewId:review?.viewId}
     if(fs.existsSync(dir+'/host-samples.json'))m.systemSamples=read(dir+'/host-samples.json')
+    if(trace.startup)m.startupProfile=startupStats(trace)
     if(trace.shadowPairs)m.shadowPairs=pairStats(trace.shadowPairs)
     if(trace.passes)m.passesProfile=passStats(trace)
     if(trace.diagnostic)m.diagnostic=trace.diagnostic

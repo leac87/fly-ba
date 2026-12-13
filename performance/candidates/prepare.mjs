@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import {root} from '../scripts/archive.mjs'
 const [name,from,to]=process.argv.slice(2)
-if(!from||!to||fs.existsSync(to)||!['adaptive','bounds','frustum','shadow'].includes(name))throw Error('Use a source snapshot and a fresh destination')
+if(!from||!to||fs.existsSync(to)||!['adaptive','bounds','frustum','shadow','grain'].includes(name))throw Error('Use a source snapshot and a fresh destination')
 fs.mkdirSync(to,{recursive:true})
 for(const file of ['src','tests','index.html','package.json','tsconfig.json','pnpm-lock.yaml','source.patch','head.txt']){
   if(fs.existsSync(from+'/'+file))fs.cpSync(from+'/'+file,to+'/'+file,{recursive:true})
@@ -15,6 +15,15 @@ function replace(file,match,next){
 }
 function copy(file,dest){
   fs.copyFileSync(path.join(import.meta.dirname,file),to+'/'+dest,fs.constants.COPYFILE_EXCL)
+}
+if(name==='grain'){
+  copy('window-grain.ts','src/window-grain.ts')
+  copy('window-grain.test.mjs','tests/window-grain.test.mjs')
+  replace('displays.ts',"import {paint,random} from './shapes'","import {paint,random} from './shapes'\nimport {windowGrain} from './window-grain.ts'")
+  replace('displays.ts','  const tex=paint(size*cols,size*rows,c=>{','  const grain=windowGrain(cols,rows,random)\n  const tex=paint(size*cols,size*rows,c=>{')
+  replace('displays.ts',`      for(let n=0;n<5600;n++){
+        box(rng()*320,rng()*320,rng()*1.42+.54,1.25,rng()>.5?'#fff8e521':'#17162324')
+      }`,'      grain(c,i)')
 }
 if(name==='frustum'){
   copy('frustum.ts','src/batch-visibility.ts')

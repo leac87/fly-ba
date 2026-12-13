@@ -1,0 +1,117 @@
+diff --git a/src/displays.ts b/src/displays.ts
+index 4710407..da4e476 100644
+--- a/src/displays.ts
++++ b/src/displays.ts
+@@ -9,6 +9,7 @@ import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
+ import {saloon} from './cafes'
+ import * as T from 'three'
+ import {paint,random} from './shapes'
++import {windowGrain} from './window-grain.ts'
+ import {fill} from './signage'
+ import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
+ import {prints,drawPrint,type Print} from './counter-art'
+@@ -28,6 +29,7 @@ function displays(){
+   if(windowAtlas)return glassMaterial(windowAtlas)
+   const size=288
+   if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
++  const grain=windowGrain(cols,rows,random)
+   const tex=paint(size*cols,size*rows,c=>{
+     for(let i=0;i<types.length*2;i++){
+       const kind=types[i%types.length],rng=random(3339+(i%types.length+(i>=types.length?20:0))*1739)
+@@ -330,9 +332,7 @@ function displays(){
+           c.fillStyle='#d9ebff1a';c.beginPath();c.moveTo(184,0);c.lineTo(313,0);c.lineTo(157,320);c.lineTo(28,320);c.fill()
+         }
+       }
+-      for(let n=0;n<5600;n++){
+-        box(rng()*320,rng()*320,rng()*1.42+.54,1.25,rng()>.5?'#fff8e521':'#17162324')
+-      }
++      grain(c,i)
+       const shade=c.createLinearGradient(0,0,0,320)
+       shade.addColorStop(0,'#211c2282');shade.addColorStop(.21,'#211c2216')
+       shade.addColorStop(.63,'#f6e8d509');shade.addColorStop(1,'#15151755')
+diff --git a/src/window-grain.ts b/src/window-grain.ts
+new file mode 100644
+index 0000000..9db7a4c
+--- /dev/null
++++ b/src/window-grain.ts
+@@ -0,0 +1,30 @@
++// Compose each pane's weathering from two independent, translucent layers.
++// The row/column mixing is invertible, so every pane has a distinct pair.
++// Only the final atlas is a WebGL texture. The scratch canvases live for
++// the duration of one atlas build, at its actual desktop or touch scale.
++export function windowGrain(columns:number,rows:number,random:(seed:number)=>()=>number){
++  const layers:HTMLCanvasElement[]=[]
++  function layer(key:number,pixels:number){
++    if(layers[key])return layers[key]
++    const source=document.createElement('canvas')
++    source.width=source.height=pixels
++    const ctx=source.getContext('2d')!
++    ctx.setTransform(ctx.canvas.width/320,0,0,ctx.canvas.height/320,0,0)
++    const rng=random(3339+key*1739)
++    for(let n=0;n<2800;n++){
++      const x=rng()*320,y=rng()*320,w=rng()*1.42+.54
++      ctx.fillStyle=rng()>.5?'#fff8e521':'#17162324'
++      ctx.fillRect(x,y,w,1.25)
++    }
++    return layers[key]=ctx.canvas
++  }
++  return (c:CanvasRenderingContext2D,i:number)=>{
++    const pixels=Math.max(1,Math.round(c.canvas.width/columns))
++    const row=Math.floor(i/columns),a=(i%columns+row*5)%columns,b=(row+3*a)%rows
++    c.save()
++    c.imageSmoothingEnabled=false
++    c.drawImage(layer(a,pixels),0,0,320,320)
++    c.drawImage(layer(columns+b,pixels),0,0,320,320)
++    c.restore()
++  }
++}
+diff --git a/tests/window-grain.test.mjs b/tests/window-grain.test.mjs
+new file mode 100644
+index 0000000..a51d10f
+--- /dev/null
++++ b/tests/window-grain.test.mjs
+@@ -0,0 +1,44 @@
++import assert from 'node:assert/strict'
++import test from 'node:test'
++import {windowGrain} from '../src/window-grain.ts'
++
++test('each storefront gets a distinct full-density grain pair without retaining 196 masks',()=>{
++  const previous=globalThis.document
++  try{
++    for(const pixels of [288,144]){
++      const tiles=[],seeds=[],pairs=new Set()
++      globalThis.document={createElement(){
++        const canvas={id:tiles.length,count:0,getContext:()=>({
++          canvas,setTransform(x,a,b,y){assert.equal(x,pixels/320);assert.equal(y,x)},
++          fillRect(){canvas.count++}
++        })}
++        tiles.push(canvas)
++        return canvas
++      }}
++      const paint=windowGrain(14,14,seed=>{seeds.push(seed);return ()=>.5})
++      const draws=[]
++      const target={canvas:{width:14*pixels},save(){this.old=this.imageSmoothingEnabled},
++        imageSmoothingEnabled:true,restore(){this.imageSmoothingEnabled=this.old},
++        drawImage(layer,...rect){
++          assert.equal(layer.width,pixels);assert.equal(layer.height,pixels)
++          assert.deepEqual(rect,[0,0,320,320])
++          assert.equal(this.imageSmoothingEnabled,false)
++          draws.push(layer.id)
++        }}
++      for(let i=0;i<196;i++){
++        paint(target,i)
++        assert.equal(draws.length,2)
++        assert.equal(target.imageSmoothingEnabled,true)
++        pairs.add(draws.join('/'))
++        draws.length=0
++      }
++      assert.equal(tiles.length,28)
++      assert.equal(new Set(seeds).size,28)
++      assert.equal(pairs.size,196)
++      assert.ok(tiles.every(t=>t.count===2800))
++    }
++  }finally{
++    if(previous===undefined)delete globalThis.document
++    else globalThis.document=previous
++  }
++})

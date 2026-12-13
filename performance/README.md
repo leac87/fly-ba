@@ -1,6 +1,6 @@
 # Fly BA performance archive
 
-[Open the offline dashboard](dashboard.html) · [Method](methodology.md) · [Round 1 investigation](round-1.md) · [Round 2 and release](round-2.md) · [Round 3](round-3.md)
+[Open the offline dashboard](dashboard.html) · [Method](methodology.md) · [Round 1 investigation](round-1.md) · [Round 2 and release](round-2.md) · [Round 3](round-3.md) | [Round 4 startup](round-4.md)
 
 The original [12 December 2026 report](../perf-2026-12-12/index.html), runner, report generator, timings and CSV remain untouched. Milestone 000 contains a second byte-identical copy of the trace and CSV. The dashboard checks the trace against SHA-256 and regenerates from the individual capture folders. No CDN, server or account is needed to read it.
 
@@ -25,7 +25,9 @@ Arguments after the script name are the folder slug, series, mode, source root, 
 | passes | Independent non-blocking GPU intervals for shadow and main rendering plus startup stages |
 | shadow-pairs | Alternating original and compact draws, followed by separate full shadow-map readbacks |
 | visibility | Main-pass occlusion queries and estimated projected instance size in five views |
-| views | Six visual checks with WebGL readback excluded from acceptance measurements |
+| views | Six visual checks with WebGL readback excluded from acceptance measurements. Add `--windows` after the port for two storefront views. |
+| startup | One guided launch per navigation with first-draw stages and interaction timing |
+| atlas | Diagnostic comparison of both storefront painters at two scales on the layered build |
 | supplement | Guided route, platform walk, dense core, rapid altitude changes, maximum speed and sustained flight |
 
 For a checkout with ongoing edits, run `node performance/scripts/snapshot.mjs my-control` before testing. Use `.geo/my-control` as the source root. To reconstruct the later manual checkpoint, use `node performance/candidates/restore.mjs manual-replay 13`. To reconstruct Round 2, restore the production control with `node performance/candidates/restore.mjs release-base 21` and then run `node performance/candidates/prepare.mjs frustum .geo/release-base .geo/release-box`. The snapshot records the current commit and a Git patch of the relevant source files, including new untracked files. Keep public city data stable across the session.
@@ -75,6 +77,30 @@ node performance/scripts/capture.mjs reverse shadow-pairs fixed .geo/r3-candidat
 Measure a native control, a candidate, the same candidate again, and the same control again. Use separate sessions with the same three-pass matrix each time. Keep any diagnostic sessions separate. For the Round 2 records, run `node performance/scripts/paired.mjs 16 17 19 20`. This verifies the trace checksums and protocol and reports both pooled timing and equally weighted flight differences. The four arguments are the chronological matrix IDs. Two sessions per build still give little information about variation across days.
 
 To check an old output digest against a rebuilt snapshot, append a placeholder port and the milestone IDs to the build-only command, for example `node performance/scripts/capture.mjs --check matrix fixed .geo/perf-frustum 0 17 19`. No server starts in this mode. The command checks the city and game source, holds every file byte constant and tests only the emission order of up to seven font assets. For new runs from 020, `manifest` records a second digest of the sorted filename and SHA-256 pairs. It is independent of emission order.
+
+## Repeat the storefront investigation
+
+Restore the control and prepare a distinct candidate. Start the two startup recorders in separate terminals. Each serves six navigations with a single in-memory build.
+
+```powershell
+node performance/candidates/restore.mjs r4-control 36
+node performance/candidates/prepare.mjs grain .geo/r4-control .geo/r4-layered
+node performance/scripts/capture.mjs original startup fixed .geo/r4-control 5241 --repeat=6 Original windows
+node performance/scripts/capture.mjs layered startup fixed .geo/r4-layered 5242 --repeat=6 Layered windows
+```
+
+In one internal browser tab visit A (5241) and B (5242) in order **ABBA BAAB ABBA**. Wait for a saved launch before navigating, including when reloading the same URL. Each visit gets its own ID. Wait for both processes to exit, then regenerate the index. Use the first launch ID in place of 40 for a new comparison. Run the other captures one at a time and keep the matrix separate.
+
+```powershell
+node performance/scripts/dashboard.mjs
+node performance/scripts/compare-startup.mjs 40
+node performance/scripts/capture.mjs pixels atlas fixed .geo/r4-layered 5243 Compare shop windows
+node performance/scripts/inspect-atlas.mjs 53
+node performance/scripts/capture.mjs reference views fixed .geo/r4-control 5244 --windows Original streets
+node performance/scripts/capture.mjs candidate views fixed .geo/r4-layered 5245 --windows Layered streets
+```
+
+Use the new pixel check ID in place of 53 for a replay. See [Round 4](round-4.md) for the full decision and the matrix IDs.
 
 ## Archive contract
 

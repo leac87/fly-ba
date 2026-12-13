@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import {base,directories,read,sha} from './archive.mjs'
 import {problems,summarize} from './metrics.mjs'
 import {scenarios} from './scenarios.mjs'
+import {unpackArchive} from './offline.mjs'
 test('index entries point at distinct, verifiable raw sessions',()=>{
   const history=read('performance/history.json')
   const attempts=read('performance/experiments.json')
@@ -32,7 +33,9 @@ test('index entries point at distinct, verifiable raw sessions',()=>{
       for(const r of trace.runs)assert.ok(r.frames.every(f=>f.length===trace.columns.length))
     }
     if(m.series==='views'){
-      assert.equal(trace.shots.length,6)
+      const queue=read(m.folder+'/plan.json').queue
+      assert.ok(queue.length===6||queue.length===8)
+      assert.deepEqual(trace.shots.map(v=>v.label),queue.map(v=>v.label))
       for(const view of trace.shots.filter(s=>s.label.startsWith('MB')))assert.equal(view.scale,1)
     }
     if(m.series==='supplement'){
@@ -56,10 +59,10 @@ test('index entries point at distinct, verifiable raw sessions',()=>{
     if(m.status==='accepted')assert.equal(m.errors.length,0)
   }
 })
-test('the offline dashboard embeds all recorded flights and images',()=>{
+test('the offline dashboard embeds all recorded flights and images',async()=>{
   const html=fs.readFileSync('performance/dashboard.html','utf8')
   assert.doesNotMatch(html,/<script[^>]+src=|<link[^>]+href=|__ARCHIVE__|__CODE__/)
-  const embedded=JSON.parse(html.split('type="application/json">')[1].split('</script>')[0])
+  const embedded=await unpackArchive(html.split('<script id="archive" type="application/octet-stream">')[1].split('</script>')[0])
   assert.deepEqual(embedded.history,read('performance/history.json'))
   for(const m of embedded.history){
     const trace=embedded.traces[m.id]
@@ -73,5 +76,7 @@ test('supplemental flight and inspection plans stay outside the matrix',()=>{
   assert.equal(max.speed,800)
   assert.ok(long.ms>=120000)
   assert.equal(scenarios('views').length,6)
+  assert.equal(scenarios('windows').length,2)
+  assert.ok(scenarios('windows').every(r=>r.scout&&r.ms>r.at&&r.speed===0))
   assert.ok(scenarios('views').every(r=>r.ms>r.at))
 })

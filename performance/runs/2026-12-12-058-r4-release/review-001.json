@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:53:37-03:00",
+  "notes": "Accepted for faster startup. Six launch pairs showed 9.68 to 8.74 s median first draw. Final matrix recorded 6 intervals above 100 ms and 11.78 s to first draw. Pooled delay worsened in 052 and 056 against 036 and 057. No flight FPS or pacing claim.",
+  "status": "accepted",
+  "tests": "276 game tests passed, including layer sizes, unique pairs and canvas state. TypeScript passed.",
+  "visual": "Compared all eight views in 054 and 055. Grain positions differ. No missing signage, books or other authored detail observed. Alpha identical at both tested scales in 053.",
+  "viewId": 55,
+  "comparedTo": 36
+}

@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:53:37-03:00",
+  "notes": "Both painters were compared per pixel at 4032 and 2016 px. Mean absolute RGB error was 2.17 and 1.83 per channel out of 255. No alpha differences. Timings include synchronous readback.",
+  "status": "experimental",
+  "tests": "276 game tests passed, including layer sizes, unique pairs and canvas state. TypeScript passed.",
+  "visual": "Compared all eight views in 054 and 055. Grain positions differ. No missing signage, books or other authored detail observed. Alpha identical at both tested scales in 053.",
+  "viewId": 55,
+  "comparedTo": 54
+}

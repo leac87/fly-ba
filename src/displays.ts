@@ -9,6 +9,7 @@ import {schoolPanel,schoolPanels,type SchoolPanel} from './classrooms'
 import {saloon} from './cafes'
 import * as T from 'three'
 import {paint,random} from './shapes'
+import {windowGrain} from './window-grain.ts'
 import {fill} from './signage'
 import {specialWindow,windowTypes,type WindowStyle} from './shop-windows'
 import {prints,drawPrint,type Print} from './counter-art'
@@ -28,6 +29,7 @@ function displays(){
   if(windowAtlas)return glassMaterial(windowAtlas)
   const size=288
   if(size*Math.max(rows,cols)>4096)throw Error('Storefront artwork exceeds the shared texture budget')
+  const grain=windowGrain(cols,rows,random)
   const tex=paint(size*cols,size*rows,c=>{
     for(let i=0;i<types.length*2;i++){
       const kind=types[i%types.length],rng=random(3339+(i%types.length+(i>=types.length?20:0))*1739)
@@ -330,9 +332,7 @@ function displays(){
           c.fillStyle='#d9ebff1a';c.beginPath();c.moveTo(184,0);c.lineTo(313,0);c.lineTo(157,320);c.lineTo(28,320);c.fill()
         }
       }
-      for(let n=0;n<5600;n++){
-        box(rng()*320,rng()*320,rng()*1.42+.54,1.25,rng()>.5?'#fff8e521':'#17162324')
-      }
+      grain(c,i)
       const shade=c.createLinearGradient(0,0,0,320)
       shade.addColorStop(0,'#211c2282');shade.addColorStop(.21,'#211c2216')
       shade.addColorStop(.63,'#f6e8d509');shade.addColorStop(1,'#15151755')

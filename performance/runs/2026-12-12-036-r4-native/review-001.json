@@ -1,0 +1,9 @@
+{
+  "date": "2026-12-12T23:53:37-03:00",
+  "notes": "Fresh fixed control. Same game and city as 035. Three complete passes with no interval over 100 ms. First draw was slower than 035. Use the balanced launch series for timing.",
+  "status": "accepted",
+  "tests": "Production control 702373e. All 275 release tests passed.",
+  "visual": "Eight reference views in 054, including both shop fronts at eye height.",
+  "viewId": 54,
+  "comparedTo": 35
+}
