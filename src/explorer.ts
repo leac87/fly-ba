@@ -19,7 +19,7 @@ import {chart,el,mapScale,mapX,mapZ} from './hud'
 import type {State} from './flight'
 import {clamp} from './flight'
 
-export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>void,travel:(launch:Launch)=>Promise<void>){
+export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>void,travel:(launch:Launch,guided:boolean)=>Promise<void>){
   const dialog=el('explorer') as HTMLDialogElement
   const map=el('cityMap') as HTMLCanvasElement,ctx=map.getContext('2d')!
   const search=el('search') as HTMLInputElement,results=el('results')
@@ -494,17 +494,18 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
   el('closeMap').onclick=leave
   dialog.oncancel=e=>{e.preventDefault();leave()}
   type Departure='fly'|'view'|'runway'
-  function depart(mode:Departure){
-    if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice))
-    const height=mode==='view'?1.75:approach?'entrance':flightHeight
-    return travel(atlasPoint(choice,height,data,innerWidth/innerHeight))
+  function depart(mode:Departure,guided=false){
+    if(mode==='runway'&&choice.airport)return travel(takeoffPoint(choice),false)
+    // Direct gallery links keep their original aerial or entrance framing.
+    const height=mode==='view'?1.75:approach?'entrance':!guided&&flightHeight===20?135:flightHeight
+    return travel(atlasPoint(choice,height,data,innerWidth/innerHeight),guided)
   }
   async function start(mode:Departure){
     if(loading)return
     loading=go.disabled=visit.disabled=takeoff.disabled=stairs.disabled=true
-    el('chosenInfo').textContent='Preparing scenery…'
+    el('chosenInfo').textContent=mode==='fly'?'Planning flight…':'Preparing scenery…'
     try{
-      await depart(mode)
+      await depart(mode,mode==='fly')
       dialog.close()
     }catch(error){
       console.error(error)

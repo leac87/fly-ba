@@ -1078,5 +1078,10 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
     }
     return false
   }
-  return {warm,update,collision,visibleFront,obstructed}
+  // Route planning needs just the survey. Don't build or evict scenery at
+  // the destination while the player is still at the departure point.
+  async function flightSurvey(id:string){
+    return loaded.get(id)?.tile??work.get(id)??loading.get(id)??unpack<Tile>(id)
+  }
+  return {warm,update,collision,visibleFront,obstructed,flightSurvey}
 }

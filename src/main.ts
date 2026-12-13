@@ -62,7 +62,7 @@ async function run(){
   let data=pack?pack.atlas:city!.data
   if(pack)data.elevation=new ElevationGrid(pack.heights)
   if(pack)complete(mapSteps(data))
-  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed,expand,finishSigns,startBuses,ready}=world(renderer,data,pack)
+  const {solids,render,busFocus,trainFocus,warm,collision,visibleFront,obstructed,flightSurvey,flightObstacles,expand,finishSigns,startBuses,ready}=world(renderer,data,pack)
   type City=Awaited<ReturnType<typeof loadCity>>
   let tools:City['modules']|undefined
   let history:ReturnType<City['modules']['historyViewer']>|undefined
@@ -74,11 +74,14 @@ async function run(){
   }
   let boundsClock=0
   let assisted=true
+  let route:Awaited<ReturnType<City['modules']['planFlight']>>|undefined
+  let elapsed=0
   function autopilot(value:boolean){
     assisted=value
+    if(!value)route=undefined
     document.body.classList.toggle('guided',value)
     document.body.classList.toggle('customStart',!!destination)
-    setCourse(value,destination)
+    setCourse(value&&!route,destination)
     el('auto').setAttribute('aria-pressed',String(value))
     const restart=!value&&phase==='playing'
     el('auto').title=value?'Take control (G)':restart?'Restart the guided route (G)':'Follow the route (G)'
@@ -87,6 +90,13 @@ async function run(){
   }
   function takeControl(){
     if(!assisted)return
+    if(route){
+      // A knife-edge pass is flying straight. Recover the wings without
+      // steering into the nearest facade.
+      s.steeringBank=0
+      boundsClock=0
+      toast('You have control')
+    }
     autopilot(false)
     s.speed=Math.min(s.speed,cruiseLimit)
     s.pitch=Math.max(s.pitch,-.4)
@@ -135,7 +145,7 @@ async function run(){
     if(dialog){
       release()
       el('status').textContent=next==='crashed'?'Flight ended':scout?'Street view paused':'Flight paused'
-      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:assisted?'Obelisco to La Bombonera · Steer to take control':'Free flight over Buenos Aires'
+      el('message').textContent=next==='crashed'?'You made contact with the city.':scout?el('place').textContent:route?'Flying to '+destination!.label:assisted?'Obelisco to La Bombonera · Steer to take control':'Free flight over Buenos Aires'
       el('resume').textContent=next==='crashed'?'Fly again':scout?'Resume exploring':previous==='ready'?'Start flight':'Resume flight'
       el('guideAgain').hidden=assisted
       el('reset').textContent=next==='crashed'?'Back to start':'Reset flight'
@@ -148,6 +158,7 @@ async function run(){
     lastHud=-1
   }
   function reset(start:boolean){
+    route=undefined
     s=initial()
     busFocus(undefined,time)
     trainFocus(undefined,time)
@@ -247,19 +258,26 @@ async function run(){
       release();engine.update(0,false)
     },()=>{
       last=performance.now();change(beforeMap)
-    },async launch=>{
-      await warm(launch.state)
+    },async (launch,flyHere)=>{
+      const next=flyHere?await modules.planFlight(s,launch,data,flightObstacles(),flightSurvey):undefined
+      if(!next)await warm(launch.state)
+      route=next
+      elapsed=0
       busFocus(launch.destination.bus,time)
       trainFocus(launch.destination.train,time)
-      s=launch.state;destination=launch.destination;scout=launch.scout
+      s=route?route.sample(0):launch.state;destination=launch.destination;scout=launch.scout
       if(scout){modules.clearStreet(s,destination,blockedView);rememberDoor(destination)}
-      else while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
+      else if(!route)while(s.y<HEIGHT_LIMIT&&blocked(s))s.y+=12
       document.body.classList.toggle('scout',scout)
       snap=true;returning=false;boundsClock=0
-      look=elevate=0;mode=s.y>=700?2:0
+      look=elevate=0;mode=!route&&s.y>=700?2:0
       last=performance.now()
-      autopilot(false)
-      change(scout||s.entrance?'playing':'ready')
+      assisted=!!route
+      change(route||scout||s.entrance?'playing':'ready')
+      if(route){
+        toast(touchUI()?'Steer to take control':'Use arrows or W / S to take control')
+        return
+      }
       toast(s.runway?'Aeroparque · Start flight to take off':scout?touchUI()?'Drag above to look · Stick to walk':'Drag to look · W / S to move · Q / E for height':destination.label)
     })
     const entry=modules.detailLink(location.hash)??modules.siteLink(data,location.hash)
@@ -367,13 +385,21 @@ async function run(){
         if(!touchUI())toast('Free flight')
       }
       boundsClock-=dt
-      if(boundsClock<=0){
+      if(!route&&boundsClock<=0){
         const outside=cityDistance(data,s.x,s.z)
         if(!scout&&outside>LIMIT&&!returning){returning=true;toast('Turning back toward Buenos Aires')}
         if(outside<LIMIT-70&&returning){returning=false;toast('You have control')}
         boundsClock=.45
       }
-      if(assisted){
+      if(route){
+        elapsed+=dt
+        s=route.sample(elapsed)
+        if(elapsed>=route.duration){
+          autopilot(false)
+          boundsClock=0
+          if(!s.entrance)toast(destination!.label+' · You have control')
+        }
+      }else if(assisted){
         s=openingFlight(s.time+dt)
         if(s.time>=openingDuration){
           autopilot(false)
@@ -402,14 +428,14 @@ async function run(){
       if(s.y>=HEIGHT_LIMIT&&input.lift>0&&!el('toast').classList.contains('visible'))toast('Maximum altitude')
     }
     if(lastHud<0||now-lastHud>=33){
-      instruments(s)
+      instruments(s,!!route)
       if(arrival&&(!scout||Math.hypot(s.x-arrival.x,s.z-arrival.z)>1.4||Math.cos(s.yaw-arrival.yaw)<.993))
         arrival=undefined
       history?.track(scout&&s.y<24?visibleFront(s,arrival?.site):undefined)
       engine.update(s.speed,!scout&&!hold&&(phase==='playing'||phase==='ready'))
       lastHud=now
     }
-    const sounds=render(s,time,dt,mode,look,elevate,snap,scout,false,assisted)
+    const sounds=render(s,time,dt,mode,look,elevate,snap,scout,false,assisted&&!route,route?.camera(elapsed))
     if(phase==='playing'){
       if(!moving&&s.time>0){performance.mark('flight-moving');moving=true}
       if(sounds.horn)engine.honk(sounds.horn)

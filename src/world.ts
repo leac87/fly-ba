@@ -267,7 +267,8 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     setViewport()
   }
   let orbit=0,overhead=0,pullback=0
-  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=false,opening=false){
+  function render(s:State,time:number,dt:number,mode:number,look:number,elevate:number,snap:boolean,scout=false,track=false,opening=false,
+    arrival?:{orbit:number;overhead:number;pullback:number}){
     const resolution=quality.sample(performance.now(),mobileGraphics?s.time>0:!scout&&s.speed>(scale<1?33:42),innerWidth*innerHeight*native*native)
     if(resolution!==scale){scale=resolution;setViewport()}
     const h=height(s.x,s.z)
@@ -320,9 +321,9 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     roll=snap?0:approach(roll,s.steeringBank??s.bank,5.6+response*3,dt)
     const portrait=camera.aspect<1
     const cockpit=mode===1
-    const shot=opening&&mode===0&&!reduced.matches?openingCamera(s.time):undefined
+    const shot=mode===0&&!reduced.matches?(arrival??(opening?{...openingCamera(s.time),pullback:cameraPullback(s.time)}:undefined)):undefined
     orbit=shot?.orbit??(snap?0:approach(orbit,0,6,dt))
-    pullback=shot?cameraPullback(s.time):snap?0:approach(pullback,0,1.8,dt)
+    pullback=shot?.pullback??(snap?0:approach(pullback,0,1.8,dt))
     overhead=shot?.overhead??(snap?0:approach(overhead,0,pullback>.05?1.8:6,dt))
     const near=scout?scoutNear(s.y):cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     const fov=chaseView.fov(portrait,mode,scout,narrow)
@@ -407,6 +408,8 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
   return {solids,render,expand,finishSigns,startBuses,
     ready:(s:State)=>!local||local.ready(s),
     warm:(s:State)=>full.stream.warm(s),
+    flightSurvey:(id:string)=>full.stream.flightSurvey(id),
+    flightObstacles:()=>solids.concat(full.solids),
     busFocus:(target:import('./bus-service').BusView|undefined,time:number)=>bus?.focus(target,time),
     trainFocus:(target:[number,number]|undefined,time:number)=>full?.railwayTraffic.focus(target,time),
     collision:(s:State,walking:boolean)=>local?local.collision(s,walking):full.obstacle(s,walking)||full.stream.collision(s,walking),

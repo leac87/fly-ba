@@ -180,14 +180,14 @@ const speed=el('speed'),alt=el('alt'),place=el('place'),remaining=el('remaining'
 function write(node:HTMLElement,text:string){
   if(node.textContent!==text)node.textContent=text
 }
-export function instruments(s:State){
+export function instruments(s:State,travelling=false){
   write(speed,Math.round(s.speed*3.6).toString())
   speed.classList.toggle('boost',s.speed>cruiseLimit+.1)
   write(alt,s.y>0&&s.y<3?s.y.toFixed(2):Math.round(s.y).toString())
   const aim=guided?stadium:goal||s
   const distance=Math.hypot(aim.x-s.x,aim.z-s.z)
   write(place,guided&&s.time<3?'Obelisco':goal&&distance<(goal.view?195:123)?goal.label:districtAt(atlas,s.x,s.z)?.[0]||'Buenos Aires')
-  write(remaining,!guided&&!goal?'Free flight':distance<45||goal?.view&&distance<185&&s.y<12?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
+  write(remaining,!guided&&!goal?'Free flight':!travelling&&(distance<(goal?60:45)||goal?.view&&distance<185&&s.y<12)?'Arrived':distance>=1000?(distance/1000).toFixed(1)+' km':Math.round(distance)+' m')
   const touch=document.documentElement.classList.contains('touch')
   if(!touch)heading(s.yaw-2.86*DEG)
   if(!touch||document.body.dataset.state==='playing')minimap(s)

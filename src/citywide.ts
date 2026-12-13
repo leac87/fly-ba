@@ -25,6 +25,7 @@ import {replacedSkyline} from './towers'
 import type {Atlas,Skyline} from './atlas'
 import {localHit,type Solid} from './flight'
 
+export {planFlight} from './fly-to'
 export {explorer} from './explorer'
 export {historyViewer} from './memory'
 export {siteLink} from './atlas'
