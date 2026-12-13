@@ -13,46 +13,59 @@ test('opening climb, dive, knife edge and level handoff over La Bombonera',()=>{
   for(const key of Object.keys(start))assert.ok(Math.abs(last[key]-start[key])<1e-6)
   for(let i=1;i<=Math.round(openingDuration*100);i++){
     const s=openingFlight(i/100)
-    if(i<=600)assert.ok(s.y>last.y)
+    if(i>1000&&i<=1600)assert.ok(s.y>last.y)
     assert.ok(Math.abs(s.yaw-last.yaw)<.03&&Math.abs(s.pitch-last.pitch)<.04)
     assert.ok(s.speed<=boostLimit&&s.speed>=26)
     last=s
   }
-  assert.ok(openingFlight(6).y>450&&openingFlight(10).y<30)
-  assert.ok(Math.abs(openingFlight(10).bank)>1.4)
-  assert.ok(Math.abs(openingCamera(3).orbit)>1.5)
-  assert.ok(openingCamera(6.8).overhead>.6)
-  for(const time of [0,10,22,68,98,102])
+  assert.ok(openingFlight(16).y>450&&openingFlight(20).y<30)
+  assert.ok(Math.abs(openingFlight(20).bank)>1.4)
+  assert.ok(Math.abs(openingCamera(13).orbit)>1.5)
+  assert.ok(openingCamera(16.8).overhead>.6)
+  for(const time of [0,20,32,86,116,120])
     assert.deepEqual(openingCamera(time),{orbit:0,overhead:0})
   assert.deepEqual([last.x,last.z,last.pitch,last.bank],[1372,3611,0,0])
   assert.ok(last.y>350&&openingCamera(openingDuration).overhead>.9)
   assert.ok(last.speed<31)
 })
 
+test('level landmark laps keep the camera turned inward before each climb',()=>{
+  for(const [start,end,x,z,radius,altitude,turn] of [[4,10,0,0,50,39,1],[49.4,57.4,-2573,-3915,68,41,-1]]){
+    for(let i=Math.round(start*100);i<=Math.round(end*100);i++){
+      const s=openingFlight(i/100),bearing=Math.atan2(x-s.x,s.z-z)
+      assert.equal(s.y,altitude)
+      assert.ok(Math.abs(Math.hypot(x-s.x,z-s.z)-radius)<1.5)
+      assert.ok(Math.cos(bearing-s.yaw-openingCamera(s.time).orbit)>.9)
+    }
+    assert.ok(Math.abs(openingFlight(end).yaw-openingFlight(start).yaw-turn*2*Math.PI)<1e-6)
+  }
+  for(let i=0;i<=400;i++)assert.equal(openingFlight(i/100).y,39)
+})
+
 test('Planetario climb, four-second city view and fast runs to Congreso and La Boca',()=>{
-  for(const [time,x,y,z] of [[39.4,-2573,41,-3915],[75.9,-1048,117,760],[88,-99,486,1081]]){
+  for(const [time,x,y,z] of [[57.4,-2505,41,-3915],[93.9,-1048,117,760],[106,-99,486,1081]]){
     const s=openingFlight(time)
     assert.ok(Math.hypot(s.x-x,s.y-y,s.z-z)<1e-6)
   }
-  for(let i=3941;i<=4540;i++)assert.ok(openingFlight(i/100).y>openingFlight((i-1)/100).y)
-  for(let i=4540;i<=4940;i++){
+  for(let i=5741;i<=6340;i++)assert.ok(openingFlight(i/100).y>openingFlight((i-1)/100).y)
+  for(let i=6340;i<=6740;i++){
     assert.equal(openingFlight(i/100).y,620)
     assert.ok(openingCamera(i/100).overhead>=.23)
   }
-  assert.ok(openingCamera(45.4).overhead>.9&&openingCamera(49.4).overhead<.3)
-  for(const [start,end] of [[52,61],[86,92]]){
+  assert.ok(openingCamera(63.4).overhead>.9&&openingCamera(67.4).overhead<.3)
+  for(const [start,end] of [[70,79],[104,110]]){
     for(let t=start;t<=end;t+=.1)assert.ok(openingFlight(t).speed*3.6>720)
   }
 })
 
 test('fast street passes bracket a camera turn looking toward Congreso',()=>{
-  for(const [start,end] of [[67,71.3],[96.6,103.2]]){
+  for(const [start,end] of [[85,89.3],[114.6,121.2]]){
     for(let t=start;t<=end;t+=.05){
       const s=openingFlight(t)
       assert.ok(s.y<30&&s.speed*3.6>490)
     }
   }
-  for(let t=73.6;t<=81.6;t+=.05){
+  for(let t=91.6;t<=99.6;t+=.05){
     const s=openingFlight(t)
     const bearing=Math.atan2(-1048-s.x,s.z-625)
     assert.ok(Math.cos(bearing-s.yaw-openingCamera(t).orbit)>.96)

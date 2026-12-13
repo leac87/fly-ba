@@ -1,4 +1,4 @@
-import {openingCamera,stadiumPullback} from './opening'
+import {openingCamera,cameraPullback} from './opening'
 import * as T from 'three'
 import {installBoxTest} from './batch-visibility'
 import {FlightResolution,mobileGraphics,pixelRatio,scoutNear} from './flight-resolution'
@@ -322,7 +322,7 @@ export function world(viewport:ReturnType<typeof flightRenderer>,data:Atlas,pack
     const cockpit=mode===1
     const shot=opening&&mode===0&&!reduced.matches?openingCamera(s.time):undefined
     orbit=shot?.orbit??(snap?0:approach(orbit,0,6,dt))
-    pullback=shot?stadiumPullback(s.time):snap?0:approach(pullback,0,1.8,dt)
+    pullback=shot?cameraPullback(s.time):snap?0:approach(pullback,0,1.8,dt)
     overhead=shot?.overhead??(snap?0:approach(overhead,0,pullback>.05?1.8:6,dt))
     const near=scout?scoutNear(s.y):cockpit?.24:s.y<13?.35:s.y>650?4:1.2
     const fov=chaseView.fov(portrait,mode,scout,narrow)
