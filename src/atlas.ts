@@ -7,6 +7,7 @@ import storeIndex from './store-index.json' with {type:'json'}
 import installedSigns from './marquesinas.json' with {type:'json'}
 import branchViews from './branch-views.json' with {type:'json'}
 import roofStops from './roof-views.json' with {type:'json'}
+import barrioStops from './barrio-views.json' with {type:'json'}
 import {interiorLocation} from './upper-units.ts'
 import {closeViews,detailView,detailRoute,detailAliases} from './close-views.ts'
 import {districtSchools,schoolTitle,type SchoolPlan} from './education.ts'
@@ -303,6 +304,15 @@ const groveStops:typeof poolStops=[
 ]
 export const groveViews=groveStops.map(parkView)
 export const metroViews=metroStops.map(parkView)
+type BarrioStop=[string,string,number[],number[],string,number[]]
+export const barrioViews=(barrioStops as BarrioStop[]).flatMap(([name,street,door,roof,park,plaza],i)=>
+  [door,roof,plaza].map(([x,z,yaw,pitch,eye],k)=>{
+    const id='BA'+String(i+1).padStart(2,'0')+['','T','P'][k]
+    const label=k===2?park:street
+    const note=id+' · '+name+' · '+['Street','Rooftops','Park'][k]
+    const item:Destination={lookout:id,x,z,eye,yaw,label,view:[x,z,yaw,pitch],note}
+    return {id,item,kind:k,terms:simplify(name)}
+  }))
 // Non-cadastral viewpoints at road level. The optional final height keeps
 // the camera above a viaduct when the explorer is set to Street.
 type Curb=[number,number,string,string,number,number,number,number,number,number,number]
@@ -415,6 +425,7 @@ export function listedSite(data:Atlas,number:number){
   if(p&&activeListing(p))return atSite(data,id)
 }
 export function siteLink(data:Atlas,hash:string){
+  if(/^#ba\d\d[tp]?$/i.test(hash))return barrioViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   if(/^#mb\d\d$/i.test(hash))return metroViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   if(/^#ar\d\d$/i.test(hash))return groveViews.find(p=>p.id===hash.slice(1).toUpperCase())?.item
   const pin=hash.match(/^#p(\d{1,5})$/i)
@@ -752,6 +763,12 @@ export function directory(data:Atlas,doors:Doors={}){
   return {barrios,special,loadDoors(rows:Doors){doors=rows},search(text:string){
     const q=simplify(text.replace(/\s*(?:&|\/|\besq(?:uina)?\b\.?)\s*/gi,' y '))
     if(!q)return special
+    if(/^ba\d\d[tp]?$/.test(q))return barrioViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
+    const tour=q.match(/^barrio a barrio(?: (terrazas|plazas))?(?: (.+))?$/)
+    if(tour){
+      const kind=tour[1]==='plazas'?2:tour[1]==='terrazas'?1:0
+      return barrioViews.filter(p=>p.kind===kind&&p.terms.includes(tour[2]||'')).map(p=>p.item)
+    }
     if(/^mb\d\d$/.test(q))return metroViews.filter(p=>p.id===q.toUpperCase()).map(p=>p.item)
     if(/^(?:metrobus|metrobus 9 de julio)$/.test(q)||q==='9 de julio'&&/^\s*(?:avenida|av\.?)[ ]/i.test(text))
       return metroViews.filter(p=>q==='metrobus'||p.id<='MB08').map(p=>p.item)

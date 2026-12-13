@@ -151,6 +151,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     visit.querySelector('span')!.textContent=item.train?'Visit platform':item.lookout||eye!==1.75?'Open view':'Street view'
     visit.querySelector('small')!.textContent=Number(eye.toFixed(2))+' m'
     alternate=undefined
+    if(item.lookout?.startsWith('BA')){
+      const id=item.lookout.slice(0,4),park=item.lookout.endsWith('P'),roof=item.lookout.endsWith('T')
+      alternate=list.search(id+(park?'':roof?'P':'T'))[0]
+      stairs.textContent=park?'Street view':roof?'Visit park':'Above the block'
+    }
     if(item.lookout==='D10'||item===providenciaCorner){
       alternate=item===providenciaCorner?detailView('D10'):providenciaCorner
       stairs.textContent=item===providenciaCorner?'Entrance':'Corner'
@@ -219,6 +224,7 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     }
     items.forEach((p,i)=>{
       if(!category&&!query&&i===0)routeButton(detailRoute,'D01–'+closeViews.at(-1)!.id+' · Buildings, streets and parks')
+      if(!category&&!query&&i===0)routeButton('Barrio a barrio','48 barrios · Street, rooftops and park in each')
       if(details&&p.lookout==='D33')heading('Vistas elevadas')
       if(trainsOnly&&i===40)heading('Fachadas ferroviarias')
       if(!category&&(!query&&i===5||i===0&&/^(escuelas?|colegios?|schools?)$/.test(simplify(query))))
@@ -393,9 +399,11 @@ export function explorer(data:Atlas,current:()=>State,open:()=>void,close:()=>vo
     const rooftop=choice.lookout?.startsWith('J')
     const metro=choice.lookout?.startsWith('MB')
     const grove=choice.lookout?.startsWith('AR')
+    const paseo=choice.lookout?.startsWith('BA')
     category='';search.value=metro?'Metrobus':grove?'Arboledas':rooftop?'Tejados':detail?detailRoute:choice.schoolTour?'Escuelas por barrio':choice.shopTour||choice.cornerTour||''
+    if(paseo)search.value='Barrio a barrio'+(choice.lookout!.endsWith('T')?' terrazas':choice.lookout!.endsWith('P')?' plazas':'')
     listResults()
-    if(metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
+    if(paseo||metro||detail||rooftop||grove||choice.schoolTour||choice.shopTour||choice.cornerTour)results.querySelector('button.current')?.scrollIntoView({block:'center'})
     doors??=unpack<Doors>('doors').then(rows=>{
       list.loadDoors(rows)
       if(dialog.open&&/\d/.test(search.value))listResults()

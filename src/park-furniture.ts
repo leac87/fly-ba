@@ -1,22 +1,24 @@
 import * as T from 'three'
 import type {Surfaces} from './city'
 import type {Batch} from './shapes'
+import {sprayMaterial,twigs} from './tree-art.ts'
+import borders from './plaza-borders.json' with {type:'json'}
 
 const tau=Math.PI*2,white='#f3eeda',pine='#2a5a4d',iron='#435455',slate='#526469'
 const timber='#a8683e',ash='#baa179',red='#d95337',yellow='#e6ac35',blue='#3a80a6',mint='#368b83'
 const cream='#dfd3b9',rim=new T.TorusGeometry(1,.064,5,14)
 type Fixture=[string,number,number,number,...number[]]
-function frame(b:Batch,x:number,z:number,a:number){
+function frame(b:Batch,x:number,z:number,a:number,base=0){
   const s=Math.sin(a),c=Math.cos(a)
   const X=(u:number,v:number)=>x+c*u+s*v,Z=(u:number,v:number)=>z+c*v-s*u
   function box(u:number,y:number,v:number,w:number,h:number,d:number,t:string,rx=0,rz=0,ry=0){
-    b.box(X(u,v),y,Z(u,v),w,h,d,t,a+ry,rx,rz)
+    b.box(X(u,v),y+base,Z(u,v),w,h,d,t,a+ry,rx,rz)
   }
   function post(u:number,y:number,v:number,r:number,h:number,t:string){
-    b.column(X(u,v),y,Z(u,v),r,h,t)
+    b.column(X(u,v),y+base,Z(u,v),r,h,t)
   }
   function oval(u:number,y:number,v:number,w:number,h:number,d:number,t:string,rx=0){
-    b.oval(X(u,v),y,Z(u,v),w,h,d,t,a,undefined,rx)
+    b.oval(X(u,v),y+base,Z(u,v),w,h,d,t,a,undefined,rx)
   }
   function line(u:number,v:number,w:number,d:number,color=white,r=0){
     b.ground(X(u,v),Z(u,v),w,d,color,.374,a+r)
@@ -31,7 +33,10 @@ function frame(b:Batch,x:number,z:number,a:number){
   function hoop(v:number){
     b.add(rim,X(0,v),3.362,Z(0,v),.227,.227,.227,red,a,Math.PI*.5)
   }
-  return {box,post,oval,line,arc,hoop}
+  function spray(u:number,y:number,v:number,w:number,h:number,d:number,t:string,turn:number){
+    b.add(twigs,X(u,v),y+base,Z(u,v),w,h,d,t,a+turn,0,0,sprayMaterial())
+  }
+  return {box,post,oval,line,arc,hoop,spray}
 }
 type Frame=ReturnType<typeof frame>
 
@@ -141,6 +146,8 @@ function furniture({box,post,oval}:Frame,k:string,meta:number){
     }
     for(let i=-2;i<=2;i++)box(0,.692,.102*i,1.856,.069,.091,slat)
     if(meta<3)for(let i=0;i<3;i++)box(0,.866+.114*i,-.191-.022*i,1.856,.098,.062,slat,-.18)
+    if(meta<3)for(const s of [-1,1])for(let j=0;j<3;j++)
+      oval(.692*s,.866+.114*j,-.155-.022*j,.018,.018,.013,ash)
   }else if(k==='picnic_table'){
     const chess=meta===1
     const d=chess?.861:1.956
@@ -155,6 +162,15 @@ function furniture({box,post,oval}:Frame,k:string,meta:number){
     if(chess){
       box(0,1.05,0,.63,.01,.63,white)
       for(let i=0;i<8;i++)for(let j=i%2;j<8;j+=2)box(.075*(i-3.5),1.058,.075*(j-3.5),.075,.009,.075,iron)
+      for(const e of [-1,1]){
+        const tint=e>0?'#743e28':'#f3d8af'
+        for(const [i,j,h] of [[1,1,.084],[1,2,.059],[3,3,.051],[1,6,.058],[0,7,.074],[0,4,.099],[2,5,.077]]){
+          const u=e*.075*(3.5-i),v=e*.075*(3.5-j)
+          post(u,1.072,v,.024,.019,tint)
+          post(u,1.07+h*.5,v,.014,h,tint)
+          oval(u,1.066+h,v,.021,.019,.021,tint)
+        }
+      }
     }else for(let i=-2;i<=2;i++)box(i*.148,1.046,0,.012,.009,d,'#764a30')
   }else if(k==='waste_basket'){
     post(0,.674,0,.046,.867,iron)
@@ -183,6 +199,11 @@ function play({box,post,oval}:Frame,k:string,tint:string,near:boolean){
     }else for(const side of [-1,1]){
       for(const e of [-1,1])post(.68*side+.208*e,1.718,0,.023,1.882,slate)
       box(.68*side,.791,0,.502,.077,.319,tint)
+      for(const e of [-1,1]){
+        box(.68*side+.208*e,2.601,0,.083,.216,.202,iron)
+        box(1.46*side,.386,e*.594,.217,.18,.231,slate)
+      }
+      box(1.46*side,1.224,0,.105,.082,.993,mint)
     }
   }else if(k==='tower'||k==='slide'){
     const h=k==='tower'?1.78:1.464,theta=Math.atan2(h-.421,1.884),len=Math.hypot(h-.421,1.884)
@@ -252,6 +273,149 @@ function play({box,post,oval}:Frame,k:string,tint:string,near:boolean){
 const games=new Set(['basket','tenis','futbol','voley','ping','padel'])
 const seats=new Set(['bench','picnic_table','waste_basket','drinking_water','bicycle_parking'])
 const paint=[red,blue,mint,yellow]
+const plots:Record<string,number[]>=borders
+const flowers=['#d44e57','#f4b339','#b78ad8','#f5e9c0','#dd7395']
+const foliage=['#587942','#527148','#71904e','#547853','#4e7040']
+function reader({box,oval,post}:Frame,seed:number){
+  const u=seed&128?.35:-.35,coat=['#44737f','#b07347','#923e3e','#747948'][seed>>>3&3]
+  const skin=['#bc7c55','#935a43','#deab81','#c08969'][seed>>>7&3]
+  const hair=seed&512?'#49352b':'#28242a',denim='#384963'
+  for(const s of [-1,1]){
+    const x=u+s*.104
+    box(x,.835,.113,.163,.148,.418,denim)
+    box(x,.588,.339,.137,.462,.148,denim,-.11)
+    box(x,.352,.411,.153,.103,.275,iron)
+    box(u+s*.224,1.158,.011,.126,.371,.142,coat,-.224)
+    box(u+s*.217,1.079,.219,.113,.112,.331,coat,-.311)
+    oval(u+s*.196,1.139,.361,.062,.074,.072,skin)
+    box(u+s*.094,1.17,.357,.197,.031,.23,seed&64?cream:white,-.502,s*.162)
+  }
+  oval(u,1.109,-.038,.237,.354,.162,coat,-.163)
+  oval(u,1.531,.066,.133,.178,.147,skin,-.326)
+  oval(u,1.629,.012,.151,.119,.162,hair)
+  if(seed%3===0)oval(u,1.55,-.125,.096,.122,.103,hair)
+  // Mate and a steel vacuum flask on the empty half of the seat.
+  post(-u,.974,-.041,.073,.409,seed&32?pine:slate)
+  post(-u,1.159,-.041,.076,.088,cream)
+  post(-u*.448,.831,.03,.061,.125,timber)
+  post(-u*.448,.896,.03,.055,.008,'#627742')
+  box(-u*.448,.969,.052,.012,.172,.013,cream,.28)
+}
+
+function planters(f:Frame,near:boolean,seed:number,leaf:string,bloom:string){
+  const {post,spray}=f
+  const tall=seed%2?1:-1
+  for(let j=-1;j<=1;j++){
+    const x=j*1.476,h=j===tall?.642:j===0?.445:.317
+    const pot=seed&32?'#b96849':'#b4a58f'
+    if(!near){
+      post(x,.161+h/2,0,.521,h,pot)
+      post(x,.172+h,0,.581,.117,seed&32?'#ca875f':cream)
+      spray(x,.416+h,0,.579,j===tall?.692:.317,.581,leaf,.61)
+    }else{
+      post(x,.239+h,0,.494,.024,'#725341')
+      for(let k=0;k<7;k++){
+        const t=k*tau/7
+        const u=x+.326*Math.sin(t),v=.356*Math.cos(t)
+        spray(u,h+.388,v,.152,.233,.151,leaf,t)
+        spray(u,h+.53+.061*Math.sin(seed+k),v,.137,.126,.135,k%3?bloom:cream,t)
+      }
+      if(j===tall)spray(x,h+.926,0,.354,.574,.345,'#80a153',1)
+    }
+  }
+}
+
+// One side of a walk, facing it (+v). Each group fits a 4.6 × 1.3 m
+// rectangle checked on both sides of tile seams by plaza-borders.mjs.
+export function plazaBorders(b:Batch,cell:string,near:boolean){
+  const rows=plots[cell]
+  if(!rows)return
+  for(let j=0;j<rows.length;j+=4){
+    const x=rows[j]/100,z=rows[j+1]/100,a=rows[j+2]/1000,kind=rows[j+3]
+    const f=frame(b,x,z,a),{box,post,oval,spray}=f
+    const seed=Math.abs(rows[j]*139+rows[j+1]*47)
+    // Repeat colours along a walk but vary the height and planting rhythm.
+    const scheme=Math.abs(Math.floor(x/68)*17+Math.floor(z/68)*31)%5
+    const leaf=foliage[scheme],bloom=flowers[scheme],bench=kind===1
+    const edging=seed%3?'#bbab8f':'#ad8061'
+    const style=(seed>>>5)%5
+    if(kind===0&&style===1){
+      planters(f,near,seed,leaf,bloom)
+      continue
+    }
+    if(kind===0&&style===2){
+      // An informal drift along the grass edge, without a masonry curb.
+      for(let k=-3;k<=3;k++){
+        const y=.47+.126*Math.cos(k+seed),v=.14*Math.sin(k+seed)
+        if(!near)spray(k*.602,y,v,.483,y-.05,.422,k%2?leaf:'#8aab58',k)
+        else for(const s of [-1,1]){
+          spray(k*.602+s*.14,y+.191,v,.218,.365,.246,k%2?'#749151':leaf,k*.7)
+          spray(k*.602+s*.14,y+.471,v,.109,.202,.102,k%3?bloom:cream,k*.47)
+        }
+      }
+      continue
+    }
+    if(!near){
+      box(0,.213,0,4.57,.126,1.27,edging)
+      if(bench){
+        box(0,.28,0,2.39,.044,1.24,'#d6c6ac')
+        box(0,.703,-.09,1.91,.084,.48,timber)
+        box(0,.987,-.324,1.91,.277,.061,timber,-.14)
+        for(const s of [-1,1])box(s*.699,.478,-.09,.128,.409,.476,iron)
+      }
+      if(kind===2){
+        post(0,2.251,0,.068,4.14,pine)
+        post(0,.737,0,.165,.96,pine)
+        oval(0,4.522,0,.227,.341,.227,'#fff0c8')
+        post(0,4.888,0,.296,.091,iron)
+      }
+    }else{
+      if(bench){
+        if((seed>>>4)%5<2)reader(f,seed)
+        for(const s of [-1,1]){
+          box(s*.699,.858,-.308,.069,.558,.057,iron,-.14)
+          box(s*.699,.829,.096,.045,.233,.056,iron)
+          box(s*.699,.957,-.078,.069,.05,.443,iron)
+          box(s*.607,.307,0,.022,.012,1.24,'#918676')
+        }
+        for(let k=-2;k<=2;k++)box(0,.749,k*.094-.09,1.92,.027,.08,k%2?ash:'#c18754')
+        for(let k=-1;k<=1;k++)box(0,.987+k*.1,-.281-k*.014,1.93,.083,.044,'#c3824d',-.14)
+      }
+      if(kind===2){
+        for(const y of [.408,1.19,4.166,4.858])post(0,y,0,.183,.068,'#aa905f')
+        for(const s of [-1,1])box(s*.229,4.544,0,.024,.61,.026,pine)
+        post(0,4.244,0,.259,.093,iron)
+        b.spire(x,5.05,z,.317,.246,pine)
+        oval(0,5.19,0,.062,.082,.062,'#bc9552')
+      }
+    }
+    for(const s of [-1,1]){
+      const w=bench?.98:kind===2?1.98:2.19,u=s*(2.198-w/2)
+      if(!near){
+        box(u,.295,0,w,.081,1.072,'#664f3a')
+        // The rear row remains green behind the lower band of flowers.
+        spray(u,.513,-.177,w*.49,.36+.079*(seed%4),.391,leaf,0)
+        spray(u,.423,.273,w*.48,.248,.281,seed%3?'#93ac55':'#809d53',0)
+        spray(u,.598,.304,w*.47,.125,.206,bloom,0)
+      }else{
+        for(const edge of [-1,1]){
+          box(u,.312,edge*.573,w+.093,.113,.092,edging)
+          if(kind||edge===s)box(u+edge*w*.5,.314,0,.081,.11,1.071,edging)
+        }
+        const n=bench?3:6
+        for(let k=0;k<n;k++){
+          const q=u+w*((k+.5)/n-.5),t=seed*.13+k*2.4
+          const y=.676+.08*Math.sin(t)
+          spray(q,.65,-.192,.219,.253+.12*Math.cos(t),.259,k%2?'#89a75a':leaf,t)
+          spray(q,y-.155,.286,.192,.217,.167,leaf,t)
+          spray(q,y,.271,.138,.114,.121,k%3?bloom:flowers[(scheme+3)%5],t)
+          spray(q+.079,y-.04,.383,.112,.102,.111,bloom,t+.7)
+        }
+      }
+    }
+  }
+}
+
 export function parkFurniture(b:Batch,items:Fixture[]|undefined,base?:Surfaces){
   if(!items)return
   for(const [kind,u,v,rotation,...extra] of items){
@@ -264,7 +428,11 @@ export function parkFurniture(b:Batch,items:Fixture[]|undefined,base?:Surfaces){
       base.polygon(path,.315,kind==='canil'?'#bdab7d':['#bb7753','#bb925c','#649393','#ada27c'][variant%4])
     }else if(games.has(kind))court(frame(b,x,z,a),kind,extra[0]/10,extra[1]/10,!base)
     else if(seats.has(kind)){
-      if(!base)furniture(frame(b,x,z,a),kind,extra[0]||0)
+      if(!base){
+        const f=frame(b,x,z,a)
+        furniture(f,kind,extra[0]||0)
+        if(kind==='bench'&&extra[0]<3&&variant%5>=3)reader(frame(b,x,z,a,-.035),variant)
+      }
     }else if(kind==='street_lamp'){
       if(base){
         b.column(x,2.428,z,.072,4.465,iron)
@@ -292,9 +460,22 @@ export function parkFurniture(b:Batch,items:Fixture[]|undefined,base?:Surfaces){
         b.column(x,.798,z,r*.894,.042,'#59999f')
         b.column(x,1.145,z,r*.123,.788,'#c4b697')
         b.column(x,1.542,z,r*.344,.144,cream)
-      }else for(let j=0;j<12;j++){
-        const a=j*tau/12
-        b.oval(x+r*.286*Math.sin(a),1.219,z+r*.286*Math.cos(a),.042,.407,.044,'#c2e5ef')
+      }else{
+        const n=Math.ceil(r*6)
+        for(let j=0;j<n;j++){
+          const angle=j*tau/n,dx=Math.sin(angle),dz=Math.cos(angle)
+          b.box(x+r*.95*dx,.819,z+r*.95*dz,r*.94*tau/n,.118,r*.123,j%2?cream:'#c8bda7',angle)
+        }
+        for(let j=0;j<12;j++){
+          const a=j*tau/12,dx=Math.sin(a),dz=Math.cos(a)
+          for(let k=0;k<6;k++){
+            const t=(k+.5)/6,d=r*(.283+.43*t)
+            const rise=.694-2.9*t,run=r*.43
+            b.box(x+d*dx,1.566+.694*t-1.45*t*t,z+d*dz,.039,.04,Math.hypot(run,rise)/6+.027,
+              k%2?'#c2e5ef':'#a0d6dd',a,-Math.atan2(rise,run))
+          }
+          b.oval(x+r*.713*dx,.831,z+r*.713*dz,.154,.047,.124,'#d2edee')
+        }
       }
     }else play(frame(b,x,z,a),kind,paint[variant%4],!base)
   }

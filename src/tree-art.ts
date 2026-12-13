@@ -1,5 +1,5 @@
 import * as T from 'three'
-import {paint,random} from './shapes.ts'
+import {paint,random,type Batch} from './shapes.ts'
 
 // All groves use the same bark and leaf sheets. Leaves are cut out in the
 // depth pass as well as in the colour pass. No camera-facing planes.
@@ -183,4 +183,17 @@ export function trunkMaterial(){
 }
 export function sprayMaterial(){
   return foliage??=new T.MeshLambertMaterial({map:paint(1024,512,leafSheet),side:T.DoubleSide,alphaTest:.37})
+}
+
+// A planter follows the slab under it. Share the existing leaf texture,
+// but never apply the terrain displacement shader a second time.
+let planted:T.MeshLambertMaterial|undefined
+export function sprig(b:Batch,x:number,y:number,z:number,w:number,h:number,d:number,color:string,a:number){
+  if(!planted){
+    // The headless frontage audits collect transforms without a canvas.
+    const map=typeof document==='undefined'?null:sprayMaterial().map
+    planted=new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.37})
+    planted.userData.founded=true
+  }
+  b.add(twigs,x,y,z,w,h,d,color,a,0,0,planted)
 }

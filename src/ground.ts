@@ -92,7 +92,25 @@ function paving(){
       vec3 grain = texture2D(map,vMapUv).rgb;
       vec2 grainWidth=fwidth(vMapUv);
       float texel = surface < 0.5 ? grain.r : (surface < 1.5 ? grain.g : grain.b);
-      if(surface>10.5){
+      if(surface>12.5){
+        // Lawn tones at three scales. Use world UVs across adjacent plots.
+        vec2 p=vMapUv;
+        float clumps=texture2D(map,p*.156).b-.76;
+        float patches=texture2D(map,p*.041+vec2(.31,.47)).b-.76;
+        texel=.747+(grain.b-.76)*.84+clumps*1.33+patches*1.69;
+        diffuseColor.rgb*=1.+vec3(1.7,.48,-1.2)*patches;
+      }else if(surface>11.5){
+        // Buff aggregate with stone edging on the narrow footpaths.
+        // Use one strip and fade the joints before they alias in flight.
+        vec2 p=vMapUv*6.4,aa=grainWidth*6.4;
+        float inset=.95-abs(p.y);
+        float rim=1.-smoothstep(.122-aa.y,.126+aa.y,inset);
+        float seam=abs(fract(p.x/.78+.5)-.5)*.78;
+        float joint=1.-smoothstep(.006,.015+aa.x,seam);
+        float nearWeight=1.-smoothstep(.016,.126,max(aa.x,aa.y));
+        texel=.755+(grain.r-.76)*.91+rim*(.066-joint*.29*nearWeight);
+        texel-=.22*nearWeight*(1.-smoothstep(.004,.015+aa.y,abs(inset-.125)));
+      }else if(surface>10.5){
         diffuseColor.rgb*=texture2D(treePits,vMapUv).rgb;
         texel=.76;
       }else if(surface>7.5||abs(surface-1.)<.5||abs(surface-5.)<.5){
@@ -147,7 +165,7 @@ export class Sheet{
     this.pattern=finish??(height===.102?1:2)
     let longest=0
     this.dx=1;this.dz=0
-    if(this.pattern===1||this.pattern===5||this.pattern>=7)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
+    if(this.pattern===1||this.pattern===5||this.pattern>=7&&this.pattern!==13)for(let k=0,j=coords.length-2;k<coords.length;j=k,k+=2){
       const dx=coords[k]-coords[j],dz=coords[k+1]-coords[j+1]
       const len=Math.hypot(dx,dz)
       if(len>longest){longest=len;this.dx=dx/len;this.dz=dz/len}
@@ -187,6 +205,10 @@ export class Sheet{
       this.vertex(cx-a+l*this.dx,cz-b+l*this.dz,height)
       this.vertex(cx+a+r*this.dx,cz+b+r*this.dz,height)
       this.faces.push(j-2,j+1,j-1,j-2,j,j+1)
+    }
+    if(this.pattern===12)for(let i=0;i<=n;i++){
+      this.uv[2*start+4*i+1]=w/12.8
+      this.uv[2*start+4*i+3]=-w/12.8
     }
   }
   bed({x,z,dx,dz,w,d,variant,level}:TreeBed){
@@ -368,10 +390,10 @@ export function terrain(group:T.Group,data:Atlas){
       else if(kind==='cycleway')s.strip(x,z,u,v,2.4,.242,'#7f9882')
       else if(kind==='path'||kind==='pedestrian'){
         const intervals=kind==='path'?pavement[way]?.[i]:undefined
-        if(!intervals)s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0')
+        if(!intervals)s.strip(x,z,u,v,kind==='path'?1.9:5,.27,'#d8c9b0',kind==='path'?12:1)
         else for(let j=0;j<intervals.length;j+=2){
           const a=intervals[j]/10000,b=intervals[j+1]/10000
-          s.strip(x+(u-x)*a,z+(v-z)*a,x+(u-x)*b,z+(v-z)*b,1.9,.27,'#d8c9b0')
+          s.strip(x+(u-x)*a,z+(v-z)*a,x+(u-x)*b,z+(v-z)*b,1.9,.27,'#d8c9b0',12)
         }
       }
       else if(kind==='river')s.strip(x,z,u,v,16,.324,'#547b7b')
@@ -407,7 +429,7 @@ export function terrain(group:T.Group,data:Atlas){
   for(const p of data.parks){
     const x=p[0]/2,z=p[1]/2
     if(julioPavement(x,z))continue
-    sheet(x,z).polygon(p,.185,'#90ae5a')
+    sheet(x,z).polygon(p,.185,'#89a958',.5,13)
   }
   for(const rows of Object.values(data.courtFloors||{}))for(const [type,...ring] of rows){
     if(type===4)continue

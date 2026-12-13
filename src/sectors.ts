@@ -14,7 +14,7 @@ import {rides,rideRoof} from './roundabouts'
 import {trunkInView} from './navigation'
 import {parcelPicker} from './parcel-view'
 import {stations,canopyVolume} from './forecourts'
-import {parkFurniture} from './park-furniture'
+import {parkFurniture,plazaBorders} from './park-furniture'
 import {censusTree} from './botany'
 import {providenciaTrees} from './providencia'
 import {inPark,treeProfiles,treeFamily,fittedTrunks} from './tree-forms'
@@ -37,6 +37,7 @@ import {upperHouses} from './house-edges'
 import {frontGable,studyVolume,studiedSectors} from './home-references'
 import {gardenRows} from './front-garden'
 import {balconies,roofEquipment} from './upper-floors'
+import {clearTerrace,terraceGarden,terracePlan,terraceVolume} from './azoteas'
 import {cutouts,innerTrim} from './cutouts'
 import {basins,courtPlants,poolSides} from './basins'
 import {natatorioInterior} from './aquatic-centre'
@@ -48,7 +49,7 @@ import {Surfaces} from './city'
 import {Roofs,tileTrim} from './roofs'
 import {roofPaint,roofShape} from './roof-profile'
 import {patios} from './patios'
-import {frontageSteps,signPages,type Sign} from './fronts'
+import {flightGardens,frontageSteps,signPages,type Sign} from './fronts'
 import {aerialView,complete,flightPriority} from './stream-work'
 import {mobileGraphics} from './flight-resolution'
 import {hasCustomFront} from './corrientes'
@@ -316,6 +317,11 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
     const wing=school?{style:29,levels:2,colour:new T.Color('#ece6d5')}:
       elevation?.school===undefined?undefined:wingFinish(atlas,elevation.school,h)
     const levels=wing?.levels??floors(h,elevation),kind=elevation?.kind??0
+    const roofSample=tone?tone<=5?1:0:p[2]
+    if(!wing&&!house&&!historic&&!hall&&!hip&&roofSample!==1&&!avenueFront(x,z)&&!schoolFront(x,z)){
+      const garden=terracePlan(solid)
+      if(garden)solid.azotea=garden
+    }
     if(hall)hasHall=true
     else if(hip){
       rooftops.hip(hip,h+(foundation??0),roof)
@@ -323,7 +329,7 @@ export function* buildingSteps(tile:Tile,atlas:Atlas,seed:number,cell:string){
       if(gable)rooftops.hip(gable,h+(foundation??0),roof)
     }
     else if(holes&&maderoSheet(cell,index-1))rooftops.add(path,h+(foundation??0),'#93a9ab',use.industry,0,holes)
-    else rooftops.add(path,h+(foundation??0),roof,kind,tone?tone<=5?1:0:p[2],holes)
+    else rooftops.add(path,h+(foundation??0),roof,kind,roofSample,holes)
     for(let r=-1;r<(holes?.length??0);r++)for(let i=0,ring=r<0?path:holes![r];i<ring.length;i++){
       const a=ring[i],e=ring[(i+1)%ring.length],len=a.distanceTo(e)
       if(len<.08)continue
@@ -394,8 +400,16 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
   prepared.delete(tile)
   const pools=basins(atlas,cell)
   for(const o of shell.solids){
-    if(pools?.some(([h,u,v])=>h===o.h*4&&u===o.x*8&&v===o.z*8))o.terrace=true
+    if(o.azotea&&!clearTerrace(cell,o.azotea,o.h)||pools?.some(([h,u,v])=>h===o.h*4&&u===o.x*8&&v===o.z*8)){
+      o.terrace=true
+      o.azotea=undefined
+    }
     solids.push(o)
+    if(o.azotea){
+      b.foundation=o.foundation
+      terraceGarden(b,o.azotea,o.h,false)
+      solids.push(terraceVolume(o.azotea,o))
+    }
   }
   if(shell.hasHall)pediment(g)
   for(const [x,y,z,w,h,style,a,foundation] of shell.panels){
@@ -410,6 +424,7 @@ function* geometrySteps(tile:Tile,atlas:Atlas,seed:number,cell:string,roads:Segm
   const yards=atlas.patios?.[cell]
   if(yards)patios(cell,yards,paving,b,solids,tile[2].concat(tile[4]||[]),(x,z)=>skipBuilding(x,z,atlas))
   parkFurniture(b,atlas.plazas?.[cell],paving)
+  plazaBorders(b,cell,false)
   courtPlants(b,atlas.courtFloors?.[cell])
   poolSides(b,atlas,cell)
   if(cell==='-16_18')natatorioInterior(b)
@@ -457,6 +472,10 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   for(const o of solids){
     if(++index%12===0)yield
     const {h,x,z,w,d,outline:p}=o
+    if(o.azotea){
+      b.foundation=o.foundation
+      terraceGarden(b,o.azotea,h,true)
+    }
     if(p&&name==='-18_2'&&dillonWing(p[2]*2,p[3]*2))continue
     if(o.roof){
       b.foundation=o.foundation
@@ -514,7 +533,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
       }
     }
     if(o.courts)innerTrim(b,o)
-    if(w*d>68&&h>=4.2)roofEquipment(o.roof||o.terrace?undefined:b,p,h,x,z,kind,rng,false,o.courts)
+    if(w*d>68&&h>=4.2&&!o.roof&&!o.terrace&&!o.azotea)roofEquipment(b,p,h,x,z,kind,false,o.courts)
   }
   b.foundation=undefined
   for(const [u,v,h,type,trim,profile] of tile[2])censusTree(b,u,v,h,type,true,!!trim,profile)
@@ -553,6 +572,7 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
   b.cuts=stairCuts(atlas)
   b.foundation=undefined
   parkFurniture(b,atlas.plazas?.[name])
+  plazaBorders(b,name,true)
   poolSides(b,atlas,name,true)
   summerGardens(b,name)
   yield
@@ -567,8 +587,10 @@ function* detailSteps(tile:Tile,solids:Solid[],atlas:Atlas,roads:Segment[],name:
 // segment and the underside is inside the roof.
 const coping=new T.BoxGeometry()
 coping.setIndex(Array.from(coping.index!.array).filter((_,i)=>i>=12&&i<18||i>=24))
-function* flightDetails(solids:Solid[],seed:number,salta?:Front){
-  const b=new Batch(),g=new T.Group(),rng=random(seed)
+export function* flightDetails(solids:Solid[],cell:string,tile:Tile,atlas:Atlas){
+  const b=new Batch(),g=new T.Group()
+  const salta=cell==='-1_3'?tile[1].find(row=>row[10]===saltaLot):undefined
+  const study=studiedSectors.get(cell)
   let n=0
   for(const o of solids){
     if(++n%24===0)yield
@@ -578,7 +600,7 @@ function* flightDetails(solids:Solid[],seed:number,salta?:Front){
     b.foundation=o.foundation
     const kind=elevation?.kind??0
     if(o.courts)innerTrim(b,o,true)
-    if(w*d>68)roofEquipment(o.terrace?undefined:b,p,h,x,z,kind,rng,true,o.courts)
+    if(w*d>68&&h>=4.2&&!o.terrace&&!o.azotea)roofEquipment(b,p,h,x,z,kind,true,o.courts)
     for(let i=2;i<p.length;i+=2){
       const j=i+2<p.length?i+2:2
       const dx=(p[j]-p[i])*.5,dz=(p[j+1]-p[i+1])*.5
@@ -590,11 +612,19 @@ function* flightDetails(solids:Solid[],seed:number,salta?:Front){
         saltaFacade(b,salta,undefined,true)
         continue
       }
-      if(h<10||kind!==use.apartments||exposure(elevation,(i-2)/2)<edge.street)continue
-      const levels=floors(h,elevation)
-      for(let k=2;k<levels;k++)b.box(u,h*k/levels,v,length,.26,1.37,'#d9cfbd',a)
+      const index=(i-2)/2,role=exposure(elevation,index)
+      if(h<5.16||role<edge.street||elevation?.school!==undefined||p[1]===16||
+        kind!==use.apartments&&kind!==use.house&&kind!==use.listed)continue
+      if(study?.x4===p[2]*2&&study.z4===p[3]*2||cell===boedoCell&&boedoEdge(u,v)||
+        cell===diagonalCell&&diagonalWall(u,v)||corridor(u,v,a)||avenueFront(x,z)||schoolFront(x,z))continue
+      const residential=elevation?.homes?.[index]
+      const surface=residential||finish(p[1],role,kind,h)
+      const facade=residential===18||residential===19?use.listed:kind
+      balconies(b,u,v,a,length,h,floors(h,elevation),facade,role,surface,'#e7dac7',!!residential,true)
     }
   }
+  yield
+  flightGardens(b,tile[1],atlas,cell,tile[2])
   yield
   // The phone's narrow field of view often clips most of a whole sector.
   // Split dense roof details so Three can skip the blocks outside it.
@@ -648,8 +678,7 @@ export function sectors(parent:T.Group,data:Atlas,far:Skyline,streets:Map<string
       yield
     }
     if(obj.air)return
-    const salta=id==='-1_3'?obj.tile[1].find(row=>row[10]===saltaLot):undefined
-    const air=yield* flightDetails(obj.solids,obj.seed,salta)
+    const air=yield* flightDetails(obj.solids,id,obj.tile,data)
     if(obj.trim){dispose(obj.trim.g);obj.trim=undefined}
     obj.g.add(air)
     obj.air=air

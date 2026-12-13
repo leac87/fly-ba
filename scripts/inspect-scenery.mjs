@@ -25,7 +25,7 @@ const server=await createServer({configFile:false,server:{middlewareMode:true,hm
 const moduleFor=name=>server.ssrLoadModule('/src/'+name+'.ts')
 const {destinations}=await moduleFor('sites')
 const {closeViews}=await moduleFor('close-views')
-const {groveViews,metroViews}=await moduleFor('atlas')
+const {groveViews,metroViews,barrioViews}=await moduleFor('atlas')
 const accessCheck=!!process.env.CHECK_ENTRANCES
 const {entrances,lookouts,roofViews,gradeViews,terminalViews,stallViews,directory,atSite,roadViews,airportViews,carouselViews,parkViews,busViews}=await moduleFor('atlas')
 const {highlights,venues,prepareVenues}=await moduleFor('venues')
@@ -34,7 +34,7 @@ const {hit,initial}=await moduleFor('flight')
 const {guide,location,panAngle,cornerPan,pathLength}=await moduleFor('guide')
 const {structures}=await moduleFor('structures')
 const {skyline}=await moduleFor('skyline')
-const {geometry,details,replacedSection}=await moduleFor('sectors')
+const {geometry,details,flightDetails,replacedSection}=await moduleFor('sectors')
 const {airBlock}=await moduleFor('air-block')
 const {districtMesh,districtRange,districtMaterial}=await moduleFor('districts')
 const {complete}=await moduleFor('stream-work')
@@ -119,6 +119,7 @@ const corners=streetCorners(atlas)
 selected.push(...closeViews.filter(({id})=>ids.includes('DETAILS')||ids.includes(id)))
 selected.push(...metroViews.filter(({id})=>ids.includes('METROBUS')||ids.includes(id)))
 selected.push(...groveViews.filter(({id})=>ids.includes('ARBOLEDAS')||ids.includes(id)))
+selected.push(...barrioViews.filter(({id,kind})=>ids.includes(['BARRIOS','AZOTEAS','PLAZAS'][kind])||ids.includes(id)))
 selected.push(...roofViews.filter(({id,street})=>ids.includes(id)||ids.includes(street?'VEREDAS':'TEJADOS')))
 if(tour&&corners.tour.length!==48)throw Error('Missing corner launch')
 for(const p of tour?corners.tour.map(t=>t.p):corners.all){
@@ -228,7 +229,8 @@ function streetScene(x,z,height){
     if(!loaded.has(id)){
       const tile=survey.has(id)?unpack(id):[[],[],[]]
       const seed=(i+77)*338+j+89,geo=geometry(tile,atlas,seed,id,streets.get(id)||[])
-      if(!highFlight||height<460&&d<230)geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
+      if(process.env.FLIGHT_DETAIL&&height<460&&d<245)geo.g.add(complete(flightDetails(geo.solids,id,tile,atlas)))
+      else if(!process.env.FLIGHT_DETAIL&&(!highFlight||height<460&&d<230))geo.g.add(details(tile,geo.solids,atlas,streets.get(id)||[],id,seed))
       loaded.set(id,{...geo,trim:height<460&&d<230,trees:[...tile[2],...tile[4]||[]]})
     }
     const o=loaded.get(id)

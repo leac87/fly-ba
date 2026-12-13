@@ -1,5 +1,7 @@
 # Fly BA · Ciudad de Buenos Aires
 
+Choose **Explore → All → Barrio a barrio** to visit a street, a rooftop and a park in each of the 48 barrios. Try **BA48** for the striped awnings in Villa Urquiza, **BA21T** for the terraces in Palermo or **BA17P** for a reader with a mate in Plaza Mariano Moreno. Press **F** to switch views. [See how the scenery was fitted and checked](BARRIOS.md).
+
 Open **Explore → All → Metrobus**. Try **MB01** on the approach to the Ministry, **MB03** under the roof at Yrigoyen and **MB05** toward the Obelisco. See [the modeling notes](METROBUS.md) and [the three scenery levels](AGENTS.md).
 
 Search **Diagonal Norte** and select **Open view** for [the clock, the café and the island at Perón and Esmeralda](Diagonal-Norte.png). Try **P15577** at Café Martínez, **P11485** at BBVA, **P41774** to look up at the clock or **P37361** for the former YPF building. The building names appear in Explore. The shop and bank signs are on the street. The game uses a spring palette.

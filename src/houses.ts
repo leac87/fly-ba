@@ -4,7 +4,7 @@ import {frontGarden,type Plant} from './front-garden.ts'
 export type Box=(u:number,y:number,v:number,w:number,h:number,d:number,color:string,rx?:number,rz?:number)=>void
 export type Panel=(u:number,y:number,v:number,w:number,h:number,finish:Finish,alt?:boolean)=>void
 export type Tag=(u:number,y:number,v:number,width:number,height:number,label:string,theme:string,ink:string)=>void
-export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number;yard?:number;plant?:Plant}
+export type Context={access:Access;x:number;z:number;dx:number;dz:number;home:number;wall:number;yard?:number;plant?:Plant;aerial?:boolean}
 type Style='portico'|'patio'|'chalet'|'hall'|'bandas'|'ladrillo'|'mosaico'|'jardin'
 
 // Use the same floor-pitch test as the walls. The cadastral height at
@@ -64,6 +64,14 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
   const side=access.along(x,z,dx,dz,secondary?0:entry,garage,gate,rand()<.51?1:-1)
   const block:Box=(u,y,v,width,height,d,t,rx=0,rz=0)=>box(side*u,y,v,width,height,d,t,rx,side*rz)
   const face:Panel=(u,y,v,width,height,t,second=alt)=>panel(side*u,y,v,width,height,t,second)
+  if(site.yard&&site.plant&&!corner&&!secondary&&!garden){
+    const plant=site.plant
+    access.garden(x,z,dx,dz,w,site.yard)
+    frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
+      (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),phase/4294967296,classic,lobby,face,site.aerial)
+    if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)
+  }
+  if(site.aerial)return
   const plate=(u:number,y:number,v:number)=>{
     if(!door||corner||w<1.94)return
     block(u,y,v-.02,.374,.208,.082,metal)
@@ -181,6 +189,26 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     }
   }
   block(entry,top+.044,.246,dw+.274,.123,.286,trim)
+  if((classic||patio)&&dw>1&&dh>2.16){
+    // Fan of iron muntins across the transom. The outer frame ends
+    // inside the door jambs, even on a narrow PH entrance.
+    const r=Math.min(.329,dw*.32)
+    const foot=top-r-.096
+    block(entry,foot,.292,dw-.093,.067,.081,metal)
+    for(let i=-3;i<=3;i++){
+      const t=i*Math.PI/8
+      block(entry+Math.sin(t)*r*.5,foot+Math.cos(t)*r*.5,.296,.023,r,.034,metal,0,-t)
+    }
+    for(let i=-4;i<4;i++){
+      const t=(i+.5)*Math.PI/8
+      block(entry+Math.sin(t)*r,foot+Math.cos(t)*r,.3,r*.412,.031,.042,metal,0,-t)
+    }
+    block(entry,foot+.025,.322,.087,.082,.04,'#ba9860')
+  }else if(lobby&&dw>1.5){
+    // Timber soffit and recessed downlights inside the existing canopy.
+    for(let k=-2;k<=2;k++)block(entry,h-.276,.537+k*.106,dw+.14,.032,.091,k%2?'#945d41':'#b08256')
+    for(const sign of [-1,1])block(entry+sign*dw*.321,h-.298,.595,.158,.019,.134,'#ffe7b2')
+  }
   if(!classic&&!band&&!lobby&&!tiled&&w>3.25&&top<h-.19&&(central||phase%4===1)){
     // Shallow folded awning with a rolled edge and two wall brackets.
     const span=dw+Math.min(.57,entry*2+w-dw-.091)
@@ -194,14 +222,6 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
     intercom(info,.171)
   }else plate(entry,Math.min(1.81,h-.34),.255)
   makeGarage(Math.min(h-.414,lobby?2.53:2.27))
-
-  if(site.yard&&site.plant&&!corner){
-    const plant=site.plant
-    access.garden(x,z,dx,dz,w,site.yard)
-    frontGarden(site.yard,w,entry,dw,garage,gate,metal,trim,stone,block,
-      (u,y,v,r,t,d,col)=>plant(side*u,y,v,r,t,d,col),phase/4294967296,classic,lobby,face)
-    if(gate)access.reserve(x+side*garage*dx-site.yard*dz,z+side*garage*dz+site.yard*dx,dx,dz,gate)
-  }
 
   function windows(left:number,right:number){
     const span=right-left
@@ -221,6 +241,20 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
       block(u,low,.288,width+.18,.115,.406,trim)
       if(lobby){
         block(u,sy,.303,.041,wh,.062,metal)
+        if(width>1.35&&wh>1.72){
+          // Screen one side of the hall, leaving the glass and entry clear.
+          const edge=(i%2?-1:1)*(width/2-.13)
+          for(let j=0;j<4;j++)block(u+edge-(i%2?-1:1)*j*.137,sy,.374,.049,wh-.112,.146,
+            phase&32?'#a26e4f':'#525853')
+          block(u,low+.233,.489,width-.14,.382,.328,stone)
+          block(u,low+.413,.489,width-.106,.061,.372,trim)
+          for(let j=-2;j<=2;j++){
+            const height=.255+.081*Math.cos(j*3+phase)
+            const q=u+width*.167*j
+            if(site.plant)site.plant(side*q,low+.43+height*.48,.516,width*.119,height*.876,.172,j%2?'#426747':'#769348')
+            else block(q,low+.43+height*.5,.516,width*.183,height,.284,j%2?'#426747':'#769348')
+          }
+        }
         continue
       }
       if(classic||patio){
@@ -246,14 +280,31 @@ export function house(w:number,door:number,flags:number,paint:string,corner:numb
         for(let j=.081;j<roll;j+=.081)block(u,low+wh-j,.334,width-.051,.013,.016,'#948e82')
         block(u,low+wh-roll,.335,width-.038,.045,.046,trim)
       }
-      if(width>1.16&&rand()<.29){
+      // A canvas sunshade with a striped valance. Its two stays end on
+      // the wall beside the grille. Keep below the next balcony slab.
+      if(!classic&&!tiled&&!corner&&width>1.16&&low+wh>2.37&&h-low-wh>.178&&
+        ((phase>>>17)+i)%4===0){
+        const fabric=['#356553','#af5947','#46637c','#c48c44'][phase>>>12&3]
+        const y=low+wh+.07
+        const n=Math.floor(width/.48)*2+1,bay=(width+.12)/n
+        for(let k=0;k<n;k++){
+          const q=u+bay*(k-(n-1)/2),cloth=k%2?'#f7e8c9':fabric
+          block(q,y-.134,.625,bay+.002,.044,.768,cloth,.356)
+          block(q,y-.332,.984,bay+.002,k%2?.131:.172,.043,cloth)
+        }
+        for(const e of [-1,1])block(u+e*(width/2+.046),y-.452,.613,.031,.043,.792,metal,-.432)
+      }
+      if(width>1.16&&rand()<(site.yard?.29:.53)){
         const pot=rand()<.5?'#b26849':'#82604d'
         block(u,low+.139,.5,width*.66,.187,.199,pot)
         block(u,low+.217,.51,width*.7,.046,.224,'#cb906c')
         for(let k=0;k<5;k++){
           const bx=u+width*(k-2)*.112
-          block(bx,low+.269+rand()*.05,.514,width*.144,.126+rand()*.1,.141,k%2?'#58744b':'#405e45')
-          if(k%2===0)block(bx,low+.39,.564,.099,.086,.097,alt?'#c5454a':'#e8d2b3')
+          const y=low+.269+rand()*.05,t=.126+rand()*.1,leaf=k%2?'#708e4b':'#405e45'
+          if(site.plant){
+            site.plant(side*bx,y,.514,width*.093,t*.73,.134,leaf)
+            if(k%2===0)site.plant(side*bx,y+t*.57,.556,.083,.071,.078,alt?'#dd535a':'#f1cca6')
+          }else block(bx,y,.514,width*.144,t,.141,leaf)
         }
       }
     }

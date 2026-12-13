@@ -22,7 +22,7 @@ export function gardenRows(rows:Front[],cell:string,shifts?:number[]){
 
 export type Plant=(u:number,y:number,v:number,w:number,h:number,d:number,color:string)=>void
 export function frontGarden(depth:number,width:number,entry:number,dw:number,garage:number,gate:number,
-  iron:string,trim:string,baseColor:string,box:Box,plant:Plant,seed:number,classic:boolean,lobby:boolean,face?:Panel){
+  iron:string,trim:string,baseColor:string,box:Box,plant:Plant,seed:number,classic:boolean,lobby:boolean,face?:Panel,aerial=false){
   // Separate paths, piers and fence returns use the same handedness as
   // the wall behind them. A walkway and a vehicle crossing stay open.
   const edge=width*.5-.054,walk=Math.min(dw+.17,2.27)
@@ -38,7 +38,7 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
   const end=entry+walk/2
   box(0,.117,depth*.5,edge*2,.136,depth,floor)
   for(const s of [-1,1])box((edge-.022)*s,.257,depth*.5,.083,.27,depth,baseColor)
-  const count=Math.max(2,Math.round(depth/.612))
+  const count=aerial?1:Math.max(2,Math.round(depth/.612))
   for(let i=0;i<count;i++){
     box(entry,.191,depth*(i+.5)/count,walk,.044,depth/count-.025,i%2?'#bbad99':'#c6bba5')
   }
@@ -48,6 +48,7 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
     for(let i=1;i<count;i++)box(garage,.205,depth*i/count,gate,.012,.022,'#766f65')
   }
   function pier(at:number,h:number){
+    if(aerial)return
     box(at,h/2+.152,fence,.139,h,.171,paint)
     box(at,h+.145,fence,.189,.063,.216,baseColor)
   }
@@ -57,6 +58,10 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
     const u=(left+right)/2
     if(!isGate){
       box(u,.157+low*.5,fence,span,low,.156,paint)
+      if(aerial){
+        if(green&&span>.91&&depth>=1.42)plant(u,.724,fence-.473,span*.485,.534,.36,'#546c3b')
+        return
+      }
       if(face&&span>.43&&(classic||seed>.568)){
         const count=Math.ceil(span/2.4)
         for(let i=0;i<count;i++)face(left+span*(i+.5)/count,.157+low*.5,fence+.09,span/count,low-.054,
@@ -64,6 +69,7 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
       }
       box(u,.165+low,fence,span,.075,.193,baseColor)
     }
+    if(aerial)return
     const h=high-low
     for(const y of [low+.22,high+.114])box(u,y,fence,span,.041,.054,light)
     if(modern){
@@ -99,7 +105,7 @@ export function frontGarden(depth:number,width:number,entry:number,dw:number,gar
   if(entry-walk/2>-edge+.269)pier(entry-walk/2,top)
   section(entry-walk/2,end,0,top,true)
   pier(end,top)
-  if(end+.46<driveStart&&depth>2.1){
+  if(!aerial&&end+.46<driveStart&&depth>2.1){
     box(end+.174,1.214,fence+.079,.303,.234,.14,iron)
     box(end+.174,1.33,fence+.102,.343,.049,.186,light,.176)
     box(end+.174,1.258,fence+.157,.238,.044,.019,'#15191c')

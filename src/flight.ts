@@ -34,7 +34,7 @@ export function airspeed(speed:number,gas:number,dt:number,boost=false,pitch=0){
   const power=boost||gas<0&&speed>cruiseLimit ? 38 : 11+19*clamp((speed-27)/(cruiseLimit-27),0,1)
   return clamp(speed+(gas*power-Math.sin(pitch)*2.6)*dt,minSpeed,boostLimit)
 }
-export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; courts?:number[][]; terrace?:boolean; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
+export interface Solid { x:number; z:number; w:number; d:number; h:number; rotation:number; outline?:number[]; courts?:number[][]; terrace?:boolean; azotea?:import('./azoteas.ts').Azotea; minY?:number; foundation?:number; elevation?:import('./elevations.ts').Elevation;roof?:RoofShape }
 export type Crash = 'Building' | 'Obelisco'
 
 // Footprint coordinates are packed in half-metres after the height and facade fields.

@@ -81,9 +81,9 @@ export class Batch {
   }
   private packs=new Map<T.BufferGeometry,Map<T.Material,Pack>>()
   add(shape:T.BufferGeometry, x:number,y:number,z:number, w:number,h:number,d:number, color:T.ColorRepresentation, ry=0,rx=0,rz=0, mat:T.Material=stone, casting=true) {
-    if(this.foundation!==undefined&&(mat===stone||mat===bright)){
+    if(this.foundation!==undefined&&(mat===stone||mat===bright||mat.userData.founded)){
       y+=this.foundation
-      mat=mat===stone?builtStone:builtBright
+      if(mat===stone||mat===bright)mat=mat===stone?builtStone:builtBright
     }
     if(!this.packs.has(shape)) this.packs.set(shape,new Map())
     const shapes=this.packs.get(shape)!
@@ -160,7 +160,7 @@ export class Batch {
         return
       }
       const mesh=new T.InstancedMesh(geom,mat,colors.length/3)
-      if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
+      if(mat===builtStone||mat===builtBright||mat.userData.founded)mesh.userData.founded=true
       mesh.instanceMatrix.array.set(matrices)
       if(mesh.count>=128)staticBatches.add(mesh)
       mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(colors),3)
@@ -195,7 +195,7 @@ function mountCells(parent:T.Object3D,geom:T.BufferGeometry,mat:T.Material,pack:
       for(let k=0;k<3;k++)rgb[j*3+k]=c[i*3+k]
     }
     mesh.instanceColor=new T.InstancedBufferAttribute(rgb,3)
-    if(mat===builtStone||mat===builtBright)mesh.userData.founded=true
+    if(mat===builtStone||mat===builtBright||mat.userData.founded)mesh.userData.founded=true
     mesh.castShadow=shadow
     mesh.receiveShadow=receive
     parent.add(mesh)

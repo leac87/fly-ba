@@ -9,6 +9,8 @@ import {housingRows} from './house-edges'
 import {byParcel} from './home-references'
 import {studiedHouse} from './studied-houses'
 import {gardenRows} from './front-garden'
+import {house} from './houses'
+import {sprig} from './tree-art'
 import * as T from 'three'
 import {notable,returns,joinCafeBays,type Bar} from './notables'
 import {cafeFront,lettering} from './cafes'
@@ -316,6 +318,25 @@ function* renderSigns(parent:T.Group,signs:Sign[],cw:number,ch:number,ground?:At
   }
 }
 
+// Reuse the curb-aware door/garage choice in flight. No signs or display
+// textures are needed to keep the setbacks planted at roof height.
+export function flightGardens(b:Batch,rows:Front[],atlas:Atlas,cell:string,trees:number[][]){
+  const marked=gardenRows(rows,cell)
+  if(marked===rows)return
+  const access=curbAccess(trees)
+  for(const [u,v,t,w,kind,door,site,,h,corner,smp,flags=0,,home=0,yard] of housingRows(marked,atlas,cell)){
+    const x=u/4,z=v/4
+    if(!yard||kind!==1||site>=0||corner||customZone(x,z)||byParcel.has(smp)||featureParcel(smp)||cornerParcels.has(smp))continue
+    const rng=random((u*883+v*91)|0),a=t*.001,dx=Math.cos(a),dz=-Math.sin(a)
+    b.foundation=atlas.elevation?.height(x,z)
+    house(Math.min(26,w/4-.23),door,flags,palette[Math.floor(rng()*palette.length)],corner,rng,
+      (s,y,d,w,h,l,tint)=>b.box(x+s*dx-d*dz,y,z+s*dz+d*dx,w,h,l,tint,a),()=>{},()=>{},
+      {access,x,z,dx,dz,home,wall:h/4,yard:yard/10,aerial:true,plant:(s,y,d,w,h,l,tint)=>
+        b.crown(x+s*dx-d*dz,y,z+s*dz+d*dx,w,h,l,tint,a)})
+  }
+  b.foundation=undefined
+}
+
 export function* frontageSteps(parent:T.Group,b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:string,trees:number[][]=[]){
   const people=crowd()
   const {signs,displays,access}=yield* layoutSteps(b,rows,atlas,roads,cell,trees,people)
@@ -527,8 +548,10 @@ function* layoutSteps(b:Batch,rows:Front[],atlas:Atlas,roads:Segment[],cell:stri
     if(place&&!school&&publicDoor(place[2],name,w,h,h4>0,block,sign))continue
     if(!shop){
       if(h4||residential||door)dwelling(w,h,kind,door,residential,!h4,paint,corner,rng,block,face,sign,
-        {access,x,z,dx,dz,home,wall:h4/4,yard:yard/10,plant:yard?(u,y,v,width,height,d,tint)=>
-          b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,tint,a):undefined})
+        {access,x,z,dx,dz,home,wall:h4/4,yard:yard/10,plant:(u,y,v,width,height,d,tint)=>{
+          if(yard)b.oval(x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,tint,a)
+          else sprig(b,x+u*dx-v*dz,y,z+u*dz+v*dx,width,height,d,tint,a)
+        }})
       continue
     }
     if(!h4&&!place)continue

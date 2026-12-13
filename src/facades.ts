@@ -105,8 +105,14 @@ export class Walls {
   wall(ax:number,az:number,bx:number,bz:number,h:number,style:number,tint:number,baseY=0,bays?:number,levels?:number,paint?:T.Color) {
     const rows=style>=16?8:16,cols=style>=16?8:12
     const pad=.00054
-    const u=(style%4)/4+pad,v=1-Math.floor(style/4)/8-pad
-    const endV=v-Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))/(8*rows)+pad*2
+    // Start on a whole bay and storey, so neighbouring houses don't
+    // inherit the same closed blinds. Leave the school atlases untouched.
+    const nx=Math.min(cols,bays??Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))
+    const ny=Math.min(rows,levels??Math.max(1,Math.round(h/3.25)))
+    const key=style>=28?0:(Math.imul(Math.round(ax*4),83492791)^Math.imul(Math.round(az*4),19349663))>>>0
+    const u=(style%4)/4+pad+key%(cols-nx+1)/(4*cols)
+    const v=1-Math.floor(style/4)/8-pad-(key>>>12)%(rows-ny+1)/(8*rows)
+    const endV=v-ny/(8*rows)+pad*2
     const base=this.positions.length/3
     const floor=baseY+(this.foundation??0)
     this.positions.push(ax,floor+h,az,ax,floor,az,bx,floor,bz,bx,floor+h,bz)
@@ -116,7 +122,7 @@ export class Walls {
       this.indices.push(base+1,base+4,base+2,base+2,base+4,base+5)
     }
     this.indices.push(base,base+1,base+2,base+2,base+3,base)
-    const endU=u+Math.min(cols,bays??Math.max(1,Math.round(Math.hypot(ax-bx,az-bz)/3.2)))/(4*cols)-pad*2
+    const endU=u+nx/(4*cols)-pad*2
     this.uvs.push(u,v,u,endV,endU,endV,endU,v)
     if(this.foundation!==undefined&&!baseY)this.uvs.push(u,endV,endU,endV)
     for(const bright of [1,baseY?1:0.53,baseY?1:0.53,1]) {
