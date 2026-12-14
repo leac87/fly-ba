@@ -132,3 +132,15 @@ test('the turn-back assist steers the plane back into the district',()=>{
   assert.ok(cityDistance(data,s.x,s.z)<LIMIT-35)
 })
 
+
+test('paired steering tightens both turns without changing speed',()=>{
+  for(const turn of [-1,1]){
+    const normal={...initial(),bank:0},tight={...normal}
+    for(let i=0;i<60;i++){
+      fly(normal,{turn,lift:0,gas:0},1/60,false)
+      fly(tight,{turn,lift:0,gas:0,tightTurn:true},1/60,false)
+    }
+    assert.ok(turn*(tight.yaw-normal.yaw)>.1)
+    assert.equal(tight.speed,normal.speed)
+  }
+})

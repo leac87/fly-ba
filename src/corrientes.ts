@@ -485,7 +485,7 @@ export function corrientes(group:T.Group,b:Batch,solids:Solid[],fine=group){
   hotel.poster(wordmark('GLOBALES REPÚBLICA','#182846'),0,3.68,2.56,21,1.56)
   hotel.block(0,1.61,.28,31,2.6,.72,dark)
   for(let j=-5;j<6;j++)hotel.block(j*2.9,1.57,.74,.32,3.1,.7,limestone)
-  billboard(-73.1,56.7,41.28,30.5,9,east,display('siglo'))
+  billboard(-73.1,56.7,41.28,30.5,9,east,display('udesa'))
   billboard(-75.4,83,28.25,16.85,8.7,east,display('pago'))
 
   // Turned stone corner and slate mansard on Cerrito.

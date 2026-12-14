@@ -1,3 +1,4 @@
+import udesa from './udesa.json'
 import {arches} from './arches'
 import {paint,random} from './shapes'
 
@@ -99,17 +100,21 @@ export function ledMenu(){
     for(let j=0;j<160;j+=3)fill(c,'#15142526',0,j,1536,1)
   })
 }
-export function display(name:'siglo'|'pago'|'power'|'bucket'|'travel'|'night'|'kfc'|'corner'|'medife'|'century'){
+export function display(name:'udesa'|'pago'|'power'|'bucket'|'travel'|'night'|'kfc'|'corner'|'medife'|'century'){
   const vertical=name==='power'||name==='bucket'||name==='kfc'
   const w=vertical?384:768,h=vertical?764:370
   return paint(w,h,c=>{
-    if(name==='siglo'){
-      fill(c,'#fffef5',0,0,w,h)
-      label(c,'UNIVERSIDAD',214,100,42,353,'#174b4e')
-      label(c,'SIGLO',162,201,123,262,'#174b4e','900')
-      fill(c,'#007560',307,131,111,126)
-      label(c,'21',362,202,91,102)
-      for(const [j,line] of ['Líderes en','innovación','educativa.'].entries())label(c,line,586,114+j*63,53,275,'#334344')
+    if(name==='udesa'){
+      // Level 1. Official 265 × 60 paths and colors from https://www.udesa.edu.ar/
+      // Fictional placement on the existing 30.5 × 9 m board. Correct for atlas stretch.
+      fill(c,'#fff',0,0,w,h)
+      c.translate(w/2,h/2)
+      c.scale(2.64,2.64*(30.5/9)*h/w)
+      c.translate(-132.5,-30)
+      for(const [color,path] of udesa){
+        c.fillStyle=color
+        c.fill(new Path2D(path))
+      }
     }else if(name==='pago'){
       fill(c,'#ffe75a',0,0,w,h)
       fill(c,'#2299e0',414,0,354,h)

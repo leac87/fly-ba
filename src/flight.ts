@@ -25,7 +25,7 @@ export function initial():State {
   return {x:17, y:39, z:-176, yaw:Math.PI, pitch:0, bank:10*DEG, speed:27, time:0}
 }
 
-export interface Controls { turn:number; lift:number; gas:number; boost?:boolean; maneuver?:'bank'|'roll' }
+export interface Controls { turn:number; lift:number; gas:number; boost?:boolean; tightTurn?:boolean; maneuver?:'bank'|'roll' }
 const knifeEdge=84*DEG // peak bank in the opening flight
 const rollRate=Math.PI
 
@@ -157,6 +157,10 @@ export function fly(s:State, input:Controls, dt:number, returning:boolean, groun
     if(lift<0)pitchLimit=Math.min(pitchLimit,(.075+.05*s.y)*Math.max(1,15/Math.max(s.speed,1)))
     rudder=.31+.45*agility
     response=6*agility
+  }
+  if(input.tightTurn&&turn&&!returning&&!s.runway&&!input.maneuver){
+    bankLimit+=.16
+    rudder*=1.3
   }
   const bank=updateBank(s,turn*bankLimit,4.4+response,dt,turn,
     returning||s.runway?undefined:input.maneuver)

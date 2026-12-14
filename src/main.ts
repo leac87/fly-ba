@@ -375,6 +375,8 @@ async function run(){
       const shift=!!down('ShiftLeft','ShiftRight')
       const input:Controls={
         turn:clamp(steering+touch.turn,-1,1),
+        tightTurn:!shift&&((steering<0&&held.has('ArrowLeft')&&held.has('KeyA'))||
+          (steering>0&&held.has('ArrowRight')&&held.has('KeyD'))),
         maneuver:shift&&steering?(down('ControlLeft','ControlRight')?'roll':'bank'):undefined,
         lift:clamp(down('ArrowUp')-down('ArrowDown')+touch.lift,-1,1),
         gas:clamp(down('KeyW')-down('KeyS')+touch.gas,-1,1),
